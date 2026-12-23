@@ -140,9 +140,15 @@ private let request = JourneyRequest(
     // Who has left already is at the stop: from home it would not find what leaves there in a few minutes.
     again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: journey.departure.instant + 60)
     #expect(again.origin == journey.legs[1].from.coordinate && again.time == .departure(later.departure.instant - 300))
+    // Nor can anybody leave before now.
+    let atHome = journey.departure.instant - 1
+    #expect(journey.search(fromRideAt: 1, toCatch: earlier, of: request, at: atHome).time == .departure(atHome))
     // In the middle of the journey it starts at the stop, when the traveller is there.
     again = broken.search(fromRideAt: 3, toCatch: nil, of: request, at: now)
     #expect(again.origin == broken.legs[3].from.coordinate && again.time == .departure(broken.legs[2].arrival.best.instant))
+    // The ride was canceled while the traveller waited for it.
+    let waited = broken.legs[2].arrival.best.instant + 120
+    #expect(broken.search(fromRideAt: 3, toCatch: nil, of: request, at: waited).time == .departure(waited))
 }
 
 /// Out along a road and back along the same one: near each stop there are two points of the line.
