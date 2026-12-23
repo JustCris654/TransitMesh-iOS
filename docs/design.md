@@ -24,6 +24,8 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - Two sections at most before the content that people came for. Several alerts are one row that opens.
 - A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name of more than 28 characters is also the first row, because the bar cuts its end.
 - A page with data has `pageTitle`, not `navigationTitle`: while the updates fail, the subtitle becomes the age of the data. The row that explains the failure is at the top of the list, and a trip opens far below it.
+- **The search field is in the bar**, in the place of the title, as in the panel of Apple's maps: a low panel shows nothing else. It is the field of the system (`UISearchTextField`), because `searchable` puts it under the title or at the bottom of a phone. What is chosen or set often comes under it as one line of chips.
+- What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart.
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
 - Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures and stops of a trip. Ours: there the time is at the right edge, and an arrow on each row would take its place.
 - A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time.
@@ -81,7 +83,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 ## Motion and haptics
 
 - Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). A list that can lose rows at its top has `remembersScroll`, which keeps the first visible one where it is. Panel, menus and pages move as the system moves them, also with "Reduce motion".
-- No haptics today. They are for a rare event that the traveller waits for, such as a favourite that is saved, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
+- One haptic: a stop that becomes a favourite. Haptics are for a rare event that the traveller waits for, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
 
 ## Icon
 

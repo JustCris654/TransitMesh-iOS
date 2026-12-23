@@ -33,8 +33,8 @@ A map that never goes away, and one panel with all the rest.
 ```
         map, with the stops around
 ┌──────────────────────────────────┐
-│  ( Dove vuoi andare?          )  │
-│  [Casa] [Lavoro] [★ Mestre FS]   │
+│  ( Dove vuoi andare?       ) (⚙) │
+│  [Casa] [+ Lavoro] [★ Mestre FS] │
 │                                  │
 │  Mestre Centro          120 m    │
 │  T1  → Venezia     ◉ 4 min 10:23 │
@@ -45,12 +45,13 @@ A map that never goes away, and one panel with all the rest.
 ```
 
 - Answers "what leaves near me" with **0 taps** (R 1). Places by distance, inside each one a row for each line and direction with its next departure, live ones marked. A line and direction that is already listed at a nearer place is not repeated.
+- The chips are Casa, Lavoro, the favourites and, at their end, "Modifica": the page to change their order and to remove them. A tap on one that is not set opens its choice.
 - Eight places at first, with all their departures in one request, and "Mostra altre fermate" for more. A place shows the six directions that leave first, in the order of the lines, and "Tutte le partenze" opens its page: a large station has fifty, and the stop on the other side of the road would be lost under them. The nearest place stays also without departures, and says so.
-- The list follows the traveller at its refresh, every 30 s, and at once only after a jump of 250 m: a walk costs no request more, and no row moves in between.
+- The list follows the traveller at its refresh, every 30 s, and before it only after 250 m, at most every 10 s: a walk costs no request more, and no row moves in between.
 - Nothing within 1 km: the three nearest places up to 5 km. Nothing there either: the search.
 - Only the approximate position is allowed: no distances, because they would be wrong by kilometres, and a button for the exact one.
 - With the location denied or not asked yet: favourites, recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
-- When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" lists those in the visible area.
+- When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" over the map lists those in the visible area, from its middle outwards and without distances, and a row at the top goes back.
 - Order on opening: map and saved stops from the phone, then location, then departures. Nothing waits for what comes after it.
 
 ### 2. Map
@@ -58,12 +59,12 @@ A map that never goes away, and one panel with all the rest.
 - One marker for each place, not for each platform. Far out only the important places, those with the most lines, and rail first. Closer all of them as dots, at street level as icons with the name. No bubbles with a number: they hide the answer, and the sources disagree on whether they help (section 4.2 of the research). The levels and numbers are in the architecture document.
 - Every visible marker reacts to a tap, with a target of 44 points.
 - Layers, in a small menu: means of transport (all on), shared vehicles (off, R 25), vehicles in real time (off: no evidence that they help on a general map). An active filter is visible on the button.
-- Long press on the map: "Parti da qui", "Vai qui".
+- Long press on the map: a pin, and a small page with the name of the nearest address, "Vai qui" and "Parti da qui". An address of the search has the same page.
 - With an open page the map shows what belongs to it: the stop, the path of the trip with its vehicle, the journey. The other stops fade.
 
 ### 3. Stop page
 
-- Title, distance, star for the favourites, "Vai qui" and "Parti da qui".
+- Title, distance, star for the favourites. "Vai qui" and "Parti da qui" are in a bar at the bottom: over the departures they would take the place of two of them.
 - Alerts in force, one line each, open with a tap (R 20).
 - Departures of **the whole place**, all its platforms and both sides of the road. Two orders: **per linea** (row for each line and direction with the next three times) and **per orario**. Large stations open by time, the others by line. The choice is remembered.
 - One menu in the bar chooses the order and the lines to keep. What is hidden is said in words over the list, with the way back, and stays hidden until the traveller wants it back, also when a chosen line has no departures for a while. Coloured chips were tried: a station has tens of lines, and they took the place of a departure.
@@ -82,9 +83,11 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - One field for everything: stops and stations, addresses and places, own position (R 10). Before typing: Casa, Lavoro, favourites, recents (R 12).
 - Rows: icon and word for the kind, name, town, distance (R 11). Near things first, large stations before small stops.
 - Results from the second letter, 200 ms after the last key. The old list stays until the new one comes, late answers are thrown away.
-- Two sections with a title, "Fermate e stazioni" and "Indirizzi e luoghi", because they come from two servers: each one fills its own place, and a slow or silent one never moves the rows of the other. The stops come first, unless the text looks like an address: a number after a word, or a kind of street at the start (via, piazza, corso, calle, ...). At most 5 rows each, then "Mostra altri".
-- A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step.
-- From the home, a result opens the journeys from the own position. A small button on the row opens the stop page instead.
+- Two sections with a title, "Fermate e stazioni" and "Indirizzi e luoghi", because they come from two servers: each one fills its own place, and a slow or silent one never moves the rows of the other. The stops come first, unless the text looks like an address: a number after a word, or a kind of street at the start (via, piazza, corso, calle, ...). At most 5 rows each, then "Mostra altri". A section without results is left out when the other one has some, one that failed says so and "Riprova".
+- What is near comes first: near the traveller, else near the middle of the map, but only while it shows less than 100 km. Addresses come only from where the backend has timetables.
+- A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step: the map moves under a pin, and the page says the address next to it.
+- From the home, a result opens the journeys from the own position. A small button on the row opens the page of the stop, or of the address, instead.
+- The search for Casa, for Lavoro and for one end of an open journey is a page of its own, with the same field and the same list. The end that is already chosen is not offered again.
 
 ### 6. Journeys
 
