@@ -21,8 +21,13 @@ struct PanelView: View {
 
     @ViewBuilder private func destination(_ page: Page) -> some View {
         switch page {
-        case .place(let place): Color.clear.panelTitle(place.name).showsOnMap(MapContent(place: place), page: page)
-        case .stop(let stop): Color.clear.panelTitle(stop.name).showsOnMap(page: page)
+        case .place(let place):
+            PlaceScreen(model: router.model(for: page) { PlaceModel(place: place, backend: services.backend) })
+                .showsOnMap(MapContent(place: place), page: page)
+        case .stop(let stop):
+            let model = router.model(for: page) { PlaceModel(stop: stop, backend: services.backend) }
+            PlaceScreen(model: model)
+                .showsOnMap(MapContent(place: model.place), page: page)
         case .trip(let trip): Color.clear.panelTitle(trip.headsign ?? trip.line.label).showsOnMap(page: page)
         case .settings: Color.clear.panelTitle("Impostazioni").showsOnMap(page: page)
         case .sources: Color.clear.panelTitle("Fonti dei dati").showsOnMap(page: page)
