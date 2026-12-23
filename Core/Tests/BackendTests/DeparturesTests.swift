@@ -5,7 +5,8 @@ import Testing
 
 @testable import Backend
 
-@Test func boardOfAWholeStation() async throws {
+/// Asked on the main actor, as the app does: an answer that is converted there stops the test. So do other flows.
+@Test @MainActor func boardOfAWholeStation() async throws {
     // The recording, with a run that is canceled and a feed that does not answer.
     var recording: Transitmesh_V1_ListDeparturesResponse = try await message(recorded: "board")
     let place = recording.stops.map { StopID(feed: $0.stop.feedID, stop: $0.stop.stopID) }
@@ -84,9 +85,10 @@ import Testing
     #expect(alert.id.feed == "sta" && !alert.header.isEmpty && alert.startsAt != nil)
 }
 
-@Test func tripOfADepartureOfTheBoard() async throws {
-    let recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip")
-    let server = FakeServer(.recorded("board"), .recorded("trip"))
+@Test @MainActor func tripOfADepartureOfTheBoard() async throws {
+    var recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip")
+    recording.stopTimes[1].realtimeState = .canceled
+    let server = FakeServer(.recorded("board"), .message(recording))
     let board = try await server.client.departures(
         from: [StopID(feed: "actv-nav", stop: "5031")], start: nil, window: .seconds(3600), perLine: nil)
     let departure = try #require(board.departures.first { $0.run.trip == recording.trip.tripID })
@@ -99,11 +101,13 @@ import Testing
     #expect(trip.state == .live)
     let call = try #require(trip.calls.first { $0.stop.id == departure.stop })
     #expect(call.departure.scheduled == departure.time.scheduled)
-    let first = try #require(trip.path.first)
+    #expect(trip.calls.indices.filter { trip.calls[$0].state == .canceled } == [1])
+    let (first, last) = (try #require(trip.path.first), try #require(trip.path.last))
     #expect(first.distance(to: trip.calls[0].stop.coordinate) < 200)
+    #expect(last.distance(to: trip.calls[trip.calls.count - 1].stop.coordinate) < 200)
 }
 
-@Test func vehiclesInSight() async throws {
+@Test @MainActor func vehiclesInSight() async throws {
     let server = FakeServer(.recorded("vehicles"))
     let venice = Area(south: 45.41, west: 12.31, north: 45.445, east: 12.37)
     let vehicles = try await server.client.vehicles(in: venice)

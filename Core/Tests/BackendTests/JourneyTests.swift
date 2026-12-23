@@ -5,8 +5,18 @@ import Testing
 
 @testable import Backend
 
-@Test func journeysWithChanges() async throws {
+@Test @MainActor func journeysWithChanges() async throws {
     var recording: Transitmesh_V1_PlanResponse = try await message(recorded: "journeys")
+    recording.warnings = [
+        .with {
+            $0.code = .graphUnavailable
+            $0.feedID = "actv-aut"
+        },
+        .with {
+            $0.code = .graphOutOfRange
+            $0.feedID = "sta"
+        },
+    ]
     // Whether a ride is in real time depends on the hour of the recording: here one is, and 3 minutes late.
     let ride = try #require(recording.itineraries[0].legs.firstIndex { $0.hasRoute })
     let departure = try ServiceTime(rfc3339: recording.itineraries[0].legs[ride].departure)
@@ -45,6 +55,7 @@ import Testing
     let legs = plan.journeys.flatMap(\.legs)
     #expect(Set(legs.map(\.mode)).isSuperset(of: [.walk, .ferry]))
     #expect(legs.allSatisfy { $0.path.count > 1 && $0.path[0].distance(to: $0.from.coordinate) < 200 })
+    #expect(legs.allSatisfy { $0.path[$0.path.count - 1].distance(to: $0.to.coordinate) < 200 })
 
     let rides = legs.compactMap { leg in if case .ride(let ride) = leg.kind { (leg, ride) } else { nil } }
     #expect(rides.allSatisfy { $0.0.departure.scheduled != nil })
@@ -52,6 +63,9 @@ import Testing
     #expect(rides.contains { !$0.1.passes.isEmpty })
     let alternative = try #require(rides.flatMap(\.1.alternatives).first)
     #expect(alternative.departure < alternative.arrival)
+    #expect(
+        rides.flatMap(\.1.alternatives).map(\.keepsConnections)
+            == recording.itineraries.flatMap(\.legs).flatMap(\.alternatives).map(\.keepsConnections))
     for leg in legs {
         guard case .walk(let steps) = leg.kind else { continue }
         #expect(steps.first?.action == .depart && steps.last?.action == .arrive)
@@ -59,6 +73,7 @@ import Testing
         #expect(steps.allSatisfy { leg.path.indices.contains($0.start) })
     }
     #expect(legs.contains { if case .walk(let steps) = $0.kind { steps.contains { $0.name != nil } } else { false } })
+    #expect(plan.silentFeeds == ["actv-aut"] && plan.expiredFeeds == ["sta"])
     // Complete on its own: it can be saved and read again.
     #expect(try JSONDecoder().decode(JourneyPlan.self, from: JSONEncoder().encode(plan)) == plan)
 }
@@ -89,7 +104,7 @@ import Testing
     #expect(trains.contains { $0.line.mode == .rail && $0.trainNumber != nil })
 }
 
-@Test func sharedVehiclesAndStations() async throws {
+@Test @MainActor func sharedVehiclesAndStations() async throws {
     let everywhere = Area(south: 43, west: 9, north: 46, east: 14)
     let server = FakeServer(.recorded("shared-vehicles"), .recorded("sharing-stations"))
     let vehicles = try await server.client.sharedVehicles(in: everywhere, modes: [.bicycle, .bus])

@@ -5,7 +5,8 @@ import os
 
 /// The items that keep the contract. A bad one is left out and logged, so that it does not take the others away.
 func kept<Item, Result>(_ items: [Item], _ convert: (Item) throws -> Result) -> [Result] {
-    items.compactMap { item in
+    assert(!Thread.isMainThread, "the question is not @concurrent")
+    return items.compactMap { item in
         do {
             return try convert(item)
         } catch {
