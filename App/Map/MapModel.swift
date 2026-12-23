@@ -7,17 +7,20 @@ import SwiftUI
 final class MapModel {
     // MARK: Set by the open page
 
-    /// The place whose page is open: its marker stands out.
+    /// The place whose page is open: its marker stands out, and a panel that would cover it moves the map.
     var selectedPlace: Place?
     /// The lines of a trip or of a journey. While there are some, the other places fade.
     var paths: [MapPath] = []
-    /// The part of the map that the panel covers.
+    /// The part of the map that the panel covers, from the edges of the screen. The map adds the safe area by itself.
     var margins = EdgeInsets()
 
     // MARK: Told by the map
 
     /// What the traveller sees, without the part under the panel. `nil` until the map is on the screen.
+    /// It changes when the map stops, and stays as it is while the panel covers everything.
     private(set) var visibleArea: Area?
+    /// Why places of the visible area are missing. The map asks again by itself.
+    private(set) var failure: BackendError?
 
     var onPickPlace: ((Place) -> Void)?
     /// A long press.
@@ -25,16 +28,41 @@ final class MapModel {
 
     // MARK: Camera
 
-    /// Moves the camera so that all the area is visible above the panel.
-    func show(_ area: Area) {}
+    /// The map goes where the traveller goes, as soon as there is a position. Ends when the map is moved.
+    var isFollowing = false
 
-    /// Moves the camera to a point, close enough to tell the stops around it apart.
-    func show(_ point: Coordinate) {}
+    enum Target {
+        case area(Area)
+        case point(Coordinate)
+    }
+
+    /// The last request to move the camera; the number tells two equal requests apart.
+    private(set) var request: (number: Int, target: Target)?
+
+    /// Moves the camera so that all the area is visible above the panel.
+    func show(_ area: Area) {
+        ask(for: .area(area))
+    }
+
+    /// Moves the camera to a point, close enough to tell the stops around it apart. It never moves away from the ground.
+    func show(_ point: Coordinate) {
+        ask(for: .point(point))
+    }
+
+    private func ask(for target: Target) {
+        isFollowing = false
+        request = ((request?.number ?? 0) + 1, target)
+    }
+
+    func mapStopped(at area: Area?, failure: BackendError?) {
+        if let area, area != visibleArea { visibleArea = area }
+        if failure != self.failure { self.failure = failure }
+    }
 }
 
 /// A line on the map.
-struct MapPath: Hashable, Identifiable {
-    enum Style: Hashable {
+nonisolated struct MapPath: Hashable, Identifiable {
+    nonisolated enum Style: Hashable {
         case ride(LineColor?)
         case walk
     }
