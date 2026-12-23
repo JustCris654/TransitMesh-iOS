@@ -33,12 +33,13 @@ final class PlaceLoader {
 
     private var pause: Task<Void, Never>?
     private var retry: Task<Void, Never>?
+    private var network: Task<Void, Never>?
 
     init(store: PlaceStore, backend: BackendClient, onChange: @escaping () -> Void) {
         self.store = store
         self.backend = backend
         self.onChange = onChange
-        Task { [weak self] in
+        network = Task { [weak self] in
             for await path in NWPathMonitor() where path.status == .satisfied { self?.askAgain() }
         }
     }
@@ -64,6 +65,12 @@ final class PlaceLoader {
             if !isFirst { try? await Task.sleep(for: Self.rest) }
             if !Task.isCancelled { need(rect, zoom: zoom) }
         }
+    }
+
+    /// The map is gone: nobody waits for an answer.
+    func stop() {
+        wanted = []
+        for task in [network, pause, retry, overview] + Array(running.values) { task?.cancel() }
     }
 
     private func need(_ rect: MKMapRect, zoom: Double) {
@@ -160,6 +167,7 @@ final class PlaceLoader {
         guard retry == nil else { return }
         retry = Task {
             try? await Task.sleep(for: Self.retryAfter)
+            guard !Task.isCancelled else { return }
             retry = nil
             askAgain()
         }

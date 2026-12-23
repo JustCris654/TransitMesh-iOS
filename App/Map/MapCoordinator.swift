@@ -14,7 +14,7 @@ final class MapCoordinator: NSObject {
     private var dots: PlaceDots?
 
     private var panel = EdgeInsets()
-    private var handledRequest = 0
+    private var handledRequest: Int
     private var reporting: Task<Void, Never>?
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
@@ -25,6 +25,8 @@ final class MapCoordinator: NSObject {
         camera = MapCamera(map: map)
         markers = PlaceMarkers(map: map)
         paths = MapPaths(map: map)
+        // A map made again, for another server, is where the traveller left it: the old request is done.
+        handledRequest = model.visibleArea == nil ? 0 : model.request?.number ?? 0
         super.init()
         loader = PlaceLoader(store: services.places, backend: services.backend) { [weak self] in self?.placesChanged() }
 
@@ -42,6 +44,13 @@ final class MapCoordinator: NSObject {
             [weak self] (_: ContainedMap, _) in self?.looksChanged()
         }
         if !camera.isRestored, services.location.permission.isGranted { model.isFollowing = true }
+    }
+
+    /// The map is gone, and another one can have its place: nothing of this one may still ask or tell something.
+    func stop() {
+        map.delegate = nil
+        reporting?.cancel()
+        loader.stop()
     }
 
     // MARK: What the model asks

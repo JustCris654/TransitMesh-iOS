@@ -42,4 +42,8 @@ private struct MapCanvas: UIViewRepresentable {
         if let request { coordinator.move(request) }
         coordinator.setPosition(isShown: hasPosition, isFollowed: isFollowing)
     }
+
+    static func dismantleUIView(_ map: MKMapView, coordinator: MapCoordinator) {
+        coordinator.stop()
+    }
 }

@@ -8,8 +8,10 @@ struct AppServices {
     let addresses: AddressClient
     let places: PlaceStore
     let feedNames: FeedNames
-    let location = LocationService()
+    /// The same one after a change of the server: it knows whether the app is in front, and who listens to it.
+    let location = Self.location
 
+    private static let location = LocationService()
     static let placesFolder = URL.cachesDirectory.appending(path: "places")
 
     init(server: URL = ServerAddress.current) {
