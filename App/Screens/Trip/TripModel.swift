@@ -33,7 +33,7 @@ final class TripModel {
             if trip.state == .timetable, let last = self.trip, last.state.isLive,
                 Refresh.keeps(last.calls[0].departure, seenAt: predictedAt, now: trip.receivedAt)
             {
-                // The run is not in the real-time data any more: see `LiveMemory`.
+                // The run is not in the real-time data any more: see `KnownDepartures`.
                 (trip.calls, trip.state) = (last.calls, last.state)
             } else {
                 predictedAt = trip.receivedAt

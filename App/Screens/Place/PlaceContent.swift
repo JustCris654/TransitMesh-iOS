@@ -7,19 +7,29 @@ nonisolated enum DepartureOrder: String, CaseIterable {
 
 /// A line as a traveller knows it: what looks the same is the same. A railway has many routes with one name,
 /// and two operators can list the same trains.
-nonisolated struct LineKey: Hashable {
+nonisolated struct LineKey: Hashable, Comparable {
     var mode: Mode
-    var label: String
+    var name: String
     var color: LineColor?
 
     init(_ line: Line) {
         mode = line.mode
-        label = line.label
+        name = line.name
         color = line.color
     }
+
+    static func < (one: LineKey, other: LineKey) -> Bool {
+        if one.mode != other.mode { return rank(one.mode) < rank(other.mode) }
+        if one.name != other.name { return one.name.isBefore(other.name) }
+        // Only to be always in the same order.
+        func number(_ color: LineColor?) -> (UInt8, UInt8, UInt8) { color.map { ($0.red, $0.green, $0.blue) } ?? (0, 0, 0) }
+        return number(one.color) < number(other.color)
+    }
+
+    private static func rank(_ mode: Mode) -> Int { Mode.transit.firstIndex(of: mode) ?? Mode.transit.count }
 }
 
-/// What the stop page shows of a board at a given moment.
+/// What the stop page shows of the departures at a given moment.
 nonisolated struct PlaceContent: Hashable {
     struct Row: Hashable, Identifiable {
         enum ID: Hashable {
@@ -28,57 +38,120 @@ nonisolated struct PlaceContent: Hashable {
         }
 
         var id: ID
-        var departure: DepartureSummary
+        /// The next ones that take place. None when all are canceled.
+        var next: [KnownDepartures.Run]
+        /// Those before `next`: someone may be waiting for them.
+        var canceled: [KnownDepartures.Run]
+
+        /// `runs` in order of time.
+        fileprivate init(id: ID, runs: [KnownDepartures.Run]) {
+            self.id = id
+            next = Array(runs.lazy.filter { $0.departure.state != .canceled }.prefix(3))
+            canceled = Array(runs.prefix { $0.departure.state == .canceled }.prefix(3))
+        }
+    }
+
+    /// Why some departures can be missing.
+    enum Gap: Hashable {
+        /// `since`: how old the rows of these feeds are, when there are some.
+        case silent([String], since: Date?)
+        case expired([String])
     }
 
     /// Of all the departures, also when only some lines are chosen.
     var lines: [Line]
     var rows: [Row]
+    /// From this row on some runs are missing, because the answer has only the first ones of each line.
+    var missingFrom: Int?
+    var alerts: [Alert]
+    var gaps: [Gap]
+    var receivedAt: Date
+    /// How far the departures reach.
+    var window: Duration
 
-    /// `chosen` empty: all the lines.
-    init(_ board: DepartureBoard, order: DepartureOrder, chosen: Set<LineKey>, now: Date) {
-        let coming = Self.withoutRepetitions(board.departures)
-            .filter { $0.time.best.instant > now.addingTimeInterval(-60) }
-            .sorted { $0.time.best < $1.time.best }
-
-        lines = Dictionary(coming.map { (LineKey($0.line), $0.line) }) { first, _ in first }.values.sorted(by: Self.isBefore)
-        let visible = chosen.isEmpty ? coming : coming.filter { chosen.contains(LineKey($0.line)) }
-        rows =
-            switch order {
-            case .time:
-                visible.map { Row(id: .run($0.id), departure: DepartureSummary(next: [$0], seenAt: board.receivedAt, now: now)) }
-            case .line: Self.byDirection(visible, seenAt: board.receivedAt, now: now)
-            }
+    /// `chosen` empty: all the lines. `nil` when the content is the same as `old`.
+    @concurrent
+    static func made(
+        of known: KnownDepartures, order: DepartureOrder, chosen: Set<LineKey>, now: Date, unless old: PlaceContent?
+    ) async -> PlaceContent? {
+        let new = PlaceContent(known, order: order, chosen: chosen, now: now)
+        return new == old ? nil : new
     }
 
-    /// A run that passes at two stops of the place counts once, at the first one. A circular line that comes
-    /// back to the same stop counts each time.
-    private static func withoutRepetitions(_ departures: [Departure]) -> [Departure] {
-        var stops: [RunID: StopID] = [:]
-        return departures.filter { departure in
-            let first = stops[departure.run, default: departure.stop]
-            stops[departure.run] = first
-            return first == departure.stop
+    private init(_ known: KnownDepartures, order: DepartureOrder, chosen: Set<LineKey>, now: Date) {
+        let coming = Self.withoutRepetitions(known.runs.filter { !$0.hasLeft(by: now) })
+        let byLine = Dictionary(coming.map { (LineKey($0.departure.line), $0.departure.line) }) { first, _ in first }
+        lines = byLine.sorted { $0.key < $1.key }.map(\.value)
+
+        let visible = chosen.isEmpty ? coming : coming.filter { chosen.contains(LineKey($0.departure.line)) }
+        switch order {
+        case .time:
+            rows = visible.map { Row(id: .run($0.departure.id), runs: [$0]) }
+            if let end = Self.end(of: known, among: visible) {
+                missingFrom = visible.firstIndex { $0.departure.time.best > end } ?? visible.count
+            }
+        case .line:
+            rows = Self.byDirection(visible)
         }
+
+        alerts = known.alerts
+        gaps = []
+        if !known.silentFeeds.isEmpty {
+            let old = coming.filter { known.silentFeeds.contains($0.departure.stop.feed) }
+            gaps.append(.silent(known.silentFeeds.sorted(), since: old.map(\.seenAt).min()))
+        }
+        if !known.expiredFeeds.isEmpty { gaps.append(.expired(known.expiredFeeds.sorted())) }
+        receivedAt = known.receivedAt
+        window = known.query.window
+    }
+
+    /// A run that passes at two stops of the place counts once, at the first one where it still stops. A circular line
+    /// that comes back to the same stop counts each time.
+    private static func withoutRepetitions(_ runs: [KnownDepartures.Run]) -> [KnownDepartures.Run] {
+        var stops: [RunID: StopID] = [:]
+        // The canceled calls only for a run that stops nowhere here.
+        for isCanceled in [false, true] {
+            for case let departure in runs.lazy.map(\.departure) where (departure.state == .canceled) == isCanceled {
+                stops[departure.run] = stops[departure.run] ?? departure.stop
+            }
+        }
+        return runs.filter { stops[$0.departure.run] == $0.departure.stop }
+    }
+
+    /// The moment until which no run is missing: the last run of the first line that ends at the limit of the answer.
+    private static func end(of known: KnownDepartures, among visible: [KnownDepartures.Run]) -> ServiceTime? {
+        struct Limited: Hashable {
+            var stop: StopID
+            var line: LineID
+            var headsign: String?
+        }
+        guard let limit = known.query.perLine else { return nil }
+        let lines = Set(visible.map(\.departure.line.id))
+        // Also those that have left: they counted when the answer was made.
+        let taking = known.runs.map(\.departure).filter { $0.state != .canceled && lines.contains($0.line.id) }
+        return Dictionary(grouping: taking) { Limited(stop: $0.stop, line: $0.line.id, headsign: $0.headsign) }
+            .values.filter { $0.count >= limit }.compactMap { $0.last?.time.best }.min()
     }
 
     /// In the order of the lines and not of the times: a row stays where it is when the board changes.
-    private static func byDirection(_ departures: [Departure], seenAt: Date, now: Date) -> [Row] {
-        Dictionary(grouping: departures) { Row.ID.direction(LineKey($0.line), $0.direction) }
-            .map { (id: $0.key, runs: $0.value) }
-            .sorted { left, right in
-                let (one, other) = (left.runs[0], right.runs[0])
-                if LineKey(one.line) != LineKey(other.line) { return isBefore(one.line, other.line) }
-                return one.direction.localizedStandardCompare(other.direction) == .orderedAscending
+    private static func byDirection(_ runs: [KnownDepartures.Run]) -> [Row] {
+        struct Direction: Hashable {
+            var line: LineKey
+            var name: String
+        }
+        return Dictionary(grouping: runs) { Direction(line: LineKey($0.departure.line), name: $0.departure.direction) }
+            .sorted { one, other in
+                one.key.line == other.key.line ? one.key.name.isBefore(other.key.name) : one.key.line < other.key.line
             }
-            .map { Row(id: $0.id, departure: DepartureSummary(next: $0.runs, seenAt: seenAt, now: now)) }
+            .map { Row(id: .direction($0.key.line, $0.key.name), runs: $0.value) }
     }
+}
 
-    private static func isBefore(_ one: Line, _ other: Line) -> Bool {
-        func rank(_ line: Line) -> Int { Mode.transit.firstIndex(of: line.mode) ?? Mode.transit.count }
-        if rank(one) != rank(other) { return rank(one) < rank(other) }
-        let byName = one.label.localizedStandardCompare(other.label)
-        return byName == .orderedSame ? one.id.feed < other.id.feed : byName == .orderedAscending
+nonisolated extension String {
+    /// As people order names: "2" before "10". Two different texts are never equal.
+    fileprivate func isBefore(_ other: String) -> Bool {
+        let order = localizedStandardCompare(other)
+        return order == .orderedSame ? self < other : order == .orderedAscending
     }
 }
 
@@ -89,16 +162,16 @@ nonisolated extension Departure {
 }
 
 nonisolated extension DepartureSummary {
-    /// The next runs of one line in one direction, in order of time, at least one. The first that takes place is
-    /// the large one; the canceled ones before it are named, because someone may be waiting for them.
-    init(next runs: [Departure], seenAt: Date, now: Date) {
-        let main = runs.firstIndex { $0.state != .canceled } ?? 0
-        let run = runs[main]
-        let time = DepartureTime(run.time, state: run.state, seenAt: seenAt, now: now)
-        let canceled = runs[..<main].map(\.time.best)
-        let later = runs[(main + 1)...].filter { $0.state != .canceled }.prefix(2).map(\.time.best)
+    /// The next runs of one line in one direction, or one run.
+    init(_ row: PlaceContent.Row, now: Date) {
+        let main = row.next.first ?? row.canceled[0]
+        let run = main.departure
+        let time = DepartureTime(run.time, state: run.state, seenAt: main.seenAt, now: now)
+        let canceled = (row.next.isEmpty ? row.canceled.dropFirst() : row.canceled[...]).map(\.departure.time.best)
+        let later = row.next.dropFirst().map(\.departure.time.best)
 
-        let name = [run.line.spokenName, runs.count == 1 ? run.trainNumber : nil].compactMap(\.self).joined(separator: " ")
+        let isOnlyRun = row.next.count + row.canceled.count == 1
+        let name = [run.line.spokenName, isOnlyRun ? run.trainNumber : nil].compactMap(\.self).joined(separator: " ")
         var spoken = [String(localized: "\(name) per \(run.direction)"), time.spoken]
         if !canceled.isEmpty {
             let clocks = canceled.map(\.spokenClock).formatted(.list(type: .and))

@@ -31,7 +31,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 ## Filters and choices
 
 - Order and lines are one menu in the bar. Choices that exclude each other are a `Picker`, the others are `Toggle`s that keep the menu open ([HIG Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons)). Coloured chips over the list were removed: a station has tens of lines, and they took the place of a departure.
-- What a filter hides is said in words over the list, with the way back: "Solo T1", "Mostra tutte". The symbol in the bar also takes the accent colour.
+- What a filter hides is said in words over the list, with the way back: "Solo T1", "Mostra tutte". The symbol in the bar also takes the accent colour. Only the traveller ends a filter.
 - The label of a menu must not change while it is open: another symbol makes the button again and closes it.
 
 ## Text

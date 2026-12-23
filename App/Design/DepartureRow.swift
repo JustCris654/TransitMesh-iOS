@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// What a row of departures says, ready to be drawn.
+/// What a row of departures says. Made while its row is drawn: a list has thousands of rows and shows ten.
 nonisolated struct DepartureSummary: Hashable {
     var line: Line
     /// Next to the line, for a train.

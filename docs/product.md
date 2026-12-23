@@ -62,9 +62,11 @@ A map that never goes away, and one panel with all the rest.
 - Title, distance, star for the favourites, "Vai qui" and "Parti da qui".
 - Alerts in force, one line each, open with a tap (R 20).
 - Departures of **the whole place**, all its platforms and both sides of the road. Two orders: **per linea** (row for each line and direction with the next three times) and **per orario**. Large stations open by time, the others by line. The choice is remembered.
-- One menu in the bar chooses the order and the lines to keep, from what is already loaded, without a request. What is hidden is said in words over the list, with the way back. Coloured chips were tried: a station has tens of lines, and they took the place of a departure.
+- One menu in the bar chooses the order and the lines to keep. What is hidden is said in words over the list, with the way back, and stays hidden until the traveller wants it back, also when a chosen line has no departures for a while. Coloured chips were tried: a station has tens of lines, and they took the place of a departure.
+- The lines are chosen from what is already loaded. Per linea loads only the next three runs of each line, so per orario asks again: until the answer comes, the list says from where on runs are missing.
 - A row: line in its colour, "verso ...", "4 min" large and "10:23" small (R 6), over 60 minutes only the clock. Live: wave symbol and the delay in words ("+3 min", "in orario"). Timetable: plain time, no symbol. Cancelled: stays in the list, struck through, with the word "Cancellata" (R 7).
 - Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato 20 s fa". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5): the time stays the last predicted one, with the words "era +3 min". Going back to the timetable would hide a late run that has still to come.
+- A feed that does not answer is named over the list, and its last rows stay with their age, as when the whole update fails.
 - Two service days around midnight are merged.
 
 ### 4. Trip page

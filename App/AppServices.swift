@@ -7,6 +7,7 @@ struct AppServices {
     let backend: BackendClient
     let addresses: AddressClient
     let places: PlaceStore
+    let feedNames: FeedNames
     let location = LocationService()
 
     static let placesFolder = URL.cachesDirectory.appending(path: "places")
@@ -19,6 +20,7 @@ struct AppServices {
         #endif
         addresses = AddressClient(server: ServerAddress.built("AddressServerURL"))
         places = PlaceStore(client: backend, folder: Self.placesFolder)
+        feedNames = FeedNames(backend: backend)
     }
 }
 

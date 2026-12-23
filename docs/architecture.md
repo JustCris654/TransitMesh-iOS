@@ -39,6 +39,7 @@ Rules between the parts:
 
 - Swift 6 mode everywhere. `App` is on the main actor by default, `Core` is not isolated.
 - `NonisolatedNonsendingByDefault` is on: an `async` function runs where it is called. **Work on large data (decoding, building map features, sorting) must be `@concurrent`**, otherwise it runs on the main thread.
+- A page that sorts many rows makes its content in a `@concurrent` function, for the state that its model has at that moment, and the last one asked wins (`PlaceModel.show`). It holds what to show, not the texts: those are made while a row is drawn. Texts for the 2,700 departures of a day at Termini took 95 ms, the content without them takes 3.
 - A search while typing is `.task(id: query)`: a new key cancels the old task, and an answer is checked for cancellation before it is shown.
 - Polling is a loop in a `.task(id:)` whose id holds what is shown and whether the scene is active. There is no global "stop when inactive" in the network layer, because a journey under guidance must go on.
 - Shared data (places by tile, lines, feeds) lives in one `actor`, which keeps the running task for each key: two views that ask for the same tile make one request.

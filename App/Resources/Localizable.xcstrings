@@ -74,6 +74,7 @@
     "%lld s fa" : {},
     "+%lld min" : {},
     "Aggiornato %@" : {},
+    "Alcuni orari non rispondono" : {},
     "Annulla" : {},
     "Avviso dell'operatore" : {},
     "Avviso: %@" : {},
@@ -88,6 +89,7 @@
     "Corsa cancellata" : {},
     "Corse in più" : {},
     "Da orario, senza dati in tempo reale" : {},
+    "Da qui mancano delle partenze" : {},
     "Di solito bastano pochi secondi." : {},
     "Fermata spostata" : {},
     "Fine: %@, %@" : {
@@ -120,6 +122,7 @@
     "La tua fermata" : {},
     "Leggi sul sito dell'operatore" : {},
     "Linea %@" : {},
+    "Mancano alcuni orari di oggi" : {},
     "Mancano gli orari di oggi di %@" : {},
     "Mappa di sfondo: Apple Maps" : {},
     "Mappa e strade" : {},

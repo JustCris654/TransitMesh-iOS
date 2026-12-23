@@ -21,10 +21,15 @@ struct PanelView: View {
     @ViewBuilder private func destination(_ page: Page) -> some View {
         switch page {
         case .place(let place):
-            PlaceScreen(model: router.model(for: page) { PlaceModel(place: place, backend: services.backend) })
+            let model = router.model(for: page) {
+                PlaceModel(place: place, backend: services.backend, feedNames: services.feedNames)
+            }
+            PlaceScreen(model: model)
                 .showsOnMap(MapContent(place: place), page: page)
         case .stop(let stop):
-            let model = router.model(for: page) { PlaceModel(stop: stop, backend: services.backend) }
+            let model = router.model(for: page) {
+                PlaceModel(stop: stop, backend: services.backend, feedNames: services.feedNames)
+            }
             PlaceScreen(model: model)
                 .showsOnMap(MapContent(place: model.place), page: page)
         case .trip(let trip):
