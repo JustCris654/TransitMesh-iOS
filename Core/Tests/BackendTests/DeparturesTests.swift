@@ -71,24 +71,9 @@ import Testing
     #expect(trip.line == departure.line)
     #expect(trip.state == .live)
     let call = try #require(trip.calls.first { $0.stop.id == departure.stop })
-    // The time of the timetable comes as seconds of the day here, and as a time in the board.
     #expect(call.departure.scheduled == departure.time.scheduled)
     let first = try #require(trip.path.first)
     #expect(first.distance(to: trip.calls[0].stop.coordinate) < 200)
-}
-
-@Test func timetableOfTheNightWhenTheClocksChange() async throws {
-    var recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip")
-    let times = [("2027-03-28T01:30:00+01:00", 9000), ("2027-03-28T10:00:00+02:00", 36000)]
-    recording.stopTimes = zip(recording.stopTimes, times).map { call, time in
-        var call = call
-        (call.arrival, call.departure) = (time.0, time.0)
-        (call.arrivalS, call.departureS) = (Int32(time.1), Int32(time.1))
-        return call
-    }
-    let trip = try await FakeServer(.message(recording)).client.trip(
-        RunID(feed: "actv-nav", trip: recording.trip.tripID, serviceDate: "2027-03-28"))
-    #expect(trip.calls.map(\.departure.delayMinutes) == [0, 0])
 }
 
 @Test func vehiclesInSight() async throws {

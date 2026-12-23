@@ -20,113 +20,158 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-nonisolated struct Transitmesh_V1_PlanRequest: Sendable {
+nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Required without `on_board`, not used with it.
   var from: Transitmesh_V1_LatLon {
-    get {_from ?? Transitmesh_V1_LatLon()}
-    set {_from = newValue}
+    get {_storage._from ?? Transitmesh_V1_LatLon()}
+    set {_uniqueStorage()._from = newValue}
   }
   /// Returns true if `from` has been explicitly set.
-  var hasFrom: Bool {self._from != nil}
+  var hasFrom: Bool {_storage._from != nil}
   /// Clears the value of `from`. Subsequent reads from it will return its default value.
-  mutating func clearFrom() {self._from = nil}
+  mutating func clearFrom() {_uniqueStorage()._from = nil}
 
   var to: Transitmesh_V1_LatLon {
-    get {_to ?? Transitmesh_V1_LatLon()}
-    set {_to = newValue}
+    get {_storage._to ?? Transitmesh_V1_LatLon()}
+    set {_uniqueStorage()._to = newValue}
   }
   /// Returns true if `to` has been explicitly set.
-  var hasTo: Bool {self._to != nil}
+  var hasTo: Bool {_storage._to != nil}
   /// Clears the value of `to`. Subsequent reads from it will return its default value.
-  mutating func clearTo() {self._to = nil}
+  mutating func clearTo() {_uniqueStorage()._to = nil}
 
   /// RFC 3339 ("2026-11-30T08:15:00+01:00"), or local time in the timezone of
   /// the server without offset ("2026-11-30T08:15:00"). Empty: now.
-  var departure: String = String()
+  var departure: String {
+    get {_storage._departure}
+    set {_uniqueStorage()._departure = newValue}
+  }
 
   /// 3 to 5, default 3. An upper bound: fewer may come back.
   var maxItineraries: UInt32 {
-    get {_maxItineraries ?? 0}
-    set {_maxItineraries = newValue}
+    get {_storage._maxItineraries ?? 0}
+    set {_uniqueStorage()._maxItineraries = newValue}
   }
   /// Returns true if `maxItineraries` has been explicitly set.
-  var hasMaxItineraries: Bool {self._maxItineraries != nil}
+  var hasMaxItineraries: Bool {_storage._maxItineraries != nil}
   /// Clears the value of `maxItineraries`. Subsequent reads from it will return its default value.
-  mutating func clearMaxItineraries() {self._maxItineraries = nil}
+  mutating func clearMaxItineraries() {_uniqueStorage()._maxItineraries = nil}
 
   /// 1800 to 43200, default 10800. Itineraries leave from `departure` to
   /// `departure` plus this many seconds.
   var searchWindowS: UInt32 {
-    get {_searchWindowS ?? 0}
-    set {_searchWindowS = newValue}
+    get {_storage._searchWindowS ?? 0}
+    set {_uniqueStorage()._searchWindowS = newValue}
   }
   /// Returns true if `searchWindowS` has been explicitly set.
-  var hasSearchWindowS: Bool {self._searchWindowS != nil}
+  var hasSearchWindowS: Bool {_storage._searchWindowS != nil}
   /// Clears the value of `searchWindowS`. Subsequent reads from it will return its default value.
-  mutating func clearSearchWindowS() {self._searchWindowS = nil}
+  mutating func clearSearchWindowS() {_uniqueStorage()._searchWindowS = nil}
 
   /// 100 to 5000, default 1000. Longest walk to the first stop, and from the
   /// last stop.
   var maxAccessM: UInt32 {
-    get {_maxAccessM ?? 0}
-    set {_maxAccessM = newValue}
+    get {_storage._maxAccessM ?? 0}
+    set {_uniqueStorage()._maxAccessM = newValue}
   }
   /// Returns true if `maxAccessM` has been explicitly set.
-  var hasMaxAccessM: Bool {self._maxAccessM != nil}
+  var hasMaxAccessM: Bool {_storage._maxAccessM != nil}
   /// Clears the value of `maxAccessM`. Subsequent reads from it will return its default value.
-  mutating func clearMaxAccessM() {self._maxAccessM = nil}
+  mutating func clearMaxAccessM() {_uniqueStorage()._maxAccessM = nil}
 
   /// `departure` is the latest arrival at `to` instead of the earliest
   /// departure from `from`, and must be set. The search window then goes back
   /// from it.
-  var arriveBy: Bool = false
+  var arriveBy: Bool {
+    get {_storage._arriveBy}
+    set {_uniqueStorage()._arriveBy = newValue}
+  }
 
   /// Shared vehicles the journey may use: MODE_BICYCLE, MODE_SCOOTER,
   /// MODE_MOPED, MODE_CAR. Empty: public transport and walking only.
-  var sharingModes: [Transitmesh_V1_Mode] = []
+  var sharingModes: [Transitmesh_V1_Mode] {
+    get {_storage._sharingModes}
+    set {_uniqueStorage()._sharingModes = newValue}
+  }
 
   /// Most changes of vehicle, 0 for direct journeys only. The limit of the
   /// server (default 10) holds next to it.
   var maxTransfers: UInt32 {
-    get {_maxTransfers ?? 0}
-    set {_maxTransfers = newValue}
+    get {_storage._maxTransfers ?? 0}
+    set {_uniqueStorage()._maxTransfers = newValue}
   }
   /// Returns true if `maxTransfers` has been explicitly set.
-  var hasMaxTransfers: Bool {self._maxTransfers != nil}
+  var hasMaxTransfers: Bool {_storage._maxTransfers != nil}
   /// Clears the value of `maxTransfers`. Subsequent reads from it will return its default value.
-  mutating func clearMaxTransfers() {self._maxTransfers = nil}
+  mutating func clearMaxTransfers() {_uniqueStorage()._maxTransfers = nil}
 
   /// Public transport not to use: MODE_BUS, MODE_TRAM, MODE_RAIL, MODE_FERRY.
-  var avoidModes: [Transitmesh_V1_Mode] = []
+  var avoidModes: [Transitmesh_V1_Mode] {
+    get {_storage._avoidModes}
+    set {_uniqueStorage()._avoidModes = newValue}
+  }
 
   /// 0.5 to 2.0 metres per second, default 1.3. Walks take longer or shorter,
   /// how far they may go stays the same.
   var walkSpeedMps: Double {
-    get {_walkSpeedMps ?? 0}
-    set {_walkSpeedMps = newValue}
+    get {_storage._walkSpeedMps ?? 0}
+    set {_uniqueStorage()._walkSpeedMps = newValue}
   }
   /// Returns true if `walkSpeedMps` has been explicitly set.
-  var hasWalkSpeedMps: Bool {self._walkSpeedMps != nil}
+  var hasWalkSpeedMps: Bool {_storage._walkSpeedMps != nil}
   /// Clears the value of `walkSpeedMps`. Subsequent reads from it will return its default value.
-  mutating func clearWalkSpeedMps() {self._walkSpeedMps = nil}
+  mutating func clearWalkSpeedMps() {_uniqueStorage()._walkSpeedMps = nil}
 
   /// Also list the `alternatives` of every transit leg.
-  var legAlternatives: Bool = false
+  var legAlternatives: Bool {
+    get {_storage._legAlternatives}
+    set {_uniqueStorage()._legAlternatives = newValue}
+  }
+
+  /// Start on this vehicle, where the traveller is at `departure`, instead of a
+  /// place. Every itinerary then begins with a leg on it, from the stop before the
+  /// next one to where the traveller gets off: at a change, or to walk to `to`.
+  /// Not with `arrive_by`. `sharing_modes` has no effect.
+  var onBoard: Transitmesh_V1_OnBoard {
+    get {_storage._onBoard ?? Transitmesh_V1_OnBoard()}
+    set {_uniqueStorage()._onBoard = newValue}
+  }
+  /// Returns true if `onBoard` has been explicitly set.
+  var hasOnBoard: Bool {_storage._onBoard != nil}
+  /// Clears the value of `onBoard`. Subsequent reads from it will return its default value.
+  mutating func clearOnBoard() {_uniqueStorage()._onBoard = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _from: Transitmesh_V1_LatLon? = nil
-  fileprivate var _to: Transitmesh_V1_LatLon? = nil
-  fileprivate var _maxItineraries: UInt32? = nil
-  fileprivate var _searchWindowS: UInt32? = nil
-  fileprivate var _maxAccessM: UInt32? = nil
-  fileprivate var _maxTransfers: UInt32? = nil
-  fileprivate var _walkSpeedMps: Double? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// A vehicle under way.
+nonisolated struct Transitmesh_V1_OnBoard: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var feedID: String = String()
+
+  var tripID: String = String()
+
+  /// YYYY-MM-DD, as in the leg of the ride.
+  var serviceDate: String = String()
+
+  /// Position in the stops of the trip of the next stop, or of the one where the
+  /// vehicle stands and the traveller can still get off. At least 1.
+  var nextIndex: UInt32 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
 }
 
 nonisolated struct Transitmesh_V1_PlanResponse: Sendable {
@@ -416,6 +461,44 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
     set {_uniqueStorage()._tightChange = newValue}
   }
 
+  /// Transit legs: positions of `from` and `to` in the stops of the trip, from 0,
+  /// as in the `stop_times` of `GetTrip`. A trip can call at the same stop twice.
+  var fromIndex: UInt32 {
+    get {_storage._fromIndex ?? 0}
+    set {_uniqueStorage()._fromIndex = newValue}
+  }
+  /// Returns true if `fromIndex` has been explicitly set.
+  var hasFromIndex: Bool {_storage._fromIndex != nil}
+  /// Clears the value of `fromIndex`. Subsequent reads from it will return its default value.
+  mutating func clearFromIndex() {_uniqueStorage()._fromIndex = nil}
+
+  var toIndex: UInt32 {
+    get {_storage._toIndex ?? 0}
+    set {_uniqueStorage()._toIndex = newValue}
+  }
+  /// Returns true if `toIndex` has been explicitly set.
+  var hasToIndex: Bool {_storage._toIndex != nil}
+  /// Clears the value of `toIndex`. Subsequent reads from it will return its default value.
+  mutating func clearToIndex() {_uniqueStorage()._toIndex = nil}
+
+  /// Transit legs: `geometry` is the line that the vehicle follows. False: it goes
+  /// straight from stop to stop, because the feed has no line for the trip.
+  var geometryFollowsLine: Bool {
+    get {_storage._geometryFollowsLine}
+    set {_uniqueStorage()._geometryFollowsLine = newValue}
+  }
+
+  /// Number of the train, such as "3571". Not set for any other vehicle: the rules
+  /// are those of `StopDeparture.trip_short_name`.
+  var tripShortName: String {
+    get {_storage._tripShortName ?? String()}
+    set {_uniqueStorage()._tripShortName = newValue}
+  }
+  /// Returns true if `tripShortName` has been explicitly set.
+  var hasTripShortName: Bool {_storage._tripShortName != nil}
+  /// Clears the value of `tripShortName`. Subsequent reads from it will return its default value.
+  mutating func clearTripShortName() {_uniqueStorage()._tripShortName = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -492,11 +575,45 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   mutating func clearHeadsign() {_uniqueStorage()._headsign = nil}
 
   /// It fits between the legs before and after this one. False for the next
-  /// departure when it comes too late for the rest of the itinerary.
+  /// departure when it comes too late for the rest of the itinerary, and in a
+  /// refresh for all when the next ride cannot be taken or is not known.
   var keepsConnections: Bool {
     get {_storage._keepsConnections}
     set {_uniqueStorage()._keepsConnections = newValue}
   }
+
+  /// As in the leg.
+  var tripShortName: String {
+    get {_storage._tripShortName ?? String()}
+    set {_uniqueStorage()._tripShortName = newValue}
+  }
+  /// Returns true if `tripShortName` has been explicitly set.
+  var hasTripShortName: Bool {_storage._tripShortName != nil}
+  /// Clears the value of `tripShortName`. Subsequent reads from it will return its default value.
+  mutating func clearTripShortName() {_uniqueStorage()._tripShortName = nil}
+
+  /// Positions of `from` and `to` in the stops of the trip, as in the leg.
+  var fromIndex: UInt32 {
+    get {_storage._fromIndex}
+    set {_uniqueStorage()._fromIndex = newValue}
+  }
+
+  var toIndex: UInt32 {
+    get {_storage._toIndex}
+    set {_uniqueStorage()._toIndex = newValue}
+  }
+
+  /// Seconds from `arrival` to the stop of the next ride, or to the destination:
+  /// what `ItineraryRide.walk_after_s` is for who takes this one. At another
+  /// platform it is not the walk after the leg.
+  var walkAfterS: UInt32 {
+    get {_storage._walkAfterS ?? 0}
+    set {_uniqueStorage()._walkAfterS = newValue}
+  }
+  /// Returns true if `walkAfterS` has been explicitly set.
+  var hasWalkAfterS: Bool {_storage._walkAfterS != nil}
+  /// Clears the value of `walkAfterS`. Subsequent reads from it will return its default value.
+  mutating func clearWalkAfterS() {_uniqueStorage()._walkAfterS = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -724,6 +841,419 @@ nonisolated struct Transitmesh_V1_GraphTiming: Sendable {
   init() {}
 }
 
+nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The rides that are left, in order: the one under way first, without those
+  /// that are over. 1 to 20.
+  var rides: [Transitmesh_V1_ItineraryRide] = []
+
+  /// When the traveller can be at the stop where the first ride starts, as
+  /// `PlanRequest.departure`. Who is there already sends the time when they got
+  /// there, not the present one: with that the ride would be lost as soon as its
+  /// timetable is over, and the vehicle may just be late. None of the `alternatives`
+  /// of that ride has left before now. Empty: on board of the first ride already.
+  var readyAt: String = String()
+
+  /// Also list the `alternatives` of the rides that have not begun. It costs the
+  /// server more than the rest: ask for them when they are to be shown.
+  var alternatives: Bool = false
+
+  /// As in `PlanRequest`, and best the same as in the plan of the journey: the
+  /// other departures are none of these modes, and the walks between the platforms
+  /// of a station take as long as at this speed. The rides stay as they are.
+  var avoidModes: [Transitmesh_V1_Mode] = []
+
+  var walkSpeedMps: Double {
+    get {_walkSpeedMps ?? 0}
+    set {_walkSpeedMps = newValue}
+  }
+  /// Returns true if `walkSpeedMps` has been explicitly set.
+  var hasWalkSpeedMps: Bool {self._walkSpeedMps != nil}
+  /// Clears the value of `walkSpeedMps`. Subsequent reads from it will return its default value.
+  mutating func clearWalkSpeedMps() {self._walkSpeedMps = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _walkSpeedMps: Double? = nil
+}
+
+/// A ride of the journey, with the names it has in its `Leg`.
+nonisolated struct Transitmesh_V1_ItineraryRide: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var feedID: String = String()
+
+  var tripID: String = String()
+
+  /// YYYY-MM-DD.
+  var serviceDate: String = String()
+
+  var fromIndex: UInt32 = 0
+
+  var toIndex: UInt32 = 0
+
+  /// Seconds on foot after the ride: to the stop of the next one, or to the
+  /// destination. As in the plan, or as the client expects them.
+  var walkAfterS: UInt32 = 0
+
+  /// `stop_id` of the two stops. When they are set and the trip has other stops
+  /// there, it is another version of the trip, and the ride is STATE_UNKNOWN. A
+  /// new platform of the same station is not another stop.
+  var fromStopID: String {
+    get {_fromStopID ?? String()}
+    set {_fromStopID = newValue}
+  }
+  /// Returns true if `fromStopID` has been explicitly set.
+  var hasFromStopID: Bool {self._fromStopID != nil}
+  /// Clears the value of `fromStopID`. Subsequent reads from it will return its default value.
+  mutating func clearFromStopID() {self._fromStopID = nil}
+
+  var toStopID: String {
+    get {_toStopID ?? String()}
+    set {_toStopID = newValue}
+  }
+  /// Returns true if `toStopID` has been explicitly set.
+  var hasToStopID: Bool {self._toStopID != nil}
+  /// Clears the value of `toStopID`. Subsequent reads from it will return its default value.
+  mutating func clearToStopID() {self._toStopID = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _fromStopID: String? = nil
+  fileprivate var _toStopID: String? = nil
+}
+
+nonisolated struct Transitmesh_V1_RefreshItineraryResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// One for each ride of the request, in the same order.
+  var rides: [Transitmesh_V1_RideUpdate] = []
+
+  /// At the destination, RFC 3339 with offset. Not set when the journey does not
+  /// work any more, or when a ride of it is not known: a ride that is not
+  /// STATE_SCHEDULED or STATE_LIVE, a skipped stop at its start or end, a change
+  /// that is lost.
+  var arrival: String {
+    get {_arrival ?? String()}
+    set {_arrival = newValue}
+  }
+  /// Returns true if `arrival` has been explicitly set.
+  var hasArrival: Bool {self._arrival != nil}
+  /// Clears the value of `arrival`. Subsequent reads from it will return its default value.
+  mutating func clearArrival() {self._arrival = nil}
+
+  /// About how old the real-time data of the rides in STATE_LIVE is: the time
+  /// since a vehicle of their feed last sent its position, of the feed where that
+  /// is longest ago. Not set when no such feed has positions.
+  var realtimeAgeS: UInt32 {
+    get {_realtimeAgeS ?? 0}
+    set {_realtimeAgeS = newValue}
+  }
+  /// Returns true if `realtimeAgeS` has been explicitly set.
+  var hasRealtimeAgeS: Bool {self._realtimeAgeS != nil}
+  /// Clears the value of `realtimeAgeS`. Subsequent reads from it will return its default value.
+  mutating func clearRealtimeAgeS() {self._realtimeAgeS = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _arrival: String? = nil
+  fileprivate var _realtimeAgeS: UInt32? = nil
+}
+
+nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var state: Transitmesh_V1_RideUpdate.State {
+    get {_storage._state}
+    set {_uniqueStorage()._state = newValue}
+  }
+
+  /// At the two stops of the ride, RFC 3339 with the offset of the feed timezone,
+  /// as every time of this message. Best known: predicted, else from the
+  /// timetable. The predictions for a stop usually end when the vehicle has left
+  /// it, so `departure` can go back to the timetable during the ride.
+  var departure: String {
+    get {_storage._departure ?? String()}
+    set {_uniqueStorage()._departure = newValue}
+  }
+  /// Returns true if `departure` has been explicitly set.
+  var hasDeparture: Bool {_storage._departure != nil}
+  /// Clears the value of `departure`. Subsequent reads from it will return its default value.
+  mutating func clearDeparture() {_uniqueStorage()._departure = nil}
+
+  var arrival: String {
+    get {_storage._arrival ?? String()}
+    set {_uniqueStorage()._arrival = newValue}
+  }
+  /// Returns true if `arrival` has been explicitly set.
+  var hasArrival: Bool {_storage._arrival != nil}
+  /// Clears the value of `arrival`. Subsequent reads from it will return its default value.
+  mutating func clearArrival() {_uniqueStorage()._arrival = nil}
+
+  /// Times of the timetable, in STATE_LIVE. Not set for an added trip.
+  var scheduledDeparture: String {
+    get {_storage._scheduledDeparture ?? String()}
+    set {_uniqueStorage()._scheduledDeparture = newValue}
+  }
+  /// Returns true if `scheduledDeparture` has been explicitly set.
+  var hasScheduledDeparture: Bool {_storage._scheduledDeparture != nil}
+  /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledDeparture() {_uniqueStorage()._scheduledDeparture = nil}
+
+  var scheduledArrival: String {
+    get {_storage._scheduledArrival ?? String()}
+    set {_uniqueStorage()._scheduledArrival = newValue}
+  }
+  /// Returns true if `scheduledArrival` has been explicitly set.
+  var hasScheduledArrival: Bool {_storage._scheduledArrival != nil}
+  /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
+
+  /// Every stop from the first to the last of the ride, both included. When the
+  /// first or the last one is REALTIME_STATE_CANCELED, the vehicle runs but does
+  /// not stop there.
+  var stops: [Transitmesh_V1_StopUpdate] {
+    get {_storage._stops}
+    set {_uniqueStorage()._stops = newValue}
+  }
+
+  /// In force during the ride, for the trip, its route or the two stops.
+  var alerts: [Transitmesh_V1_Alert] {
+    get {_storage._alerts}
+    set {_uniqueStorage()._alerts = newValue}
+  }
+
+  /// The vehicle that runs the trip, when the feed says where it is.
+  var vehicle: Transitmesh_V1_VehiclePosition {
+    get {_storage._vehicle ?? Transitmesh_V1_VehiclePosition()}
+    set {_uniqueStorage()._vehicle = newValue}
+  }
+  /// Returns true if `vehicle` has been explicitly set.
+  var hasVehicle: Bool {_storage._vehicle != nil}
+  /// Clears the value of `vehicle`. Subsequent reads from it will return its default value.
+  mutating func clearVehicle() {_uniqueStorage()._vehicle = nil}
+
+  /// Whether the traveller gets on in time. Not set when on board already, or
+  /// when this ride or the one before cannot be taken or is not known.
+  var change: Transitmesh_V1_Change {
+    get {_storage._change ?? Transitmesh_V1_Change()}
+    set {_uniqueStorage()._change = newValue}
+  }
+  /// Returns true if `change` has been explicitly set.
+  var hasChange: Bool {_storage._change != nil}
+  /// Clears the value of `change`. Subsequent reads from it will return its default value.
+  mutating func clearChange() {_uniqueStorage()._change = nil}
+
+  /// Other departures of any line between the two stops or their stations, up to
+  /// two hours after the end of this one, as in `Leg.alternatives`. For a ride that has not
+  /// begun, also a canceled one, when it is known from when the traveller can take
+  /// another: from `ready_at` or now, the later one, or after the ride before.
+  var alternatives: [Transitmesh_V1_LegAlternative] {
+    get {_storage._alternatives}
+    set {_uniqueStorage()._alternatives = newValue}
+  }
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum State: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+
+    /// The times are those of the timetable: nothing else is known. A ride can go
+    /// back to this from STATE_LIVE for a minute or two, because sources drop a trip
+    /// now and then, often when it is about to leave. The vehicle is not on time
+    /// again: keep its last live times for that long.
+    case scheduled // = 1
+
+    /// `departure` or `arrival` is predicted or measured.
+    case live // = 2
+
+    /// The trip does not run. The times are those of the timetable.
+    case canceled // = 3
+
+    /// The feed has no such ride on that day, or not any more. Look for another
+    /// journey. Nothing else is set.
+    case unknown // = 4
+
+    /// The feed did not answer. The last times still count. Nothing else is set.
+    case unavailable // = 5
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .scheduled
+      case 2: self = .live
+      case 3: self = .canceled
+      case 4: self = .unknown
+      case 5: self = .unavailable
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .scheduled: return 1
+      case .live: return 2
+      case .canceled: return 3
+      case .unknown: return 4
+      case .unavailable: return 5
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_RideUpdate.State] = [
+      .unspecified,
+      .scheduled,
+      .live,
+      .canceled,
+      .unknown,
+      .unavailable,
+    ]
+
+  }
+
+  init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+nonisolated struct Transitmesh_V1_StopUpdate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var stopID: String = String()
+
+  var arrival: String = String()
+
+  /// Not set when it is the same as `arrival`.
+  var departure: String {
+    get {_departure ?? String()}
+    set {_departure = newValue}
+  }
+  /// Returns true if `departure` has been explicitly set.
+  var hasDeparture: Bool {self._departure != nil}
+  /// Clears the value of `departure`. Subsequent reads from it will return its default value.
+  mutating func clearDeparture() {self._departure = nil}
+
+  /// REALTIME_STATE_CANCELED: the vehicle skips this stop.
+  var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
+
+  /// Only when `stop_id` is another platform than in the timetable: its name, and
+  /// the code shown to passengers there, as in `Stop`, if the feed has one.
+  var name: String {
+    get {_name ?? String()}
+    set {_name = newValue}
+  }
+  /// Returns true if `name` has been explicitly set.
+  var hasName: Bool {self._name != nil}
+  /// Clears the value of `name`. Subsequent reads from it will return its default value.
+  mutating func clearName() {self._name = nil}
+
+  var code: String {
+    get {_code ?? String()}
+    set {_code = newValue}
+  }
+  /// Returns true if `code` has been explicitly set.
+  var hasCode: Bool {self._code != nil}
+  /// Clears the value of `code`. Subsequent reads from it will return its default value.
+  mutating func clearCode() {self._code = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _departure: String? = nil
+  fileprivate var _name: String? = nil
+  fileprivate var _code: String? = nil
+}
+
+/// From being at the stop to the departure of a ride: after `ready_at` for the
+/// first one, after the arrival of the ride before and the walk for the others.
+nonisolated struct Transitmesh_V1_Change: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Negative when the traveller is there too late.
+  var spareS: Int32 = 0
+
+  var verdict: Transitmesh_V1_Change.Verdict = .unspecified
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum Verdict: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+    case safe // = 1
+
+    /// Less than the 60 seconds that a plan asks for, or little and the next
+    /// departure arrives more than 30 minutes later, as `Leg.tight_change`.
+    case tight // = 2
+
+    /// The vehicle leaves before the traveller is there.
+    case lost // = 3
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .safe
+      case 2: self = .tight
+      case 3: self = .lost
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .safe: return 1
+      case .tight: return 2
+      case .lost: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_Change.Verdict] = [
+      .unspecified,
+      .safe,
+      .tight,
+      .lost,
+    ]
+
+  }
+
+  init() {}
+}
+
 nonisolated struct Transitmesh_V1_GetInfoRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -822,7 +1352,161 @@ fileprivate nonisolated let _protobuf_package = "transitmesh.v1"
 
 nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PlanRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{4}\u{2}on_board\0")
+
+  fileprivate class _StorageClass {
+    var _from: Transitmesh_V1_LatLon? = nil
+    var _to: Transitmesh_V1_LatLon? = nil
+    var _departure: String = String()
+    var _maxItineraries: UInt32? = nil
+    var _searchWindowS: UInt32? = nil
+    var _maxAccessM: UInt32? = nil
+    var _arriveBy: Bool = false
+    var _sharingModes: [Transitmesh_V1_Mode] = []
+    var _maxTransfers: UInt32? = nil
+    var _avoidModes: [Transitmesh_V1_Mode] = []
+    var _walkSpeedMps: Double? = nil
+    var _legAlternatives: Bool = false
+    var _onBoard: Transitmesh_V1_OnBoard? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _from = source._from
+      _to = source._to
+      _departure = source._departure
+      _maxItineraries = source._maxItineraries
+      _searchWindowS = source._searchWindowS
+      _maxAccessM = source._maxAccessM
+      _arriveBy = source._arriveBy
+      _sharingModes = source._sharingModes
+      _maxTransfers = source._maxTransfers
+      _avoidModes = source._avoidModes
+      _walkSpeedMps = source._walkSpeedMps
+      _legAlternatives = source._legAlternatives
+      _onBoard = source._onBoard
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._from) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._to) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._departure) }()
+        case 4: try { try decoder.decodeSingularUInt32Field(value: &_storage._maxItineraries) }()
+        case 5: try { try decoder.decodeSingularUInt32Field(value: &_storage._searchWindowS) }()
+        case 6: try { try decoder.decodeSingularUInt32Field(value: &_storage._maxAccessM) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._arriveBy) }()
+        case 8: try { try decoder.decodeRepeatedEnumField(value: &_storage._sharingModes) }()
+        case 9: try { try decoder.decodeSingularUInt32Field(value: &_storage._maxTransfers) }()
+        case 10: try { try decoder.decodeRepeatedEnumField(value: &_storage._avoidModes) }()
+        case 11: try { try decoder.decodeSingularDoubleField(value: &_storage._walkSpeedMps) }()
+        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._legAlternatives) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._onBoard) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._from {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      try { if let v = _storage._to {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if !_storage._departure.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._departure, fieldNumber: 3)
+      }
+      try { if let v = _storage._maxItineraries {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._searchWindowS {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._maxAccessM {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 6)
+      } }()
+      if _storage._arriveBy != false {
+        try visitor.visitSingularBoolField(value: _storage._arriveBy, fieldNumber: 7)
+      }
+      if !_storage._sharingModes.isEmpty {
+        try visitor.visitPackedEnumField(value: _storage._sharingModes, fieldNumber: 8)
+      }
+      try { if let v = _storage._maxTransfers {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 9)
+      } }()
+      if !_storage._avoidModes.isEmpty {
+        try visitor.visitPackedEnumField(value: _storage._avoidModes, fieldNumber: 10)
+      }
+      try { if let v = _storage._walkSpeedMps {
+        try visitor.visitSingularDoubleField(value: v, fieldNumber: 11)
+      } }()
+      if _storage._legAlternatives != false {
+        try visitor.visitSingularBoolField(value: _storage._legAlternatives, fieldNumber: 12)
+      }
+      try { if let v = _storage._onBoard {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_PlanRequest, rhs: Transitmesh_V1_PlanRequest) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._from != rhs_storage._from {return false}
+        if _storage._to != rhs_storage._to {return false}
+        if _storage._departure != rhs_storage._departure {return false}
+        if _storage._maxItineraries != rhs_storage._maxItineraries {return false}
+        if _storage._searchWindowS != rhs_storage._searchWindowS {return false}
+        if _storage._maxAccessM != rhs_storage._maxAccessM {return false}
+        if _storage._arriveBy != rhs_storage._arriveBy {return false}
+        if _storage._sharingModes != rhs_storage._sharingModes {return false}
+        if _storage._maxTransfers != rhs_storage._maxTransfers {return false}
+        if _storage._avoidModes != rhs_storage._avoidModes {return false}
+        if _storage._walkSpeedMps != rhs_storage._walkSpeedMps {return false}
+        if _storage._legAlternatives != rhs_storage._legAlternatives {return false}
+        if _storage._onBoard != rhs_storage._onBoard {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_OnBoard: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".OnBoard"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}feed_id\0\u{3}trip_id\0\u{3}service_date\0\u{3}next_index\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -830,80 +1514,36 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._from) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._to) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.departure) }()
-      case 4: try { try decoder.decodeSingularUInt32Field(value: &self._maxItineraries) }()
-      case 5: try { try decoder.decodeSingularUInt32Field(value: &self._searchWindowS) }()
-      case 6: try { try decoder.decodeSingularUInt32Field(value: &self._maxAccessM) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.arriveBy) }()
-      case 8: try { try decoder.decodeRepeatedEnumField(value: &self.sharingModes) }()
-      case 9: try { try decoder.decodeSingularUInt32Field(value: &self._maxTransfers) }()
-      case 10: try { try decoder.decodeRepeatedEnumField(value: &self.avoidModes) }()
-      case 11: try { try decoder.decodeSingularDoubleField(value: &self._walkSpeedMps) }()
-      case 12: try { try decoder.decodeSingularBoolField(value: &self.legAlternatives) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.feedID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.tripID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.serviceDate) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.nextIndex) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._from {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try { if let v = self._to {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.departure.isEmpty {
-      try visitor.visitSingularStringField(value: self.departure, fieldNumber: 3)
+    if !self.feedID.isEmpty {
+      try visitor.visitSingularStringField(value: self.feedID, fieldNumber: 1)
     }
-    try { if let v = self._maxItineraries {
-      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 4)
-    } }()
-    try { if let v = self._searchWindowS {
-      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 5)
-    } }()
-    try { if let v = self._maxAccessM {
-      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 6)
-    } }()
-    if self.arriveBy != false {
-      try visitor.visitSingularBoolField(value: self.arriveBy, fieldNumber: 7)
+    if !self.tripID.isEmpty {
+      try visitor.visitSingularStringField(value: self.tripID, fieldNumber: 2)
     }
-    if !self.sharingModes.isEmpty {
-      try visitor.visitPackedEnumField(value: self.sharingModes, fieldNumber: 8)
+    if !self.serviceDate.isEmpty {
+      try visitor.visitSingularStringField(value: self.serviceDate, fieldNumber: 3)
     }
-    try { if let v = self._maxTransfers {
-      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 9)
-    } }()
-    if !self.avoidModes.isEmpty {
-      try visitor.visitPackedEnumField(value: self.avoidModes, fieldNumber: 10)
-    }
-    try { if let v = self._walkSpeedMps {
-      try visitor.visitSingularDoubleField(value: v, fieldNumber: 11)
-    } }()
-    if self.legAlternatives != false {
-      try visitor.visitSingularBoolField(value: self.legAlternatives, fieldNumber: 12)
+    if self.nextIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.nextIndex, fieldNumber: 4)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Transitmesh_V1_PlanRequest, rhs: Transitmesh_V1_PlanRequest) -> Bool {
-    if lhs._from != rhs._from {return false}
-    if lhs._to != rhs._to {return false}
-    if lhs.departure != rhs.departure {return false}
-    if lhs._maxItineraries != rhs._maxItineraries {return false}
-    if lhs._searchWindowS != rhs._searchWindowS {return false}
-    if lhs._maxAccessM != rhs._maxAccessM {return false}
-    if lhs.arriveBy != rhs.arriveBy {return false}
-    if lhs.sharingModes != rhs.sharingModes {return false}
-    if lhs._maxTransfers != rhs._maxTransfers {return false}
-    if lhs.avoidModes != rhs.avoidModes {return false}
-    if lhs._walkSpeedMps != rhs._walkSpeedMps {return false}
-    if lhs.legAlternatives != rhs.legAlternatives {return false}
+  static func ==(lhs: Transitmesh_V1_OnBoard, rhs: Transitmesh_V1_OnBoard) -> Bool {
+    if lhs.feedID != rhs.feedID {return false}
+    if lhs.tripID != rhs.tripID {return false}
+    if lhs.serviceDate != rhs.serviceDate {return false}
+    if lhs.nextIndex != rhs.nextIndex {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1058,7 +1698,7 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Leg"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0\u{4}\u{2}from_index\0\u{3}to_index\0\u{3}geometry_follows_line\0\u{3}trip_short_name\0")
 
   fileprivate class _StorageClass {
     var _mode: Transitmesh_V1_Mode = .unspecified
@@ -1082,6 +1722,10 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
     var _serviceDate: String? = nil
     var _alternatives: [Transitmesh_V1_LegAlternative] = []
     var _tightChange: Bool = false
+    var _fromIndex: UInt32? = nil
+    var _toIndex: UInt32? = nil
+    var _geometryFollowsLine: Bool = false
+    var _tripShortName: String? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1113,6 +1757,10 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       _serviceDate = source._serviceDate
       _alternatives = source._alternatives
       _tightChange = source._tightChange
+      _fromIndex = source._fromIndex
+      _toIndex = source._toIndex
+      _geometryFollowsLine = source._geometryFollowsLine
+      _tripShortName = source._tripShortName
     }
   }
 
@@ -1152,6 +1800,10 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         case 19: try { try decoder.decodeSingularStringField(value: &_storage._serviceDate) }()
         case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._alternatives) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._tightChange) }()
+        case 23: try { try decoder.decodeSingularUInt32Field(value: &_storage._fromIndex) }()
+        case 24: try { try decoder.decodeSingularUInt32Field(value: &_storage._toIndex) }()
+        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._geometryFollowsLine) }()
+        case 26: try { try decoder.decodeSingularStringField(value: &_storage._tripShortName) }()
         default: break
         }
       }
@@ -1227,6 +1879,18 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       if _storage._tightChange != false {
         try visitor.visitSingularBoolField(value: _storage._tightChange, fieldNumber: 21)
       }
+      try { if let v = _storage._fromIndex {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 23)
+      } }()
+      try { if let v = _storage._toIndex {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 24)
+      } }()
+      if _storage._geometryFollowsLine != false {
+        try visitor.visitSingularBoolField(value: _storage._geometryFollowsLine, fieldNumber: 25)
+      }
+      try { if let v = _storage._tripShortName {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 26)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1257,6 +1921,10 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._serviceDate != rhs_storage._serviceDate {return false}
         if _storage._alternatives != rhs_storage._alternatives {return false}
         if _storage._tightChange != rhs_storage._tightChange {return false}
+        if _storage._fromIndex != rhs_storage._fromIndex {return false}
+        if _storage._toIndex != rhs_storage._toIndex {return false}
+        if _storage._geometryFollowsLine != rhs_storage._geometryFollowsLine {return false}
+        if _storage._tripShortName != rhs_storage._tripShortName {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1268,7 +1936,7 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LegAlternative"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_Place? = nil
@@ -1280,6 +1948,10 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
     var _serviceDate: String? = nil
     var _headsign: String? = nil
     var _keepsConnections: Bool = false
+    var _tripShortName: String? = nil
+    var _fromIndex: UInt32 = 0
+    var _toIndex: UInt32 = 0
+    var _walkAfterS: UInt32? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1299,6 +1971,10 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       _serviceDate = source._serviceDate
       _headsign = source._headsign
       _keepsConnections = source._keepsConnections
+      _tripShortName = source._tripShortName
+      _fromIndex = source._fromIndex
+      _toIndex = source._toIndex
+      _walkAfterS = source._walkAfterS
     }
   }
 
@@ -1326,6 +2002,10 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._serviceDate) }()
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._headsign) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._keepsConnections) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._tripShortName) }()
+        case 11: try { try decoder.decodeSingularUInt32Field(value: &_storage._fromIndex) }()
+        case 12: try { try decoder.decodeSingularUInt32Field(value: &_storage._toIndex) }()
+        case 13: try { try decoder.decodeSingularUInt32Field(value: &_storage._walkAfterS) }()
         default: break
         }
       }
@@ -1365,6 +2045,18 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       if _storage._keepsConnections != false {
         try visitor.visitSingularBoolField(value: _storage._keepsConnections, fieldNumber: 9)
       }
+      try { if let v = _storage._tripShortName {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 10)
+      } }()
+      if _storage._fromIndex != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._fromIndex, fieldNumber: 11)
+      }
+      if _storage._toIndex != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._toIndex, fieldNumber: 12)
+      }
+      try { if let v = _storage._walkAfterS {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 13)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1383,6 +2075,10 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         if _storage._serviceDate != rhs_storage._serviceDate {return false}
         if _storage._headsign != rhs_storage._headsign {return false}
         if _storage._keepsConnections != rhs_storage._keepsConnections {return false}
+        if _storage._tripShortName != rhs_storage._tripShortName {return false}
+        if _storage._fromIndex != rhs_storage._fromIndex {return false}
+        if _storage._toIndex != rhs_storage._toIndex {return false}
+        if _storage._walkAfterS != rhs_storage._walkAfterS {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1622,6 +2318,408 @@ nonisolated extension Transitmesh_V1_GraphTiming.Role: SwiftProtobuf._ProtoNameP
 
 nonisolated extension Transitmesh_V1_GraphTiming.Status: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATUS_UNSPECIFIED\0\u{1}STATUS_USED\0\u{1}STATUS_NO_SERVICE\0\u{1}STATUS_OUT_OF_RANGE\0\u{1}STATUS_FAILED\0")
+}
+
+nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RefreshItineraryRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{3}ready_at\0\u{1}alternatives\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.rides) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.readyAt) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.alternatives) }()
+      case 4: try { try decoder.decodeRepeatedEnumField(value: &self.avoidModes) }()
+      case 5: try { try decoder.decodeSingularDoubleField(value: &self._walkSpeedMps) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.rides.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.rides, fieldNumber: 1)
+    }
+    if !self.readyAt.isEmpty {
+      try visitor.visitSingularStringField(value: self.readyAt, fieldNumber: 2)
+    }
+    if self.alternatives != false {
+      try visitor.visitSingularBoolField(value: self.alternatives, fieldNumber: 3)
+    }
+    if !self.avoidModes.isEmpty {
+      try visitor.visitPackedEnumField(value: self.avoidModes, fieldNumber: 4)
+    }
+    try { if let v = self._walkSpeedMps {
+      try visitor.visitSingularDoubleField(value: v, fieldNumber: 5)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_RefreshItineraryRequest, rhs: Transitmesh_V1_RefreshItineraryRequest) -> Bool {
+    if lhs.rides != rhs.rides {return false}
+    if lhs.readyAt != rhs.readyAt {return false}
+    if lhs.alternatives != rhs.alternatives {return false}
+    if lhs.avoidModes != rhs.avoidModes {return false}
+    if lhs._walkSpeedMps != rhs._walkSpeedMps {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_ItineraryRide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ItineraryRide"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}feed_id\0\u{3}trip_id\0\u{3}service_date\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}from_stop_id\0\u{3}to_stop_id\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.feedID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.tripID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.serviceDate) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.fromIndex) }()
+      case 5: try { try decoder.decodeSingularUInt32Field(value: &self.toIndex) }()
+      case 6: try { try decoder.decodeSingularUInt32Field(value: &self.walkAfterS) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._fromStopID) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._toStopID) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.feedID.isEmpty {
+      try visitor.visitSingularStringField(value: self.feedID, fieldNumber: 1)
+    }
+    if !self.tripID.isEmpty {
+      try visitor.visitSingularStringField(value: self.tripID, fieldNumber: 2)
+    }
+    if !self.serviceDate.isEmpty {
+      try visitor.visitSingularStringField(value: self.serviceDate, fieldNumber: 3)
+    }
+    if self.fromIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.fromIndex, fieldNumber: 4)
+    }
+    if self.toIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.toIndex, fieldNumber: 5)
+    }
+    if self.walkAfterS != 0 {
+      try visitor.visitSingularUInt32Field(value: self.walkAfterS, fieldNumber: 6)
+    }
+    try { if let v = self._fromStopID {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try { if let v = self._toStopID {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_ItineraryRide, rhs: Transitmesh_V1_ItineraryRide) -> Bool {
+    if lhs.feedID != rhs.feedID {return false}
+    if lhs.tripID != rhs.tripID {return false}
+    if lhs.serviceDate != rhs.serviceDate {return false}
+    if lhs.fromIndex != rhs.fromIndex {return false}
+    if lhs.toIndex != rhs.toIndex {return false}
+    if lhs.walkAfterS != rhs.walkAfterS {return false}
+    if lhs._fromStopID != rhs._fromStopID {return false}
+    if lhs._toStopID != rhs._toStopID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_RefreshItineraryResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RefreshItineraryResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{1}arrival\0\u{3}realtime_age_s\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.rides) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self._arrival) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self._realtimeAgeS) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.rides.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.rides, fieldNumber: 1)
+    }
+    try { if let v = self._arrival {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._realtimeAgeS {
+      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_RefreshItineraryResponse, rhs: Transitmesh_V1_RefreshItineraryResponse) -> Bool {
+    if lhs.rides != rhs.rides {return false}
+    if lhs._arrival != rhs._arrival {return false}
+    if lhs._realtimeAgeS != rhs._realtimeAgeS {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_RideUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RideUpdate"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}departure\0\u{1}arrival\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}stops\0\u{1}alerts\0\u{1}vehicle\0\u{1}change\0\u{1}alternatives\0")
+
+  fileprivate class _StorageClass {
+    var _state: Transitmesh_V1_RideUpdate.State = .unspecified
+    var _departure: String? = nil
+    var _arrival: String? = nil
+    var _scheduledDeparture: String? = nil
+    var _scheduledArrival: String? = nil
+    var _stops: [Transitmesh_V1_StopUpdate] = []
+    var _alerts: [Transitmesh_V1_Alert] = []
+    var _vehicle: Transitmesh_V1_VehiclePosition? = nil
+    var _change: Transitmesh_V1_Change? = nil
+    var _alternatives: [Transitmesh_V1_LegAlternative] = []
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _state = source._state
+      _departure = source._departure
+      _arrival = source._arrival
+      _scheduledDeparture = source._scheduledDeparture
+      _scheduledArrival = source._scheduledArrival
+      _stops = source._stops
+      _alerts = source._alerts
+      _vehicle = source._vehicle
+      _change = source._change
+      _alternatives = source._alternatives
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._departure) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._arrival) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._scheduledDeparture) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._scheduledArrival) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._stops) }()
+        case 7: try { try decoder.decodeRepeatedMessageField(value: &_storage._alerts) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._vehicle) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._change) }()
+        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._alternatives) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._state != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._state, fieldNumber: 1)
+      }
+      try { if let v = _storage._departure {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+      } }()
+      try { if let v = _storage._arrival {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+      } }()
+      try { if let v = _storage._scheduledDeparture {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._scheduledArrival {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 5)
+      } }()
+      if !_storage._stops.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._stops, fieldNumber: 6)
+      }
+      if !_storage._alerts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._alerts, fieldNumber: 7)
+      }
+      try { if let v = _storage._vehicle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
+      try { if let v = _storage._change {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
+      if !_storage._alternatives.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._alternatives, fieldNumber: 10)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_RideUpdate, rhs: Transitmesh_V1_RideUpdate) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._state != rhs_storage._state {return false}
+        if _storage._departure != rhs_storage._departure {return false}
+        if _storage._arrival != rhs_storage._arrival {return false}
+        if _storage._scheduledDeparture != rhs_storage._scheduledDeparture {return false}
+        if _storage._scheduledArrival != rhs_storage._scheduledArrival {return false}
+        if _storage._stops != rhs_storage._stops {return false}
+        if _storage._alerts != rhs_storage._alerts {return false}
+        if _storage._vehicle != rhs_storage._vehicle {return false}
+        if _storage._change != rhs_storage._change {return false}
+        if _storage._alternatives != rhs_storage._alternatives {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_RideUpdate.State: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATE_UNSPECIFIED\0\u{1}STATE_SCHEDULED\0\u{1}STATE_LIVE\0\u{1}STATE_CANCELED\0\u{1}STATE_UNKNOWN\0\u{1}STATE_UNAVAILABLE\0")
+}
+
+nonisolated extension Transitmesh_V1_StopUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".StopUpdate"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stop_id\0\u{1}arrival\0\u{1}departure\0\u{3}realtime_state\0\u{1}name\0\u{1}code\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.stopID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.arrival) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self._departure) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.realtimeState) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self._name) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self._code) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.stopID.isEmpty {
+      try visitor.visitSingularStringField(value: self.stopID, fieldNumber: 1)
+    }
+    if !self.arrival.isEmpty {
+      try visitor.visitSingularStringField(value: self.arrival, fieldNumber: 2)
+    }
+    try { if let v = self._departure {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+    } }()
+    if self.realtimeState != .unspecified {
+      try visitor.visitSingularEnumField(value: self.realtimeState, fieldNumber: 4)
+    }
+    try { if let v = self._name {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 5)
+    } }()
+    try { if let v = self._code {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_StopUpdate, rhs: Transitmesh_V1_StopUpdate) -> Bool {
+    if lhs.stopID != rhs.stopID {return false}
+    if lhs.arrival != rhs.arrival {return false}
+    if lhs._departure != rhs._departure {return false}
+    if lhs.realtimeState != rhs.realtimeState {return false}
+    if lhs._name != rhs._name {return false}
+    if lhs._code != rhs._code {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_Change: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".Change"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}spare_s\0\u{1}verdict\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.spareS) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.verdict) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.spareS != 0 {
+      try visitor.visitSingularInt32Field(value: self.spareS, fieldNumber: 1)
+    }
+    if self.verdict != .unspecified {
+      try visitor.visitSingularEnumField(value: self.verdict, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_Change, rhs: Transitmesh_V1_Change) -> Bool {
+    if lhs.spareS != rhs.spareS {return false}
+    if lhs.verdict != rhs.verdict {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_Change.Verdict: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0VERDICT_UNSPECIFIED\0\u{1}VERDICT_SAFE\0\u{1}VERDICT_TIGHT\0\u{1}VERDICT_LOST\0")
 }
 
 nonisolated extension Transitmesh_V1_GetInfoRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

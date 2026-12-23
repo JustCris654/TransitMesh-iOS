@@ -838,6 +838,26 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   /// State of this stop on the requested `date`.
   var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
 
+  /// Times of the timetable, written as `arrival` and `departure` and set like
+  /// them. Not set for an added trip.
+  var scheduledArrival: String {
+    get {_scheduledArrival ?? String()}
+    set {_scheduledArrival = newValue}
+  }
+  /// Returns true if `scheduledArrival` has been explicitly set.
+  var hasScheduledArrival: Bool {self._scheduledArrival != nil}
+  /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledArrival() {self._scheduledArrival = nil}
+
+  var scheduledDeparture: String {
+    get {_scheduledDeparture ?? String()}
+    set {_scheduledDeparture = newValue}
+  }
+  /// Returns true if `scheduledDeparture` has been explicitly set.
+  var hasScheduledDeparture: Bool {self._scheduledDeparture != nil}
+  /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledDeparture() {self._scheduledDeparture = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -845,6 +865,8 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   fileprivate var _stop: Transitmesh_V1_Stop? = nil
   fileprivate var _arrival: String? = nil
   fileprivate var _departure: String? = nil
+  fileprivate var _scheduledArrival: String? = nil
+  fileprivate var _scheduledDeparture: String? = nil
 }
 
 nonisolated struct Transitmesh_V1_ListRouteTripsRequest: Sendable {
@@ -2107,7 +2129,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
 
 nonisolated extension Transitmesh_V1_StopTime: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StopTime"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stop\0\u{3}arrival_s\0\u{3}departure_s\0\u{1}arrival\0\u{1}departure\0\u{3}realtime_state\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stop\0\u{3}arrival_s\0\u{3}departure_s\0\u{1}arrival\0\u{1}departure\0\u{3}realtime_state\0\u{3}scheduled_arrival\0\u{3}scheduled_departure\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2121,6 +2143,8 @@ nonisolated extension Transitmesh_V1_StopTime: SwiftProtobuf.Message, SwiftProto
       case 4: try { try decoder.decodeSingularStringField(value: &self._arrival) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self._departure) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.realtimeState) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._scheduledArrival) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._scheduledDeparture) }()
       default: break
       }
     }
@@ -2149,6 +2173,12 @@ nonisolated extension Transitmesh_V1_StopTime: SwiftProtobuf.Message, SwiftProto
     if self.realtimeState != .unspecified {
       try visitor.visitSingularEnumField(value: self.realtimeState, fieldNumber: 6)
     }
+    try { if let v = self._scheduledArrival {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try { if let v = self._scheduledDeparture {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2159,6 +2189,8 @@ nonisolated extension Transitmesh_V1_StopTime: SwiftProtobuf.Message, SwiftProto
     if lhs._arrival != rhs._arrival {return false}
     if lhs._departure != rhs._departure {return false}
     if lhs.realtimeState != rhs.realtimeState {return false}
+    if lhs._scheduledArrival != rhs._scheduledArrival {return false}
+    if lhs._scheduledDeparture != rhs._scheduledDeparture {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

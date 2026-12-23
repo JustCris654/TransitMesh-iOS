@@ -234,32 +234,20 @@ extension Alert.Effect {
 extension Trip {
     init(_ wire: Transitmesh_V1_GetTripResponse, run: RunID) throws {
         guard wire.hasRoute, !wire.stopTimes.isEmpty else { throw BackendError.broken("trip without route or stops") }
-        let midnight = try Self.midnight(of: run.serviceDate, in: wire.stopTimes)
-        let state = RunState(wire.realtimeState)
-
         self.init(
             run: run, line: try Line(wire.route), headsign: wire.trip.headsign.orNil, trainNumber: wire.trip.shortName.orNil,
             calls: try wire.stopTimes.map { call in
-                func time(_ best: String, seconds: Int32) throws -> RunTime {
-                    let best = try ServiceTime(rfc3339: best)
-                    let scheduled = ServiceTime(instant: midnight + TimeInterval(seconds), offset: best.offset)
-                    return RunTime(best: best, scheduled: state == .added ? nil : scheduled)
+                func time(_ best: String, scheduled: String) throws -> RunTime {
+                    RunTime(
+                        best: try ServiceTime(rfc3339: best), scheduled: try scheduled.orNil.map(ServiceTime.init(rfc3339:)))
                 }
                 return Call(
-                    stop: try Stop(call.stop), arrival: try time(call.arrival, seconds: call.arrivalS),
-                    departure: try time(call.departure, seconds: call.departureS), state: RunState(call.realtimeState))
+                    stop: try Stop(call.stop), arrival: try time(call.arrival, scheduled: call.scheduledArrival),
+                    departure: try time(call.departure, scheduled: call.scheduledDeparture), state: RunState(call.realtimeState))
             },
-            path: try [Coordinate](polyline: wire.geometry.points), state: state, alerts: kept(wire.alerts, Alert.init),
+            path: try [Coordinate](polyline: wire.geometry.points), state: RunState(wire.realtimeState),
+            alerts: kept(wire.alerts, Alert.init),
             receivedAt: Date())
-    }
-
-    /// Where the seconds of the timetable start: 12 hours before noon, which is midnight except on the days when the
-    /// clocks change. The offset at noon is that of the call nearest to noon.
-    private static func midnight(of serviceDate: String, in calls: [Transitmesh_V1_StopTime]) throws -> Date {
-        let noon = try ServiceTime(rfc3339: serviceDate + "T12:00:00Z").instant
-        func distance(_ time: ServiceTime) -> TimeInterval { abs(time.instant.timeIntervalSince(noon)) }
-        let nearest = try calls.map { try ServiceTime(rfc3339: $0.departure) }.min { distance($0) < distance($1) }
-        return noon - TimeInterval(12 * 3600 + (nearest?.offset ?? 0))
     }
 }
 

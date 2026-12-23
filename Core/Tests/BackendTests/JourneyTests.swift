@@ -6,7 +6,13 @@ import Testing
 @testable import Backend
 
 @Test func journeysWithChanges() async throws {
-    let server = FakeServer(.recorded("journeys"))
+    var recording: Transitmesh_V1_PlanResponse = try await message(recorded: "journeys")
+    // Whether a ride is in real time depends on the hour of the recording: here one is, and 3 minutes late.
+    let ride = try #require(recording.itineraries[0].legs.firstIndex { $0.hasRoute })
+    let departure = try ServiceTime(rfc3339: recording.itineraries[0].legs[ride].departure)
+    recording.itineraries[0].legs[ride].realtimeState = .updated
+    recording.itineraries[0].legs[ride].scheduledDeparture = (departure.instant - 180).formatted(.iso8601)
+    let server = FakeServer(.message(recording))
     let arrival = Date(timeIntervalSince1970: 1_798_000_000)
     let request = JourneyRequest(
         origin: Coordinate(latitude: 45.4822, longitude: 12.2318), destination: Coordinate(latitude: 45.417, longitude: 12.369),
@@ -41,7 +47,8 @@ import Testing
 
     let rides = legs.compactMap { leg in if case .ride(let ride) = leg.kind { (leg, ride) } else { nil } }
     #expect(rides.allSatisfy { $0.0.departure.scheduled != nil })
-    #expect(rides.contains { $0.1.state == .live })
+    #expect(rides.contains { $0.1.state == .live && $0.0.departure.delayMinutes == 3 })
+    #expect(rides.contains { $0.1.trainNumber != nil })
     #expect(rides.contains { !$0.1.passes.isEmpty })
     let alternative = try #require(rides.flatMap(\.1.alternatives).first)
     #expect(alternative.departure < alternative.arrival)

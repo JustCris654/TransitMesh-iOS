@@ -103,8 +103,7 @@ extension Ride {
                 feed: try required(wire.feedID.orNil, "feed"), trip: try required(wire.tripID.orNil, "trip"),
                 serviceDate: try required(wire.serviceDate.orNil, "service date")),
             line: try Line(wire.route), headsign: wire.headsign.orNil,
-            // The contract does not have it yet for a journey.
-            trainNumber: nil, state: RunState(wire.realtimeState),
+            trainNumber: wire.tripShortName.orNil, state: RunState(wire.realtimeState),
             passes: try wire.intermediateStops.map { try Pass($0, feed: wire.feedID) }, alerts: kept(wire.alerts, Alert.init),
             isTightChange: wire.tightChange, alternatives: kept(wire.alternatives, Alternative.init))
     }
@@ -127,7 +126,7 @@ extension Ride.Alternative {
         self.init(
             run: RunID(
                 feed: wire.route.feedID, trip: wire.tripID, serviceDate: try required(wire.serviceDate.orNil, "service date")),
-            line: try Line(wire.route), headsign: wire.headsign.orNil, trainNumber: nil,
+            line: try Line(wire.route), headsign: wire.headsign.orNil, trainNumber: wire.tripShortName.orNil,
             from: try LegEnd(wire.from, system: nil), to: try LegEnd(wire.to, system: nil),
             departure: try ServiceTime(rfc3339: wire.departure), arrival: try ServiceTime(rfc3339: wire.arrival),
             keepsConnections: wire.keepsConnections)
