@@ -43,6 +43,28 @@ import Testing
     #expect(plan.adding(try await server.client.journeys(request)).journeys.count == 6)
 }
 
+@Test func nothingFoundLooksFurther() async throws {
+    let server = FakeServer(.message(Transitmesh_V1_PlanResponse()), .message(Transitmesh_V1_PlanResponse()))
+    let evening = Date(timeIntervalSince1970: 1_798_146_000)
+    for (time, side, other, sign) in [
+        (JourneyRequest.Time.departure(evening), JourneyPlan.Side.later, JourneyPlan.Side.earlier, 1.0),
+        (.arrival(evening), .earlier, .later, -1.0),
+    ] {
+        let request = JourneyRequest(
+            origin: Coordinate(latitude: 45.4822, longitude: 12.2318),
+            destination: Coordinate(latitude: 45.417, longitude: 12.369), time: time)
+        let plan = try await server.client.journeys(request)
+        #expect(plan.request(for: other, of: request) == nil)
+        // The three hours that the first search has looked at are not asked again, nor the twelve of the second one.
+        let next = try #require(plan.request(for: side, of: request))
+        let after = try #require(plan.request(for: side, of: next))
+        #expect(plan.horizon(of: request) == evening + sign * 3 * 3600)
+        #expect(plan.horizon(of: next) == evening + sign * 15 * 3600)
+        #expect(plan.horizon(of: after) == evening + sign * 27 * 3600)
+        #expect(after.wire.searchWindowS == 43200 && after.wire.arriveBy == (sign < 0))
+    }
+}
+
 private let noon = Date(timeIntervalSince1970: 1_798_110_000)
 
 /// A journey that leaves some minutes after noon. A letter is a leg and its minutes: `w`alk, `b`us, `m`etro, `t`rain,

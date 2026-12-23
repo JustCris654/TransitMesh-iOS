@@ -70,7 +70,8 @@ extension JourneyPlan {
         return order(first) < order(second)
     }
 
-    /// The question whose answer continues this list on one side, for `adding(_:)`. `nil` when the list is empty.
+    /// The question whose answer continues this list on one side, for `adding(_:)`. `nil` when there is nothing to
+    /// continue: an empty list has only the side where its search looked.
     ///
     /// It looks over twelve hours, the most that the backend allows, so that after the last bus of the evening come those
     /// of the morning. Where many leave it costs no more: the answer is full with the next ones.
@@ -82,13 +83,35 @@ extension JourneyPlan {
         next.window = 43200
         switch side {
         case .earlier:
-            guard let first = ends.compactMap(\.legs.last?.arrival.best.instant).min() else { return nil }
-            next.time = .arrival(first - 1)
+            if let first = ends.compactMap(\.legs.last?.arrival.best.instant).min() {
+                next.time = .arrival(first - 1)
+            } else if case .arrival = request.time {
+                next.time = .arrival(horizon(of: request))
+            } else {
+                return nil
+            }
         case .later:
-            guard let last = ends.map(\.departure.instant).max() else { return nil }
-            next.time = .departure(last + 1)
+            if let last = ends.map(\.departure.instant).max() {
+                next.time = .departure(last + 1)
+            } else if case .arrival = request.time {
+                return nil
+            } else {
+                next.time = .departure(horizon(of: request))
+            }
         }
         return next
+    }
+
+    /// How far the search has looked: the last departure, or for an arrival the earliest one. What comes after it, or
+    /// before, is not known.
+    public func horizon(of request: JourneyRequest) -> Date {
+        // Three hours are those of the contract, for who does not say.
+        let window = TimeInterval(request.window ?? 10800)
+        return switch request.time {
+        case .now: receivedAt + window
+        case .departure(let earliest): earliest + window
+        case .arrival(let latest): latest - window
+        }
     }
 
     /// The list with the journeys of `more` that it does not have yet. As many as before: within twelve hours there are no
