@@ -14,6 +14,8 @@ nonisolated enum Page: Codable, Hashable {
     case pointPicker(SearchGoal)
     case journeys(Route)
     case savedPlaces
+    /// Of every search, from the settings.
+    case options
     case settings
     case sources
 
@@ -21,7 +23,7 @@ nonisolated enum Page: Codable, Hashable {
     var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .pointPicker: .half
-        case .trip, .search, .journeys, .savedPlaces, .settings, .sources: .full
+        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
         }
     }
 }

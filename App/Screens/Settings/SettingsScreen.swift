@@ -10,6 +10,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         PanelList {
+            Section { NavigationLink("Opzioni dei viaggi", value: Page.options) }
             Section {
                 NavigationLink("Luoghi salvati", value: Page.savedPlaces)
                 if !saved.places.recents.isEmpty {

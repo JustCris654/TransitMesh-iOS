@@ -61,6 +61,10 @@ struct PanelView: View {
             JourneysScreen(route: route).showsOnMap(page: page)
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
+        case .options:
+            PanelList { OptionsForm(preferences: services.preferences) }
+                .navigationTitle("Opzioni dei viaggi")
+                .showsOnMap(page: page)
         case .settings:
             SettingsScreen(services: $services).showsOnMap(page: page)
         case .sources:

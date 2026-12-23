@@ -8,6 +8,7 @@ struct AppServices {
     let addresses: AddressClient
     let places: PlaceStore
     let feedNames: FeedNames
+    let preferences = Preferences()
     /// These two are the same after a change of the server: one knows whether the app is in front and who listens to it,
     /// the other one belongs to the traveller.
     let location = Self.location
