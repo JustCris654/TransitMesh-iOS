@@ -1,15 +1,9 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
-    " per %@" : {
-
-    },
-    "%@ cancellata" : {
-
-    },
-    "%@ cancellate" : {
-
-    },
+    " per %@" : {},
+    "%@ cancellata" : {},
+    "%@ cancellate" : {},
     "%@ e %lld" : {
       "localizations" : {
         "it" : {
@@ -30,12 +24,8 @@
         }
       }
     },
-    "%@, cancellata" : {
-
-    },
-    "%lld avvisi" : {
-
-    },
+    "%@, cancellata" : {},
+    "%lld avvisi" : {},
     "%lld avvisi: %@" : {
       "localizations" : {
         "it" : {
@@ -68,9 +58,7 @@
         }
       }
     },
-    "%lld h" : {
-
-    },
+    "%lld h" : {},
     "%lld h %lld min" : {
       "localizations" : {
         "it" : {
@@ -81,66 +69,26 @@
         }
       }
     },
-    "%lld min" : {
-
-    },
-    "%lld min fa" : {
-
-    },
-    "%lld s fa" : {
-
-    },
-    "+%lld min" : {
-
-    },
-    "Aggiornato %@" : {
-
-    },
-    "Annulla" : {
-
-    },
-    "Avviso dell'operatore" : {
-
-    },
-    "Avviso: %@" : {
-
-    },
-    "Battello %@" : {
-
-    },
-    "Cancellata" : {
-
-    },
-    "Carico le fermate" : {
-
-    },
-    "Carico le fonti" : {
-
-    },
-    "Carico le partenze" : {
-
-    },
-    "Cerca" : {
-
-    },
-    "Cerca più avanti" : {
-
-    },
-    "Comuni e quartieri" : {
-
-    },
-    "Corsa cancellata" : {
-
-    },
-    "Corse in più" : {
-
-    },
-    "Di solito bastano pochi secondi." : {
-
-    },
-    "Fermata spostata" : {
-
-    },
+    "%lld min" : {},
+    "%lld min fa" : {},
+    "%lld s fa" : {},
+    "+%lld min" : {},
+    "Aggiornato %@" : {},
+    "Annulla" : {},
+    "Avviso dell'operatore" : {},
+    "Avviso: %@" : {},
+    "Battello %@" : {},
+    "Cancellata" : {},
+    "Carico le fermate" : {},
+    "Carico le fonti" : {},
+    "Carico le partenze" : {},
+    "Cerca" : {},
+    "Cerca più avanti" : {},
+    "Comuni e quartieri" : {},
+    "Corsa cancellata" : {},
+    "Corse in più" : {},
+    "Di solito bastano pochi secondi." : {},
+    "Fermata spostata" : {},
     "Fine: %@, %@" : {
       "localizations" : {
         "it" : {
@@ -151,75 +99,29 @@
         }
       }
     },
-    "Fonti dei dati" : {
-
-    },
-    "Forti ritardi" : {
-
-    },
-    "Funivia %@" : {
-
-    },
-    "Gli orari di %@ non rispondono" : {
-
-    },
-    "Gli orari non rispondono" : {
-
-    },
-    "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
-
-    },
-    "I viaggi arrivano presto" : {
-
-    },
-    "Il server non risponde" : {
-
-    },
-    "Il server si sta avviando" : {
-
-    },
-    "Impossibile aggiornare" : {
-
-    },
-    "Impostazioni" : {
-
-    },
-    "In tempo reale" : {
-
-    },
-    "Indirizzi e luoghi" : {
-
-    },
-    "Indirizzo del server" : {
-
-    },
-    "La mappa ti segue" : {
-
-    },
-    "La mia posizione" : {
-
-    },
-    "La ricerca arriva presto" : {
-
-    },
-    "La tua fermata" : {
-
-    },
-    "Leggi sul sito dell'operatore" : {
-
-    },
-    "Linea %@" : {
-
-    },
-    "Mancano gli orari di oggi di %@" : {
-
-    },
-    "Mappa di sfondo: Apple Maps" : {
-
-    },
-    "Mappa e strade" : {
-
-    },
+    "Fonti dei dati" : {},
+    "Forti ritardi" : {},
+    "Funivia %@" : {},
+    "Gli orari di %@ non rispondono" : {},
+    "Gli orari non rispondono" : {},
+    "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {},
+    "I viaggi arrivano presto" : {},
+    "Il server non risponde" : {},
+    "Il server si sta avviando" : {},
+    "Impossibile aggiornare" : {},
+    "Impostazioni" : {},
+    "In tempo reale" : {},
+    "Indirizzi e luoghi" : {},
+    "Indirizzo del server" : {},
+    "La mappa ti segue" : {},
+    "La mia posizione" : {},
+    "La ricerca arriva presto" : {},
+    "La tua fermata" : {},
+    "Leggi sul sito dell'operatore" : {},
+    "Linea %@" : {},
+    "Mancano gli orari di oggi di %@" : {},
+    "Mappa di sfondo: Apple Maps" : {},
+    "Mappa e strade" : {},
     "Mappa, %lld fermate visibili" : {
       "localizations" : {
         "it" : {
@@ -242,51 +144,21 @@
         }
       }
     },
-    "Mappa, caricamento delle fermate" : {
-
-    },
-    "Mappa, fermate non disponibili" : {
-
-    },
-    "Metro %@" : {
-
-    },
-    "Mostra altre partenze" : {
-
-    },
-    "Mostra solo" : {
-
-    },
-    "Mostra tutte" : {
-
-    },
-    "Nessuna partenza nelle prossime %lld ore" : {
-
-    },
-    "Non c'è più negli orari di oggi" : {
-
-    },
-    "Non ci sono orari per questo giorno" : {
-
-    },
-    "Non consentita" : {
-
-    },
-    "Non ferma qui" : {
-
-    },
-    "Non vuol dire che non ci siano corse." : {
-
-    },
-    "Numeri civici" : {
-
-    },
-    "Orari" : {
-
-    },
-    "Orari delle %@" : {
-
-    },
+    "Mappa, caricamento delle fermate" : {},
+    "Mappa, fermate non disponibili" : {},
+    "Metro %@" : {},
+    "Mostra altre partenze" : {},
+    "Mostra solo" : {},
+    "Mostra tutte" : {},
+    "Nessuna partenza nelle prossime %lld ore" : {},
+    "Non c'è più negli orari di oggi" : {},
+    "Non ci sono orari per questo giorno" : {},
+    "Non consentita" : {},
+    "Non ferma qui" : {},
+    "Non vuol dire che non ci siano corse." : {},
+    "Numeri civici" : {},
+    "Orari" : {},
+    "Orari delle %@" : {},
     "Orari: %@ - %@" : {
       "localizations" : {
         "it" : {
@@ -297,132 +169,48 @@
         }
       }
     },
-    "Ordine" : {
-
-    },
-    "Ordine e linee" : {
-
-    },
-    "Per linea" : {
-
-    },
-    "Per orario" : {
-
-    },
-    "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {
-
-    },
-    "Percorso deviato" : {
-
-    },
-    "Posizione non consentita" : {
-
-    },
-    "Qualcosa non ha funzionato" : {
-
-    },
-    "Questo server non lo sa fare" : {
-
-    },
-    "Qui non abbiamo ancora orari" : {
-
-    },
-    "Riprova" : {
-
-    },
-    "Riprovo da solo quando torna la rete." : {
-
-    },
-    "Sei offline" : {
-
-    },
-    "Senza licenza dichiarata" : {
-
-    },
-    "Servizio modificato" : {
-
-    },
-    "Servizio ridotto" : {
-
-    },
-    "Servizio sospeso" : {
-
-    },
-    "Solo %@" : {
-
-    },
-    "Sviluppo" : {
-
-    },
-    "Testo della licenza" : {
-
-    },
-    "Tocca una fermata sulla mappa" : {
-
-    },
-    "Torna a quello predefinito" : {
-
-    },
-    "Tram %@" : {
-
-    },
-    "Treno %@" : {
-
-    },
-    "Usa questo server" : {
-
-    },
-    "Versione" : {
-
-    },
-    "Viaggi" : {
-
-    },
-    "Vicino a te" : {
-
-    },
-    "Vie, luoghi e numeri civici" : {
-
-    },
-    "a mezzanotte" : {
-
-    },
-    "adesso" : {
-
-    },
-    "all'una" : {
-
-    },
-    "alle %@" : {
-
-    },
-    "alle %lld" : {
-
-    },
-    "battello" : {
-
-    },
-    "bus" : {
-
-    },
-    "cancellata la corsa %@" : {
-
-    },
-    "cancellate le corse %@" : {
-
-    },
-    "da orario" : {
-
-    },
-    "domani" : {
-
-    },
-    "domani %@" : {
-
-    },
-    "già passata" : {
-
-    },
+    "Ordine" : {},
+    "Ordine e linee" : {},
+    "Per linea" : {},
+    "Per orario" : {},
+    "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {},
+    "Percorso deviato" : {},
+    "Posizione non consentita" : {},
+    "Qualcosa non ha funzionato" : {},
+    "Questo server non lo sa fare" : {},
+    "Qui non abbiamo ancora orari" : {},
+    "Riprova" : {},
+    "Riprovo da solo quando torna la rete." : {},
+    "Sei offline" : {},
+    "Senza licenza dichiarata" : {},
+    "Servizio modificato" : {},
+    "Servizio ridotto" : {},
+    "Servizio sospeso" : {},
+    "Solo %@" : {},
+    "Sviluppo" : {},
+    "Testo della licenza" : {},
+    "Tocca una fermata sulla mappa" : {},
+    "Torna a quello predefinito" : {},
+    "Tram %@" : {},
+    "Treno %@" : {},
+    "Usa questo server" : {},
+    "Versione" : {},
+    "Viaggi" : {},
+    "Vicino a te" : {},
+    "Vie, luoghi e numeri civici" : {},
+    "a mezzanotte" : {},
+    "adesso" : {},
+    "all'una" : {},
+    "alle %@" : {},
+    "alle %lld" : {},
+    "battello" : {},
+    "bus" : {},
+    "cancellata la corsa %@" : {},
+    "cancellate le corse %@" : {},
+    "da orario" : {},
+    "domani" : {},
+    "domani %@" : {},
+    "già passata" : {},
     "in anticipo di %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -445,12 +233,8 @@
         }
       }
     },
-    "in orario" : {
-
-    },
-    "in orario, in tempo reale" : {
-
-    },
+    "in orario" : {},
+    "in orario, in tempo reale" : {},
     "in ritardo di %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -473,21 +257,11 @@
         }
       }
     },
-    "in tempo reale" : {
-
-    },
-    "la tua fermata" : {
-
-    },
-    "non ferma qui" : {
-
-    },
-    "ora" : {
-
-    },
-    "poi %@" : {
-
-    },
+    "in tempo reale" : {},
+    "la tua fermata" : {},
+    "non ferma qui" : {},
+    "ora" : {},
+    "poi %@" : {},
     "tra %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -510,15 +284,9 @@
         }
       }
     },
-    "tram" : {
-
-    },
-    "treno o metro" : {
-
-    },
-    "−%lld min" : {
-
-    }
+    "tram" : {},
+    "treno o metro" : {},
+    "−%lld min" : {}
   },
   "version" : "1.0"
 }

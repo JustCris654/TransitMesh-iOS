@@ -41,16 +41,24 @@ nonisolated extension Line {
         return badgeColor.contrast(with: .white) >= 4.5 ? .white : .black
     }
 
-    /// At most 6 characters: "Linea 12" is "12", "Skibus Solda" is "Skibus". `nil` for a line that has only a
+    /// `label` without a word that some operators put in it: "Linea 107" is "107".
+    var name: String {
+        label.count > 6 && label.prefix(6).lowercased() == "linea " ? String(label.dropFirst(6)) : label
+    }
+
+    /// At most 6 characters: "FlixBus N436" is "N436", "Skibus Solda" is "Skibus". `nil` for a line that has only a
     /// long name, such as "Lido - Punta Sabbioni": its first letters would say nothing.
     var shortLabel: String? {
         let limit = 6
-        var name = label
-        if name.count > limit, name.lowercased().hasPrefix("linea ") { name = String(name.dropFirst(6)) }
         if name.count <= limit { return name }
         if shortName == nil { return nil }
-        let word = name.prefix { $0 != " " }
-        return (2...limit).contains(word.count) ? String(word) : name.prefix(limit - 1) + "…"
+        let words = name.split(separator: " ")
+        // A first word with a number is the name of another line: "12 barrato" is not "12".
+        if let first = words.first, !first.contains(where: \.isNumber) {
+            if let number = words.first(where: { $0.contains(where: \.isNumber) && $0.count <= limit }) { return String(number) }
+            if (2...limit).contains(first.count) { return String(first) }
+        }
+        return name.prefix(limit - 1) + "…"
     }
 
     /// The type before the mode: for some operators a metro is a railway, for others a tram.
@@ -68,12 +76,12 @@ nonisolated extension Line {
     /// "Linea 4L", "Tram T1", "Treno RV".
     var spokenName: String {
         switch (routeType, mode) {
-        case (1, _): String(localized: "Metro \(label)")
-        case (5...7, _): String(localized: "Funivia \(label)")
-        case (_, .rail): String(localized: "Treno \(label)")
-        case (_, .tram): String(localized: "Tram \(label)")
-        case (_, .ferry): String(localized: "Battello \(label)")
-        default: String(localized: "Linea \(label)")
+        case (1, _): String(localized: "Metro \(name)")
+        case (5...7, _): String(localized: "Funivia \(name)")
+        case (_, .rail): String(localized: "Treno \(name)")
+        case (_, .tram): String(localized: "Tram \(name)")
+        case (_, .ferry): String(localized: "Battello \(name)")
+        default: String(localized: "Linea \(name)")
         }
     }
 }
