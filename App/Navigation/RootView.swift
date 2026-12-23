@@ -11,6 +11,8 @@ struct RootView: View {
     @State private var isExplainingPosition = false
     /// Without the status bar.
     @State private var screenHeight: CGFloat = 0
+    /// The right edge of the column.
+    @State private var columnEdge: CGFloat = 0
     /// Not `SceneStorage`, which is lost with the process: the app has one scene.
     @AppStorage("open pages") private var saved: Data?
     @Environment(\.horizontalSizeClass) private var width
@@ -34,9 +36,8 @@ struct RootView: View {
                     .onGeometryChange(for: CGFloat.self) {
                         $0.frame(in: .global).maxX
                     } action: {
-                        map.margins.leading = $0
+                        columnEdge = $0
                     }
-                    .onDisappear { map.margins.leading = 0 }
                     // Before the map, which says little to VoiceOver.
                     .accessibilitySortPriority(1)
             }
@@ -56,9 +57,7 @@ struct RootView: View {
         } action: {
             screenHeight = $0
         }
-        .onChange(of: usesSheet ? router.height.covered(of: screenHeight) : 0, initial: true) { _, covered in
-            map.margins.bottom = covered
-        }
+        .onChange(of: margins, initial: true) { map.margins = $1 }
         .onAppear {
             router.saved = saved
             map.onPickPlace = { router.pick($0) }
@@ -77,6 +76,13 @@ struct RootView: View {
     }
 
     private var usesSheet: Bool { width == .compact && height == .regular }
+
+    /// Both sides together: for a moment with two panels the map would move to the little that they leave.
+    private var margins: EdgeInsets {
+        usesSheet
+            ? EdgeInsets(top: 0, leading: 0, bottom: router.height.covered(of: screenHeight), trailing: 0)
+            : EdgeInsets(top: 0, leading: columnEdge, bottom: 0, trailing: 0)
+    }
 
     private static let columnShape = RoundedRectangle(cornerRadius: 32)
 

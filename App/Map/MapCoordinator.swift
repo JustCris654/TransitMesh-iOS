@@ -59,9 +59,11 @@ final class MapCoordinator: NSObject {
         guard margins != panel else { return }
         let point = selected.map { MKMapPoint($0.coordinate.location) }
         let wasFree = point.map(camera.isFree) ?? false
+        // A panel goes to another side when the map takes another shape: the camera then shows the same area again.
+        let isSameSide = (margins.leading > 0) == (panel.leading > 0)
         panel = margins
         applyMargins()
-        if let point, wasFree { camera.uncover(point) }
+        if let point, wasFree, isSameSide { camera.uncover(point) }
     }
 
     func select(_ place: Place?) {
@@ -145,6 +147,7 @@ final class MapCoordinator: NSObject {
         reporting = Task {
             if model.visibleArea != nil { try? await Task.sleep(for: .milliseconds(100)) }
             guard !Task.isCancelled else { return }
+            camera.rested()
             let free = camera.freeRect
             // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
             model.mapStopped(at: free.map { Area($0.intersection(.world)) }, failure: loader.failure)

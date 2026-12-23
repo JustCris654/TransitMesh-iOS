@@ -18,9 +18,12 @@ final class MapCamera {
 
     private let map: ContainedMap
     private var target: Target
-    /// The target must stay in sight: nobody has moved the map since it was set.
-    private var isPinned = true
+    /// A page asked for the target and nobody has moved the map since: the panel may not cover it.
+    private var isAsked = false
+    /// We are moving the map.
     private var isMoving = false
+    /// The traveller has moved the map or the panel since the target was shown: what they see now is the new one.
+    private var isTargetOld = false
     private var size = CGSize.zero
     private var resizedAt = ContinuousClock.now
 
@@ -65,7 +68,8 @@ final class MapCamera {
 
     private func move(to new: Target) {
         target = new
-        isPinned = true
+        isAsked = true
+        isTargetOld = false
         moveToTarget(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
@@ -73,14 +77,18 @@ final class MapCamera {
         guard map.bounds.size != size else { return }
         size = map.bounds.size
         resizedAt = .now
-        isPinned = true
+        isTargetOld = false
         if map.userTrackingMode == .none { moveToTarget(animated: false) }
     }
 
     func setMargins(_ margins: UIEdgeInsets) {
         guard map.layoutMargins != margins else { return }
         map.layoutMargins = margins
-        if isPinned, map.userTrackingMode == .none { moveToTarget(animated: false) }
+        guard isAsked || isResizing else {
+            isTargetOld = true
+            return
+        }
+        if map.userTrackingMode == .none { moveToTarget(animated: false) }
     }
 
     /// MapKit fits its region to a new size by itself: once before the layout, and once more after it.
@@ -90,13 +98,23 @@ final class MapCamera {
 
     /// To be called when MapKit starts a move. It comes from the traveller, unless we or a new size asked for it.
     func moveStarts() {
-        if !isMoving, !isResizing { isPinned = false }
+        guard !isMoving, !isResizing else { return }
+        isTargetOld = true
+        isAsked = false
     }
 
     func moveEnded() {
         guard map.bounds.size == size else { return }
-        if isPinned, !isMoving, isResizing, map.userTrackingMode == .none { moveToTarget(animated: false) }
-        if !isPinned, let freeRect { target = .area(freeRect) }
+        if isTargetOld {
+            rested()
+        } else if !isMoving, isResizing, map.userTrackingMode == .none {
+            moveToTarget(animated: false)
+        }
+    }
+
+    /// To be called when the map and the panel rest.
+    func rested() {
+        if isTargetOld, let freeRect { target = .area(freeRect) }
     }
 
     /// For the next launch.
