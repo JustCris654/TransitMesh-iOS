@@ -321,7 +321,7 @@ public struct Ride: Hashable, Codable, Sendable {
     /// The backend says that there is little time for the change before this ride, and that the next one arrives much
     /// later. A part of what `Journey.changes` tells.
     package var isTightChange: Bool
-    /// Some can have left since: see `alternatives(at:)`.
+    /// As the backend gave them: see `Journey.alternatives(forRideAt:at:)`.
     package var alternatives: [Alternative]
     /// The arrival of the ride before that they were looked for with, `nil` when it is not known: what they say of the
     /// connections is not true of another one.
@@ -349,11 +349,6 @@ public struct Ride: Hashable, Codable, Sendable {
     /// Whether to show the times as live: not when they were last confirmed too long ago.
     public func isLive(at now: Date) -> Bool {
         state == .live && now.timeIntervalSince(knownAt) <= RunState.liveLimit
-    }
-
-    /// The other departures that have not left yet. Those of a search by arrival can be of the day before.
-    public func alternatives(at now: Date) -> [Alternative] {
-        alternatives.filter { $0.departure.instant > now }
     }
 
     /// Another departure for the same ride, of any line.

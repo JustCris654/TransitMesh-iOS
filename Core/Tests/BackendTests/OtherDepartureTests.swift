@@ -121,6 +121,16 @@ private let request = JourneyRequest(
     let (_, waiting) = try taking(1, of: journey, minutes: 6, walkAfter: longer, keeps: true, at: atStop)
     #expect(waiting.departure == journey.departure)
 
+    // The ride of before is offered as long as the traveller can come from home for it, and keeps the connections as long as
+    // the next one leaves after it.
+    let run = try #require(journey.legs[1].ride).run
+    var (_, home) = try taking(1, of: journey, minutes: 6, walkAfter: longer, keeps: true, at: now)
+    let tooLate = journey.legs[1].departure.best.instant - 10
+    #expect(home.alternatives(forRideAt: 1, at: now).first { $0.run == run }?.keepsConnections == true)
+    #expect(!home.alternatives(forRideAt: 1, at: tooLate).contains { $0.run == run })
+    home.legs[3].departure.best.instant -= journey.changes[0].spare + 1
+    #expect(home.alternatives(forRideAt: 1, at: now).first { $0.run == run }?.keepsConnections == false)
+
     // One that breaks the connection says so, and the search for it leaves in time to catch it.
     let (later, broken) = try taking(1, of: journey, minutes: 60, walkAfter: longer, keeps: false, at: now)
     #expect(broken.arrival == nil && broken.obstacle?.ride == 3 && broken.obstacle?.reason == .missed)

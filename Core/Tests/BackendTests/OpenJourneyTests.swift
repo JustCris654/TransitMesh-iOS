@@ -189,6 +189,22 @@ extension Transitmesh_V1_RideUpdate {
     let next = try #require(late.next(insteadOfRideAt: 3, at: now))
     #expect(next.departure > late.legs[2].arrival.best)
     #expect(try #require(late.next(insteadOfRideAt: 3, at: next.departure.instant)).departure > next.departure)
+    let others = try #require(planned.legs[3].ride?.alternatives)
+    #expect(planned.alternatives(forRideAt: 3, at: now) == others)
+    // One from a nearer platform can leave before the traveller would be at this one.
+    let soon = planned.legs[2].arrival.best.instant - 60
+    let nearer = try await planned.updated(at: now) { $0.rides[1].alternatives[0].departure = soon.formatted(.iso8601) }
+    #expect(nearer.alternatives(forRideAt: 3, at: now).first?.departure.instant == soon)
+    // Without an answer about them they are those of the plan. The first one leaves too early now, and nobody has said that
+    // the others keep the connections.
+    let waiting = try await planned.updated(at: now) {
+        try $0.rides[0].delay(by: others[0].departure.instant.timeIntervalSince(planned.legs[2].arrival.best.instant) + 60)
+        $0.rides[1].state = .canceled
+        $0.rides[1].alternatives = []
+    }
+    let reachable = waiting.alternatives(forRideAt: 3, at: now)
+    #expect(reachable.map(\.run) == others.dropFirst().map(\.run) && reachable.allSatisfy { !$0.keepsConnections })
+    #expect(reachable.contains { $0 == waiting.next(insteadOfRideAt: 3, at: now) })
 
     // Nobody can leave in the past to catch a vehicle that is early.
     let early = try await planned.updated(at: planned.departure.instant - 10) { try $0.rides[0].delay(by: -90) }

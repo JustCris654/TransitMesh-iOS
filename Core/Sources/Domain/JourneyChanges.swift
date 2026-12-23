@@ -88,16 +88,34 @@ extension Journey {
         index == 0 ? departure : legs[index - 1].arrival.best
     }
 
+    /// The other departures that the traveller can still take instead of the ride at `index` of `legs`, by departure. For
+    /// `taking(_:forRideAt:trip:at:)`, or `search(fromRideAt:toCatch:of:at:)` when it does not keep the connections.
+    public func alternatives(forRideAt index: Int, at now: Date) -> [Ride.Alternative] {
+        guard let ride = legs[index].ride else { return [] }
+        let before = rides.last { $0 < index }.map { legs[$0].arrival.best.instant }
+        // For another arrival of the ride before the backend did not look. For this one the traveller is there in time, at
+        // another platform too, which the way to this one does not tell.
+        let isAsked = before == ride.alternativesAfter
+        let ready = before != nil && isAsked ? .distantPast : canBeAtStop(of: index, leaving: now)
+        let next = rides.first { $0 > index }
+        return ride.alternatives.filter { $0.departure.instant > now && $0.departure.instant >= ready }.map {
+            var alternative = $0
+            let end = alternative.arrival.instant + alternative.walkAfter
+            let isInTime = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
+            alternative.keepsConnections = alternative.keepsConnections && isAsked && isInTime
+            return alternative
+        }
+    }
+
     /// What to take when the ride at `index` of `legs` is missed or cannot be taken: for an `obstacle`, and to say what a
     /// change risks. `nil` when no other departure is known.
     ///
-    /// Of what still leaves after the ride, or after the traveller is there when the ride cannot be taken, the one that
-    /// is first at the next stop: a slow one can leave before it.
+    /// Of what the traveller can take after the ride, or at all when that cannot be taken, the one that is first at the
+    /// next stop: a slow one can leave before it.
     public func next(insteadOfRideAt index: Int, at now: Date) -> Ride.Alternative? {
-        guard let ride = legs[index].ride else { return nil }
-        return ride.alternatives(at: now).filter {
-            $0.departure >= readyAt(index) && (ride.refusal != nil || $0.departure > departure(of: index))
-        }.min { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter }
+        let isRefused = legs[index].ride?.refusal != nil
+        return alternatives(forRideAt: index, at: now).filter { isRefused || $0.departure > departure(of: index) }
+            .min { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter }
     }
 }
 
