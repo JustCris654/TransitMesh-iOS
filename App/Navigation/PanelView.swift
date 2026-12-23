@@ -1,4 +1,3 @@
-import Domain
 import SwiftUI
 
 /// Everything that is not the map. The same view in the sheet and in the column.
@@ -32,8 +31,10 @@ struct PanelView: View {
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
                 .showsOnMap(MapContent(paths: model.paths), page: page)
-        case .settings: Color.clear.panelTitle("Impostazioni").showsOnMap(page: page)
-        case .sources: Color.clear.panelTitle("Fonti dei dati").showsOnMap(page: page)
+        case .settings:
+            SettingsScreen(services: $services).showsOnMap(page: page)
+        case .sources:
+            SourcesScreen(backend: services.backend).showsOnMap(page: page)
         }
     }
 }

@@ -7,9 +7,11 @@ struct AppServices {
     let backend: BackendClient
     let places: PlaceStore
 
+    static let placesFolder = URL.cachesDirectory.appending(path: "places")
+
     init(server: URL = ServerAddress.current) {
         backend = BackendClient(server: server)
-        places = PlaceStore(client: backend, folder: .cachesDirectory.appending(path: "places"))
+        places = PlaceStore(client: backend, folder: Self.placesFolder)
     }
 }
 
@@ -22,5 +24,13 @@ enum ServerAddress {
         let built = (Bundle.main.infoDictionary?["ServerURL"] as? String).flatMap { URL(string: $0) }
         guard let address = chosen ?? built else { fatalError("Info.plist has no valid ServerURL") }
         return address
+    }
+
+    static var isChosen: Bool { UserDefaults.standard.string(forKey: settingsKey) != nil }
+
+    /// `nil`: back to the one of the build. The saved places belong to the old server.
+    static func choose(_ address: URL?) {
+        UserDefaults.standard.set(address?.absoluteString, forKey: settingsKey)
+        try? FileManager.default.removeItem(at: AppServices.placesFolder)
     }
 }
