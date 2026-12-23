@@ -10,7 +10,7 @@ final class MapCoordinator: NSObject {
     private let camera: MapCamera
     private let markers: PlaceMarkers
     private let paths: MapPaths
-    private var loader: PlaceLoader!
+    private let loader: PlaceLoader
     private var dots: PlaceDots?
 
     private var panel = EdgeInsets()
@@ -28,10 +28,12 @@ final class MapCoordinator: NSObject {
         camera = MapCamera(map: map)
         markers = PlaceMarkers(map: map)
         paths = MapPaths(map: map)
+        loader = PlaceLoader(store: services.places, backend: services.backend)
         // A map made again, for another server, is where the traveller left it: the old request is done.
         handledRequest = model.visibleArea == nil ? 0 : model.request?.number ?? 0
         super.init()
-        loader = PlaceLoader(store: services.places, backend: services.backend) { [weak self] in self?.placesChanged() }
+        loader.onNewPlaces = { [weak self] in self?.placesChanged() }
+        loader.onNewState = { [weak self] in self?.report() }
 
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hospital, .museum, .park, .university, .airport])
@@ -178,8 +180,8 @@ final class MapCoordinator: NSObject {
         var count = 0
         loader.index.forEach(in: area, zoom: map.zoom) { _ in count += 1 }
         return switch count {
-        case 0 where loader.failure != nil: String(localized: "Mappa, fermate non disponibili")
         case 0 where loader.isLoading: String(localized: "Mappa, caricamento delle fermate")
+        case 0 where loader.failure != nil: String(localized: "Mappa, fermate non disponibili")
         default: String(localized: "Mappa, \(count) fermate visibili")
         }
     }
@@ -263,18 +265,17 @@ extension MapCoordinator: MKMapViewDelegate {
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
         let isByHand = camera.moveStarts()
         if isByHand, !isFollowing, model.isFollowing { model.isFollowing = false }
-        loader.mapMoves()
         forgetTouched()
     }
 
     func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
         movedAt = .now
         refreshMarkers()
+        loader.mapMoves(to: self.map.mapRect(of: map.bounds), zoom: self.map.zoom, isFollowing: isFollowing)
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
         camera.moveEnded()
-        loader.mapStopped(at: self.map.mapRect(of: map.bounds), zoom: self.map.zoom)
         follow()
         report()
     }

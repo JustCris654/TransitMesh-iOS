@@ -53,23 +53,32 @@ nonisolated struct PlaceGrid: Sendable {
     }
 }
 
+/// A large area, of which the map asks only the most important places.
+nonisolated struct OverviewArea: Sendable {
+    let rect: MKMapRect
+    /// The one of the map when it asked.
+    let zoom: Double
+
+    /// Two levels closer, the same area has more to tell.
+    func isEnough(at zoom: Double) -> Bool { zoom <= self.zoom + 2 }
+}
+
 /// What the map knows of the places now.
 nonisolated struct PlaceIndex: Sendable {
     var cells: [Cell: PlaceGrid] = [:]
-    /// The most important places of a large area.
-    var overview: PlaceGrid?
+    var overview: (places: PlaceGrid, area: OverviewArea)?
 
     /// Far out only the overview. Closer the cells, and the overview where a cell is not there yet.
     func forEach(in rect: MKMapRect, zoom: Double, _ body: (MapPlace) -> Void) {
         guard zoom >= MapZoom.allPlaces else {
-            overview?.forEach(in: rect, body)
+            overview?.places.forEach(in: rect, body)
             return
         }
         for cell in Cell.covering(rect) {
             if let grid = cells[cell] {
                 grid.forEach(in: rect, body)
             } else {
-                overview?.forEach(in: rect.intersection(cell.mapRect), body)
+                overview?.places.forEach(in: rect.intersection(cell.mapRect), body)
             }
         }
     }

@@ -14,79 +14,96 @@ final class PlaceLoader {
 
     private let store: PlaceStore
     private let backend: BackendClient
-    private let onChange: () -> Void
 
     private(set) var index = PlaceIndex()
+    var onNewPlaces: (() -> Void)?
+    /// `failure` or `isLoading` can be different now.
+    var onNewState: (() -> Void)?
 
-    /// The cells in sight, the nearest to the centre first.
-    private var wanted: [Cell] = []
+    // What is in sight now, also while the map moves: `failure` and `isLoading` are always about this.
+    private var visible = MKMapRect.null
+    private var zoom = 0.0
+    /// The nearest to the centre first. None far out.
+    private var cellsInSight: [Cell] = []
+
     private var fresh: Set<Cell> = []
     private var running: [Cell: Task<Void, Never>] = [:]
     private var failures: [Cell: BackendError] = [:]
 
-    private var visible = MKMapRect.null
-    private var isFar = false
-    /// Where `index.overview` comes from.
-    private var overviewRect = MKMapRect.null
-    private var overview: Task<Void, Never>?
+    /// The last overview that was asked: running, answered or failed.
+    private var asked: (area: OverviewArea, task: Task<Void, Never>)?
     private var overviewFailure: BackendError?
 
+    /// The map has just moved: nothing new is asked until this ends.
     private var pause: Task<Void, Never>?
+    private var isFirst = true
     private var retry: Task<Void, Never>?
     private var network: Task<Void, Never>?
 
-    init(store: PlaceStore, backend: BackendClient, onChange: @escaping () -> Void) {
+    init(store: PlaceStore, backend: BackendClient) {
         self.store = store
         self.backend = backend
-        self.onChange = onChange
         network = Task { [weak self] in
-            for await path in NWPathMonitor() where path.status == .satisfied { self?.askAgain() }
+            for await path in NWPathMonitor() where path.status == .satisfied { self?.askAgain(onlyTemporary: true) }
         }
     }
 
     /// Why places in sight are missing.
     var failure: BackendError? {
-        isFar ? overviewFailure : wanted.lazy.filter { self.index.cells[$0] == nil }.compactMap { self.failures[$0] }.first
+        if isFar { return hasOverview ? nil : overviewFailure }
+        return cellsInSight.lazy.filter { self.index.cells[$0] == nil }.compactMap { self.failures[$0] }.first
     }
 
+    /// Places in sight are missing, and can still come.
     var isLoading: Bool {
-        isFar ? overview != nil : wanted.contains { index.cells[$0] == nil && failures[$0] == nil }
+        if isFar { return !hasOverview && overviewFailure == nil }
+        return cellsInSight.contains { index.cells[$0] == nil && failures[$0] == nil }
     }
 
-    func mapMoves() {
+    /// To be called at each step of a move. What is missing is asked when the map rests. A map that follows the
+    /// traveller never does: it asks on the way.
+    func mapMoves(to rect: MKMapRect, zoom: Double, isFollowing: Bool) {
+        visible = rect.intersection(.world)
+        self.zoom = zoom
+        cellsInSight = isFar ? [] : Cell.covering(rect)
+        if isFollowing, pause != nil { return }
         pause?.cancel()
-    }
-
-    func mapStopped(at rect: MKMapRect, zoom: Double) {
-        pause?.cancel()
-        let isFirst = visible.isNull
         pause = Task {
-            // The first places come as soon as they can, the others when the map rests.
+            // The first places come as soon as they can.
             if !isFirst { try? await Task.sleep(for: Self.rest) }
-            if !Task.isCancelled { need(rect, zoom: zoom) }
+            guard !Task.isCancelled else { return }
+            isFirst = false
+            pause = nil
+            for (cell, task) in running where !cellsInSight.contains(cell) { task.cancel() }
+            forgetFarCells()
+            loadCells()
+            loadOverview()
         }
+    }
+
+    /// Asks what failed: by itself only what can be better now, for the traveller all of it.
+    func askAgain(onlyTemporary: Bool) {
+        failures = failures.filter { onlyTemporary && !$0.value.isTemporary }
+        if let overviewFailure, overviewFailure.isTemporary || !onlyTemporary {
+            self.overviewFailure = nil
+            asked = nil
+        }
+        loadCells()
+        loadOverview()
+        onNewState?()
     }
 
     /// The map is gone: nobody waits for an answer.
     func stop() {
-        wanted = []
-        for task in [network, pause, retry, overview] + Array(running.values) { task?.cancel() }
-    }
-
-    private func need(_ rect: MKMapRect, zoom: Double) {
-        visible = rect.intersection(.world)
-        isFar = zoom < MapZoom.allPlaces
-        wanted = isFar ? [] : Cell.covering(rect)
-        for (cell, task) in running where !wanted.contains(cell) { task.cancel() }
-        forgetFarCells()
-        loadCells()
-        loadOverview()
+        cellsInSight = []
+        for task in [network, pause, retry, asked?.task] + Array(running.values) { task?.cancel() }
     }
 
     // MARK: Cells
 
     private func loadCells() {
-        for cell in wanted where running.count < Self.atOnce {
+        guard pause == nil else { return }
+        for cell in cellsInSight where running.count < Self.atOnce {
             guard running[cell] == nil, !fresh.contains(cell), failures[cell] == nil else { continue }
             running[cell] = Task {
                 await load(cell)
@@ -119,7 +136,7 @@ final class PlaceLoader {
     }
 
     private func forgetFarCells() {
-        guard index.cells.count > Self.cellsInMemory, let middle = wanted.first else { return }
+        guard index.cells.count > Self.cellsInMemory, let middle = cellsInSight.first else { return }
         func distance(_ cell: Cell) -> Int { max(abs(cell.x - middle.x), abs(cell.y - middle.y)) }
         for cell in index.cells.keys.sorted(by: { distance($0) < distance($1) }).dropFirst(Self.cellsInMemory / 2) {
             index.cells[cell] = nil
@@ -129,26 +146,37 @@ final class PlaceLoader {
 
     // MARK: Overview
 
-    /// An overview serves until the map leaves its area, or is so close that the area has more to tell.
+    private var isFar: Bool { zoom < MapZoom.allPlaces }
+
+    private var hasOverview: Bool { index.overview.map { isGood($0.area) } ?? false }
+
+    /// Until the map leaves the area, or comes so close that there is more to tell.
+    private func isGood(_ area: OverviewArea) -> Bool {
+        area.rect.contains(visible) && area.isEnough(at: zoom)
+    }
+
     private func loadOverview() {
-        overview?.cancel()
-        overview = nil
+        guard pause == nil, !visible.isNull else { return }
+        let isNeeded = isFar && !hasOverview
+        // A small move does not start again a request that is on its way.
+        if isNeeded, let asked, isGood(asked.area) { return }
+        asked?.task.cancel()
+        asked = nil
         overviewFailure = nil
-        guard isFar, !overviewRect.contains(visible) || overviewRect.width > visible.width * 6 else { return }
-        let rect = visible.grown(by: 0.5).intersection(.world)
-        overview = Task {
+        guard isNeeded else { return }
+        let area = OverviewArea(rect: visible.grown(by: 0.5).intersection(.world), zoom: zoom)
+        let task = Task {
             do {
-                let places = try await backend.places(in: Area(rect), limit: Self.overviewCount)
+                let places = try await backend.places(in: Area(area.rect), limit: Self.overviewCount)
                 try Task.checkCancellation()
-                overviewRect = rect
-                overview = nil
-                await show(places) { $0.overview = $1 }
+                await show(places) { $0.overview = ($1, area) }
             } catch let error as BackendError where !Task.isCancelled {
-                overview = nil
                 overviewFailure = error
                 failed()
             } catch {}  // cancelled: a newer one is on its way, or nobody needs it
         }
+        asked = (area, task)
+        onNewState?()
     }
 
     // MARK: Both
@@ -158,24 +186,18 @@ final class PlaceLoader {
         let interval = signposter.beginInterval("Answer to dots", id: signposter.makeSignpostID(), "\(places.count) places")
         let grid = await PlaceGrid.make(places)
         update(&index, grid)
-        onChange()
+        onNewPlaces?()
         signposter.endInterval("Answer to dots", interval)
     }
 
     private func failed() {
-        onChange()
+        onNewState?()
         guard retry == nil else { return }
         retry = Task {
             try? await Task.sleep(for: Self.retryAfter)
             guard !Task.isCancelled else { return }
             retry = nil
-            askAgain()
+            askAgain(onlyTemporary: true)
         }
-    }
-
-    private func askAgain() {
-        failures = failures.filter { !$0.value.isTemporary }
-        loadCells()
-        if overviewFailure?.isTemporary == true { loadOverview() }
     }
 }
