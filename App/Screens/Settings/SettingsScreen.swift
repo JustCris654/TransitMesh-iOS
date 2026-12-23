@@ -12,11 +12,12 @@ struct SettingsScreen: View {
         PanelList {
             Section {
                 NavigationLink("Luoghi salvati", value: Page.savedPlaces)
-                Button("Cancella i recenti", role: .destructive) { isForgetting = true }
-                    .disabled(saved.places.recents.isEmpty)
-                    .confirmationDialog("Cancellare i luoghi usati di recente?", isPresented: $isForgetting) {
-                        Button("Cancella i recenti", role: .destructive) { saved.change { $0.forgetRecents() } }
-                    }
+                if !saved.places.recents.isEmpty {
+                    Button("Cancella i recenti", role: .destructive) { isForgetting = true }
+                        .confirmationDialog("Cancellare i luoghi usati di recente?", isPresented: $isForgetting) {
+                            Button("Cancella i recenti", role: .destructive) { saved.change { $0.forgetRecents() } }
+                        }
+                }
             }
             Section {
                 NavigationLink("Fonti dei dati", value: Page.sources)
