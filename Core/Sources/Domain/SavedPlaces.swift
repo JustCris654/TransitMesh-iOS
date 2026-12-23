@@ -59,16 +59,12 @@ public enum JourneyEnd: Hashable, Codable, Sendable {
 
     /// Whether a list with both would seem to repeat itself.
     fileprivate func repeats(_ other: JourneyEnd) -> Bool {
-        func hasSameName(within metres: Double) -> Bool {
-            name?.nameWords == other.name?.nameWords && coordinate.distance(to: other.coordinate) <= metres
-        }
-        return switch (self, other) {
+        switch (self, other) {
         case (.stop(let one), .stop(let two)): one.id == two.id || one.hasNameAndPosition(of: two)
         case (.stop, _), (_, .stop): false
-        // Another source can have the same house a little further. The hotel and the museum "Colosseo" are two things.
-        case (.address(let one), .address(let two)): one.kind == two.kind && hasSameName(within: 150)
+        case (.address(let one), .address(let two)): one.repeats(two)
         // A point has only the name of the address next to it, and can be the lawn behind the house.
-        default: hasSameName(within: 30)
+        default: name?.nameWords == other.name?.nameWords && coordinate.distance(to: other.coordinate) <= 30
         }
     }
 }

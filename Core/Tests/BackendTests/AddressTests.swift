@@ -113,6 +113,13 @@ func nearlyTheSame(
         found(.street, "Via Novara", in: "Settimo Milanese", "MI", (45.477, 9.055)),
     ]
     #expect(streets.tidied(for: "via novara").map(\.locality) == ["Merano", "Milano", "Settimo Milanese"])
+    // A house of two sources, and the one next to it.
+    let houses = [
+        found(.address, "Bahnhofstraße - Via Stazione 5", in: "Appiano", "BZ", (46.45521, 11.25966)),
+        found(.address, "Via della Stazione 5", in: "Appiano", "BZ", (46.4552, 11.25964)),
+        found(.address, "Via Stazione 5/A", in: "Appiano", "BZ", (46.4553, 11.2597)),
+    ]
+    #expect(houses.tidied(for: "bahnhofstrasse 5") == [houses[0], houses[2]])
     // A car park with the name of its quarter.
     let quarter = found(.town, "Trastevere", in: "Roma", "RM", (41.88877, 12.46663))
     let carPark = found(.place, "Trastevere", in: "Roma", "RM", (41.88384, 12.47123))

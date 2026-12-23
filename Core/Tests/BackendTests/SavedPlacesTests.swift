@@ -33,6 +33,15 @@ private let casa = Address(
     again.name = "Via Piave 12/D"
     saved.remember(.address(again))
     #expect(saved.recents.prefix(4).map(\.name) == ["Via Piave 12/D", "Rialto", "via piave, 12", "RIALTO \"A\""])
+    // The server gives the nearest piece of a long street.
+    var street = Address(
+        kind: .street, name: "Viale Monza", locality: "Milano", province: "MI",
+        coordinate: Coordinate(latitude: 45.49114, longitude: 9.21813))
+    saved.remember(.address(street))
+    street.coordinate = Coordinate(latitude: 45.5221, longitude: 9.22748)
+    saved.remember(.address(street))
+    #expect(saved.recents.prefix(2) == [.address(street), .address(again)])
+    saved.forget(.address(street))
     // A tap on the map at the same door, one on the lawn behind the house, then two at one place in the fields.
     let lawn = Coordinate(latitude: again.coordinate.latitude + 0.001, longitude: again.coordinate.longitude)
     let field = Coordinate(latitude: 45.7, longitude: 11.05)

@@ -74,20 +74,26 @@ extension [Address] {
 }
 
 extension Address {
+    /// Whether a list with both would seem to repeat itself.
+    ///
     /// The server has a long street in pieces, a street of Alto Adige with its two names in either order, a district as
-    /// two kinds of area, a stop for each quay. House numbers it compares by itself: here 1/10 would be 10/1.
-    fileprivate func repeats(_ other: Address) -> Bool {
+    /// two kinds of area, a stop for each quay.
+    func repeats(_ other: Address) -> Bool {
+        let (words, others) = (name.nameWords, other.name.nameWords)
+        let distance = coordinate.distance(to: other.coordinate)
+        if kind == .address, other.kind == .address {
+            // One source has "Bahnhofstraße - Via Stazione 5", the other one "Via Stazione 5", at most a few steps away.
+            let isPartOfOther = Set(words).isSubset(of: others) || Set(others).isSubset(of: words)
+            return words == others && distance <= 150 || words.last == others.last && isPartOfOther && distance <= 30
+        }
         let vague: Set<Kind> = [.street, .town, .place]
-        guard kind != .address, kind == other.kind || vague.isSuperset(of: [kind, other.kind]),
-            Set(name.nameWords) == Set(other.name.nameWords)
-        else { return false }
+        guard kind == other.kind || vague.isSuperset(of: [kind, other.kind]), Set(words) == Set(others) else { return false }
         func town(_ address: Address) -> [[String]?] {
             [address.district, address.locality, address.province].map { $0?.nameWords }
         }
         // Two shops of one chain can be a few streets apart.
         let reach = Set([.street, .town, .stop]).isDisjoint(with: [kind, other.kind]) ? 100.0 : 1000
-        return coordinate.distance(to: other.coordinate) < reach
-            || kind == other.kind && [.street, .town].contains(kind) && town(self) == town(other)
+        return distance < reach || kind == other.kind && [.street, .town].contains(kind) && town(self) == town(other)
     }
 }
 
