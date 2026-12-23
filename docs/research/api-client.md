@@ -66,6 +66,8 @@ The generated types stay inside the module that talks to the backend. The rest o
 | `Plan`, Mestre to Rome, with alternatives | 22 kB | 52 ms |
 | `ListAlerts` | 21 kB | 2 ms |
 
+`ListPlacesInBbox` and `ListDepartures` were added to the backend after these measurements: all the stops of the 8 largest places of Mestre, two hours of departures, are one call of 54 kB, 7 kB with gzip. The 1 000 most important places of Italy are 228 kB, 77 kB with gzip, in 4 ms.
+
 The server is never the slow part. On a phone the time goes into the round trips and the bytes, so the app should make few calls, ask for gzip on lists, and keep what does not change (stops, feeds) on the phone.
 
 ## Not verified
