@@ -1,0 +1,60 @@
+import CoreLocation
+import XCTest
+
+/// From the home to a journey and to a stop, with the audit of each page. The answers are recorded.
+@MainActor
+final class HomeTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testSearchOpensAJourneyAndIsRemembered() throws {
+        let app = launch()
+        // Without the position the home is still useful.
+        XCTAssertTrue(app.buttons["Mostra le partenze vicino a te"].waitForExistence(timeout: 10))
+        let field = app.searchFields["Dove vuoi andare?"]
+        field.tap()
+        XCTAssertTrue(app.buttons["Scegli sulla mappa"].waitForExistence(timeout: 5))
+        // The key at the end closes the keyboard: with its cursor the audit never ends.
+        field.typeText("merano\n")
+
+        let station = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Merano, Stazione'")).firstMatch
+        XCTAssertTrue(station.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Fermate e stazioni"].exists)
+        let name = station.label
+        try audit(app, without: .contrast)
+        station.tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Recenti"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[name].exists)
+    }
+
+    func testDeparturesNearAndAFavourite() throws {
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.4384, longitude: 12.3190))
+        let app = launch()
+        let ask = app.buttons["Mostra le partenze vicino a te"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 10))
+        ask.tap()
+        // Its texts are in the language of the device: once, while the app is used, never.
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons.element(boundBy: 1).tap()
+
+        let departure = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '")).firstMatch
+        XCTAssertTrue(departure.waitForExistence(timeout: 10))
+        try audit(app, without: .contrast)
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'P.le Roma, a '")).firstMatch.tap()
+        let star = app.buttons["Aggiungi ai preferiti"]
+        XCTAssertTrue(star.waitForExistence(timeout: 5))
+        star.tap()
+        XCTAssertTrue(app.buttons["Togli dai preferiti"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        let favorite = app.buttons["P.le Roma, fermata preferita"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5))
+        favorite.tap()
+        XCTAssertTrue(app.navigationBars["P.le Roma"].waitForExistence(timeout: 5))
+    }
+}

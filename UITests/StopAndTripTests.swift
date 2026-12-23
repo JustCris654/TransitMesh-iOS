@@ -82,42 +82,6 @@ final class StopAndTripTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Fonti dei dati"].waitForExistence(timeout: 5))
     }
 
-    // MARK: Helpers
-
-    /// Without the two checks of large text: they report texts that do grow, as screenshots at the largest size show.
-    ///
-    /// The contrast is checked only on a full page. On the glass the audit fails black text on a nearly white row,
-    /// because it takes the map for the background: `docs/design.md` has the contrasts measured on screenshots.
-    private func audit(_ app: XCUIApplication, without skipped: XCUIAccessibilityAuditType = []) throws {
-        // Told together at the end: a failure in the middle of an audit leaves the run hanging.
-        var issues: [String] = []
-        try app.performAccessibilityAudit(for: .all.subtracting([.dynamicType, .textClipped, skipped])) { issue in
-            let label = issue.element?.label ?? "?"
-            // The link that Apple puts on its map, and the secondary grey of the system, which has 4:1 on white.
-            let isOfSystem = label == "Avvisi legali" || issue.compactDescription == "Contrast nearly passed"
-            if !isOfSystem { issues.append("\(issue.compactDescription): \(label)") }
-            return true
-        }
-        XCTAssertEqual(issues, [])
-    }
-
-    private func launch(page: String? = nil, order: String = "time", arguments: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchEnvironment = ["recordedAnswers": Self.recordedAnswers]
-        // Nothing is left of the test before.
-        app.launchArguments = ["-open pages", "", "-departures.order.large", order] + arguments
-        if let page { app.launchArguments += ["-openPage", page] }
-        app.launch()
-        return app
-    }
-
-    private static let recordedAnswers: String = {
-        let files = Bundle(for: StopAndTripTests.self).urls(forResourcesWithExtension: "grpc", subdirectory: nil) ?? []
-        let answers = files.map { ($0.deletingPathExtension().lastPathComponent, (try? Data(contentsOf: $0)) ?? Data()) }
-        let json = try? JSONEncoder().encode(Dictionary(uniqueKeysWithValues: answers))
-        return String(decoding: json ?? Data(), as: UTF8.self)
-    }()
-
     /// The stops of `board.grpc`.
     private static let piazzaleRoma = """
         {"place": {"_0": {\
