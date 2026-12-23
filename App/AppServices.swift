@@ -6,6 +6,7 @@ import Foundation
 struct AppServices {
     let backend: BackendClient
     let places: PlaceStore
+    let location = LocationService()
 
     static let placesFolder = URL.cachesDirectory.appending(path: "places")
 
