@@ -10,12 +10,14 @@ public struct Coordinate: Hashable, Codable, Sendable {
         self.longitude = longitude
     }
 
+    /// Of latitude.
+    fileprivate static let metresPerDegree = 111_195.0
+
     /// Metres in a straight line. Exact enough for the size of a region.
     public func distance(to other: Coordinate) -> Double {
-        let metresPerDegree = 111_195.0
         let middle = (latitude + other.latitude) / 2 * .pi / 180
-        let north = (other.latitude - latitude) * metresPerDegree
-        let east = (other.longitude - longitude) * metresPerDegree * cos(middle)
+        let north = (other.latitude - latitude) * Self.metresPerDegree
+        let east = (other.longitude - longitude) * Self.metresPerDegree * cos(middle)
         return (north * north + east * east).squareRoot()
     }
 }
@@ -45,6 +47,15 @@ public struct Area: Hashable, Codable, Sendable {
             west = min(west, point.longitude)
             east = max(east, point.longitude)
         }
+    }
+
+    /// A square with this distance in metres from its centre to each side.
+    public init(around center: Coordinate, reach: Double) {
+        let north = reach / Coordinate.metresPerDegree
+        let east = north / cos(center.latitude * .pi / 180)
+        self.init(
+            south: center.latitude - north, west: center.longitude - east, north: center.latitude + north,
+            east: center.longitude + east)
     }
 
     public var center: Coordinate {

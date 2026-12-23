@@ -49,6 +49,33 @@ private func onlyFile(in folder: URL) throws -> URL {
     #expect(await PlaceStore(client: FakeServer().client, folder: folder).saved(cell) == nil)
 }
 
+@Test(.timeLimit(.minutes(1))) func theNearestPlacesComeFirstAlsoFromAnOldCell() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(
+        .recorded("places-1"), .recorded("places-2"), .recorded("places-1"), .recorded("places-2"), .failure(.timedOut))
+    let around = Area(around: merano.center, reach: 500)
+    let places = try await PlaceStore(client: server.client, folder: folder).places(in: around)
+    let distances = places.map { $0.coordinate.distance(to: merano.center) }
+    #expect(places.count > 5)
+    #expect(distances == distances.sorted())
+    #expect(try #require(distances.last) < 500 * 2.squareRoot() + 1)
+
+    // Eight days later the phone still answers, and asks once for the next time.
+    let date = Date(timeIntervalSinceNow: -8 * 24 * 3600)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: onlyFile(in: folder).path())
+    let relaunched = PlaceStore(client: server.client, folder: folder)
+    #expect(try await relaunched.places(in: around) == places)
+    while await relaunched.saved(cell)?.isFresh != true { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(try await relaunched.places(in: around) == places)
+    #expect(server.methods.count == 4)
+
+    // Where a cell is missing nothing is said: the nearest place could be in it.
+    await #expect(throws: BackendError.unreachable) {
+        try await relaunched.places(in: Area(around: Coordinate(latitude: 45, longitude: 9), reach: 500))
+    }
+}
+
 @Test func anAnswerWithoutSomeFeedsIsNotFresh() async throws {
     let folder = newFolder()
     defer { try? FileManager.default.removeItem(at: folder) }

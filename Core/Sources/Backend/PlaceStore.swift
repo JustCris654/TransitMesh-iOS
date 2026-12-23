@@ -34,6 +34,8 @@ public actor PlaceStore {
     private let memoryLimit = 20_000
 
     private(set) var requests: [Cell: Request] = [:]
+    /// The old cells that `places(in:)` has asked again.
+    private var renewed: Set<Cell> = []
 
     /// `folder`: where the cells are kept between two launches.
     public init(client: BackendClient, folder: URL) {
@@ -46,6 +48,28 @@ public actor PlaceStore {
         guard let loaded = memory[cell] ?? read(cell) else { return nil }
         remember(loaded, for: cell)
         return Saved(places: loaded.places, isFresh: 0..<freshness ~= Date().timeIntervalSince(loaded.askedAt))
+    }
+
+    /// The places of an area, the nearest to its centre first. What the phone has is enough, also when it is old: then it
+    /// is asked again once, for the next time. Throws when some of them are neither here nor at the backend: the nearest
+    /// one could be there.
+    public func places(in area: Area) async throws -> [Place] {
+        var places: [Place] = []
+        try await withThrowingTaskGroup(of: [Place].self) { cells in
+            for cell in Cell.covering(area) { cells.addTask { try await self.known(cell) } }
+            for try await found in cells { places += found.filter { area.contains($0.coordinate) } }
+        }
+        let center = area.center
+        return places.map { (place: $0, distance: $0.coordinate.distance(to: center)) }
+            // Two feeds can have a stop at the same point: the order must not change by itself.
+            .sorted { ($0.distance, $0.place.id.feed, $0.place.id.stop) < ($1.distance, $1.place.id.feed, $1.place.id.stop) }
+            .map(\.place)
+    }
+
+    private func known(_ cell: Cell) async throws -> [Place] {
+        guard let saved = saved(cell) else { return try await load(cell) }
+        if !saved.isFresh, renewed.insert(cell).inserted { Task { try? await load(cell) } }
+        return saved.places
     }
 
     /// Asks the backend and keeps the answer. Two calls for the same cell make one request,
