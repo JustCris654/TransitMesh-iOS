@@ -95,6 +95,8 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 `Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
 
+**Nothing is presented from `RootView` or from the map.** The sheet is always up, and one view presents one thing: an alert from there takes the sheet away, and it never comes back. What a button over the map wants to say is presented by the panel (`explainsPosition`).
+
 Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region; the title style is set on every page.
 
 ## Saved on the phone

@@ -8,6 +8,7 @@ struct RootView: View {
 
     @State private var router = Router()
     @State private var map = MapModel()
+    @State private var isExplainingPosition = false
     /// Without the status bar.
     @State private var screenHeight: CGFloat = 0
     /// Not `SceneStorage`, which is lost with the process: the app has one scene.
@@ -21,7 +22,7 @@ struct RootView: View {
             MapView(model: map, services: services)
                 .id(services.backend.server)
                 .overlay(alignment: .topTrailing) {
-                    MyPositionButton(model: map, location: services.location)
+                    MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
                         .padding()
                 }
             if !usesSheet {
@@ -40,6 +41,7 @@ struct RootView: View {
                     .accessibilitySortPriority(1)
             }
         }
+        // Nothing else may be presented from here: the sheet would leave, and never come back.
         .sheet(isPresented: .constant(usesSheet)) {
             panel
                 .presentationDetents(
@@ -80,6 +82,7 @@ struct RootView: View {
 
     private var panel: some View {
         PanelView(services: $services)
+            .explainsPosition(isPresented: $isExplainingPosition)
             .environment(\.isOnGlass, !usesSheet || router.height != .full)
             .environment(router)
             .environment(map)

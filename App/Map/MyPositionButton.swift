@@ -4,9 +4,8 @@ import SwiftUI
 struct MyPositionButton: View {
     let model: MapModel
     let location: LocationService
-
-    @State private var isExplaining = false
-    @Environment(\.openURL) private var openURL
+    /// To be shown with `explainsPosition` by the panel.
+    @Binding var isExplaining: Bool
 
     var body: some View {
         Button(action: tapped) {
@@ -18,14 +17,6 @@ struct MyPositionButton: View {
         .buttonBorderShape(.circle)
         .accessibilityLabel("La mia posizione")
         .accessibilityValue(value)
-        .alert("Posizione non consentita", isPresented: $isExplaining) {
-            Button("Impostazioni") {
-                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
-            }
-            Button("Annulla", role: .cancel) {}
-        } message: {
-            Text("Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni.")
-        }
     }
 
     private var isDenied: Bool { location.permission == .denied }
@@ -46,5 +37,28 @@ struct MyPositionButton: View {
         }
         if location.permission == .notAsked { location.request() }
         model.isFollowing = true
+    }
+}
+
+extension View {
+    /// What to do when the position is denied.
+    func explainsPosition(isPresented: Binding<Bool>) -> some View {
+        modifier(PositionExplanation(isPresented: isPresented))
+    }
+}
+
+private struct PositionExplanation: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content.alert("Posizione non consentita", isPresented: $isPresented) {
+            Button("Impostazioni") {
+                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni.")
+        }
     }
 }
