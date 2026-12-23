@@ -43,6 +43,33 @@ import Testing
     #expect(board.expiredFeeds == ["sta"])
 }
 
+@Test func anAddedRunIsTheSameInEveryAnswer() async throws {
+    let recording: Transitmesh_V1_ListDeparturesResponse = try await message(recorded: "board")
+    let stop = StopID(feed: recording.stops[0].stop.feedID, stop: recording.stops[0].stop.stopID)
+    // A circular line: it leaves twice from the stop, each time a bit later than predicted before.
+    func answer(_ times: String...) -> FakeServer.Answer {
+        var answer = recording
+        answer.stops = [recording.stops[0]]
+        answer.stops[0].departures = times.map { time in
+            var departure = recording.stops[0].departures[0]
+            departure.realtimeState = .added
+            departure.clearScheduledDeparture()
+            departure.departure = "2026-12-23T\(time):00+01:00"
+            return departure
+        }
+        return .message(answer)
+    }
+    let server = FakeServer(answer("10:21", "10:51"), answer("10:22", "10:53"), answer("10:54"))
+    var ids: [[Departure.ID]] = []
+    for _ in 0..<3 {
+        let board = try await server.client.departures(from: [stop], start: nil, window: .seconds(3600), perLine: nil)
+        ids.append(board.departures.map(\.id))
+    }
+    #expect(ids[0][0] != ids[0][1])
+    #expect(ids[1] == ids[0])
+    #expect(ids[2] == [ids[0][1]])
+}
+
 @Test func moreStopsThanOneRequestTakes() async throws {
     let server = FakeServer(.recorded("board"), .recorded("board-alerts"))
     let stops = (0..<201).map { StopID(feed: "sta", stop: "\($0)") }

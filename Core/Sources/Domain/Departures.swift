@@ -5,8 +5,9 @@ public struct Departure: Hashable, Codable, Sendable, Identifiable {
     public struct ID: Hashable, Codable, Sendable {
         public var run: RunID
         public var stop: StopID
-        /// A circular line leaves twice from the same stop.
-        public var scheduled: Date
+        /// A circular line leaves twice from the same stop. `nil` for an added run, whose predicted times change.
+        public var scheduled: Date?
+        public var returns: Int
     }
 
     public var run: RunID
@@ -18,9 +19,13 @@ public struct Departure: Hashable, Codable, Sendable, Identifiable {
     public var trainNumber: String?
     public var time: RunTime
     public var state: RunState
+    /// Without a scheduled time: how often the run leaves from this stop again. Counted from the last departure,
+    /// so that the others keep their id when the first one has left.
+    public var returns: Int
 
     public init(
-        run: RunID, stop: StopID, line: Line, headsign: String?, trainNumber: String? = nil, time: RunTime, state: RunState
+        run: RunID, stop: StopID, line: Line, headsign: String?, trainNumber: String? = nil, time: RunTime, state: RunState,
+        returns: Int = 0
     ) {
         self.run = run
         self.stop = stop
@@ -29,9 +34,10 @@ public struct Departure: Hashable, Codable, Sendable, Identifiable {
         self.trainNumber = trainNumber
         self.time = time
         self.state = state
+        self.returns = returns
     }
 
-    public var id: ID { ID(run: run, stop: stop, scheduled: (time.scheduled ?? time.best).instant) }
+    public var id: ID { ID(run: run, stop: stop, scheduled: time.scheduled?.instant, returns: returns) }
 }
 
 /// The next departures of a group of stops.

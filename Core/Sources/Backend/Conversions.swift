@@ -184,8 +184,12 @@ extension DepartureBoard {
         let calls = wire.stops.flatMap { stop in
             stop.departures.map { (StopID(feed: stop.stop.feedID, stop: stop.stop.stopID), $0) }
         }
+        var departures = try answered(calls) { try Departure($1, stop: $0, lines: lines) }
+        for (index, departure) in departures.enumerated() where departure.time.scheduled == nil {
+            departures[index].returns = departures[(index + 1)...].count { $0.run == departure.run && $0.stop == departure.stop }
+        }
         self.init(
-            departures: try answered(calls) { try Departure($1, stop: $0, lines: lines) },
+            departures: departures,
             alerts: kept(wire.alerts, Alert.init),
             silentFeeds: wire.warnings.filter { $0.code == .graphUnavailable }.compactMap(\.feedID.orNil),
             expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil),
