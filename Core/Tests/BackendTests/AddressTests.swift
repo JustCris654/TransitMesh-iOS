@@ -116,7 +116,7 @@ func nearlyTheSame(
     // Two towns, and a chain of shops.
     let others = [
         found(.town, "Samone", in: nil, "TN", (46.0797, 11.5222)), found(.town, "Samone", in: nil, "TO", (45.4497, 7.8436)),
-        found(.shop, "Coop", in: "Venezia", "VE", (45.49, 12.24)), found(.shop, "Coop", in: "Venezia", "VE", (45.47, 12.21)),
+        found(.shop, "Coop", in: "Venezia", "VE", (45.49, 12.24)), found(.shop, "Coop", in: "Venezia", "VE", (45.486, 12.24)),
     ]
     #expect(others.tidied(for: "samone") == others)
 }

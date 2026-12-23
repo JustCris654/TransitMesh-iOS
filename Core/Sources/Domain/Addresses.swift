@@ -77,7 +77,9 @@ extension Address {
         func town(_ address: Address) -> [[String]?] {
             [address.district, address.locality, address.province].map { $0?.nameWords }
         }
-        return coordinate.distance(to: other.coordinate) < 1000
+        // Two shops of one chain can be a few streets apart.
+        let reach = Set([.street, .town, .stop]).isDisjoint(with: [kind, other.kind]) ? 100.0 : 1000
+        return coordinate.distance(to: other.coordinate) < reach
             || kind == other.kind && [.street, .town].contains(kind) && town(self) == town(other)
     }
 }
