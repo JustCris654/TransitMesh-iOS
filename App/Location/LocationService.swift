@@ -70,6 +70,31 @@ final class LocationService: NSObject {
         startOrStop()
     }
 
+    /// Where the traveller is now, for a search. `nil`: not found in ten seconds, or not allowed.
+    func current() async -> Position? {
+        let start = Date.now
+        func isFresh(_ position: Position) -> Bool { start.timeIntervalSince(position.measuredAt) < 30 }
+        if let position, isFresh(position) { return position }
+        // For someone who listens already and stands still nothing new comes: a new start measures again.
+        manager.stopUpdatingLocation()
+        listeners += 1
+        startOrStop()
+        defer {
+            listeners -= 1
+            startOrStop()
+        }
+        while !Task.isCancelled, permission.isGranted, start.timeIntervalSinceNow > -10 {
+            // The first position can be a rough one. An approximate permission gives no better.
+            if let position, isFresh(position),
+                position.accuracy <= 100 || permission == .approximate || start.timeIntervalSinceNow < -2
+            {
+                return position
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return nil
+    }
+
     private func startOrStop() {
         if listeners > 0, isActive, permission.isGranted {
             // Not for a rough one, which is measured a few times in an hour.
