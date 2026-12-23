@@ -27,6 +27,8 @@ public struct Address: Hashable, Codable, Sendable {
 
     public var kind: Kind
     public var name: String
+    /// The house number in the text of the search is not known: this is only the street.
+    public var isStreetOnly: Bool
     /// The part of the town, when the server knows one: Mestre in Venezia. Its borders are rough.
     public var district: String?
     /// The town, as in `Place`. `nil` when it is the name itself.
@@ -37,11 +39,12 @@ public struct Address: Hashable, Codable, Sendable {
     public var coordinate: Coordinate
 
     public init(
-        kind: Kind, name: String, district: String? = nil, locality: String? = nil, province: String? = nil,
-        coordinate: Coordinate
+        kind: Kind, name: String, isStreetOnly: Bool = false, district: String? = nil, locality: String? = nil,
+        province: String? = nil, coordinate: Coordinate
     ) {
         self.kind = kind
         self.name = name
+        self.isStreetOnly = isStreetOnly
         self.district = district
         self.locality = locality
         self.province = province

@@ -24,15 +24,8 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
     #expect(first.coordinate.distance(to: mestre) < 1100)
     let second = try #require(addresses.first { $0.name == "Via Mestre 12" })
     #expect(second.district == nil && second.locality?.lowercased() == "san donà di piave")
-}
-
-/// The number of a street is not the one of a house.
-@Test(arguments: [
-    ("p.zza 25 aprile", false), ("roma p.zza 25 aprile", false), ("v. 25 aprile", false), ("25 aprile mestre", false),
-    ("p.zza 25 aprile, 3", true), ("mestre via 25 aprile 3", true), ("via del corso 12", true), ("via piave n.12", true),
-])
-func houseNumbers(text: String, hasNumber: Bool) {
-    #expect(text.hasHouseNumber == hasNumber)
+    // They stand in for a number that the server does not know.
+    #expect(addresses.filter(\.isStreetOnly).map(\.name) == ["Via Piave", "Via Mestre"])
 }
 
 @Test func aTownDoesNotHideTheStreet() async throws {
@@ -45,6 +38,7 @@ func houseNumbers(text: String, hasNumber: Bool) {
     #expect(addresses.last?.kind == .town && addresses.last?.name == "Merano" && addresses.last?.locality == nil)
     #expect(addresses.filter { $0.kind == .town }.count == 1)
     #expect(addresses.contains { $0.kind == .street && $0.name == "Bahnhofstraße - Via Stazione" && $0.locality == "Egna" })
+    #expect(!addresses.contains { $0.isStreetOnly })
 
     // Unless the text is the name of the town.
     let town = Address(kind: .town, name: "Campo Tures", coordinate: mestre)

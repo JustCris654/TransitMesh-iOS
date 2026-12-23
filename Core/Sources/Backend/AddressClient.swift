@@ -94,6 +94,8 @@ private struct Answer: Decodable {
         var layer: String?
         var name: String?
         var category: [String]?
+        /// `fallback` on a street: it stands in for a house number that the server does not know.
+        var matchType: String?
         /// A part of the municipality that is a town of its own: Mestre.
         var locality: String?
         /// The municipality: Venezia.
@@ -103,6 +105,7 @@ private struct Answer: Decodable {
 
         enum CodingKeys: String, CodingKey {
             case layer, name, category, locality, localadmin
+            case matchType = "match_type"
             case regionA = "region_a"
         }
     }
@@ -121,7 +124,8 @@ extension Address {
         // Of a town itself, `locality` is its own name.
         let (village, town) = (properties.locality, properties.localadmin ?? properties.locality)
         self.init(
-            kind: kind, name: name, district: same(village, town) || same(village, name) ? nil : village,
+            kind: kind, name: name, isStreetOnly: kind == .street && properties.matchType == "fallback",
+            district: same(village, town) || same(village, name) ? nil : village,
             locality: kind == .town && same(town, name) ? nil : town, province: properties.regionA,
             coordinate: try Coordinate(lat: point[1], lon: point[0]))
     }

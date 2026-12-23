@@ -157,7 +157,8 @@ private let casa = Address(
          "coordinate": {"latitude": 45.43758, "longitude": 12.33556}}
         """
     let address = """
-        {"kind": "address", "name": "Via Piave 12", "district": "Mestre", "locality": "Venezia", "province": "VE",
+        {"kind": "address", "name": "Via Piave 12", "isStreetOnly": false,
+         "district": "Mestre", "locality": "Venezia", "province": "VE",
          "coordinate": {"latitude": 45.49072, "longitude": 12.2354}}
         """
     let point = """
