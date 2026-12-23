@@ -52,7 +52,7 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
 - When the app needs something that the API does not have, we ask the backend instead of working around it. `ListPlacesInBbox`, `GetPlaces` and `ListDepartures` came this way: the stop page of Venezia Mestre was 11 calls and 206 kB, now it is one call of about 7 kB.
 - Errors are one enum: outside coverage, date out of range, starting, no network, bad answer, not supported by this server, and so on. A cancelled call is `CancellationError`, never an error on the screen.
-- Timeouts: 10 s for a request, 20 s for a plan. One retry, only for a lost connection, and only because every call can be repeated safely.
+- Timeouts: 10 s without a byte, 20 s for a plan, and 30 s for a whole try. One retry, only for a lost connection, and only because every call can be repeated safely.
 - gzip is asked for on every call.
 - The address of the server comes from the developer settings, else from `Info.plist`, which takes it from the xcconfig. A change makes a new client and empties the caches. Plain `http` works only for addresses of the local network: iOS itself refuses the others (`NSAllowsLocalNetworking`).
 
@@ -74,7 +74,7 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 | 13 to 15 | Dots of 3 to 4.5 pt with a border; a tap takes the nearest within 22 pt | The same overlay, our index finds the place |
 | from 15 | Icon by means, name, selection, VoiceOver | A view for each place in sight and 25 % around |
 
-- **Loading.** Fixed cells (tiles of zoom 11), 250 ms after the map stops, at most 4 requests at a time. A cell comes from the memory, else from the disk, else from the backend, and a cell older than 7 days is shown at once and asked again. Moving inside known cells asks nothing.
+- **Loading.** Fixed cells (tiles of zoom 11), 250 ms after the map stops, at most 4 requests at a time. A cell comes from the memory, else from the disk, else from the backend, and a cell older than 7 days is shown at once and asked again. Moving inside known cells asks nothing. A cell that came while the server ran without one of its feeds counts as old: it is shown at once and asked again, else the hole would last a week.
 - **Vehicles.** Only in sight, from zoom 12. The position between two answers is computed and set 10 times a second, never with one long animation: after a move of the map that one was up to 31 pt wrong. With "reduce motion" they jump.
 - **Lines of a journey.** All the casings first, then the colours; walks are dotted. The dots of the places fade while a journey is open.
 - **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
