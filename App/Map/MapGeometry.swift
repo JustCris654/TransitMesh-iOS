@@ -46,6 +46,12 @@ extension Cell {
     nonisolated var mapRect: MKMapRect {
         MKMapRect(x: Double(x) * Self.side, y: Double(y) * Self.side, width: Self.side, height: Self.side)
     }
+
+    /// The cells that a box of the map touches, the nearest to its centre first.
+    nonisolated static func covering(_ rect: MKMapRect) -> [Cell] {
+        let rect = rect.intersection(.world)
+        return rect.isNull ? [] : covering(Area(rect))
+    }
 }
 
 extension MKMapRect {

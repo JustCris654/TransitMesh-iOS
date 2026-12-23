@@ -137,9 +137,10 @@ final class MapCoordinator: NSObject {
             if model.visibleArea != nil { try? await Task.sleep(for: .milliseconds(100)) }
             guard !Task.isCancelled else { return }
             let free = camera.freeRect
-            model.mapStopped(at: free.map { Area($0) }, failure: loader.failure)
+            // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
+            model.mapStopped(at: free.map { Area($0.intersection(.world)) }, failure: loader.failure)
             guard let free else { return }
-            camera.save(free)
+            if !free.spans180thMeridian { camera.save(free) }
             map.accessibilityLabel = summary(of: free)
             markers.reach = free
         }

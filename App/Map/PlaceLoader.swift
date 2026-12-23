@@ -67,9 +67,9 @@ final class PlaceLoader {
     }
 
     private func need(_ rect: MKMapRect, zoom: Double) {
-        visible = rect
+        visible = rect.intersection(.world)
         isFar = zoom < MapZoom.allPlaces
-        wanted = isFar ? [] : Cell.covering(Area(rect))
+        wanted = isFar ? [] : Cell.covering(rect)
         for (cell, task) in running where !wanted.contains(cell) { task.cancel() }
         forgetFarCells()
         loadCells()

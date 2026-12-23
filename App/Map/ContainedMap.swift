@@ -16,15 +16,20 @@ final class ContainedMap: MKMapView {
         onLayout?()
     }
 
-    /// The map never turns, so a box of the screen is a box of the map.
+    /// The map never turns, so a box of the screen is a box of the map. Where the screen shows the edge of the world,
+    /// the 180th meridian, the box goes on beyond `MKMapRect.world`.
     func mapRect(of box: CGRect) -> MKMapRect {
         let start = MKMapPoint(convert(box.origin, toCoordinateFrom: self))
-        let end = MKMapPoint(convert(CGPoint(x: box.maxX, y: box.maxY), toCoordinateFrom: self))
-        return MKMapRect(x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y)
+        let scale = pointsOfMapPerScreenPoint
+        return MKMapRect(x: start.x, y: start.y, width: box.width * scale, height: box.height * scale)
     }
 
     var pointsOfMapPerScreenPoint: Double {
-        mapRect(of: bounds).width / Double(bounds.width)
+        let left = MKMapPoint(convert(CGPoint(x: bounds.minX, y: bounds.midY), toCoordinateFrom: self))
+        let right = MKMapPoint(convert(CGPoint(x: bounds.maxX, y: bounds.midY), toCoordinateFrom: self))
+        // The map does not move so far away that the whole world is on the screen.
+        let width = right.x < left.x ? right.x - left.x + MKMapSize.world.width : right.x - left.x
+        return width / bounds.width
     }
 
     /// Of 512 px tiles.

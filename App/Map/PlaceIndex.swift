@@ -65,7 +65,7 @@ nonisolated struct PlaceIndex: Sendable {
             overview?.forEach(in: rect, body)
             return
         }
-        for cell in Cell.covering(Area(rect)) {
+        for cell in Cell.covering(rect) {
             if let grid = cells[cell] {
                 grid.forEach(in: rect, body)
             } else {
