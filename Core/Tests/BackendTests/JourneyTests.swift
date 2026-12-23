@@ -1,0 +1,91 @@
+import Domain
+import Foundation
+import SwiftProtobuf
+import Testing
+
+@testable import Backend
+
+@Test func journeysWithChanges() async throws {
+    let server = FakeServer(.recorded("journeys"))
+    let arrival = Date(timeIntervalSince1970: 1_798_000_000)
+    let request = JourneyRequest(
+        origin: Coordinate(latitude: 45.4822, longitude: 12.2318), destination: Coordinate(latitude: 45.417, longitude: 12.369),
+        time: .arrival(arrival), options: JourneyOptions(avoided: [.tram, .bicycle], maxChanges: 2, maxWalk: 1500, pace: .fast))
+    let plan = try await server.client.journeys(request)
+
+    let question: Transitmesh_V1_PlanRequest = try server.question(0)
+    #expect(question.departure == "2026-12-23T04:26:40Z")
+    #expect(question.arriveBy)
+    #expect(question.avoidModes == [.tram])
+    #expect(question.sharingModes.isEmpty)
+    #expect(question.maxTransfers == 2)
+    #expect(question.maxAccessM == 1500)
+    #expect(question.walkSpeedMps == 1.7)
+    #expect(question.legAlternatives)
+    #expect(server.requests[0].timeoutInterval == 20)
+
+    #expect(plan.journeys.count >= 3)
+    for journey in plan.journeys {
+        #expect(journey.legs.first?.from.kind == .requested)
+        #expect(journey.legs.last?.to.kind == .requested)
+        #expect(journey.legs.first?.departure.best == journey.departure)
+        #expect(journey.legs.last?.arrival.best == journey.arrival)
+        for (leg, next) in zip(journey.legs, journey.legs.dropFirst()) {
+            #expect(leg.to == next.from)
+            #expect(leg.arrival.best <= next.departure.best)
+        }
+    }
+    let legs = plan.journeys.flatMap(\.legs)
+    #expect(Set(legs.map(\.mode)).isSuperset(of: [.walk, .ferry]))
+    #expect(legs.allSatisfy { $0.path.count > 1 && $0.path[0].distance(to: $0.from.coordinate) < 200 })
+
+    let rides = legs.compactMap { leg in if case .ride(let ride) = leg.kind { (leg, ride) } else { nil } }
+    #expect(rides.allSatisfy { $0.0.departure.scheduled != nil })
+    #expect(rides.contains { $0.1.state == .live })
+    #expect(rides.contains { !$0.1.passes.isEmpty })
+    let alternative = try #require(rides.flatMap(\.1.alternatives).first)
+    #expect(alternative.departure < alternative.arrival)
+    // Complete on its own: it can be saved and read again.
+    #expect(try JSONDecoder().decode(JourneyPlan.self, from: JSONEncoder().encode(plan)) == plan)
+}
+
+@Test func journeyByBicycleAndTrain() async throws {
+    let server = FakeServer(.recorded("journey-shared"))
+    let origin = Coordinate(latitude: 43.7096, longitude: 13.2099)
+    let ancona = Coordinate(latitude: 43.607, longitude: 13.497)
+    let plan = try await server.client.journeys(
+        JourneyRequest(origin: origin, destination: ancona, options: JourneyOptions(shared: [.bicycle])))
+    let question: Transitmesh_V1_PlanRequest = try server.question(0)
+    #expect(question.sharingModes == [.bicycle])
+    #expect(question.departure.isEmpty && !question.arriveBy && !question.hasMaxTransfers)
+
+    let journey = try #require(plan.journeys.first { $0.legs.contains { $0.mode == .bicycle } })
+    let index = try #require(journey.legs.firstIndex { $0.mode == .bicycle })
+    guard case .shared(let rental) = journey.legs[index].kind else { throw BackendError.notFound }
+    #expect(rental.systemID == "nextbike-senigallia")
+    #expect(rental.vehicleID == nil && !rental.isMotorized)
+    #expect(rental.link?.scheme == "https")
+    // The walks before and after end at the same stations, though only the ride names their system.
+    guard case .station(let taken) = journey.legs[index - 1].to.kind else { throw BackendError.notFound }
+    #expect(taken.system == rental.systemID)
+    #expect(journey.legs[index].from == journey.legs[index - 1].to)
+    #expect(journey.legs[index].to == journey.legs[index + 1].from)
+    #expect(journey.legs[index].departure.scheduled == nil)
+}
+
+@Test func sharedVehiclesAndStations() async throws {
+    let everywhere = Area(south: 43, west: 9, north: 46, east: 14)
+    let server = FakeServer(.recorded("shared-vehicles"), .recorded("sharing-stations"))
+    let vehicles = try await server.client.sharedVehicles(in: everywhere, modes: [.bicycle, .bus])
+    let question: Transitmesh_V1_ListSharingVehiclesRequest = try server.question(0)
+    #expect(question.modes == [.bicycle])
+    #expect(vehicles.count > 1)
+    #expect(vehicles.allSatisfy { $0.rental.mode == .bicycle && $0.rental.vehicleID != nil && $0.rental.link != nil })
+
+    let stations = try await server.client.sharingStations(in: everywhere, modes: [.bicycle])
+    #expect(stations.contains { $0.available[.bicycle, default: 0] > 0 && $0.isRenting && $0.freeDocks != nil })
+
+    // No kind of vehicle is none, not all as an empty filter says to the backend.
+    #expect(try await server.client.sharedVehicles(in: everywhere, modes: []).isEmpty)
+    #expect(server.methods.count == 2)
+}

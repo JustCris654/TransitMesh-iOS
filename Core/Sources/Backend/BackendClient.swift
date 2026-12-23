@@ -104,8 +104,9 @@ public struct BackendClient: Sendable {
         return try Trip(answer, run: run)
     }
 
+    @concurrent
     public func journeys(_ request: JourneyRequest) async throws -> JourneyPlan {
-        throw BackendError.unsupported
+        try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20))
     }
 
     @concurrent
@@ -134,16 +135,45 @@ public struct BackendClient: Sendable {
         return try answered(vehicles, Vehicle.init)
     }
 
+    @concurrent
     public func sharingSystems() async throws -> [SharingSystem] {
-        throw BackendError.unsupported
+        let answer: Transitmesh_V1_ListSharingSystemsResponse = try await call(
+            "SharingService/ListSharingSystems", Transitmesh_V1_ListSharingSystemsRequest())
+        return try answered(answer.systems, SharingSystem.init)
     }
 
+    @concurrent
     public func sharedVehicles(in area: Area, modes: Set<Mode>) async throws -> [SharedVehicle] {
-        throw BackendError.unsupported
+        guard !modes.isDisjoint(with: Mode.shared) else { return [] }
+        let vehicles = try await pages { token in
+            let answer: Transitmesh_V1_ListSharingVehiclesResponse = try await call(
+                "SharingService/ListSharingVehicles",
+                Transitmesh_V1_ListSharingVehiclesRequest.with {
+                    $0.bbox = area.wire
+                    $0.modes = Mode.shared.filter(modes.contains).map(\.wire)
+                    $0.pageSize = 5000
+                    $0.pageToken = token
+                })
+            return (answer.vehicles, answer.nextPageToken)
+        }
+        return try answered(vehicles, SharedVehicle.init)
     }
 
+    @concurrent
     public func sharingStations(in area: Area, modes: Set<Mode>) async throws -> [SharingStation] {
-        throw BackendError.unsupported
+        guard !modes.isDisjoint(with: Mode.shared) else { return [] }
+        let stations = try await pages { token in
+            let answer: Transitmesh_V1_ListSharingStationsResponse = try await call(
+                "SharingService/ListSharingStations",
+                Transitmesh_V1_ListSharingStationsRequest.with {
+                    $0.bbox = area.wire
+                    $0.modes = Mode.shared.filter(modes.contains).map(\.wire)
+                    $0.pageSize = 5000
+                    $0.pageToken = token
+                })
+            return (answer.stations, answer.nextPageToken)
+        }
+        return try answered(stations, SharingStation.init)
     }
 
     /// All the items of a list, page after page.

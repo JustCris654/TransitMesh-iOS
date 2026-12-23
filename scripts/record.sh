@@ -1,7 +1,7 @@
 #!/bin/bash
 # Records again the answers that the tests of Core use, as they come from the network: gRPC-web frames with gzip.
 #   scripts/record.sh <address of a backend>
-# Run it by day: the board needs vehicles in real time.
+# Run it by day: the board needs vehicles in real time and the first journey a shared bicycle.
 # Only feeds with open data may be in the repository: another one stops the script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,7 +25,8 @@ record() {
         "$server/transitmesh.v1.$3/$4"
     perl -e 'local $/; open F, $ARGV[0]; $_ = <F>; print substr($_, 5, unpack("xN", $_))' "$answer" | gunzip \
         | "$protoc" --proto_path=Core/Proto --decode="transitmesh.v1.$4Response" "$schema" >"$text"
-    if grep 'feed_id: ' "$text" | grep -vE "\"($open_feeds)\"" || grep cotral "$text"; then
+    # The timing of a journey names every feed that the search has looked at, without data of it.
+    if sed '/^timing {/,/^}/d' "$text" | grep 'feed_id: ' | grep -vE "\"($open_feeds)\"" || grep cotral "$text"; then
         echo "$1: not only open feeds"
         exit 1
     fi
@@ -66,6 +67,18 @@ record trip mobility MobilityService GetTrip "$(<"$work/trip")"
 
 record vehicles realtime RealtimeService ListVehiclePositions \
     'bbox { min_lon: 12.31 min_lat: 45.41 max_lon: 12.37 max_lat: 45.445 } page_size: 5000'
+
+# By shared bicycle to the station of Senigallia, then by train to Ancona.
+record journey-shared planner PlannerService Plan 'from { lat: 43.7096 lon: 13.2099 } to { lat: 43.607 lon: 13.497 }
+    sharing_modes: MODE_BICYCLE max_access_m: 800 leg_alternatives: true'
+# From Mestre to the Lido, with changes between bus or train and boat.
+record journeys planner PlannerService Plan 'from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
+    max_itineraries: 5 leg_alternatives: true'
+
+senigallia='bbox { min_lon: 13.1 min_lat: 43.6 max_lon: 13.3 max_lat: 43.8 } page_size: 5000'
+bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_size: 5000'
+record sharing-stations sharing SharingService ListSharingStations "$senigallia"
+record shared-vehicles sharing SharingService ListSharingVehicles "$bergamo"
 
 mv "$work"/*.grpc "$recorded/"
 du -ch "$recorded"/*.grpc
