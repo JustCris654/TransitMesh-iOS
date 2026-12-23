@@ -23,7 +23,8 @@ private struct ShowsOnMap: ViewModifier {
 
     func body(content view: Content) -> some View {
         view.onChange(of: router.path.last == page ? content : nil, initial: true) { _, content in
-            guard let content else { return }
+            // Turning the phone makes the page again: the traveller may have moved the map since it was shown.
+            guard let content, content != MapContent(place: map.selectedPlace, paths: map.paths) else { return }
             map.selectedPlace = content.place
             map.paths = content.paths
             if let area = Area(around: content.paths.flatMap(\.points)) {
