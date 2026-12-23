@@ -249,7 +249,7 @@ extension Trip {
                     stop: try Stop(call.stop), arrival: try time(call.arrival, scheduled: call.scheduledArrival),
                     departure: try time(call.departure, scheduled: call.scheduledDeparture), state: RunState(call.realtimeState))
             },
-            path: try [Coordinate](polyline: wire.geometry.points), state: RunState(wire.realtimeState),
+            path: [Coordinate](polyline: wire.geometry.points), state: RunState(wire.realtimeState),
             alerts: kept(wire.alerts, Alert.init),
             receivedAt: Date())
     }

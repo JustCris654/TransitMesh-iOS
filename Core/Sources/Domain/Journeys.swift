@@ -104,6 +104,7 @@ public struct Leg: Hashable, Codable, Sendable {
     public var arrival: RunTime
     /// Metres.
     public var distance: Int
+    /// Can be empty.
     public var path: [Coordinate]
 
     public init(

@@ -76,7 +76,7 @@ extension Leg {
             kind: kind, from: try LegEnd(wire.from, system: fromSystem), to: try LegEnd(wire.to, system: toSystem),
             departure: try time(wire.departure, scheduled: wire.scheduledDeparture),
             arrival: try time(wire.arrival, scheduled: wire.scheduledArrival), distance: Int(wire.distanceM),
-            path: try [Coordinate](polyline: wire.geometry.points))
+            path: [Coordinate](polyline: wire.geometry.points))
     }
 }
 

@@ -73,6 +73,12 @@ func failures(answer: FakeServer.Answer, error: BackendError) async {
     await #expect(throws: BackendError.broken("no good (StopID, Transitmesh_V1_StopDeparture)")) {
         try await server.client.departures(from: [stop], start: nil, window: .seconds(3600), perLine: nil)
     }
+
+    // Without its line on the map a trip still has its times.
+    var damaged: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip")
+    damaged.geometry.points.removeLast()
+    let trip = try await FakeServer(.message(damaged)).client.trip(RunID(feed: "actv-nav", trip: "1", serviceDate: "2026-12-23"))
+    #expect(trip.path.isEmpty && trip.calls.count == damaged.stopTimes.count)
 }
 
 /// A gzip header can carry more than what our backend writes today: here an extra field, a name and a comment.

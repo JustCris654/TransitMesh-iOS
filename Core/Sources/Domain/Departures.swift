@@ -119,6 +119,7 @@ public struct Trip: Hashable, Codable, Sendable {
     public var headsign: String?
     /// A stop can come twice: only the position in the list identifies a call.
     public var calls: [Call]
+    /// Can be empty.
     public var path: [Coordinate]
     public var state: RunState
     public var alerts: [Alert]

@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import os
 
 extension ServiceTime {
     /// RFC 3339, such as `2026-12-23T10:21:00+01:00`. By hand because an answer can hold
@@ -68,8 +69,17 @@ extension ServiceTime {
 }
 
 extension [Coordinate] {
-    /// An encoded polyline with 5 decimals.
-    init(polyline: String) throws {
+    /// An encoded polyline with 5 decimals. A damaged one has no points: the times that come with it are still good.
+    init(polyline: String) {
+        do {
+            try self.init(decoding: polyline)
+        } catch {
+            log.error("left out a line: \(String(describing: error), privacy: .public)")
+            self = []
+        }
+    }
+
+    private init(decoding polyline: String) throws {
         self = []
         var values = (0, 0)
         var bytes = polyline.utf8.makeIterator()
