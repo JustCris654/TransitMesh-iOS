@@ -89,13 +89,19 @@ final class MapCoordinator: NSObject {
     }
 
     func setPicking(_ isPicking: Bool) {
+        guard isPicking != pin.isInTheMiddle else { return }
         pin.isInTheMiddle = isPicking
+        markers.isFaded = isFaded
+        refreshMarkers()
     }
+
+    /// The other stops stand back while a pin or the lines of a trip say something else.
+    private var isFaded: Bool { !paths.shown.isEmpty || pin.isInTheMiddle }
 
     func show(_ new: [MapPath]) {
         guard new != paths.shown else { return }
         paths.show(new)
-        markers.isFaded = !new.isEmpty
+        markers.isFaded = isFaded
         replaceDots()
     }
 
@@ -168,7 +174,7 @@ final class MapCoordinator: NSObject {
 
     /// From street level the views take the place of the dots.
     private var dotsAlpha: CGFloat {
-        map.zoom >= MapZoom.near ? 0 : paths.shown.isEmpty ? 1 : 0.35
+        map.zoom >= MapZoom.near ? 0 : isFaded ? 0.35 : 1
     }
 
     /// Tells the rest of the app what is in sight, once the map and the panel rest: both can change at each frame.
