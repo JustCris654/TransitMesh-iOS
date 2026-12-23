@@ -9,3 +9,4 @@ build/
 *.dSYM
 AGENTS.local.md
 CLAUDE.local.md
+Config/Local.xcconfig
