@@ -7,8 +7,7 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
 private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
 
 @Test func aHouseNumberInATown() async throws {
-    let answer = FakeServer.Answer.recordedAddresses("addresses-number")
-    let server = FakeServer(answer, answer, answer)
+    let server = FakeServer(.recordedAddresses("addresses-number"))
     let addresses = try await server.addresses.addresses(named: "via piave,12 mestre ", near: mestre)
 
     let question = server.parameters(0)
@@ -16,15 +15,7 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(question["text"] == "via piave,12 mestre ")
     #expect(question["lang"] == "it")
     #expect(question["focus.point.lat"] == "45.48" && question["focus.point.lon"] == "12.23")
-    func asksForHouseNumbers(_ index: Int) -> Bool? {
-        server.parameters(index)["layers"]?.split(separator: ",").contains("address")
-    }
-    #expect(asksForHouseNumbers(0) == true)
-    // The first number is of the street, not of a house.
-    _ = try await server.addresses.addresses(named: "p.zza 25 aprile", near: nil)
-    #expect(asksForHouseNumbers(1) == false)
-    _ = try await server.addresses.addresses(named: "p.zza 25 aprile, 3", near: nil)
-    #expect(asksForHouseNumbers(2) == true)
+    #expect(question["layers"]?.hasSuffix(",address") == true)
 
     let first = try #require(addresses.first)
     #expect(first.kind == .address)
@@ -33,6 +24,17 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(first.coordinate.distance(to: mestre) < 1100)
     // Its municipality is written "San Donà Di Piave".
     #expect(addresses.contains { $0.name == "Via Mestre 12" && $0.district == nil && $0.locality == "San Donà di Piave" })
+}
+
+/// The number of a street is not the one of a house.
+@Test(arguments: [
+    ("p.zza 25 aprile", false), ("roma p.zza 25 aprile", false), ("v. 25 aprile", false), ("25 aprile mestre", false),
+    ("p.zza 25 aprile, 3", true), ("mestre via 25 aprile 3", true), ("via del corso 12", true), ("via piave n.12", true),
+])
+func houseNumbersAreAskedForWhenTheTextHasOne(text: String, hasNumber: Bool) async throws {
+    let server = FakeServer(.recordedAddresses("addresses-number"))
+    _ = try await server.addresses.addresses(named: text, near: nil)
+    #expect(server.parameters(0)["layers"]?.hasSuffix(",address") == hasNumber)
 }
 
 @Test func aTownDoesNotHideTheStreet() async throws {

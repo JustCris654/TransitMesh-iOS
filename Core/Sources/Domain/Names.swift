@@ -14,12 +14,12 @@ extension String {
             }
     }
 
-    /// Whether it has the number of a house. The first number of "via 25 aprile" or "p.zza 5 giornate" belongs to the name.
+    /// Whether it has the number of a house. The one of "25 aprile", "roma via 20 settembre" or "p.zza 5 giornate" belongs
+    /// to the name, the one of "via del corso 12" does not.
     package var hasHouseNumber: Bool {
-        let text = folded
-        let start = text.prefix { !$0.isNumber }.filter(\.isLetter)
-        let isOfTheName = start.isEmpty || start == "v" || kindsOfStreet.contains(start)
-        return text.words.count { $0.first?.isNumber == true } > (isOfTheName ? 1 : 0)
+        let words = folded.words
+        let kindOfStreet = words.first == "v" ? 0 : words.firstIndex(where: kindsOfStreet.contains)
+        return words.indices.dropFirst().contains { words[$0].first?.isNumber == true && $0 - 1 != kindOfStreet }
     }
 
     /// As a name on the map, not as a text that someone is typing.
@@ -46,8 +46,12 @@ extension String {
         folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
+    /// "p.zza" is one word.
     private var words: [String] {
-        split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        split { !$0.isLetter && !$0.isNumber && $0 != "." }.flatMap { part in
+            let whole = part.filter { $0 != "." }
+            return kindsOfStreet.contains(whole) ? [whole] : part.split(separator: ".").map(String.init)
+        }
     }
 
     /// Something must follow: "via" alone can still become "Viareggio".
