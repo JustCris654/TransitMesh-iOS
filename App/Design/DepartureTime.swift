@@ -100,11 +100,11 @@ struct DepartureTimeView: View {
                 Text(time.large)
                     .font(.title3.weight(.semibold))
                     .strikethrough(time.isCanceled)
-                    .foregroundStyle(time.isCanceled ? .quiet : .primary)
+                    .foregroundStyle(time.isCanceled ? .secondary : .primary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if let delay = time.delay { DelayText(delay: delay) }
-                if let small = time.small { Text(small).foregroundStyle(.quiet) }
+                if let small = time.small { Text(small) }
                 if time.isCanceled { Text("Cancellata").fontWeight(.semibold).foregroundStyle(.canceled) }
             }
             .font(.footnote)

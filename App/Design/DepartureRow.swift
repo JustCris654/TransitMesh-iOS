@@ -45,23 +45,20 @@ struct DepartureRow: View {
                         Text(departure.direction).lineLimit(2)
                         otherRuns
                     }
-                    .padding(.top, 1)
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                     Spacer(minLength: 4)
-                    DepartureTimeView(time: departure.time)
+                    DepartureTimeView(time: departure.time).fixedSize()
                 }
             }
         }
         .multilineTextAlignment(.leading)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(departure.spoken)
     }
 
     @ViewBuilder private var trainNumber: some View {
         if let number = departure.trainNumber {
-            Text(number).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.quiet)
+            Text(number).font(.footnote).monospacedDigit()
         }
     }
 
@@ -73,7 +70,7 @@ struct DepartureRow: View {
         }
         if !departure.later.isEmpty {
             Text("poi \(departure.later.joined(separator: ", "))")
-                .font(.footnote).monospacedDigit().foregroundStyle(.quiet)
+                .font(.footnote).monospacedDigit()
         }
     }
 }

@@ -1,7 +1,8 @@
 import Backend
 import SwiftUI
 
-/// The map that never goes away, and the panel: a sheet on a phone held upright, a column elsewhere.
+/// The map that never goes away, and the panel: a sheet on a phone held upright, a floating column
+/// elsewhere. Both are glass of the system: nothing of ours is under the pages.
 struct RootView: View {
     @Binding var services: AppServices
 
@@ -16,16 +17,24 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        let usesSheet = width == .compact && height == .regular
-        HStack(spacing: 0) {
+        ZStack(alignment: .topLeading) {
+            MapView(model: map)
+                .id(services.backend.server)
             if !usesSheet {
                 panel
                     .frame(width: height == .compact ? 340 : 380)
-                    .background(.panel)
-                Divider().ignoresSafeArea()
+                    .clipShape(Self.columnShape)
+                    .glassEffect(in: Self.columnShape)
+                    .padding(8)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).maxX
+                    } action: {
+                        map.margins.leading = $0
+                    }
+                    .onDisappear { map.margins.leading = 0 }
+                    // Before the map, which says little to VoiceOver.
+                    .accessibilitySortPriority(1)
             }
-            MapView(model: map)
-                .id(services.backend.server)
         }
         .sheet(isPresented: .constant(usesSheet)) {
             panel
@@ -34,7 +43,6 @@ struct RootView: View {
                 )
                 .presentationBackgroundInteraction(.enabled(upThrough: PanelHeight.half.detent))
                 .presentationContentInteraction(.scrolls)
-                .presentationBackground(.panel)
                 .interactiveDismissDisabled()
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -62,8 +70,13 @@ struct RootView: View {
         }
     }
 
+    private var usesSheet: Bool { width == .compact && height == .regular }
+
+    private static let columnShape = RoundedRectangle(cornerRadius: 32)
+
     private var panel: some View {
         PanelView(services: $services)
+            .environment(\.isOnGlass, !usesSheet || router.height != .full)
             .environment(router)
             .environment(map)
     }

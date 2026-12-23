@@ -163,7 +163,7 @@
     "Il server si sta avviando" : {
 
     },
-    "Impossibile aggiornare: orari delle %@" : {
+    "Impossibile aggiornare" : {
 
     },
     "Impostazioni" : {
@@ -199,6 +199,12 @@
     "Mostra altre partenze" : {
 
     },
+    "Mostra solo" : {
+
+    },
+    "Mostra tutte" : {
+
+    },
     "Nessuna partenza nelle prossime %lld ore" : {
 
     },
@@ -217,6 +223,9 @@
     "Orari" : {
 
     },
+    "Orari delle %@" : {
+
+    },
     "Orari: %@ - %@" : {
       "localizations" : {
         "it" : {
@@ -230,7 +239,7 @@
     "Ordine" : {
 
     },
-    "Ordine delle partenze" : {
+    "Ordine e linee" : {
 
     },
     "Per linea" : {
@@ -258,9 +267,6 @@
 
     },
     "Sei offline" : {
-
-    },
-    "Sei offline: orari delle %@" : {
 
     },
     "Senza licenza dichiarata" : {
@@ -293,9 +299,6 @@
     "Tram %@" : {
 
     },
-    "TransitMesh" : {
-
-    },
     "Treno %@" : {
 
     },
@@ -303,6 +306,9 @@
 
     },
     "Versione" : {
+
+    },
+    "Vicino a te" : {
 
     },
     "a mezzanotte" : {
@@ -320,16 +326,10 @@
     "alle %lld" : {
 
     },
-    "aperto" : {
-
-    },
     "cancellata la corsa %@" : {
 
     },
     "cancellate le corse %@" : {
-
-    },
-    "chiuso" : {
 
     },
     "da orario" : {

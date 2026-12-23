@@ -1,0 +1,32 @@
+import SwiftUI
+
+extension EnvironmentValues {
+    /// Whether the map shines through the panel: always, but for a sheet at full height, which the system makes opaque.
+    @Entry var isOnGlass = true
+}
+
+/// The list of every page of the panel: the grouped one of the system, on the glass.
+///
+/// The system fills a row on glass with a thin grey: over a coloured map the times lose their contrast. The thick
+/// material is the one that the guidelines give to content that must be read.
+struct PanelList<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.isOnGlass) private var isOnGlass
+    @State private var top: CGFloat = 0
+
+    var body: some View {
+        List {
+            Group { content }.listRowBackground(isOnGlass ? Rectangle().fill(.thickMaterial) : nil)
+        }
+        .environment(\.listTop, top)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.frame(in: .global).minY
+        } action: {
+            top = $0
+        }
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 8, for: .scrollContent)
+        // A pushed page puts an opaque background over the glass, the first one does not.
+        .containerBackground(.clear, for: .navigation)
+    }
+}

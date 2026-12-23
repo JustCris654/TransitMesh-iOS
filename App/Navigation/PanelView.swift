@@ -42,14 +42,10 @@ struct PanelView: View {
 /// Holds the place of the home.
 private struct StartScreen: View {
     var body: some View {
-        ScrollView {
+        PanelList {
             Text("Tocca una fermata sulla mappa")
-                .font(.body)
-                .foregroundStyle(.quiet)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
         }
-        .navigationTitle("TransitMesh")
+        .navigationTitle("Vicino a te")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             NavigationLink(value: Page.settings) { Label("Impostazioni", systemImage: "gearshape") }

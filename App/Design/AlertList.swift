@@ -1,20 +1,22 @@
 import Domain
 import SwiftUI
 
-/// The alerts of a page in one line, however many they are: the times come first. A tap opens them.
-struct AlertList: View {
+/// The alerts of a page in one row, however many they are: the times come first. A tap opens them.
+struct AlertRows: View {
     let alerts: [Domain.Alert]
+
+    @State private var isOpen = false
 
     var body: some View {
         if alerts.count == 1 {
             AlertRow(alert: alerts[0])
         } else if let first = alerts.first {
-            let title = String(localized: "\(alerts.count) avvisi: \(first.title)")
-            OpeningLine(title: title, openTitle: String(localized: "\(alerts.count) avvisi"), spoken: title) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(alerts) { AlertRow(alert: $0) }
-                }
-                .padding(.leading, 12)
+            DisclosureGroup(isExpanded: $isOpen) {
+                ForEach(alerts) { AlertRow(alert: $0) }
+            } label: {
+                AlertLabel(
+                    title: String(localized: "\(alerts.count) avvisi"), detail: isOpen ? nil : first.title, isOpen: isOpen,
+                    spoken: String(localized: "\(alerts.count) avvisi: \(first.title)"))
             }
         }
     }
@@ -23,60 +25,39 @@ struct AlertList: View {
 private struct AlertRow: View {
     let alert: Domain.Alert
 
+    @State private var isOpen = false
+
     var body: some View {
-        OpeningLine(title: alert.title, spoken: String(localized: "Avviso: \(alert.title)")) {
-            VStack(alignment: .leading, spacing: 6) {
+        DisclosureGroup(isExpanded: $isOpen) {
+            VStack(alignment: .leading, spacing: 8) {
                 if !alert.details.isEmpty { Text(alert.details).textSelection(.enabled) }
-                if let period = alert.period { Text(period).foregroundStyle(.quiet) }
-                if let url = alert.url {
-                    Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44)
-                }
+                if let period = alert.period { Text(period).foregroundStyle(.secondary) }
+                if let url = alert.url { Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44) }
             }
             .font(.subheadline)
-            .padding(.bottom, 10)
+        } label: {
+            AlertLabel(title: alert.title, isOpen: isOpen, spoken: String(localized: "Avviso: \(alert.title)"))
         }
     }
 }
 
-/// One line of text that opens over more.
-private struct OpeningLine<Content: View>: View {
+private struct AlertLabel: View {
     let title: String
-    /// When the open text would repeat the title.
-    var openTitle: String?
+    var detail: String?
+    let isOpen: Bool
     let spoken: String
-    @ViewBuilder let content: Content
-
-    @State private var isOpen = false
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(reducesMotion ? nil : .snappy) { isOpen.toggle() }
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)
-                    Text(isOpen ? openTitle ?? title : title)
-                        .fontWeight(.medium)
-                        .lineLimit(isOpen ? nil : 1)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.quiet)
-                        .rotationEffect(.degrees(isOpen ? 180 : 0))
-                }
-                .font(.subheadline)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken)
-                .accessibilityValue(isOpen ? "aperto" : "chiuso")
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).lineLimit(isOpen ? nil : 1)
+                if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             }
-            .buttonStyle(.row)
-
-            if isOpen { content.frame(maxWidth: .infinity, alignment: .leading) }
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 }
 

@@ -5,38 +5,43 @@ struct TripScreen: View {
     @Bindable var model: TripModel
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                TripHeader(trip: model.reference, line: model.trip?.line ?? model.reference.line)
-                if let trip = model.trip, let content = model.content {
-                    if model.failure != nil { freshness(trip.receivedAt) }
+        PanelList {
+            if let trip = model.trip, let content = model.content {
+                Section {
+                    TripHeader(line: trip.line)
+                    if let failure = model.failure {
+                        FailureRow(failure: failure, receivedAt: trip.receivedAt, retry: model.retry)
+                    }
                     if content.isCanceled {
                         Label("Corsa cancellata", systemImage: "xmark.circle.fill")
                             .font(.headline)
                             .foregroundStyle(.canceled)
-                            .padding(.vertical, 8)
                     }
-                    AlertList(alerts: trip.alerts)
+                    AlertRows(alerts: trip.alerts)
+                }
+                Section {
                     ForEach(content.rows) { row in
                         NavigationLink(value: Page.stop(row.stop)) {
                             CallRow(
                                 row: row, color: trip.line.badgeColor, isFirst: row.id == 0,
                                 isLast: row.id == content.rows.count - 1)
                         }
-                        .buttonStyle(.row)
+                        .navigationLinkIndicatorVisibility(.hidden)
+                        .reportsScroll(row.id, to: $model.scrolled)
+                        .listRowInsets(.vertical, 0)
                     }
-                    if model.failure == nil { freshness(trip.receivedAt).padding(.vertical, 12).frame(maxWidth: .infinity) }
-                } else if let failure = model.failure {
-                    Notice(failure: failure, retry: model.retry)
-                } else {
-                    LoadingRows(text: "Carico le fermate")
+                } footer: {
+                    if model.failure == nil { AgeText(receivedAt: trip.receivedAt, now: model.now) }
                 }
+            } else if let failure = model.failure {
+                Notice(failure: failure, retry: model.retry)
+            } else {
+                LoadingRows(text: "Carico le fermate")
             }
-            .padding(.horizontal)
-            .scrollTargetLayout()
         }
-        .remembersScroll($model.scrolled)
-        .panelTitle(title)
+        .opensAt(model.scrolled, hasRows: model.content != nil)
+        .environment(\.defaultMinListRowHeight, 1)
+        .navigationTitle(title)
         .whileVisible { model.tick() }
         .whileVisible(id: model.attempt) { await model.refresh() }
     }
@@ -45,30 +50,21 @@ struct TripScreen: View {
         [model.reference.line.shortLabel, model.reference.trainNumber].compactMap(\.self).joined(separator: " ")
             + (model.reference.headsign.map { String(localized: " per \($0)") } ?? "")
     }
-
-    private func freshness(_ receivedAt: Date) -> some View {
-        FreshnessLine(receivedAt: receivedAt, failure: model.failure, now: model.now, retry: model.retry)
-    }
 }
 
 private struct TripHeader: View {
-    let trip: TripReference
     let line: Line
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                LineBadge(line: line)
-                if let details { Text(details).font(.subheadline).foregroundStyle(.quiet) }
+        HStack(alignment: .firstTextBaseline) {
+            LineBadge(line: line)
+            VStack(alignment: .leading) {
+                if let name = line.longName { Text(name) }
+                if let name = line.operatorName { Text(name).foregroundStyle(.secondary) }
             }
+            .font(.subheadline)
         }
-        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
-    }
-
-    private var details: String? {
-        let parts = [line.longName, line.operatorName].compactMap(\.self).filter { $0 != line.label }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -96,7 +92,10 @@ private struct CallRow: View {
                         .fontWeight(row.isOwn ? .bold : .regular)
                         .strikethrough(row.isCanceled)
                         .multilineTextAlignment(.leading)
-                    if row.isOwn { Text("La tua fermata").font(.footnote).foregroundStyle(.quiet) }
+                    if row.isOwn {
+                        // The styles add up: a second grey on a passed row could not be read.
+                        Text("La tua fermata").font(.footnote).foregroundStyle(row.isPassed ? .primary : .secondary)
+                    }
                     if row.isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
                 }
                 if !textSize.isAccessibilitySize { Spacer(minLength: 4) }
@@ -111,28 +110,24 @@ private struct CallRow: View {
         }
         .font(.body)
         .monospacedDigit()
-        .foregroundStyle(row.isPassed || row.isCanceled ? .quiet : .primary)
+        .foregroundStyle(row.isPassed || row.isCanceled ? .secondary : .primary)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background(alignment: .topLeading) { rail }
-        .contentShape(.rect)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 28 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.spoken)
     }
 
+    /// The ring leaves a hole in the line, whatever the fill of the row is.
     private var rail: some View {
-        ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                Rectangle().fill(isFirst ? .clear : lineColor).frame(height: padding + halfLine)
-                Rectangle().fill(isLast ? .clear : lineColor)
-            }
-            .frame(width: 4)
+        VStack(spacing: 0) {
+            Rectangle().fill(isFirst ? .clear : lineColor).frame(width: 4, height: padding + halfLine - 7)
             Circle()
-                .fill(row.isOwn ? lineColor : Color.panel)
+                .fill(row.isOwn ? lineColor : .clear)
                 .strokeBorder(lineColor, lineWidth: 3)
                 .frame(width: 14, height: 14)
-                .padding(.top, padding + halfLine - 7)
+            Rectangle().fill(isLast ? .clear : lineColor).frame(width: 4)
         }
-        .frame(width: 14)
     }
 
     private var lineColor: Color {

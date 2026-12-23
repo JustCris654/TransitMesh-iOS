@@ -1,42 +1,35 @@
 import Domain
 import SwiftUI
 
-// The states of every list: `LoadingRows`, `Notice` for an empty or failed one without rows,
-// `FreshnessLine` for rows that are on the screen, with their age.
+// The states of every list, as rows of a `List`: `LoadingRows`, `Notice` for an empty or failed one without rows,
+// `FailureRow` over old rows, `AgeText` under fresh ones.
 
 /// Rows with the final shape, without text. After a second they say what is coming.
 struct LoadingRows: View {
     let text: LocalizedStringKey
 
     @State private var isSlow = false
-    @ScaledMetric private var rowHeight = 62
-    @ScaledMetric private var barHeight = 14
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if isSlow {
-                Text(text).font(.subheadline).foregroundStyle(.quiet).padding(.vertical, 10)
-            }
+        Section {
             ForEach(0..<5, id: \.self) { index in
-                HStack(spacing: 14) {
-                    bar.frame(width: 50, height: barHeight * 1.7)
-                    bar.frame(maxWidth: index.isMultiple(of: 2) ? 170 : 120)
+                HStack {
+                    Text(verbatim: "0000")
+                    Text(verbatim: index.isMultiple(of: 2) ? "Una direzione lunga" : "Una direzione")
                     Spacer()
-                    bar.frame(width: 56)
+                    Text(verbatim: "00 min")
                 }
-                .frame(height: rowHeight)
+                .padding(.vertical, 10)
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
             }
+        } header: {
+            if isSlow { Text(text) }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
         .task {
             try? await Task.sleep(for: .seconds(1))
             isSlow = !Task.isCancelled
         }
-    }
-
-    private var bar: some View {
-        RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.08)).frame(height: barHeight)
     }
 }
 
@@ -49,18 +42,13 @@ struct Notice: View {
     var action: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: symbol).font(.headline)
-            if let detail { Text(detail).font(.subheadline).foregroundStyle(.quiet) }
-            if let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .padding(.top, 8)
-            }
+        ContentUnavailableView {
+            Label(title, systemImage: symbol)
+        } description: {
+            if let detail { Text(detail) }
+        } actions: {
+            if let action { Button(actionTitle, action: action).buttonStyle(.bordered).controlSize(.large) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 16)
     }
 }
 
@@ -72,48 +60,39 @@ extension Notice {
     }
 }
 
-/// The age of the rows, and why they are old when an update failed.
-struct FreshnessLine: View {
+/// Over rows that an update could not replace: why they are old, and how old.
+struct FailureRow: View {
+    let failure: BackendError
     let receivedAt: Date
-    let failure: BackendError?
-    let now: Date
     let retry: () -> Void
 
     var body: some View {
-        if let failure {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    message(failure)
-                    Spacer(minLength: 0)
-                    retryButton
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    message(failure)
-                    retryButton
-                }
-            }
-        } else {
-            Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
-                .font(.footnote)
-                .monospacedDigit()
-                .foregroundStyle(.quiet)
-        }
-    }
-
-    private func message(_ failure: BackendError) -> some View {
         let clock = ServiceTime(onPhone: receivedAt).clock
-        return Label {
-            Text(failure == .offline ? "Sei offline: orari delle \(clock)" : "Impossibile aggiornare: orari delle \(clock)")
-        } icon: {
-            Image(systemName: failure == .offline ? "wifi.slash" : "exclamationmark.circle")
+        HStack {
+            Label {
+                Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare")
+                Text("Orari delle \(clock)")
+            } icon: {
+                Image(systemName: failure == .offline ? "wifi.slash" : "exclamationmark.circle").foregroundStyle(.late)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button(action: retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.borderless)
         }
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(.late)
-        .accessibilityElement(children: .combine)
     }
+}
 
-    private var retryButton: some View {
-        Button("Riprova", action: retry).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+/// Under fresh rows.
+struct AgeText: View {
+    let receivedAt: Date
+    let now: Date
+
+    var body: some View {
+        Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
+            .monospacedDigit()
+            // It lies on the glass, where the grey of a footer is lost over a coloured map.
+            .foregroundStyle(Color.primary)
+            .frame(maxWidth: .infinity)
     }
 }
 

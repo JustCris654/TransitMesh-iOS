@@ -11,19 +11,19 @@ struct SourcesScreen: View {
     @State private var attempt = 0
 
     var body: some View {
-        List {
+        PanelList {
             if let coverage {
                 let sources = Sources(coverage)
                 Section {
                     ForEach(sources.others, id: \.self) { Text($0).font(.subheadline) }
                     Text("Mappa di sfondo: Apple Maps").font(.subheadline)
                 } header: {
-                    Text("Mappa e strade").foregroundStyle(.quiet)
+                    Text("Mappa e strade")
                 }
                 Section {
                     ForEach(sources.groups, id: \.name) { LicenceGroup(group: $0) }
                 } header: {
-                    Text("Orari").foregroundStyle(.quiet)
+                    Text("Orari")
                 }
             } else if let failure {
                 Notice(failure: failure) { attempt += 1 }
@@ -59,16 +59,16 @@ private struct LicenceGroup: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(feed.name).font(.body)
                     if let attribution = feed.licence?.attribution, !attribution.isEmpty {
-                        Text(attribution).font(.footnote).foregroundStyle(.quiet)
+                        Text(attribution).font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.footnote).foregroundStyle(.quiet)
+                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.footnote).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.name)
-                Text("\(group.feeds.count) fonti").font(.footnote).foregroundStyle(.quiet)
+                Text("\(group.feeds.count) fonti").font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

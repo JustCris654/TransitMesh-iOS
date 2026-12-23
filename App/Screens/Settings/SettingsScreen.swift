@@ -5,15 +5,15 @@ struct SettingsScreen: View {
     @Binding var services: AppServices
 
     var body: some View {
-        Form {
+        PanelList {
             Section {
                 NavigationLink("Fonti dei dati", value: Page.sources)
-                LabeledContent("Versione") { Text(version).foregroundStyle(.quiet) }
+                LabeledContent("Versione", value: version)
             }
             Section {
                 ServerField(services: $services)
             } header: {
-                Text("Sviluppo").foregroundStyle(.quiet)
+                Text("Sviluppo")
             }
         }
         .navigationTitle("Impostazioni")
@@ -31,7 +31,7 @@ private struct ServerField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Indirizzo del server").font(.subheadline).foregroundStyle(.quiet)
+            Text("Indirizzo del server").font(.subheadline).foregroundStyle(.secondary)
             TextField("Indirizzo del server", text: $text, axis: .vertical)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
