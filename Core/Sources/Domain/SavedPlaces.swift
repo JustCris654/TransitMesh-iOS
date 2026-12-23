@@ -118,9 +118,10 @@ public struct SavedPlaces: Hashable, Codable, Sendable {
         func renewed(_ end: JourneyEnd) -> JourneyEnd {
             if case .stop(let saved) = end, saved.id == stop.id { .stop(SavedStop(place)) } else { end }
         }
-        // Two platforms can now be one place.
-        var ids: Set<StopID> = []
-        favorites = favorites.map { $0.id == stop.id ? SavedStop(place) : $0 }.filter { ids.insert($0.id).inserted }
+        favorites = favorites.map { $0.id == stop.id ? SavedStop(place) : $0 }.reduce(into: []) { once, stop in
+            // Two platforms can now be one place.
+            if !(place.holds(stop) && once.contains(where: place.holds)) { once.append(stop) }
+        }
         home = home.map(renewed)
         work = work.map(renewed)
         recents = recents.map(renewed).reduce(into: []) { once, end in

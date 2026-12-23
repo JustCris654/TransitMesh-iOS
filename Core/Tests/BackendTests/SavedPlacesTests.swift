@@ -67,6 +67,11 @@ private let casa = Address(
     #expect(now.name == "Merano" && now.modes.contains(.rail))
 
     #expect(!saved.isFavorite(now))
+    // Another platform, which was a place of its own.
+    let platform = try #require(now.stops.last)
+    #expect(platform.id != now.id)
+    saved.favorites.append(
+        SavedStop(Place(name: "Binario", coordinate: now.coordinate, modes: [.rail], stops: [platform], lineCount: 1)))
     saved.renew(saved.favorites[1], as: now)
     #expect(saved.isFavorite(now))
     #expect(saved.home == .stop(SavedStop(now)))
