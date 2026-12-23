@@ -69,7 +69,7 @@ final class SearchModel {
     }
 
     var text = "" {
-        didSet { if !isLongEnough { sections = [] } }
+        didSet { if !isLongEnough { (sections, answered) = ([], nil) } }
     }
     /// Empty until there is something to say about the text.
     private(set) var sections: [Section] = []
@@ -119,6 +119,7 @@ final class SearchModel {
     func search(near: Coordinate?) async {
         let query = query
         guard isLongEnough, query != answered else { return }
+        answered = nil
         let interval = Self.signposter.beginInterval("Query to results")
         try? await Task.sleep(for: .milliseconds(200))
         // Told by the text alone: an answer never changes the order.
@@ -168,12 +169,15 @@ final class SearchModel {
                 continue
             }
             var section = Section(source: source, failure: answer.failure, missingFeeds: answer.missingFeeds)
-            section.results =
-                switch source {
-                case .stops: answer.places.map { Result(end: .stop(SavedStop($0)), place: $0) }
-                case .addresses:
-                    answer.addresses.without(answers[.stops]?.places ?? []).map { Result(end: .address($0)) }
-                }
+            switch source {
+            case .stops:
+                section.results = answer.places.map { Result(end: .stop(SavedStop($0)), place: $0) }
+            case .addresses:
+                // The stops can have come with an earlier question, when only the addresses had failed.
+                let shown = settled.contains(.stops) ? new.first { $0.source == .stops }?.results : nil
+                let stops = answers[.stops]?.places ?? shown?.compactMap(\.place) ?? []
+                section.results = answer.addresses.without(stops).map { Result(end: .address($0)) }
+            }
             // The rows below are already there for a finger to find.
             if index == 0, settled.contains(order[1]) { section.fit(into: new[0]) }
             new[index] = section
