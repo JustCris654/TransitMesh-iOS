@@ -7,13 +7,17 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
 
 @Test func aHouseNumberInATown() async throws {
     let server = FakeServer(.recordedAddresses("addresses-number"))
-    let addresses = try await server.addresses.addresses(named: "via piave,12 mestre ", near: mestre)
+    let addresses = try await server.addresses.addresses(
+        named: "via piave,12 mestre ", near: mestre, within: Area(south: 36.4, west: 6.6, north: 47.1, east: 18.6))
 
     let question = server.parameters(0)
     #expect(server.requests[0].url?.path() == "/v1/autocomplete")
     #expect(question["text"] == "via piave,12 mestre ")
     #expect(question["lang"] == "it")
     #expect(question["focus.point.lat"] == "45.48" && question["focus.point.lon"] == "12.23")
+    // Only where a journey can be planned.
+    let sides = ["min_lat", "min_lon", "max_lat", "max_lon"].map { question["boundary.rect.\($0)"] }
+    #expect(sides == ["36.4", "6.6", "47.1", "18.6"])
     // Without this no answer says what a place is.
     #expect(question["categories"] == "")
 
@@ -30,10 +34,10 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
 
 @Test func aTownDoesNotHideTheStreet() async throws {
     let server = FakeServer(.recordedAddresses("addresses-german"))
-    let addresses = try await server.addresses.addresses(named: "bahnhofstrasse meran", near: nil)
+    let addresses = try await server.addresses.addresses(named: "bahnhofstrasse meran", near: nil, within: nil)
 
     let question = server.parameters(0)
-    #expect(question["focus.point.lat"] == nil)
+    #expect(question["focus.point.lat"] == nil && question["boundary.rect.min_lat"] == nil)
     // The server has the town first.
     #expect(addresses.last?.kind == .town && addresses.last?.name == "Merano" && addresses.last?.locality == nil)
     #expect(addresses.filter { $0.kind == .town }.count == 1)
@@ -49,7 +53,7 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
 
 @Test func theStationOfTheListIsNotRepeatedAmongTheAddresses() async throws {
     let server = FakeServer(.recordedAddresses("addresses-station"))
-    let addresses = try await server.addresses.addresses(named: "roma san pietro", near: nil)
+    let addresses = try await server.addresses.addresses(named: "roma san pietro", near: nil, within: nil)
     let shown = addresses.without([place("ROMA S.PIETRO", in: "Roma", 41.89602, 12.4545)])
     let leftOut = addresses.filter { !shown.contains($0) }
     #expect(Set(leftOut.map(\.name)) == ["Stazione di Roma San Pietro", "Roma San Pietro", "Stazione San Pietro"])
@@ -69,7 +73,7 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
     func found(_ features: String) async throws -> [Address] {
         let body = Data(#"{"features":[\#(features)]}"#.utf8)
         return try await FakeServer(.http(status: 200, type: "application/json", body: body))
-            .addresses.addresses(named: "39012", near: nil)
+            .addresses.addresses(named: "39012", near: nil, within: nil)
     }
     #expect(try await found(region).isEmpty)
     // A postal code stands for its town.
@@ -180,7 +184,7 @@ func nearlyTheSame(
     ),
 ])
 func failuresOfTheAddresses(answer: FakeServer.Answer, error: BackendError) async {
-    await #expect(throws: error) { try await FakeServer(answer).addresses.addresses(named: "roma", near: nil) }
+    await #expect(throws: error) { try await FakeServer(answer).addresses.addresses(named: "roma", near: nil, within: nil) }
 }
 
 @Test(arguments: [

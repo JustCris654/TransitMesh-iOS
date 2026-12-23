@@ -21,8 +21,9 @@ public struct AddressClient: Sendable {
 
     /// Addresses, streets, towns and places of interest for a text that someone is typing, the best ones first.
     /// The text goes as it is: a space at its end says that the last word is complete.
+    /// `area`: what the backend covers, because outside of it no journey can be planned. `nil`: everywhere.
     @concurrent
-    public func addresses(named text: String, near: Coordinate?) async throws -> [Address] {
+    public func addresses(named text: String, near: Coordinate?, within area: Area?) async throws -> [Address] {
         guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return [] }
         var question = [
             "text": String(text.prefix(200)),
@@ -34,6 +35,12 @@ public struct AddressClient: Sendable {
             // About a kilometre: enough for what is near, and no more of the position leaves the phone.
             question["focus.point.lat"] = "\((near.latitude * 100).rounded() / 100)"
             question["focus.point.lon"] = "\((near.longitude * 100).rounded() / 100)"
+        }
+        if let area {
+            question["boundary.rect.min_lat"] = "\(area.south)"
+            question["boundary.rect.min_lon"] = "\(area.west)"
+            question["boundary.rect.max_lat"] = "\(area.north)"
+            question["boundary.rect.max_lon"] = "\(area.east)"
         }
         return try await ask("v1/autocomplete", question).tidied(for: text)
     }
