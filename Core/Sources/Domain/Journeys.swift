@@ -69,24 +69,58 @@ public struct JourneyPlan: Hashable, Codable, Sendable {
 }
 
 /// Complete on its own: it can be saved, and guide without asking anything else.
-public struct Journey: Hashable, Codable, Sendable {
-    public var departure: ServiceTime
-    public var arrival: ServiceTime
-    public var changes: Int
-    /// Metres on foot.
-    public var walk: Int
+///
+/// Its times are those of its legs, so a journey with new times of its rides is again a journey. See also
+/// `changes` and `obstacle`.
+public struct Journey: Hashable, Codable, Sendable, Identifiable {
+    /// The vehicles, in their order: new times do not make another journey. Empty when it is all on foot.
+    public struct ID: Hashable, Codable, Sendable {
+        enum Vehicle: Hashable, Codable, Sendable {
+            case run(RunID)
+            case shared(Mode)
+        }
+
+        let vehicles: [Vehicle]
+    }
+
     /// Never empty. Each one starts where the one before ends; a gap in time is waiting.
     public var legs: [Leg]
 
-    public init(departure: ServiceTime, arrival: ServiceTime, changes: Int, walk: Int, legs: [Leg]) {
-        self.departure = departure
-        self.arrival = arrival
-        self.changes = changes
-        self.walk = walk
+    public init(legs: [Leg]) {
+        precondition(!legs.isEmpty, "a journey has at least one leg")
         self.legs = legs
     }
 
-    public var duration: TimeInterval { arrival.instant.timeIntervalSince(departure.instant) }
+    public var id: ID {
+        ID(
+            vehicles: legs.compactMap { leg in
+                switch leg.kind {
+                case .walk: nil
+                case .ride(let ride): .run(ride.run)
+                case .shared(let rental): .shared(rental.mode)
+                }
+            })
+    }
+
+    public var departure: ServiceTime { legs[0].departure.best }
+
+    /// `nil` when the journey cannot be made any more: `obstacle` says where it breaks.
+    public var arrival: ServiceTime? { obstacle == nil ? legs[legs.count - 1].arrival.best : nil }
+
+    /// `nil` as `arrival`.
+    public var duration: TimeInterval? { arrival.map { $0.instant.timeIntervalSince(departure.instant) } }
+
+    /// Time on foot.
+    public var walking: TimeInterval { legs.filter { $0.mode == .walk }.map(\.duration).reduce(0, +) }
+
+    /// Those of all the rides, once each.
+    public var alerts: [Alert] {
+        var seen: Set<Alert.ID> = []
+        return legs.flatMap { $0.ride?.alerts ?? [] }.filter { seen.insert($0.id).inserted }
+    }
+
+    /// The positions in `legs` of the rides by public transport.
+    var rides: [Int] { legs.indices.filter { legs[$0].ride != nil } }
 }
 
 public struct Leg: Hashable, Codable, Sendable {
@@ -120,6 +154,9 @@ public struct Leg: Hashable, Codable, Sendable {
     }
 
     public var duration: TimeInterval { arrival.best.instant.timeIntervalSince(departure.best.instant) }
+
+    /// `nil` on foot and on a shared vehicle.
+    public var ride: Ride? { if case .ride(let ride) = kind { ride } else { nil } }
 
     public var mode: Mode {
         switch kind {
@@ -214,31 +251,71 @@ public struct Ride: Hashable, Codable, Sendable {
         }
     }
 
+    /// What is known of the ride now.
+    public enum State: Hashable, Codable, Sendable {
+        /// The times are those of the timetable, and nothing else is known.
+        case timetable
+        /// The times are predicted or measured. An added run has none of the timetable.
+        case live
+        case canceled
+        /// Its feed does not have the run any more. The times are the last ones known.
+        case unknown
+        /// Its feed did not answer, or has lost sight of a late vehicle. The times are the last ones known, and `wasLive`
+        /// says of which kind.
+        case unanswered(wasLive: Bool)
+
+        package init(_ state: RunState) {
+            switch state {
+            case .timetable: self = .timetable
+            case .live, .added: self = .live
+            case .canceled: self = .canceled
+            }
+        }
+    }
+
     public var run: RunID
     public var line: Line
     public var headsign: String?
     public var trainNumber: String?
-    public var state: RunState
+    public var state: State
+    /// When the times were last confirmed.
+    public var knownAt: Date
+    /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.
+    public var board: Int
+    public var alight: Int
+    /// The vehicle runs, but does not stop where the traveller gets on, or off.
+    package var skipsStart = false
+    package var skipsEnd = false
     /// Between the first and the last stop, both left out.
     public var passes: [Pass]
     public var alerts: [Alert]
-    /// Little time for the change before this ride, and the next one arrives much later.
-    public var isTightChange: Bool
-    public var alternatives: [Alternative]
+    /// The backend says that there is little time for the change before this ride, and that the next one arrives much
+    /// later. A part of what `Journey.changes` tells.
+    package var isTightChange: Bool
+    /// Some can have left since: see `alternatives(at:)`.
+    package var alternatives: [Alternative]
 
     public init(
-        run: RunID, line: Line, headsign: String?, trainNumber: String?, state: RunState, passes: [Pass], alerts: [Alert],
-        isTightChange: Bool, alternatives: [Alternative]
+        run: RunID, line: Line, headsign: String?, trainNumber: String?, state: State, knownAt: Date, board: Int, alight: Int,
+        passes: [Pass], alerts: [Alert], isTightChange: Bool, alternatives: [Alternative]
     ) {
         self.run = run
         self.line = line
         self.headsign = headsign
         self.trainNumber = trainNumber
         self.state = state
+        self.knownAt = knownAt
+        self.board = board
+        self.alight = alight
         self.passes = passes
         self.alerts = alerts
         self.isTightChange = isTightChange
         self.alternatives = alternatives
+    }
+
+    /// The other departures that have not left yet. Those of a search by arrival can be of the day before.
+    public func alternatives(at now: Date) -> [Alternative] {
+        alternatives.filter { $0.departure.instant > now }
     }
 
     /// Another departure for the same ride, of any line.
@@ -251,12 +328,17 @@ public struct Ride: Hashable, Codable, Sendable {
         public var to: LegEnd
         public var departure: ServiceTime
         public var arrival: ServiceTime
+        /// Positions of `from` and `to` in `Trip.calls`.
+        public var board: Int
+        public var alight: Int
+        /// Seconds from `to` to the next ride, or to the destination.
+        public var walkAfter: TimeInterval
         /// It fits between the legs before and after. `false`: what a missed ride costs.
         public var keepsConnections: Bool
 
         public init(
             run: RunID, line: Line, headsign: String?, trainNumber: String?, from: LegEnd, to: LegEnd, departure: ServiceTime,
-            arrival: ServiceTime, keepsConnections: Bool
+            arrival: ServiceTime, board: Int, alight: Int, walkAfter: TimeInterval, keepsConnections: Bool
         ) {
             self.run = run
             self.line = line
@@ -266,6 +348,9 @@ public struct Ride: Hashable, Codable, Sendable {
             self.to = to
             self.departure = departure
             self.arrival = arrival
+            self.board = board
+            self.alight = alight
+            self.walkAfter = walkAfter
             self.keepsConnections = keepsConnections
         }
     }

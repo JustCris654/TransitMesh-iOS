@@ -22,6 +22,8 @@ import Testing
     let departure = try ServiceTime(rfc3339: recording.itineraries[0].legs[ride].departure)
     recording.itineraries[0].legs[ride].realtimeState = .updated
     recording.itineraries[0].legs[ride].scheduledDeparture = (departure.instant - 180).formatted(.iso8601)
+    let boat = try #require(recording.itineraries[0].legs.lastIndex { $0.hasRoute })
+    recording.itineraries[0].legs[boat].tightChange = true
     let server = FakeServer(.message(recording))
     let arrival = Date(timeIntervalSince1970: 1_798_000_000)
     let request = JourneyRequest(
@@ -42,16 +44,24 @@ import Testing
     #expect(server.client.session.configuration.timeoutIntervalForResource == 30)
 
     #expect(plan.journeys.count >= 3)
-    for journey in plan.journeys {
+    for (journey, wire) in zip(plan.journeys, recording.itineraries) {
+        #expect(journey.arrival == (try ServiceTime(rfc3339: wire.arrival)))
+        #expect(journey.duration == TimeInterval(wire.durationS) && journey.changes.count == Int(wire.transfers))
+        for change in journey.changes {
+            #expect(change.spare >= 60 && change.walking == journey.legs[change.ride - 1].duration)
+            #expect(change.next.map { $0.departure > journey.legs[change.ride].departure.best } ?? true)
+        }
         #expect(journey.legs.first?.from.kind == .requested)
         #expect(journey.legs.last?.to.kind == .requested)
-        #expect(journey.legs.first?.departure.best == journey.departure)
-        #expect(journey.legs.last?.arrival.best == journey.arrival)
         for (leg, next) in zip(journey.legs, journey.legs.dropFirst()) {
             #expect(leg.to == next.from)
             #expect(leg.arrival.best <= next.departure.best)
         }
     }
+    let change = try #require(plan.journeys[0].changes.first)
+    #expect(
+        change.ride == boat && change.verdict == .tight && change.next == plan.journeys[0].legs[boat].ride?.alternatives.first)
+    #expect(plan.journeys[1].changes.map(\.verdict) == [.safe])
     let legs = plan.journeys.flatMap(\.legs)
     #expect(Set(legs.map(\.mode)).isSuperset(of: [.walk, .ferry]))
     #expect(legs.allSatisfy { $0.path.count > 1 && $0.path[0].distance(to: $0.from.coordinate) < 200 })

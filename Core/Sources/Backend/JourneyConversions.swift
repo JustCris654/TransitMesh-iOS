@@ -29,19 +29,18 @@ extension JourneyRequest {
 
 extension JourneyPlan {
     init(_ wire: Transitmesh_V1_PlanResponse) throws {
+        let now = Date()
         self.init(
-            journeys: try answered(wire.itineraries, Journey.init),
+            journeys: try answered(wire.itineraries) { try Journey($0, receivedAt: now) },
             silentFeeds: wire.warnings.filter { $0.code == .graphUnavailable }.compactMap(\.feedID.orNil),
-            expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil), receivedAt: Date())
+            expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil), receivedAt: now)
     }
 }
 
 extension Journey {
-    init(_ wire: Transitmesh_V1_Itinerary) throws {
+    init(_ wire: Transitmesh_V1_Itinerary, receivedAt: Date) throws {
         guard !wire.legs.isEmpty else { throw BackendError.broken("journey without legs") }
         self.init(
-            departure: try ServiceTime(rfc3339: wire.departure), arrival: try ServiceTime(rfc3339: wire.arrival),
-            changes: Int(wire.transfers), walk: Int(wire.walkDistanceM),
             legs: try wire.legs.indices.map { index in
                 // Only the ride on a shared vehicle names its system: the walks to and from a station take it from there.
                 func system(at index: Int) -> String? {
@@ -49,20 +48,21 @@ extension Journey {
                 }
                 let own = system(at: index)
                 return try Leg(
-                    wire.legs[index], fromSystem: own ?? system(at: index - 1), toSystem: own ?? system(at: index + 1))
+                    wire.legs[index], receivedAt: receivedAt, fromSystem: own ?? system(at: index - 1),
+                    toSystem: own ?? system(at: index + 1))
             })
     }
 }
 
 extension Leg {
-    fileprivate init(_ wire: Transitmesh_V1_Leg, fromSystem: String?, toSystem: String?) throws {
+    fileprivate init(_ wire: Transitmesh_V1_Leg, receivedAt: Date, fromSystem: String?, toSystem: String?) throws {
         let kind: Kind =
             if wire.hasRental {
                 .shared(try Rental(wire.rental))
             } else if wire.mode == .walk {
                 .walk(wire.steps.map(WalkStep.init))
             } else {
-                .ride(try Ride(wire))
+                .ride(try Ride(wire, receivedAt: receivedAt))
             }
 
         func time(_ best: String, scheduled: String) throws -> RunTime {
@@ -154,14 +154,17 @@ extension LegEnd {
 }
 
 extension Ride {
-    fileprivate init(_ wire: Transitmesh_V1_Leg) throws {
-        guard wire.hasRoute else { throw BackendError.broken("ride without route") }
+    fileprivate init(_ wire: Transitmesh_V1_Leg, receivedAt: Date) throws {
+        guard wire.hasRoute, wire.hasFromIndex, wire.hasToIndex else {
+            throw BackendError.broken("ride without route or positions")
+        }
         self.init(
             run: RunID(
                 feed: try required(wire.feedID.orNil, "feed"), trip: try required(wire.tripID.orNil, "trip"),
                 serviceDate: try required(wire.serviceDate.orNil, "service date")),
             line: try Line(wire.route), headsign: wire.headsign.orNil,
-            trainNumber: wire.tripShortName.orNil, state: RunState(wire.realtimeState),
+            trainNumber: wire.tripShortName.orNil, state: State(RunState(wire.realtimeState)), knownAt: receivedAt,
+            board: Int(wire.fromIndex), alight: Int(wire.toIndex),
             passes: try wire.intermediateStops.map { try Pass($0, feed: wire.feedID) }, alerts: kept(wire.alerts, Alert.init),
             isTightChange: wire.tightChange, alternatives: kept(wire.alternatives, Alternative.init))
     }
@@ -187,6 +190,8 @@ extension Ride.Alternative {
             line: try Line(wire.route), headsign: wire.headsign.orNil, trainNumber: wire.tripShortName.orNil,
             from: try LegEnd(wire.from, system: nil), to: try LegEnd(wire.to, system: nil),
             departure: try ServiceTime(rfc3339: wire.departure), arrival: try ServiceTime(rfc3339: wire.arrival),
+            board: Int(wire.fromIndex), alight: Int(wire.toIndex),
+            walkAfter: TimeInterval(try required(wire.hasWalkAfterS ? wire.walkAfterS : nil, "walk after")),
             keepsConnections: wire.keepsConnections)
     }
 }
