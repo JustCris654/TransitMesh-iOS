@@ -7,7 +7,7 @@ let log = Logger(subsystem: "TransitMesh", category: "backend")
 
 /// Unary gRPC-web: https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md
 extension BackendClient {
-    /// `method`: such as `PlannerService/Plan`.
+    /// `method`: such as `PlannerService/Plan`. `timeout`: how long the server may be silent.
     @concurrent
     func call<Answer: Message>(
         _ method: String, _ question: some Message, timeout: TimeInterval = 10, as: Answer.Type = Answer.self

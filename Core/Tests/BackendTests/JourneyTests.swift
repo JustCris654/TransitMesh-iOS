@@ -29,6 +29,7 @@ import Testing
     #expect(question.walkSpeedMps == 1.7)
     #expect(question.legAlternatives && question.walkSteps)
     #expect(server.requests[0].timeoutInterval == 20)
+    #expect(server.client.session.configuration.timeoutIntervalForResource == 30)
 
     #expect(plan.journeys.count >= 3)
     for journey in plan.journeys {

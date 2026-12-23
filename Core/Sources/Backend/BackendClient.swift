@@ -12,7 +12,11 @@ public struct BackendClient: Sendable {
 
     public init(server: URL, session: URLSession = .shared) {
         self.server = server
-        self.session = session
+        // The timeout of a request counts only silence: an answer that comes bit by bit could take minutes. This time
+        // is enough for the largest one, about 100 kB, on a slow mobile network.
+        let configuration = session.configuration
+        configuration.timeoutIntervalForResource = 30
+        self.session = URLSession(configuration: configuration)
     }
 
     // Every question is `@concurrent`: decoding and converting must not run on the main thread, where the app asks.
