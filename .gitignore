@@ -1,0 +1,11 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+build/
+*.xcresult
+*.ipa
+*.dSYM.zip
+*.dSYM
+AGENTS.local.md
+CLAUDE.local.md
