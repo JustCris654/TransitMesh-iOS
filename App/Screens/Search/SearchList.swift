@@ -6,7 +6,6 @@ struct SearchList: View {
     let goal: SearchGoal
     let model: SearchModel
 
-    @Environment(Router.self) private var router
     @Environment(MapModel.self) private var map
     @Environment(LocationService.self) private var location
 
@@ -39,7 +38,6 @@ struct SearchList: View {
 private struct Suggestions: View {
     let goal: SearchGoal
 
-    @Environment(Router.self) private var router
     @Environment(SavedPlacesModel.self) private var saved
 
     var body: some View {
