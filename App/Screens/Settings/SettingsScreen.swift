@@ -14,8 +14,6 @@ struct SettingsScreen: View {
                 ServerField(services: $services)
             } header: {
                 Text("Sviluppo").foregroundStyle(.quiet)
-            } footer: {
-                Text("Il server che dà fermate, orari e viaggi.").foregroundStyle(.quiet)
             }
         }
         .navigationTitle("Impostazioni")

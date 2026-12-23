@@ -107,7 +107,7 @@ struct FreshnessLine: View {
         } icon: {
             Image(systemName: failure == .offline ? "wifi.slash" : "exclamationmark.circle")
         }
-        .font(.subheadline.weight(.medium))
+        .font(.footnote.weight(.medium))
         .foregroundStyle(.late)
         .accessibilityElement(children: .combine)
     }
