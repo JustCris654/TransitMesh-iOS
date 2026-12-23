@@ -14,7 +14,8 @@ public struct Cell: Hashable, Codable, Sendable {
 
     public init(containing point: Coordinate) {
         let latitude = min(max(point.latitude, -85), 85) * .pi / 180
-        x = Int(((point.longitude + 180) / 360 * Self.perSide).rounded(.down))
+        let longitude = min(max(point.longitude, -180), 179.999)
+        x = Int(((longitude + 180) / 360 * Self.perSide).rounded(.down))
         y = Int(((1 - asinh(tan(latitude)) / .pi) / 2 * Self.perSide).rounded(.down))
     }
 
@@ -24,8 +25,10 @@ public struct Cell: Hashable, Codable, Sendable {
         return Area(south: latitude(y + 1), west: longitude(x), north: latitude(y), east: longitude(x + 1))
     }
 
-    /// The cells that an area touches, the nearest to its centre first.
+    /// The cells that an area touches, the nearest to its centre first. None when the map shows the antimeridian: its
+    /// west is then more than its east, and there are no stops of ours.
     public static func covering(_ area: Area) -> [Cell] {
+        guard area.west <= area.east, area.south <= area.north else { return [] }
         let first = Cell(containing: Coordinate(latitude: area.north, longitude: area.west))
         let last = Cell(containing: Coordinate(latitude: area.south, longitude: area.east))
         let middle = Cell(containing: area.center)

@@ -9,3 +9,8 @@ import Testing
     let corners = [(41.85, 12.40), (41.85, 12.60), (41.95, 12.40), (41.95, 12.60)].map { Coordinate(latitude: $0, longitude: $1) }
     #expect(corners.allSatisfy { corner in cells.contains { $0.area.contains(corner) } })
 }
+
+@Test func aMapAcrossTheEdgeOfTheWorld() {
+    #expect(Cell.covering(Area(south: -18, west: 179.91, north: -17, east: -179.91)).isEmpty)
+    #expect(Cell.covering(Area(south: 41.9, west: -200, north: 41.9, east: 200)).count == 2048)
+}
