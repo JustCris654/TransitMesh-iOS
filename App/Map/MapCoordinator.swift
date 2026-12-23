@@ -19,8 +19,9 @@ final class MapCoordinator: NSObject {
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
     private var touched: Place?
-    /// The last step of a move.
+    /// The last step of a move, and the last time that a finger came down.
     private var movedAt = ContinuousClock.now
+    private var fingerDownAt = ContinuousClock.now
 
     init(model: MapModel, services: AppServices) {
         self.model = model
@@ -186,7 +187,7 @@ final class MapCoordinator: NSObject {
     // MARK: Touch
 
     private func addGestures() {
-        let twice = UITapGestureRecognizer()
+        let twice = UITapGestureRecognizer(target: self, action: #selector(tappedTwice))
         twice.numberOfTapsRequired = 2
         let touch = UITapGestureRecognizer(target: self, action: #selector(touched(_:)))
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -201,9 +202,24 @@ final class MapCoordinator: NSObject {
 
     /// The marker answers at once; the page opens when it is sure that this is not a zoom with two taps.
     @objc private func touched(_ gesture: UITapGestureRecognizer) {
+        // A short push of the map counts as a tap too.
+        guard movedAt < fingerDownAt || isFollowing else { return }
         touched = place(at: gesture.location(in: map))
         guard let touched else { return }
         markers.highlight(touched)
+        refreshMarkers()
+    }
+
+    /// A zoom, also when the map cannot come closer and does not move.
+    @objc private func tappedTwice() {
+        // Later, because the second tap counts as a touch too.
+        Task { forgetTouched() }
+    }
+
+    private func forgetTouched() {
+        guard touched != nil else { return }
+        touched = nil
+        markers.highlight(selected)
         refreshMarkers()
     }
 
@@ -232,6 +248,14 @@ final class MapCoordinator: NSObject {
 }
 
 extension MapCoordinator: UIGestureRecognizerDelegate {
+    /// A finger on a map that still moves only stops it, unless the map follows the traveller and moves all the time.
+    /// The logo and the link that MapKit puts on the map open a page of Apple, not a stop under them.
+    func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        fingerDownAt = .now
+        let isOnLink = map.subviews.contains { $0.frame.size != map.frame.size && $0.frame.contains(touch.location(in: map)) }
+        return (isStill || isFollowing) && !isOnLink
+    }
+
     func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
 }
 
@@ -240,10 +264,7 @@ extension MapCoordinator: MKMapViewDelegate {
         let isByHand = camera.moveStarts()
         if isByHand, !isFollowing, model.isFollowing { model.isFollowing = false }
         loader.mapMoves()
-        if touched != nil {
-            touched = nil
-            markers.highlight(selected)
-        }
+        forgetTouched()
     }
 
     func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
