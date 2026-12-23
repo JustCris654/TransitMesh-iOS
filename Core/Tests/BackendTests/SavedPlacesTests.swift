@@ -33,15 +33,17 @@ private let casa = Address(
     again.name = "Via Piave 12/D"
     saved.remember(.address(again))
     #expect(saved.recents.prefix(4).map(\.name) == ["Via Piave 12/D", "Rialto", "via piave, 12", "RIALTO \"A\""])
-    // Two taps on the map near the same door, then two in the middle of the fields.
+    // A tap on the map at the same door, one on the lawn behind the house, then two at one place in the fields.
+    let lawn = Coordinate(latitude: again.coordinate.latitude + 0.001, longitude: again.coordinate.longitude)
     let field = Coordinate(latitude: 45.7, longitude: 11.05)
     saved.remember(.point(again.coordinate, near: again))
+    saved.remember(.point(lawn, near: again))
     saved.remember(.point(field, near: nil))
-    saved.remember(.point(Coordinate(latitude: 45.7005, longitude: 11.05), near: nil))
-    #expect(saved.recents.prefix(3).map(\.name) == [nil, "Via Piave 12/D", "Rialto"])
+    saved.remember(.point(Coordinate(latitude: 45.7002, longitude: 11.05), near: nil))
+    #expect(saved.recents.prefix(4).map(\.name) == [nil, "Via Piave 12/D", "Via Piave 12/D", "Rialto"])
 
-    saved.forget(.point(Coordinate(latitude: 45.7005, longitude: 11.05), near: nil))
-    #expect(saved.recents.first?.name == "Via Piave 12/D")
+    saved.forget(.point(Coordinate(latitude: 45.7002, longitude: 11.05), near: nil))
+    #expect(saved.recents.first == .point(lawn, near: again))
     saved.forgetRecents()
     #expect(saved.recents.isEmpty)
 }
