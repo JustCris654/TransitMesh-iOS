@@ -67,13 +67,9 @@ package struct RideNews: Hashable, Sendable {
 
 extension Journey {
     /// The positions in `legs` of the rides to ask news of. A ride is not over because its last known arrival has passed:
-    /// that can be hours old, and the traveller still on board. It is two minutes after the first answer that follows,
-    /// because a feed can drop a late run for that long. For the backend too a run is at most six hours late.
+    /// that can be hours old, and the traveller still on board. For the backend too a run is at most six hours late.
     package func ridesLeft(at now: Date) -> [Int] {
-        rides.filter { index in
-            let end = legs[index].ride?.endedAt.map { $0 + RunState.liveLimit }
-            return now < end ?? legs[index].arrival.best.instant + 6 * 3600
-        }
+        rides.filter { legs[$0].ride?.isOver == false && now < legs[$0].arrival.best.instant + 6 * 3600 }
     }
 
     /// When the traveller can be at the stop where a ride starts: for the first one, by leaving at `earliest`.
@@ -191,9 +187,10 @@ extension Leg {
             if ride.wasLiveLately(at: now) { ride.state = .live } else { ride.loseSight() }
         }
         if arrival.best.instant > now || ride.refusal != nil {
-            ride.endedAt = nil
+            (ride.endedAt, ride.isOver) = (nil, false)
         } else if answer != .unanswered {
-            ride.endedAt = ride.endedAt ?? now
+            let end = ride.endedAt ?? now
+            (ride.endedAt, ride.isOver) = (end, now >= end + RunState.liveLimit)
         }
         kind = .ride(ride)
     }

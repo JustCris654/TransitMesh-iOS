@@ -307,6 +307,8 @@ public struct Ride: Hashable, Codable, Sendable {
     /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
     /// still waits for it needs its other departures.
     package var endedAt: Date?
+    /// An answer of two minutes later says so too: a feed can drop a late run for that long.
+    package var isOver = false
     /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.
     public var board: Int
     public var alight: Int

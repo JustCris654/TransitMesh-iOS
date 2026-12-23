@@ -70,18 +70,19 @@ extension Transitmesh_V1_RideUpdate {
     #expect(updated.legs[1].ride?.knownAt == now && updated.id == journey.id)
     #expect(try JSONDecoder().decode(Journey.self, from: JSONEncoder().encode(updated)) == updated)
 
-    // Two minutes after the first answer that finds it at its end a ride is over, and after the last one nothing is left
-    // to ask.
+    // A ride is over when two answers say so, with two minutes in between, and not when nobody has looked for longer. After
+    // the last one nothing is left to ask.
     let (arrival, end) = (journey.legs[1].arrival.best.instant, journey.legs[3].arrival.best.instant)
     var seen = try await journey.updated(at: arrival + 10)
     seen = try await seen.updated(at: arrival + 100)
-    #expect(seen.ridesLeft(at: arrival + 120) == [1, 3])
-    _ = try await server.client.news(of: seen, from: request, alternatives: false, at: arrival + 130)
+    #expect(seen.ridesLeft(at: arrival + 900) == [1, 3])
+    seen = try await seen.updated(at: arrival + 130)
+    _ = try await server.client.news(of: seen, from: request, alternatives: false, at: arrival + 140)
     question = try server.question(1)
     #expect(question.rides.map(\.tripID) == [second.run.trip])
     #expect(try ServiceTime(rfc3339: question.readyAt).instant == journey.legs[2].arrival.best.instant)
-    seen = try await seen.updated(at: end + 10) { try $0.rides[1].delay(by: 0) }
-    #expect(try await server.client.news(of: seen, from: request, alternatives: false, at: end + 130) == nil)
+    for time in [end + 10, end + 130] { seen = try await seen.updated(at: time) { try $0.rides[1].delay(by: 0) } }
+    #expect(try await server.client.news(of: seen, from: request, alternatives: false, at: end + 140) == nil)
 }
 
 @Test func liveTimesOfAnOpenJourney() async throws {
@@ -252,10 +253,10 @@ extension Transitmesh_V1_RideUpdate {
     #expect(onTime.changes[0].verdict == .safe)
 
     // By the timetable the first ride is over, but the traveller is still on board, and the second one will be lost.
-    // First its feed does not answer, then it has dropped the run.
+    // First its feed does not answer, then it has dropped the run. Then the phone stays in the pocket for some minutes.
     var late = try await seen.updated(at: arrival + 30) { $0.rides[0].state = .unavailable }
     late = try await late.updated(at: arrival + 180)
-    late = try await late.updated(at: arrival + 270) { try $0.rides[0].delay(by: delay, from: 1) }
+    late = try await late.updated(at: arrival + 400) { try $0.rides[0].delay(by: delay, from: 1) }
     #expect(late.legs[1].arrival.best.instant == arrival + delay)
     #expect(late.arrival == nil && late.obstacle?.ride == 3 && late.obstacle?.reason == .missed)
     // It is late too, and has left when the app looks again: about as late as it is at its end, or a little before the time
