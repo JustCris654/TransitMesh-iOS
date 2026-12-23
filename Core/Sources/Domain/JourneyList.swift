@@ -1,6 +1,63 @@
 import Foundation
 
+extension Journey {
+    /// Why to choose a journey among those of a list.
+    public enum Label: Hashable, Sendable {
+        /// The shortest from door to door, not the first to arrive.
+        case fastest
+        case fewestChanges, leastWalking
+    }
+}
+
 extension JourneyPlan {
+    /// The journeys that stand out: better than most of the others by what a traveller notices. Often there is none.
+    ///
+    /// One label for a journey, the first of the three that fits, and one journey for a label. When the journey that is
+    /// best in something has a label already, no other one gets that label: it would seem better than it is.
+    public func labels(for request: JourneyRequest) -> [Journey.ID: Journey.Label] {
+        var labels: [Journey.ID: Journey.Label] = [:]
+        func give(_ label: Journey.Label, among journeys: [Journey], by value: (Journey) -> Int, noticed: (Int) -> Int) {
+            guard let least = journeys.map(value).min() else { return }
+            let best = journeys.filter { value($0) == least }
+            let worse = journeys.filter { value($0) >= least + noticed(least) }
+            guard worse.count * 2 > journeys.count - 1, best.allSatisfy({ labels[$0.id] == nil }),
+                let first = best.min(by: { cost($0, for: request) < cost($1, for: request) })
+            else { return }
+            labels[first.id] = label
+        }
+        // In minutes, as they are written: what looks the same is the same.
+        func minutes(_ time: TimeInterval) -> Int { Int((time / 60).rounded()) }
+        let possible = journeys.filter { $0.obstacle == nil }
+        // Less than five minutes are not worth a choice, nor five in a journey of hours.
+        give(.fastest, among: possible, by: { minutes($0.duration ?? 0) }, noticed: { max(5, $0 / 20) })
+        // That a journey on foot has no changes and most walking is no news.
+        give(.fewestChanges, among: possible.filter { !$0.rides.isEmpty }, by: { $0.rides.count }, noticed: { _ in 1 })
+        give(.leastWalking, among: possible.filter { !$0.id.vehicles.isEmpty }, by: { minutes($0.walking) }, noticed: { _ in 5 })
+        return labels
+    }
+
+    /// The journey to show on the map before the traveller chooses: the one that feels shortest, counted from the time
+    /// of the search, because a journey in three hours is not better for being a minute shorter. `nil` when none can
+    /// be made at that time.
+    public func shownFirst(for request: JourneyRequest) -> Journey? {
+        // The clocks of phone and server are not the same.
+        journeys.filter { $0.obstacle == nil && distance($0, from: request) > -120 }
+            .min { cost($0, for: request) < cost($1, for: request) }
+    }
+
+    private func cost(_ journey: Journey, for request: JourneyRequest) -> TimeInterval {
+        abs(distance(journey, from: request)) + journey.feltDuration
+    }
+
+    /// Seconds between the time of the search and the journey. Negative when it leaves too early, or arrives too late.
+    private func distance(_ journey: Journey, from request: JourneyRequest) -> TimeInterval {
+        switch request.time {
+        case .now: journey.departure.instant.timeIntervalSince(receivedAt)
+        case .departure(let earliest): journey.departure.instant.timeIntervalSince(earliest)
+        case .arrival(let latest): latest.timeIntervalSince(journey.legs[journey.legs.count - 1].arrival.best.instant)
+        }
+    }
+
     public enum Side: Hashable, Sendable { case earlier, later }
 
     /// Earlier departures first, for a search by arrival too, so that "earlier" goes above and "later" below. By
@@ -38,4 +95,30 @@ extension JourneyPlan {
             expiredFeeds: expiredFeeds + more.expiredFeeds.filter { !expiredFeeds.contains($0) },
             receivedAt: min(receivedAt, more.receivedAt))
     }
+}
+
+extension Journey {
+    /// The duration in seconds on board, with the weights of docs/research/similar-apps-and-ux.md, section 3.3.
+    ///
+    /// They are averages, those of a change British and from before 1995, and people differ much. Good enough to pick
+    /// one journey to show, not to hide the others or to change their order.
+    fileprivate var feltDuration: TimeInterval {
+        var felt: TimeInterval = 0
+        var last: Leg?
+        for (index, leg) in legs.enumerated() {
+            let waiting = index == 0 ? 0 : leg.departure.best.instant.timeIntervalSince(legs[index - 1].arrival.best.instant)
+            felt += waiting * 1.8 + leg.duration * (leg.mode == .walk ? 1.7 : 1)
+            guard leg.mode != .walk else { continue }
+            // To take or leave a shared vehicle is a bother too.
+            if let last { felt += (last.isTrain && leg.isTrain ? 13 : 5) * 60 }
+            last = leg
+        }
+        // Between trains 13 minutes with a safe connection, and 39 with the risk to lose half an hour.
+        return felt + Double(changes.filter { $0.verdict == .tight }.count) * 26 * 60
+    }
+}
+
+extension Leg {
+    /// Not a metro or a monorail, which are changes in town.
+    fileprivate var isTrain: Bool { ride.map { $0.line.mode == .rail && ![1, 12].contains($0.line.routeType) } ?? false }
 }

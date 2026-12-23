@@ -42,3 +42,91 @@ import Testing
     // Nothing new on this side: the page can take the button away.
     #expect(plan.adding(try await server.client.journeys(request)).journeys.count == 6)
 }
+
+private let noon = Date(timeIntervalSince1970: 1_798_110_000)
+
+/// A journey that leaves some minutes after noon. A letter is a leg and its minutes: `w`alk, `b`us, `m`etro, `t`rain,
+/// b`i`cycle, and `-` for waiting.
+private func journey(_ number: Int, at start: Double, _ legs: (Character, Double)...) -> Journey {
+    var time = ServiceTime(instant: noon + start * 60, offset: 3600)
+    let end = LegEnd(kind: .street, name: "", coordinate: Coordinate(latitude: 45, longitude: 12))
+    return Journey(
+        legs: legs.compactMap { letter, minutes in
+            let departure = RunTime(best: time)
+            time.instant += minutes * 60
+            func ride(_ mode: Mode, _ routeType: Int) -> Leg.Kind {
+                .ride(
+                    Ride(
+                        run: RunID(feed: "f", trip: "\(number)-\(time.instant)", serviceDate: "2026-12-24"),
+                        line: Line(id: LineID(feed: "f", route: "r"), mode: mode, routeType: routeType), headsign: nil,
+                        trainNumber: nil, state: .timetable, knownAt: noon, board: 0, alight: 1, passes: [], alerts: [],
+                        isTightChange: false, alternatives: []))
+            }
+            let kind: Leg.Kind? =
+                switch letter {
+                case "w": .walk([])
+                case "b": ride(.bus, 3)
+                case "m": ride(.rail, 1)
+                case "t": ride(.rail, 2)
+                case "i":
+                    .shared(
+                        Rental(
+                            systemID: "s", systemName: "", mode: .bicycle, vehicleID: nil, typeName: nil, isMotorized: false,
+                            range: nil, link: nil, price: nil))
+                default: nil
+                }
+            return kind.map {
+                Leg(kind: $0, from: end, to: end, departure: departure, arrival: RunTime(best: time), distance: 0, path: [])
+            }
+        })
+}
+
+/// The label of each journey, and the one that the map shows, by their places in the list.
+private func choice(_ journeys: [Journey], _ time: JourneyRequest.Time = .departure(noon)) -> ([Journey.Label?], Int?) {
+    let plan = JourneyPlan(journeys: journeys, silentFeeds: [], expiredFeeds: [], receivedAt: noon)
+    let request = JourneyRequest(
+        origin: Coordinate(latitude: 45, longitude: 12), destination: Coordinate(latitude: 46, longitude: 12), time: time)
+    let labels = plan.labels(for: request)
+    let first = plan.shownFirst(for: request)
+    return (journeys.map { labels[$0.id] }, journeys.firstIndex { $0.id == first?.id })
+}
+
+@Test func labelsAndTheJourneyOnTheMap() {
+    // The same bus every ten minutes, one of them a little slower: nothing to choose but the time.
+    #expect(
+        choice([
+            journey(1, at: 5, ("w", 5), ("b", 20)), journey(2, at: 15, ("w", 5), ("b", 22)),
+            journey(3, at: 25, ("w", 5), ("b", 20)),
+        ]) == ([nil, nil, nil], 0))
+    // Each one is good at something. The fast one has a change and a longer walk, the direct one feels shorter.
+    #expect(
+        choice([
+            journey(1, at: 0, ("w", 12), ("m", 10), ("w", 3), ("-", 4), ("b", 6), ("w", 10)),
+            journey(2, at: 1, ("w", 10), ("b", 41), ("w", 3)),
+            journey(3, at: 2, ("w", 1), ("b", 20), ("w", 1), ("-", 5), ("m", 28), ("w", 2)),
+        ]) == ([.fastest, .fewestChanges, .leastWalking], 1))
+    // The best in everything says it once, and no other one is said to have the fewest changes.
+    #expect(
+        choice([
+            journey(1, at: 0, ("w", 2), ("t", 30)), journey(2, at: 5, ("w", 9), ("t", 40)),
+            journey(3, at: 9, ("w", 9), ("t", 20), ("-", 8), ("t", 15)),
+        ]) == ([.fastest, nil, nil], 0))
+    // Four minutes of four hours are no reason, a direct train is.
+    #expect(
+        choice([
+            journey(1, at: 0, ("t", 120), ("-", 10), ("t", 100)), journey(2, at: 2, ("t", 234)),
+            journey(3, at: 60, ("t", 120), ("-", 10), ("t", 100)),
+        ]) == ([nil, .fewestChanges, nil], 1))
+    // That who walks does not change is no news, and a journey on foot can be the fastest.
+    #expect(
+        choice([
+            journey(1, at: 0, ("w", 12)), journey(2, at: 6, ("w", 6), ("b", 5), ("w", 7)),
+            journey(3, at: 0, ("w", 3), ("i", 7), ("w", 9)),
+        ]) == ([.fastest, nil, nil], 0))
+    // A shorter journey in three hours is not the one to show, nor for an arrival one that is there hours before.
+    let trains = [journey(1, at: 10, ("t", 60)), journey(2, at: 190, ("t", 54))]
+    #expect(choice(trains).1 == 0)
+    #expect(choice(trains, .arrival(noon + 250 * 60)).1 == 1)
+    // A journey that leaves before the time of the search is not what was asked.
+    #expect(choice(trains, .departure(noon + 3600)).1 == 1)
+}
