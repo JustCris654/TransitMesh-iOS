@@ -53,8 +53,8 @@ func failures(answer: FakeServer.Answer, error: BackendError) async {
     let search = Task { try await server.client.places(named: "merano", near: nil, limit: 5) }
     try await server.waitForRequests(1)
     search.cancel()
-    await #expect(throws: CancellationError.self) { try await search.value }
     try await server.waitForCancelled(1)
+    await #expect(throws: CancellationError.self) { try await search.value }
 }
 
 @Test func aBadItemDoesNotTakeTheOthersAway() async throws {

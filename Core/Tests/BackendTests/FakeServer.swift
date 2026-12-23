@@ -1,6 +1,7 @@
 import Foundation
 import SwiftProtobuf
 import Synchronization
+import Testing
 
 @testable import Backend
 
@@ -62,8 +63,11 @@ final class FakeServer: Sendable {
         while state.withLock({ $0.requests.count }) < count { try await Task.sleep(for: .milliseconds(1)) }
     }
 
+    /// Soon: a request that nobody stops ends as well, after its timeout of 10 seconds.
     func waitForCancelled(_ count: Int) async throws {
+        let start = ContinuousClock.now
         while cancelled < count { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(.now - start < .seconds(5))
     }
 
     fileprivate func receive(_ request: URLRequest, body: Data) -> Answer {

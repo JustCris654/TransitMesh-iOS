@@ -7,8 +7,11 @@ import Testing
 
 /// Asked on the main actor, as the app does: an answer that is converted there stops the test. So do other flows.
 @Test @MainActor func boardOfAWholeStation() async throws {
-    // The recording, with a run that is canceled and a feed that does not answer.
+    // The recording, with a run that is 3 minutes late, one that is canceled and a feed that does not answer.
     var recording: Transitmesh_V1_ListDeparturesResponse = try await message(recorded: "board")
+    let departure = try ServiceTime(rfc3339: recording.stops[0].departures[0].departure)
+    recording.stops[0].departures[0].realtimeState = .updated
+    recording.stops[0].departures[0].scheduledDeparture = (departure.instant - 180).formatted(.iso8601)
     let place = recording.stops.map { StopID(feed: $0.stop.feedID, stop: $0.stop.stopID) }
     let canceled = recording.stops[0].departures[1]
     recording.stops[0].departures[1].realtimeState = .canceled
@@ -38,8 +41,9 @@ import Testing
     #expect(Set(board.departures.map(\.run.feed)) == ["actv-nav", "actv-aut"])
     #expect(board.departures.allSatisfy { place.contains($0.stop) && $0.line.shortName != nil && $0.line.color != nil })
     #expect(board.departures.filter { $0.state == .canceled }.map(\.run.trip) == [canceled.tripID])
-    let live = try #require(board.departures.first { $0.state == .live })
-    #expect(live.time.scheduled != nil && live.time.best.offset == 3600)
+    let late = try #require(board.departures.first { $0.run.trip == recording.stops[0].departures[0].tripID })
+    #expect(late.state == .live && late.time.best == departure && late.time.best.offset == 3600)
+    #expect(late.time.delayMinutes == 3)
     #expect(board.silentFeeds == ["actv-aut"])
     #expect(board.expiredFeeds == ["sta"])
 }
@@ -88,6 +92,10 @@ import Testing
 @Test @MainActor func tripOfADepartureOfTheBoard() async throws {
     var recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip")
     recording.stopTimes[1].realtimeState = .canceled
+    recording.stopTimes[2].scheduledArrival = "2026-12-23T18:32:00+01:00"
+    recording.stopTimes[2].scheduledDeparture = "2026-12-23T18:33:00+01:00"
+    recording.stopTimes[2].arrival = "2026-12-23T18:34:00+01:00"
+    recording.stopTimes[2].departure = "2026-12-23T18:36:00+01:00"
     let server = FakeServer(.recorded("board"), .message(recording))
     let board = try await server.client.departures(
         from: [StopID(feed: "actv-nav", stop: "5031")], start: nil, window: .seconds(3600), perLine: nil)
@@ -102,6 +110,7 @@ import Testing
     let call = try #require(trip.calls.first { $0.stop.id == departure.stop })
     #expect(call.departure.scheduled == departure.time.scheduled)
     #expect(trip.calls.indices.filter { trip.calls[$0].state == .canceled } == [1])
+    #expect(trip.calls[2].arrival.delayMinutes == 2 && trip.calls[2].departure.delayMinutes == 3)
     let (first, last) = (try #require(trip.path.first), try #require(trip.path.last))
     #expect(first.distance(to: trip.calls[0].stop.coordinate) < 200)
     #expect(last.distance(to: trip.calls[trip.calls.count - 1].stop.coordinate) < 200)
