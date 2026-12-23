@@ -10,6 +10,23 @@ final class Router {
     }
     var height = PanelHeight.half
 
+    /// Whether the search has taken the place of the list of the home, also while a page is open over it.
+    var isSearching: Bool {
+        get { heightBeforeSearch != nil }
+        set {
+            guard newValue != isSearching else { return }
+            let before = homeHeight
+            homeHeight = heightBeforeSearch ?? .full
+            heightBeforeSearch = newValue ? before : nil
+        }
+    }
+    private var heightBeforeSearch: PanelHeight?
+
+    private var homeHeight: PanelHeight {
+        get { heightsBefore.first ?? height }
+        set { if heightsBefore.isEmpty { height = newValue } else { heightsBefore[0] = newValue } }
+    }
+
     /// For each open page, the height of the panel before it: going back finds the panel as it was.
     private var heightsBefore: [PanelHeight] = []
     @ObservationIgnored private var models: [Page: AnyObject] = [:]
@@ -23,6 +40,36 @@ final class Router {
         }
     }
 
+    /// A finger held on the map.
+    func pick(_ point: Coordinate) {
+        path = [.point(.point(point, near: nil))]
+    }
+
+    /// What the traveller chose for a goal, on the search page or anywhere else.
+    func choose(_ end: JourneyEnd, for goal: SearchGoal, saved: SavedPlacesModel) {
+        saved.remember(end)
+        switch goal {
+        case .home:
+            saved.change { $0.home = end }
+            path = pathWithoutSearch
+        case .work:
+            saved.change { $0.work = end }
+            path = pathWithoutSearch
+        case .destination, .newOrigin, .newDestination:
+            if let route = goal.route(with: .chosen(end)) { show(route) }
+        }
+    }
+
+    private var pathWithoutSearch: [Page] {
+        let kept = path.lastIndex { page in
+            switch page {
+            case .search, .pointPicker: false
+            default: true
+            }
+        }
+        return Array(path.prefix((kept ?? -1) + 1))
+    }
+
     /// Opens the journeys. When one end was chosen on the search page, that page goes away, and the journeys before it
     /// are replaced: "back" never finds a choice that was already made.
     func show(_ route: Route) {
@@ -33,8 +80,8 @@ final class Router {
             self.height = height
             return
         }
-        var pages = path
-        if case .search = pages.last { pages.removeLast() }
+        var pages = pathWithoutSearch
+        if pages.isEmpty { isSearching = false }
         if case .journeys = pages.last { pages.removeLast() }
         path = pages + [.journeys(route)]
     }
@@ -75,7 +122,14 @@ final class Router {
     }
 
     var saved: Data? {
-        get { try? JSONEncoder().encode(Saved(path: path, height: height, heightsBefore: heightsBefore)) }
+        get {
+            // The text of the search is not kept, nor is its height.
+            var saved = Saved(path: path, height: height, heightsBefore: heightsBefore)
+            if let heightBeforeSearch {
+                if path.isEmpty { saved.height = heightBeforeSearch } else { saved.heightsBefore[0] = heightBeforeSearch }
+            }
+            return try? JSONEncoder().encode(saved)
+        }
         set {
             guard let newValue, let saved = try? JSONDecoder().decode(Saved.self, from: newValue),
                 Date.now.timeIntervalSince(saved.date) < Self.savedLimit

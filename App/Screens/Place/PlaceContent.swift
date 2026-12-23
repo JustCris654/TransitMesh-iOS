@@ -95,14 +95,19 @@ nonisolated struct PlaceContent: Hashable {
         }
 
         alerts = known.alerts
-        gaps = []
+        gaps = Self.gaps(of: known, among: coming)
+        receivedAt = known.receivedAt
+        window = known.query.window
+    }
+
+    static func gaps(of known: KnownDepartures, among coming: [KnownDepartures.Run]) -> [Gap] {
+        var gaps: [Gap] = []
         if !known.silentFeeds.isEmpty {
             let old = coming.filter { known.silentFeeds.contains($0.departure.stop.feed) }
             gaps.append(.silent(known.silentFeeds.sorted(), since: old.map(\.seenAt).min()))
         }
         if !known.expiredFeeds.isEmpty { gaps.append(.expired(known.expiredFeeds.sorted())) }
-        receivedAt = known.receivedAt
-        window = known.query.window
+        return gaps
     }
 
     /// A run that passes at two stops of the place counts once, at the first one where it still stops. A circular line
@@ -131,6 +136,11 @@ nonisolated struct PlaceContent: Hashable {
         let taking = known.runs.map(\.departure).filter { $0.state != .canceled && lines.contains($0.line.id) }
         return Dictionary(grouping: taking) { Limited(stop: $0.stop, line: $0.line.id, headsign: $0.headsign) }
             .values.filter { $0.count >= limit }.compactMap { $0.last?.time.best }.min()
+    }
+
+    /// The next runs of each line in each direction, from the stops of one place. `runs` in order of time.
+    static func directions(of runs: [KnownDepartures.Run], now: Date) -> [Row] {
+        byDirection(withoutRepetitions(runs.filter { !$0.hasLeft(by: now) }))
     }
 
     /// In the order of the lines and not of the times: a row stays where it is when the board changes.

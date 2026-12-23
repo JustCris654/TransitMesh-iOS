@@ -10,6 +10,7 @@ final class MapCoordinator: NSObject {
     private let camera: MapCamera
     private let markers: PlaceMarkers
     private let paths: MapPaths
+    private let pin: MapPin
     private let loader: PlaceLoader
     private var dots: PlaceDots?
 
@@ -28,6 +29,7 @@ final class MapCoordinator: NSObject {
         camera = MapCamera(map: map)
         markers = PlaceMarkers(map: map)
         paths = MapPaths(map: map)
+        pin = MapPin(map: map)
         loader = PlaceLoader(store: services.places, backend: services.backend)
         // A map made again, for another server, is where the traveller left it: the old request is done.
         handledRequest = model.visibleArea == nil ? 0 : model.request?.number ?? 0
@@ -63,7 +65,7 @@ final class MapCoordinator: NSObject {
 
     func setMargins(_ margins: EdgeInsets) {
         guard margins != panel else { return }
-        let point = selected.map { MKMapPoint($0.coordinate.location) }
+        let point = (selected?.coordinate ?? pin.shown).map { MKMapPoint($0.location) }
         let wasFree = point.map(camera.isFree) ?? false
         // A panel goes to another side when the map takes another shape: the camera then shows the same area again.
         let isSameSide = (margins.leading > 0) == (panel.leading > 0)
@@ -78,6 +80,16 @@ final class MapCoordinator: NSObject {
         markers.highlight(place)
         refreshMarkers()
         if let place { camera.uncover(MKMapPoint(place.coordinate.location)) }
+    }
+
+    func show(pin new: Coordinate?) {
+        guard new != pin.shown else { return }
+        pin.show(new)
+        if let new { camera.uncover(MKMapPoint(new.location)) }
+    }
+
+    func setPicking(_ isPicking: Bool) {
+        pin.isInTheMiddle = isPicking
     }
 
     func show(_ new: [MapPath]) {
@@ -303,6 +315,7 @@ extension MapCoordinator: MKMapViewDelegate {
     }
 
     func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        if annotation is MKPointAnnotation { return pin.view(for: annotation) }
         guard let place = annotation as? PlaceAnnotation else { return nil }
         return markers.view(for: place) { [weak self] in self?.model.onPickPlace?($0) }
     }

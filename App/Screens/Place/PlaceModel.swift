@@ -25,7 +25,7 @@ final class PlaceModel {
 
     private let stop: Stop
     private let backend: BackendClient
-    private let feedNames: FeedNames
+    let feedNames: FeedNames
     @ObservationIgnored private var known: KnownDepartures?
     /// Counts the contents that were asked: only the last one is shown.
     @ObservationIgnored private var lastContent = 0
@@ -146,18 +146,4 @@ final class PlaceModel {
     /// More than about 12 pairs of line and direction: known before the first answer, so that one request is enough.
     private var isLarge: Bool { (place?.lineCount ?? 0) > 6 }
     private var orderKey: String { isLarge ? "departures.order.large" : "departures.order.small" }
-
-    // MARK: Gaps
-
-    /// Why some departures can be missing, in words. A name that is not known yet does not make them wait.
-    func text(_ gap: PlaceContent.Gap) -> String {
-        switch gap {
-        case .silent(let feeds, _):
-            feedNames.list(feeds).map { String(localized: "Gli orari di \($0) non rispondono") }
-                ?? String(localized: "Alcuni orari non rispondono")
-        case .expired(let feeds):
-            feedNames.list(feeds).map { String(localized: "Mancano gli orari di oggi di \($0)") }
-                ?? String(localized: "Mancano alcuni orari di oggi")
-        }
-    }
 }

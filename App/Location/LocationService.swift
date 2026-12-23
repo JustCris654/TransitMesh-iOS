@@ -44,6 +44,16 @@ final class LocationService: NSObject {
         manager.requestWhenInUseAuthorization()
     }
 
+    /// Asks for the exact position, until the app is closed. Only after a tap.
+    func requestExact() {
+        manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Nearby")
+    }
+
+    /// Metres from the traveller. `nil` also when only a rough position is allowed: it is wrong by kilometres.
+    func distance(to point: Coordinate) -> Double? {
+        permission == .precise ? position?.coordinate.distance(to: point) : nil
+    }
+
     /// Keeps `position` up to date as long as the calling task lives: made for `.task`.
     func keepUpdating() async {
         listeners += 1

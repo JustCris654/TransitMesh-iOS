@@ -1,4 +1,5 @@
 import Backend
+import Domain
 import SwiftUI
 
 /// The map that never goes away, and the panel: a sheet on a phone held upright, a floating column
@@ -65,7 +66,8 @@ struct RootView: View {
         .onChange(of: margins, initial: true) { map.margins = $1 }
         .onAppear {
             router.saved = saved
-            map.onPickPlace = { router.pick($0) }
+            map.onPickPlace = pick
+            map.onPickPoint = pick
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
@@ -82,6 +84,14 @@ struct RootView: View {
             // Such as before the first unlock of the phone.
             if phase == .active, services.saved.failure != nil { services.saved.load() }
         }
+    }
+
+    private func pick(_ place: Place) {
+        if case .pointPicker = router.path.last { map.show(place.coordinate) } else { router.pick(place) }
+    }
+
+    private func pick(_ point: Coordinate) {
+        if case .pointPicker = router.path.last { map.show(point) } else { router.pick(point) }
     }
 
     private var usesSheet: Bool { width == .compact && height == .regular }
@@ -101,6 +111,7 @@ struct RootView: View {
             .environment(\.isOnGlass, !usesSheet || router.height != .full)
             .environment(router)
             .environment(map)
+            .environment(services.location)
             .environment(services.saved)
     }
 

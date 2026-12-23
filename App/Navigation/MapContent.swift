@@ -4,6 +4,10 @@ import SwiftUI
 /// What a page shows on the map while it is the open one.
 struct MapContent: Hashable {
     var place: Place?
+    /// A pin.
+    var point: Coordinate?
+    /// The traveller moves the map under a pin.
+    var isPicking = false
     var paths: [MapPath] = []
 }
 
@@ -24,13 +28,16 @@ private struct ShowsOnMap: ViewModifier {
     func body(content view: Content) -> some View {
         view.onChange(of: router.path.last == page ? content : nil, initial: true) { _, content in
             // Turning the phone makes the page again: the traveller may have moved the map since it was shown.
-            guard let content, content != MapContent(place: map.selectedPlace, paths: map.paths) else { return }
+            let shown = MapContent(place: map.selectedPlace, point: map.pin, isPicking: map.isPicking, paths: map.paths)
+            guard let content, content != shown else { return }
             map.selectedPlace = content.place
+            map.pin = content.point
+            map.isPicking = content.isPicking
             map.paths = content.paths
             if let area = Area(around: content.paths.flatMap(\.points)) {
                 map.show(area)
-            } else if let place = content.place, map.visibleArea?.contains(place.coordinate) != true {
-                map.show(place.coordinate)
+            } else if let point = content.place?.coordinate ?? content.point, map.visibleArea?.contains(point) != true {
+                map.show(point)
             }
         }
     }

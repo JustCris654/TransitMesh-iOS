@@ -9,6 +9,10 @@ final class MapModel {
 
     /// The place whose page is open: its marker stands out, and a panel that would cover it moves the map.
     var selectedPlace: Place?
+    /// An address or a point whose page is open.
+    var pin: Coordinate?
+    /// The traveller chooses a point: a pin stays in the middle of what they see, and the map moves under it.
+    var isPicking = false
     /// The lines of a trip or of a journey. While there are some, the other places fade.
     var paths: [MapPath] = []
     /// The part of the map that the panel covers, from the edges of the screen. The map adds the safe area by itself.

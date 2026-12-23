@@ -62,6 +62,11 @@ public struct Area: Hashable, Codable, Sendable {
         Coordinate(latitude: (south + north) / 2, longitude: (west + east) / 2)
     }
 
+    /// Metres from corner to corner.
+    public var diagonal: Double {
+        Coordinate(latitude: south, longitude: west).distance(to: Coordinate(latitude: north, longitude: east))
+    }
+
     public func contains(_ point: Coordinate) -> Bool {
         point.latitude >= south && point.latitude <= north && point.longitude >= west && point.longitude <= east
     }

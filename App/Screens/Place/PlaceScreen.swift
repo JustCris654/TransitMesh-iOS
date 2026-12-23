@@ -4,6 +4,8 @@ import SwiftUI
 struct PlaceScreen: View {
     @Bindable var model: PlaceModel
 
+    @Environment(LocationService.self) private var location
+
     var body: some View {
         PanelList {
             // The bar cuts a long name, and its end is what tells two stops of the same street apart.
@@ -15,7 +17,7 @@ struct PlaceScreen: View {
                         if let failure = model.failure {
                             FailureRow(failure: failure, receivedAt: content.receivedAt, retry: model.retry)
                         }
-                        ForEach(content.gaps, id: \.self) { GapRow(text: model.text($0), gap: $0) }
+                        ForEach(content.gaps, id: \.self) { GapRow(gap: $0, feedNames: model.feedNames) }
                     }
                     AlertRows(alerts: content.alerts)
                 }
@@ -34,13 +36,28 @@ struct PlaceScreen: View {
         }
         .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .pageTitle(
-            model.name, detail: model.place?.locality, failure: model.failure, receivedAt: model.content?.receivedAt
+            model.name, detail: detail, failure: model.failure, receivedAt: model.content?.receivedAt
         )
         .toolbar {
-            if let lines = model.content?.lines, !lines.isEmpty { DepartureMenu(model: model, lines: lines) }
+            ToolbarItemGroup(placement: .primaryAction) {
+                if let place = model.place { FavoriteButton(place: place) }
+                if let lines = model.content?.lines, !lines.isEmpty { DepartureMenu(model: model, lines: lines) }
+            }
+            // Under the departures, which stay the first thing. In words: nobody can tell the two symbols apart.
+            if let end = model.place.map({ JourneyEnd.stop(SavedStop($0)) }) {
+                ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly) }
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
+            }
         }
+        .task { await location.keepUpdating() }
         .whileVisible { await model.tick() }
         .whileVisible(id: model.query) { await model.refresh() }
+    }
+
+    private var detail: String {
+        let distance = (model.place?.coordinate).flatMap(location.distance)
+        return [model.place?.locality, distance.map(Texts.distance)].compactMap(\.self).joined(separator: " · ")
     }
 
     @ViewBuilder private func departures(_ content: PlaceContent) -> some View {
@@ -63,7 +80,7 @@ struct PlaceScreen: View {
         if let failure = model.failure {
             Notice(failure: failure, retry: model.retry)
         } else if let gap = content.gaps.first {
-            Notice(title: model.text(gap), symbol: "exclamationmark.circle", action: model.retry)
+            Notice(title: model.feedNames.text(gap), symbol: "exclamationmark.circle", action: model.retry)
         } else {
             let hours = Int(content.window.components.seconds / 3600)
             let showMore: (() -> Void)? = model.canShowMore ? { model.showMore() } : nil
@@ -79,7 +96,17 @@ private struct PlaceRow: View {
     let model: PlaceModel
 
     var body: some View {
-        let departure = DepartureSummary(row, now: model.now)
+        DepartureLink(row: row, now: model.now)
+    }
+}
+
+/// A row of departures that opens the trip of the first one.
+struct DepartureLink: View {
+    let row: PlaceContent.Row
+    let now: Date
+
+    var body: some View {
+        let departure = DepartureSummary(row, now: now)
         NavigationLink(value: Page.trip(departure.trip)) {
             DepartureRow(departure: departure)
         }
@@ -88,13 +115,13 @@ private struct PlaceRow: View {
 }
 
 /// Why some departures can be missing, and how old those that stay are.
-private struct GapRow: View {
-    let text: String
+struct GapRow: View {
     let gap: PlaceContent.Gap
+    let feedNames: FeedNames
 
     var body: some View {
         Label {
-            Text(text)
+            Text(feedNames.text(gap))
             if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
         } icon: {
             Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
@@ -113,6 +140,20 @@ private struct MissingRow: View {
             Text("Da qui mancano delle partenze").font(.footnote)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct FavoriteButton: View {
+    let place: Place
+
+    @Environment(SavedPlacesModel.self) private var saved
+
+    var body: some View {
+        let isFavorite = saved.places.isFavorite(place)
+        Button(
+            isFavorite ? "Togli dai preferiti" : "Aggiungi ai preferiti", systemImage: isFavorite ? "star.fill" : "star"
+        ) { saved.setFavorite(place, !isFavorite) }
+        .sensoryFeedback(.success, trigger: isFavorite) { !$0 && $1 }
     }
 }
 

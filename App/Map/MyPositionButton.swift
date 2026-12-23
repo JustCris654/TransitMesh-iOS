@@ -54,11 +54,19 @@ private struct PositionExplanation: ViewModifier {
     func body(content: Content) -> some View {
         content.alert("Posizione non consentita", isPresented: $isPresented) {
             Button("Impostazioni") {
-                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+                openURL(.settingsOfTheApp)
             }
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni.")
         }
+    }
+}
+
+extension URL {
+    /// Where the traveller can allow the position.
+    static var settingsOfTheApp: URL {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { fatalError("a constant of the system") }
+        return url
     }
 }

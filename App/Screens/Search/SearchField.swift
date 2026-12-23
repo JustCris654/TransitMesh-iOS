@@ -1,0 +1,90 @@
+import SwiftUI
+
+/// The search field of the system in the place of the title, as in the panel of Apple's own maps: it is all that a low
+/// panel shows. `searchable` has no such place on a phone: it puts the field under the title, or at the bottom.
+struct SearchField: ToolbarContent {
+    @Binding var text: String
+    let prompt: LocalizedStringResource
+    /// Whether the traveller searches, also when the keyboard is closed to read the results.
+    @Binding var isActive: Bool
+    /// Whether the keyboard opens with the field.
+    var opensKeyboard = false
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            SystemField(text: $text, prompt: String(localized: prompt), isActive: $isActive, opensKeyboard: opensKeyboard)
+        }
+    }
+}
+
+private struct SystemField: UIViewRepresentable {
+    @Binding var text: String
+    let prompt: String
+    @Binding var isActive: Bool
+    let opensKeyboard: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UISearchTextField {
+        let field = Field()
+        field.placeholder = prompt
+        field.accessibilityLabel = prompt
+        field.accessibilityTraits.insert(.searchField)
+        field.text = text
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.returnKeyType = .search
+        field.adjustsFontForContentSizeCategory = true
+        field.maximumContentSizeCategory = .accessibilityMedium
+        field.opensKeyboard = opensKeyboard
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UISearchTextField, context: Context) {
+        let wasActive = context.coordinator.field.isActive
+        context.coordinator.field = self
+        if field.text != text { field.text = text }
+        guard isActive != wasActive else { return }
+        // Not while SwiftUI updates: the keyboard changes the layout.
+        Task { if isActive { field.becomeFirstResponder() } else { field.resignFirstResponder() } }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView field: UISearchTextField, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 1000, height: 44)
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var field: SystemField
+
+        init(_ field: SystemField) {
+            self.field = field
+        }
+
+        @objc func changed(_ sender: UISearchTextField) {
+            field.text = sender.text ?? ""
+        }
+
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            if !field.isActive { field.isActive = true }
+        }
+
+        /// The results are already there: the key only closes the keyboard.
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            textField.resignFirstResponder()
+        }
+    }
+
+    private final class Field: UISearchTextField {
+        var opensKeyboard = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil, opensKeyboard else { return }
+            opensKeyboard = false
+            becomeFirstResponder()
+        }
+    }
+}

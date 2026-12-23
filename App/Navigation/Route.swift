@@ -22,4 +22,20 @@ nonisolated enum SearchGoal: Codable, Hashable {
     case newDestination(of: Route)
     /// The choice is saved as Casa, or Lavoro.
     case home, work
+
+    /// The journeys that a choice opens. `nil`: none, it is only saved.
+    func route(with end: Route.End) -> Route? {
+        switch self {
+        case .destination:
+            return Route(destination: end)
+        case .newOrigin(var route):
+            route.origin = end
+            return route
+        case .newDestination(var route):
+            route.destination = end
+            return route
+        case .home, .work:
+            return nil
+        }
+    }
 }

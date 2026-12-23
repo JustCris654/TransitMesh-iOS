@@ -7,7 +7,11 @@ nonisolated enum Page: Codable, Hashable {
     /// A stop whose place is not known yet, such as one of a trip.
     case stop(Stop)
     case trip(TripReference)
+    /// An address, or a point where the finger was held on the map.
+    case point(JourneyEnd)
     case search(SearchGoal)
+    /// The map under a pin, for the same goals as the search.
+    case pointPicker(SearchGoal)
     case journeys(Route)
     case savedPlaces
     case settings
@@ -16,7 +20,7 @@ nonisolated enum Page: Codable, Hashable {
     /// Pages to read are full, those that belong to a point of the map leave it visible.
     var openingHeight: PanelHeight {
         switch self {
-        case .place, .stop: .half
+        case .place, .stop, .point, .pointPicker: .half
         case .trip, .search, .journeys, .savedPlaces, .settings, .sources: .full
         }
     }

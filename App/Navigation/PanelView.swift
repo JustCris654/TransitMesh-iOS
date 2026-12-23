@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 /// Everything that is not the map. The same view in the sheet and in the column.
@@ -41,8 +42,17 @@ struct PanelView: View {
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
                 .showsOnMap(MapContent(paths: model.paths), page: page)
+        case .point(let end):
+            let name = router.model(for: page) { PointName(addresses: services.addresses) }
+            PointScreen(end: end, name: name)
+                .showsOnMap(MapContent(point: end.coordinate), page: page)
         case .search(let goal):
-            SearchScreen(goal: goal).showsOnMap(page: page)
+            let model = router.model(for: page) { SearchModel(services: services) }
+            SearchScreen(goal: goal, model: model).showsOnMap(page: page)
+        case .pointPicker(let goal):
+            let name = router.model(for: page) { PointName(addresses: services.addresses) }
+            PointPickerScreen(goal: goal, name: name)
+                .showsOnMap(MapContent(isPicking: true), page: page)
         case .journeys(let route):
             JourneysScreen(route: route).showsOnMap(page: page)
         case .savedPlaces:

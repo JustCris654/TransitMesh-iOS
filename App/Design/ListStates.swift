@@ -62,7 +62,7 @@ extension Notice {
 }
 
 extension BackendError {
-    fileprivate var symbol: String { self == .offline ? "wifi.slash" : "exclamationmark.circle" }
+    var symbol: String { self == .offline ? "wifi.slash" : "exclamationmark.circle" }
 }
 
 /// Over rows that an update could not replace: why they are old, and how old.
