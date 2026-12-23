@@ -49,6 +49,22 @@ private func onlyFile(in folder: URL) throws -> URL {
     #expect(await PlaceStore(client: FakeServer().client, folder: folder).saved(cell) == nil)
 }
 
+@Test(arguments: [FakeServer.Answer.info(missing: ["sta"]), .failure(.timedOut)])
+func anAnswerWithoutSomeFeedsIsNotFresh(info: FakeServer.Answer) async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(.recorded("places-2"), info: info)
+    let store = PlaceStore(client: server.client, folder: folder)
+    let places = try await store.load(cell)
+    #expect(!places.isEmpty)
+    // Now, and at the next launch.
+    for store in [store, PlaceStore(client: server.client, folder: folder)] {
+        let saved = try #require(await store.saved(cell))
+        #expect(saved.places == places)
+        #expect(!saved.isFresh)
+    }
+}
+
 @Test func aBrokenFileIsAskedAgain() async throws {
     let folder = newFolder()
     defer { try? FileManager.default.removeItem(at: folder) }

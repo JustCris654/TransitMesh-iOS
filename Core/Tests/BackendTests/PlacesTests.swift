@@ -61,11 +61,12 @@ let merano = Area(south: 46.65, west: 11.12, north: 46.69, east: 11.18)
 
 @Test @MainActor func whatTheServerCovers() async throws {
     let server = FakeServer(
-        .message(
+        info: .message(
             Transitmesh_V1_GetInfoResponse.with {
                 $0.bbox = merano.wire
                 $0.timezone = "Europe/Rome"
                 $0.attributions = ["OpenStreetMap contributors"]
+                $0.unavailableFeeds = ["atm-milano"]
                 $0.feeds = [
                     .with {
                         $0.feedID = "sta"
@@ -80,6 +81,7 @@ let merano = Area(south: 46.65, west: 11.12, north: 46.69, east: 11.18)
     #expect(coverage.area == merano)
     #expect(coverage.timeZone.identifier == "Europe/Rome")
     #expect(coverage.feeds.map(\.id) == ["sta"])
+    #expect(coverage.missingFeeds == ["atm-milano"])
     #expect(coverage.feeds[0].modes == [.bus, .rail])
     #expect(coverage.feeds[0].licence == Licence(name: "CC0 1.0", url: nil, attribution: ""))
 }

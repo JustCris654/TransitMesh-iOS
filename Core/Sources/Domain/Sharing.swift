@@ -134,13 +134,16 @@ public struct Coverage: Hashable, Codable, Sendable {
     public var area: Area
     public var timeZone: TimeZone
     public var feeds: [Feed]
+    /// The ids of the feeds that the server should have and runs without: their stops and trips are in no answer.
+    public var missingFeeds: [String]
     /// Texts that a map of this data must show.
     public var attributions: [String]
 
-    public init(area: Area, timeZone: TimeZone, feeds: [Feed], attributions: [String]) {
+    public init(area: Area, timeZone: TimeZone, feeds: [Feed], missingFeeds: [String], attributions: [String]) {
         self.area = area
         self.timeZone = timeZone
         self.feeds = feeds
+        self.missingFeeds = missingFeeds
         self.attributions = attributions
     }
 }

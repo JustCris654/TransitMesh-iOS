@@ -15,6 +15,16 @@ final class FakeServer: Sendable {
         case failure(URLError.Code)
         /// Never comes: the request waits until it is cancelled.
         case silence
+
+        /// Of a server that runs without some feeds.
+        static func info(missing feeds: [String] = []) -> Answer {
+            .message(
+                Transitmesh_V1_GetInfoResponse.with {
+                    $0.bbox = merano.wire
+                    $0.timezone = "Europe/Rome"
+                    $0.unavailableFeeds = feeds
+                })
+        }
     }
 
     private struct State {
@@ -25,10 +35,13 @@ final class FakeServer: Sendable {
     }
 
     private let state: Mutex<State>
+    private let info: Answer
     let client: BackendClient
 
-    init(_ answers: Answer...) {
+    /// `info`: the answer to every `GetInfo`, which the store asks next to the places. It is not one of the requests.
+    init(_ answers: Answer..., info: Answer = .info()) {
         state = Mutex(State(answers: answers))
+        self.info = info
         let host = "test-\(UUID().uuidString.lowercased())"
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeConnection.self]
@@ -54,7 +67,8 @@ final class FakeServer: Sendable {
     }
 
     fileprivate func receive(_ request: URLRequest, body: Data) -> Answer {
-        state.withLock {
+        if request.url?.lastPathComponent == "GetInfo" { return info }
+        return state.withLock {
             $0.requests.append(request)
             $0.bodies.append(body)
             return $0.answers.isEmpty ? .failure(.badServerResponse) : $0.answers.removeFirst()

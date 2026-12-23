@@ -54,7 +54,8 @@ public struct BackendClient: Sendable {
         }
     }
 
-    /// For each stop the place that holds it now, `nil` when the stop is gone. In the order of the request.
+    /// For each stop the place that holds it now, in the order of the request. `nil` when the server does not have the
+    /// stop: it is gone with a new timetable, or its feed is one of `Coverage.missingFeeds` and can be back at any time.
     @concurrent
     public func places(holding stops: [StopID]) async throws -> [Place?] {
         try await inGroups(of: stops) { group in

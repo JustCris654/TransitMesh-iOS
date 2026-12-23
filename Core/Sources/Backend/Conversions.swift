@@ -149,7 +149,7 @@ extension Coverage {
                     id: feed.feedID, name: feed.name, validFrom: feed.validFrom, validTo: feed.validTo,
                     licence: feed.hasLicence ? Licence(feed.licence) : nil, modes: kept(feed.modes, Mode.init))
             },
-            attributions: wire.attributions)
+            missingFeeds: wire.unavailableFeeds, attributions: wire.attributions)
     }
 }
 

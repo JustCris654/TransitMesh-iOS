@@ -13,6 +13,7 @@ public actor PlaceStore {
 
     private struct Loaded {
         var places: [Place]
+        /// `.distantPast` when the server ran without some of its feeds, whose stops can be back at any time.
         var askedAt: Date
     }
 
@@ -72,9 +73,9 @@ public actor PlaceStore {
     private func ask(for cell: Cell) async {
         let answer: Result<[Place], any Error>
         do {
-            let (places, file) = try await Self.fetch(cell, from: client)
-            keep(places, file, for: cell)
-            answer = .success(places)
+            let (loaded, message) = try await Self.fetch(cell, from: client)
+            keep(loaded, message, for: cell)
+            answer = .success(loaded.places)
         } catch {
             answer = .failure(error)
         }
@@ -83,18 +84,22 @@ public actor PlaceStore {
         for caller in request.callers.values { caller.resume(returning: answer) }
     }
 
-    private func keep(_ places: [Place], _ file: Data, for cell: Cell) {
-        remember(Loaded(places: places, askedAt: Date()), for: cell)
+    private func keep(_ loaded: Loaded, _ message: Data, for cell: Cell) {
+        remember(loaded, for: cell)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try (header + file).write(to: self.file(of: cell), options: .atomic)
+            var file = file(of: cell)
+            try (header + message).write(to: file, options: .atomic)
+            var values = URLResourceValues()
+            values.contentModificationDate = loaded.askedAt
+            try file.setResourceValues(values)
         } catch {
             log.error("cell not saved: \(error)")
         }
     }
 
     @concurrent
-    private static func fetch(_ cell: Cell, from client: BackendClient) async throws -> ([Place], file: Data) {
+    private static func fetch(_ cell: Cell, from client: BackendClient) async throws -> (Loaded, message: Data) {
         // A place on the border is in the answer for both cells and belongs to one. The margin is for the rounding
         // of the bounds, which could leave it out of both.
         var area = cell.area
@@ -103,9 +108,13 @@ public actor PlaceStore {
         area.west -= margin
         area.north += margin
         area.east += margin
+        // The answer itself does not say that feeds are missing. When nobody says it, some could be.
+        async let coverage = client.coverage()
         var answer = Transitmesh_V1_ListPlacesInBboxResponse()
         answer.places = try await client.placeMessages(in: area, limit: nil)
-        return (try places(in: answer, of: cell), try answer.serializedBytes())
+        let isComplete = (try? await coverage)?.missingFeeds.isEmpty == true
+        let loaded = Loaded(places: try places(in: answer, of: cell), askedAt: isComplete ? Date() : .distantPast)
+        return (loaded, try answer.serializedBytes())
     }
 
     private static func places(in message: Transitmesh_V1_ListPlacesInBboxResponse, of cell: Cell) throws -> [Place] {
