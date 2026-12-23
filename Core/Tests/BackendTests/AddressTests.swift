@@ -125,6 +125,12 @@ func nearlyTheSame(
     let church = found(.worship, "Santa Maria in Trastevere", in: "Roma", "RM", (41.88948, 12.46942))
     #expect([carPark, church, quarter].tidied(for: "trastevere") == [quarter, church])
     #expect([quarter, church, carPark].tidied(for: "trastevere") == [quarter, church])
+    // A district of two sources, far apart.
+    var marghera = found(.town, "Marghera", in: "Venezia", "VE", (45.45111, 12.22389))
+    let other = marghera
+    marghera.district = "Mestre"
+    marghera.coordinate = Coordinate(latitude: 45.46809, longitude: 12.22327)
+    #expect([marghera, other].tidied(for: "marghera") == [marghera])
     // Two towns, and a chain of shops.
     let others = [
         found(.town, "Samone", in: nil, "TN", (46.0797, 11.5222)), found(.town, "Samone", in: nil, "TO", (45.4497, 7.8436)),
