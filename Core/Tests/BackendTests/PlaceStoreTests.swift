@@ -85,15 +85,15 @@ private func onlyFile(in folder: URL) throws -> URL {
     let first = Task { try await store.load(cell) }
     try await server.waitForRequests(1)
     let second = Task { try await store.load(cell) }
-    while await store.requests[cell]?.callers != 2 { await Task.yield() }
+    while await store.requests[cell]?.callers.count != 2 { try await Task.sleep(for: .milliseconds(1)) }
 
+    // The first one leaves at once, though the server is silent and the second one goes on waiting.
     first.cancel()
-    while await store.requests[cell]?.callers != 1 { await Task.yield() }
+    await #expect(throws: CancellationError.self) { try await first.value }
     #expect(server.cancelled == 0)
     second.cancel()
-    try await server.waitForCancelled(1)
-    await #expect(throws: CancellationError.self) { try await first.value }
     await #expect(throws: CancellationError.self) { try await second.value }
+    try await server.waitForCancelled(1)
 
     #expect(try await !store.load(cell).isEmpty)
 }

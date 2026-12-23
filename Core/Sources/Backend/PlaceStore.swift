@@ -17,9 +17,9 @@ public actor PlaceStore {
     }
 
     struct Request {
-        var task: Task<[Place], any Error>
-        /// How many callers wait for it.
-        var callers = 0
+        var task: Task<Void, Never>
+        /// Those who wait for it. Each one hears the answer or leaves, whichever comes first.
+        var callers: [UUID: CheckedContinuation<Result<[Place], any Error>, Never>] = [:]
     }
 
     private let client: BackendClient
@@ -48,36 +48,42 @@ public actor PlaceStore {
     }
 
     /// Asks the backend and keeps the answer. Two calls for the same cell make one request,
-    /// which stops when all of them are cancelled.
+    /// which stops when all of them are cancelled. One that is cancelled does not wait for the others.
     public func load(_ cell: Cell) async throws -> [Place] {
         try Task.checkCancellation()
-        var request = requests[cell] ?? Request(task: Task { try await ask(for: cell) })
-        request.callers += 1
-        requests[cell] = request
-        let task = request.task
-        return try await withTaskCancellationHandler {
-            let places = try await task.value
-            try Task.checkCancellation()
-            return places
+        let caller = UUID()
+        let answer = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                requests[cell, default: Request(task: Task { await ask(for: cell) })].callers[caller] = continuation
+            }
         } onCancel: {
-            Task { await leave(task, for: cell) }
+            Task { await leave(caller, of: cell) }
         }
-    }
-
-    private func leave(_ task: Task<[Place], any Error>, for cell: Cell) {
-        guard requests[cell]?.task == task else { return }
-        requests[cell]?.callers -= 1
-        if requests[cell]?.callers == 0 {
-            requests[cell] = nil
-            task.cancel()
-        }
-    }
-
-    private func ask(for cell: Cell) async throws -> [Place] {
-        // A cancelled request is already forgotten, and another one can have its place.
-        defer { if !Task.isCancelled { requests[cell] = nil } }
-        let (places, file) = try await Self.fetch(cell, from: client)
         try Task.checkCancellation()
+        return try answer.get()
+    }
+
+    private func leave(_ caller: UUID, of cell: Cell) {
+        guard let continuation = requests[cell]?.callers.removeValue(forKey: caller) else { return }
+        continuation.resume(returning: .failure(CancellationError()))
+        if requests[cell]?.callers.isEmpty == true { requests.removeValue(forKey: cell)?.task.cancel() }
+    }
+
+    private func ask(for cell: Cell) async {
+        let answer: Result<[Place], any Error>
+        do {
+            let (places, file) = try await Self.fetch(cell, from: client)
+            keep(places, file, for: cell)
+            answer = .success(places)
+        } catch {
+            answer = .failure(error)
+        }
+        // A cancelled request is already forgotten, and another one can have its place.
+        guard !Task.isCancelled, let request = requests.removeValue(forKey: cell) else { return }
+        for caller in request.callers.values { caller.resume(returning: answer) }
+    }
+
+    private func keep(_ places: [Place], _ file: Data, for cell: Cell) {
         remember(Loaded(places: places, askedAt: Date()), for: cell)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -85,7 +91,6 @@ public actor PlaceStore {
         } catch {
             log.error("cell not saved: \(error)")
         }
-        return places
     }
 
     @concurrent

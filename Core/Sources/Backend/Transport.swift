@@ -21,9 +21,9 @@ extension BackendClient {
             let (body, response) = try await send(request)
             try Task.checkCancellation()
             return try Answer(serializedBytes: try message(in: body, of: response))
-        } catch let error as CancellationError {
-            throw error
         } catch {
+            // Whatever went wrong, a cancelled question has no failure to show.
+            try Task.checkCancellation()
             let failure = error as? BackendError ?? .broken("\(error)")
             log.error("\(method, privacy: .public): \(String(describing: failure), privacy: .public)")
             throw failure
@@ -40,8 +40,6 @@ extension BackendClient {
             }
         } catch let error as URLError {
             switch error.code {
-            case .cancelled:
-                throw CancellationError()
             case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
                 throw BackendError.offline
             case .badURL, .unsupportedURL, .appTransportSecurityRequiresSecureConnection:
