@@ -76,5 +76,5 @@ private let numberedByOperators: Set<String> = [
     "linea", "linee", "linie", "bus", "autobus", "tram", "metro", "treno", "binario", "fermata", "terminal",
 ]
 
-private let littleWords: Set<String> = ["di", "del", "dello", "della", "dell", "dei", "degli", "delle", "de", "d"]
+private let littleWords: Set<String> = ["di", "del", "dello", "della", "dell", "dei", "degli", "delle", "de"]
 private let saints: Set<String> = ["san", "santo", "santa", "sant", "santi", "ss"]
