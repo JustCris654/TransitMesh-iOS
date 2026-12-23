@@ -50,6 +50,11 @@ public struct Address: Hashable, Codable, Sendable {
 }
 
 extension [Address] {
+    /// Without the stops that are already among `places`, the stops that the backend found for the same text.
+    public func without(_ places: [Place]) -> [Address] {
+        filter { address in !places.contains { $0.isSame(as: address) } }
+    }
+
     /// Each thing once, and no town before the streets when the text looks like an address.
     package func tidied(for text: String) -> [Address] {
         var once: [Address] = []
@@ -72,5 +77,39 @@ extension Address {
         }
         return coordinate.distance(to: other.coordinate) < 1000
             || kind == other.kind && [.street, .town].contains(kind) && town(self) == town(other)
+    }
+}
+
+extension Place {
+    /// Whether the address is this stop, or something that a traveller would read as this stop.
+    ///
+    /// The street map knows many stops, with names of its own ("Lido Santa Maria Elisabetta", for us "Lido S.M.E."):
+    /// one word in common is enough. Of what else is there, only what has the very name of the stop goes, when nothing
+    /// more is known of it: a building, a rack of shared bicycles. Hotels, museums, townhalls and squares stay.
+    fileprivate func isSame(as address: Address) -> Bool {
+        guard stops.contains(where: { $0.coordinate.distance(to: address.coordinate) <= 150 }) else { return false }
+        let words = address.name.stopWords(in: address.locality)
+        let names = Set([name] + stops.map(\.name)).map { $0.stopWords(in: locality) }
+        switch address.kind {
+        case .stop: return names.contains { words.isEmpty || $0.isEmpty || !$0.isDisjoint(with: words) }
+        case .place: return names.contains(words)
+        // Platforms are among the streets of the map.
+        case .street: return !address.name.isNameOfStreet && names.contains(words)
+        // The post office "Milano Stazione Centrale".
+        case .office: return !stationWords.isDisjoint(with: address.name.nameWords) && names.contains(words)
+        case .address, .town, .airport, .hotel, .shop, .health, .worship, .culture: return false
+        }
+    }
+}
+
+/// What one map writes and the other does not: "Stazione Tiburtina" is "ROMA TIBURTINA".
+private let stationWords: Set<String> = [
+    "stazione", "staz", "autostazione", "autostaz", "fermata", "capolinea", "ferroviaria", "fs",
+]
+
+extension String {
+    /// Empty for the station of the town: "Trento Autostazione".
+    fileprivate func stopWords(in town: String?) -> Set<String> {
+        Set(nameWords).subtracting(town?.nameWords ?? []).subtracting(stationWords)
     }
 }

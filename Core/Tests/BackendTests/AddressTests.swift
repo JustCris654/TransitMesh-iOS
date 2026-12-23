@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
+private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
 
 @Test func aHouseNumberInATown() async throws {
     let server = FakeServer(.recordedAddresses("addresses-number"))
@@ -37,6 +38,48 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
     #expect(addresses.last?.kind == .town && addresses.last?.name == "Merano" && addresses.last?.locality == nil)
     #expect(addresses.filter { $0.kind == .town }.count == 1)
     #expect(addresses.contains { $0.kind == .street && $0.name == "Bahnhofstraße - Via Stazione" && $0.locality == "Egna" })
+}
+
+@Test func theStopsOfTheListAreNotRepeatedAmongTheAddresses() async throws {
+    let server = FakeServer(.recordedAddresses("addresses-rialto"))
+    let addresses = try await server.addresses.addresses(named: "rialto", near: bridge)
+    // Four quays are one stop.
+    #expect(addresses.filter { $0.kind == .stop }.map(\.name) == ["Rialto", "Rialto Mercato"])
+
+    let rialto = place("Rialto", in: "Venezia", 45.43758, 12.33556)
+    let market = place("Rialto Mercato", in: "Venezia", 45.43945, 12.3353)
+    let shown = addresses.without([rialto, market])
+    #expect(shown == addresses.filter { $0.kind != .stop })
+    #expect(shown.contains { $0.name == "Rialto" && $0.kind == .hotel })
+    #expect(shown.contains { $0.name == "Ponte di Rialto" && $0.kind == .culture })
+    #expect(shown.contains { $0.name == "Campo San Giacomo" && $0.kind == .street })
+    // The bus stop of another town takes nothing away.
+    #expect(addresses.without([place("Maerne Rialto", in: "Martellago", 45.52725, 12.15722)]) == addresses)
+}
+
+/// Names and positions of the real servers.
+@Test(arguments: [
+    // What a traveller would read as the stop.
+    (Address.Kind.office, "Milano Stazione Centrale", 45.48627, 9.20634, "MILANO CENTRALE", "Milano", 45.48634, 9.20454, true),
+    (.stop, "Orioshuttle - Milano Stazione Centrale", 45.48589, 9.20633, "MILANO CENTRALE", "Milano", 45.48634, 9.20454, true),
+    (.stop, "Trento Autostazione", 46.07082, 11.11941, "Trento. Autostaz. Dante", "Trento", 46.07079, 11.11846, true),
+    (.place, "Stazione Tiburtina", 41.909, 12.52752, "ROMA, Stazione Tiburtina FS", "Roma", 41.90961, 12.52756, true),
+    (.street, "Ferrovia", 45.44106, 12.32212, "Ferrovia \"A\"", "Venezia", 45.44102, 12.32221, true),
+    // What only has its name, or is not so near.
+    (.street, "Piazza Duomo", 45.66618, 12.24244, "PIAZZA DUOMO", "Treviso", 45.66651, 12.24297, false),
+    (.hotel, "Principe", 44.41615, 8.92024, "Genova Piazza Principe", "Genova", 44.41687, 8.9217, false),
+    (.culture, "Colosseo", 41.89086, 12.49264, "Colosseo", "Roma", 41.89122, 12.4916, false),
+    (.office, "Municipio di Marcon", 45.55449, 12.29823, "Marcon Municipio", "Marcon", 45.5542, 12.29916, false),
+    (.place, "FS Park Milano Centrale P1", 45.48556, 9.20296, "stazione centrale m2 m3", "Milano", 45.48625, 9.20208, false),
+    (.place, "Stazione Termini", 41.9033, 12.5002, "Termini", "Roma", 41.90108, 12.50003, false),
+])
+func nearlyTheSame(
+    kind: Address.Kind, name: String, latitude: Double, longitude: Double, stop: String, town: String,
+    stopLatitude: Double, stopLongitude: Double, isLeftOut: Bool
+) {
+    let address = Address(
+        kind: kind, name: name, locality: town, coordinate: Coordinate(latitude: latitude, longitude: longitude))
+    #expect([address].without([place(stop, in: town, stopLatitude, stopLongitude)]).isEmpty == isLeftOut)
 }
 
 /// The street map has a long street in pieces, and the names of Alto Adige in either order.
@@ -107,4 +150,11 @@ func failuresOfTheAddresses(answer: FakeServer.Answer, error: BackendError) asyn
 ])
 func addressesComeFirst(text: String, isAddress: Bool) {
     #expect(text.looksLikeAddress == isAddress)
+}
+
+func place(_ name: String, in town: String, _ latitude: Double, _ longitude: Double, id: String = "1") -> Place {
+    let coordinate = Coordinate(latitude: latitude, longitude: longitude)
+    return Place(
+        name: name, locality: town, coordinate: coordinate, modes: [.bus],
+        stops: [Stop(id: StopID(feed: "test", stop: id), name: name, coordinate: coordinate)], lineCount: 1)
 }
