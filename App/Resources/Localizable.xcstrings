@@ -1,7 +1,250 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
-
+    " per %@" : {},
+    "%@ cancellata" : {},
+    "%@ cancellate" : {},
+    "%@ e %lld" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ e %2$lld"
+          }
+        }
+      }
+    },
+    "%@ per %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ per %2$@"
+          }
+        }
+      }
+    },
+    "%@, cancellata" : {},
+    "%lld avvisi" : {},
+    "%lld avvisi: %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld avvisi: %2$@"
+          }
+        }
+      }
+    },
+    "%lld fonti" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fonte"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fonti"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld h" : {},
+    "%lld h %lld min" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld min" : {},
+    "%lld min fa" : {},
+    "%lld s fa" : {},
+    "+%lld min" : {},
+    "Aggiornato %@" : {},
+    "Avviso dell'operatore" : {},
+    "Avviso: %@" : {},
+    "Battello %@" : {},
+    "Cancellata" : {},
+    "Carico le fermate" : {},
+    "Carico le fonti" : {},
+    "Carico le partenze" : {},
+    "Cerca più avanti" : {},
+    "Corsa cancellata" : {},
+    "Corse in più" : {},
+    "Di solito bastano pochi secondi." : {},
+    "Fermata spostata" : {},
+    "Fine: %@, %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fine: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Fonti dei dati" : {},
+    "Forti ritardi" : {},
+    "Funivia %@" : {},
+    "Gli orari di %@ non rispondono" : {},
+    "Gli orari non rispondono" : {},
+    "Il server che dà fermate, orari e viaggi." : {},
+    "Il server non risponde" : {},
+    "Il server si sta avviando" : {},
+    "Impossibile aggiornare: orari delle %@" : {},
+    "Impostazioni" : {},
+    "In tempo reale" : {},
+    "Indirizzo del server" : {},
+    "La tua fermata" : {},
+    "Leggi sul sito dell'operatore" : {},
+    "Linea %@" : {},
+    "Mancano gli orari di oggi di %@" : {},
+    "Mappa di sfondo e indirizzi: Apple Maps" : {},
+    "Mappa e strade" : {},
+    "Metro %@" : {},
+    "Mostra altre partenze" : {},
+    "Nessuna partenza nelle prossime %lld ore" : {},
+    "Non c'è più negli orari di oggi" : {},
+    "Non ci sono orari per questo giorno" : {},
+    "Non ferma qui" : {},
+    "Non vuol dire che non ci siano corse." : {},
+    "Orari" : {},
+    "Orari: %@ - %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Orari: %1$@ - %2$@"
+          }
+        }
+      }
+    },
+    "Ordine" : {},
+    "Ordine delle partenze" : {},
+    "Per linea" : {},
+    "Per orario" : {},
+    "Percorso deviato" : {},
+    "Qualcosa non ha funzionato" : {},
+    "Questo server non lo sa fare" : {},
+    "Qui non abbiamo ancora orari" : {},
+    "Riprova" : {},
+    "Riprovo da solo quando torna la rete." : {},
+    "Sei offline" : {},
+    "Sei offline: orari delle %@" : {},
+    "Senza licenza dichiarata" : {},
+    "Servizio modificato" : {},
+    "Servizio ridotto" : {},
+    "Servizio sospeso" : {},
+    "Solo %@" : {},
+    "Sviluppo" : {},
+    "Testo della licenza" : {},
+    "Tocca una fermata sulla mappa" : {},
+    "Torna a quello predefinito" : {},
+    "Tram %@" : {},
+    "TransitMesh" : {},
+    "Treno %@" : {},
+    "Usa questo server" : {},
+    "Versione" : {},
+    "a mezzanotte" : {},
+    "adesso" : {},
+    "all'una" : {},
+    "alle %@" : {},
+    "alle %lld" : {},
+    "aperto" : {},
+    "cancellata la corsa %@" : {},
+    "cancellate le corse %@" : {},
+    "chiuso" : {},
+    "da orario" : {},
+    "domani" : {},
+    "domani %@" : {},
+    "già passata" : {},
+    "in anticipo di %lld minuti" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in anticipo di un minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in anticipo di %lld minuti"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in orario" : {},
+    "in orario, in tempo reale" : {},
+    "in ritardo di %lld minuti" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in ritardo di un minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "in ritardo di %lld minuti"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "in tempo reale" : {},
+    "la tua fermata" : {},
+    "non ferma qui" : {},
+    "ora" : {},
+    "poi %@" : {},
+    "tra %lld minuti" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "tra un minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "tra %lld minuti"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "−%lld min" : {}
   },
   "version" : "1.0"
 }
