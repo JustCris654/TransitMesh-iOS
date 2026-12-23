@@ -1,0 +1,47 @@
+# TransitMesh for iOS
+
+Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [TransitMesh](https://github.com/JustCris654/TransitMesh). What it does is in [docs/product.md](docs/product.md), how it is built and why in [docs/architecture.md](docs/architecture.md), the evidence in [docs/research/](docs/research/). Read the first two before you change anything.
+
+## Commands
+
+| What | Command |
+| --- | --- |
+| Everything before a commit | `scripts/check.sh` |
+| The same, with the UI tests | `scripts/check.sh --ui "<name or id of a simulator>"` |
+| Only the flows of the package, no simulator | `swift test --package-path Core` |
+| Build for the simulator | `xcodebuild build -project TransitMesh.xcodeproj -scheme TransitMesh -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet` |
+| Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Tests` |
+
+The build goes to `build/`, which git ignores. Measure only with `-configuration Release`.
+
+**First time:** copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and write the address of a backend. Without it the app builds, but reaches no server.
+
+## Structure
+
+| Where | What | May import |
+| --- | --- | --- |
+| `Core/Sources/Domain` | Our types and the rules | Foundation |
+| `Core/Sources/Backend` | Calls, wire format, places on disk | Domain, SwiftProtobuf |
+| `Core/Tests` | Whole flows against recorded answers | |
+| `App/Map` | The only folder that draws with MapKit | |
+| `App/Navigation` | Router, pages, panel | |
+| `App/Design` | Rows, badges, texts for times and distances | |
+| `App/Screens` | One folder for each screen, with its model when it has logic | |
+| `UITests` | A few flows on a simulator | |
+| `Config` | All the build settings. The project file has none | |
+
+Folders are synchronized: a new file needs no change in `project.pbxproj`.
+
+## Rules
+
+- **Language.** Texts of the app in Italian, written in the code and collected in `App/Resources/Localizable.xcstrings`. Code, comments, documents and commits in English.
+- **Never the em dash character**, anywhere. `scripts/check.sh` looks for it.
+- **Lean.** Code for what exists today, no parameter or type that nothing uses. A new dependency needs a reason in the architecture document.
+- **Tests.** Few, on whole flows. Never extract code only to test it, no test for a trivial change.
+- **Main thread.** `App` is on the main actor. In this project an `async` function runs where it is called: decoding, sorting and building of map features must be `@concurrent`.
+- **Times** are written with the clock of the stop (`ServiceTime`), through the functions of `App/Design`. Never a bare `.formatted()`.
+- **Failures** are never shown as an empty result. Each list has five states: loading, saved, empty, failed, offline.
+- **Accessibility** is part of a screen: a row is one element with one sentence, text styles without fixed heights, never colour alone, reduced motion.
+- **The backend** is a separate project. When the app needs something from it, ask there, do not work around it here.
+- **Not in the repository:** addresses of servers, keys, personal data. Recorded answers only from open feeds.
+- **Commits** are atomic, build on their own and explain why.
