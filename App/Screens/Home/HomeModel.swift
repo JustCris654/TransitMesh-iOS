@@ -153,9 +153,11 @@ final class HomeModel {
         return Refresh.pause(after: failure)
     }
 
-    /// Another list than before: the names of its places come at once, the departures in a moment.
+    /// Another list than before, or one far from it: the names of its places come at once, the departures in a moment.
     private func begin(_ new: HomePlaces) {
-        guard new.subject != places?.subject else { return }
+        let old = Set((places?.items ?? []).map(\.place.id))
+        guard new.subject != places?.subject || !new.items.isEmpty && !new.items.contains(where: { old.contains($0.place.id) })
+        else { return }
         known = nil
         lastContent += 1
         (places, content) = (new, HomeContent(new))

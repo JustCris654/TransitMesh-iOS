@@ -140,6 +140,16 @@ private struct PlaceSection: View {
                 HomeRow(row: row, model: model)
                     .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: $model.scroll)
             }
+            if model.content?.receivedAt == nil, model.failure == nil {
+                HStack {
+                    Text(verbatim: "0000")
+                    Text(verbatim: "Una direzione")
+                    Spacer()
+                    Text(verbatim: "00 min")
+                }
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+            }
             if group.hasMore {
                 NavigationLink("Tutte le partenze", value: Page.place(group.item.place))
             }
