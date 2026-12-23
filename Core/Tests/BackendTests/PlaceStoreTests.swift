@@ -49,11 +49,12 @@ private func onlyFile(in folder: URL) throws -> URL {
     #expect(await PlaceStore(client: FakeServer().client, folder: folder).saved(cell) == nil)
 }
 
-@Test(arguments: [FakeServer.Answer.info(missing: ["sta"]), .failure(.timedOut)])
-func anAnswerWithoutSomeFeedsIsNotFresh(info: FakeServer.Answer) async throws {
+@Test func anAnswerWithoutSomeFeedsIsNotFresh() async throws {
     let folder = newFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
-    let server = FakeServer(.recorded("places-2"), info: info)
+    var answer: Transitmesh_V1_ListPlacesInBboxResponse = try await message(recorded: "places-2")
+    answer.unavailableFeeds = ["actv-aut"]
+    let server = FakeServer(.message(answer))
     let store = PlaceStore(client: server.client, folder: folder)
     let places = try await store.load(cell)
     #expect(!places.isEmpty)

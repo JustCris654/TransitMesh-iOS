@@ -31,12 +31,13 @@ public struct BackendClient: Sendable {
     /// `limit` `nil`: all of them.
     @concurrent
     public func places(in area: Area, limit: Int?) async throws -> [Place] {
-        try answered(try await placeMessages(in: area, limit: limit), Place.init)
+        try answered(try await placeMessage(for: area, limit: limit).places, Place.init)
     }
 
-    /// As they come from the network, which is also how `PlaceStore` saves them.
+    /// All the pages as one message of the network, which is also how `PlaceStore` saves it.
     @concurrent
-    func placeMessages(in area: Area, limit: Int?) async throws -> [Transitmesh_V1_StopPlace] {
+    func placeMessage(for area: Area, limit: Int?) async throws -> Transitmesh_V1_ListPlacesInBboxResponse {
+        var missing: Set<String> = []
         let places = try await pages(limit: limit ?? .max) { token in
             let answer: Transitmesh_V1_ListPlacesInBboxResponse = try await call(
                 "MobilityService/ListPlacesInBbox",
@@ -45,12 +46,16 @@ public struct BackendClient: Sendable {
                     $0.pageSize = Int32(clamping: min(1000, limit ?? 1000))
                     $0.pageToken = token
                 })
+            missing.formUnion(answer.unavailableFeeds)
             return (answer.places, answer.nextPageToken)
         }
         // A place can come twice when the data of the server changes between two pages.
         var seen: Set<StopID> = []
-        return places.filter { place in
-            place.stops.first.map { seen.insert(StopID(feed: $0.feedID, stop: $0.stopID)).inserted } ?? true
+        return .with {
+            $0.places = places.filter { place in
+                place.stops.first.map { seen.insert(StopID(feed: $0.feedID, stop: $0.stopID)).inserted } ?? true
+            }
+            $0.unavailableFeeds = missing.sorted()
         }
     }
 
@@ -72,14 +77,14 @@ public struct BackendClient: Sendable {
     @concurrent
     public func places(of saved: [SavedStop]) async throws -> [Place?] {
         var found = try await places(holding: saved.map(\.id))
-        guard found.contains(nil) else { return found }
-        let missing = try await coverage().missingFeeds
-        for (index, stop) in saved.enumerated() where found[index] == nil && !missing.contains(stop.id.feed) {
+        for (index, stop) in saved.enumerated() where found[index] == nil {
             let at = stop.coordinate
             // 450 metres to each side.
             let area = Area(
                 south: at.latitude - 0.004, west: at.longitude - 0.006, north: at.latitude + 0.004, east: at.longitude + 0.006)
-            let near = try await places(in: area, limit: nil)
+            let answer = try await placeMessage(for: area, limit: nil)
+            guard !answer.unavailableFeeds.contains(stop.id.feed) else { continue }
+            let near = try answered(answer.places, Place.init)
                 .sorted { $0.coordinate.distance(to: at) < $1.coordinate.distance(to: at) }
             found[index] =
                 near.first { SavedStop($0).hasNameAndPosition(of: stop) }
@@ -88,9 +93,12 @@ public struct BackendClient: Sendable {
         return found
     }
 
-    /// Places by name or town, the best ones first.
+    /// Places by name or town, the best ones first. `missingFeeds`: as in `Coverage`. What the traveller looks for could
+    /// be one of their stops.
     @concurrent
-    public func places(named text: String, near: Coordinate?, limit: Int) async throws -> [Place] {
+    public func places(
+        named text: String, near: Coordinate?, limit: Int
+    ) async throws -> (places: [Place], missingFeeds: [String]) {
         let answer: Transitmesh_V1_SearchStopsResponse = try await call(
             "MobilityService/SearchStops",
             Transitmesh_V1_SearchStopsRequest.with {
@@ -98,7 +106,7 @@ public struct BackendClient: Sendable {
                 if let near { $0.near = near.wire }
                 $0.limit = Int32(clamping: limit)
             })
-        return try answered(answer.places, Place.init)
+        return (try answered(answer.places, Place.init), answer.unavailableFeeds)
     }
 
     /// The next departures of a group of stops, from any feed. `start` `nil`: now.

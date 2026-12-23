@@ -39,7 +39,7 @@ let merano = Area(south: 46.65, west: 11.12, north: 46.69, east: 11.18)
 @Test @MainActor func searchOfAPlace() async throws {
     let server = FakeServer(.recorded("search"))
     let near = Coordinate(latitude: 46.67, longitude: 11.15)
-    let places = try await server.client.places(named: "merano", near: near, limit: 5)
+    let places = try await server.client.places(named: "merano", near: near, limit: 5).places
 
     #expect(places.count == 5)
     #expect(places[0].name == "Merano")
@@ -61,7 +61,7 @@ let merano = Area(south: 46.65, west: 11.12, north: 46.69, east: 11.18)
 
 @Test @MainActor func whatTheServerCovers() async throws {
     let server = FakeServer(
-        info: .message(
+        .message(
             Transitmesh_V1_GetInfoResponse.with {
                 $0.bbox = merano.wire
                 $0.timezone = "Europe/Rome"

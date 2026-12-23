@@ -41,7 +41,7 @@ func failures(answer: FakeServer.Answer, error: BackendError) async {
 
 @Test func aLostConnectionIsTriedOnceMore() async throws {
     let server = FakeServer(.failure(.networkConnectionLost), .recorded("search"))
-    #expect(try await server.client.places(named: "merano", near: nil, limit: 5).count == 5)
+    #expect(try await server.client.places(named: "merano", near: nil, limit: 5).places.count == 5)
 
     let lost = FakeServer(.failure(.networkConnectionLost), .failure(.networkConnectionLost), .recorded("search"))
     await #expect(throws: BackendError.unreachable) { try await lost.client.places(named: "merano", near: nil, limit: 5) }
@@ -90,5 +90,5 @@ func failures(answer: FakeServer.Answer, error: BackendError) async {
     message.insert(contentsOf: [2, 0, 0xAA, 0] + Data("name\0comment\0".utf8), at: message.startIndex + 10)
     let body = frame(message, flags: 1) + recording[(5 + length)...]
     let server = FakeServer(.http(status: 200, type: "application/grpc-web+proto", body: body))
-    #expect(try await server.client.places(named: "merano", near: nil, limit: 5).count == 5)
+    #expect(try await server.client.places(named: "merano", near: nil, limit: 5).places.count == 5)
 }

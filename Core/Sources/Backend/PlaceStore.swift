@@ -108,12 +108,9 @@ public actor PlaceStore {
         area.west -= margin
         area.north += margin
         area.east += margin
-        // The answer itself does not say that feeds are missing. When nobody says it, some could be.
-        async let coverage = client.coverage()
-        var answer = Transitmesh_V1_ListPlacesInBboxResponse()
-        answer.places = try await client.placeMessages(in: area, limit: nil)
-        let isComplete = (try? await coverage)?.missingFeeds.isEmpty == true
-        let loaded = Loaded(places: try places(in: answer, of: cell), askedAt: isComplete ? Date() : .distantPast)
+        let answer = try await client.placeMessage(for: area, limit: nil)
+        let askedAt = answer.unavailableFeeds.isEmpty ? Date() : .distantPast
+        let loaded = Loaded(places: try places(in: answer, of: cell), askedAt: askedAt)
         return (loaded, try answer.serializedBytes())
     }
 
