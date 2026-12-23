@@ -81,7 +81,8 @@ final class SavedPlacesModel {
         try Task.checkCancellation()
 
         let pairs = zip(stops, now).compactMap { stop, place in place.map { (stop, $0) } }
-        found = Dictionary(pairs.map { ($1.id, $1) }) { first, _ in first }
+        // Not instead of the others: a stop can become a favourite while the answer is on its way.
+        for (_, place) in pairs { found[place.id] = place }
         for (stop, place) in pairs where place.stops.contains(where: { $0.id == stop.id }) { found[stop.id] = place }
         let gone = pairs.filter { found[$0.0.id] == nil }
         if !gone.isEmpty { write { saved in gone.forEach { saved.renew($0, as: $1) } } }
