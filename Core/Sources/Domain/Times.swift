@@ -19,7 +19,9 @@ public struct ServiceTime: Hashable, Codable, Sendable, Comparable {
     }
 
     public static func < (left: ServiceTime, right: ServiceTime) -> Bool {
-        left.instant < right.instant
+        // The offset only settles the order of two clocks at one instant: without it they would be neither equal nor
+        // in an order, and a sorted list could change at each refresh.
+        (left.instant, left.offset) < (right.instant, right.offset)
     }
 }
 
