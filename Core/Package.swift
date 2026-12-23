@@ -27,7 +27,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BackendTests",
-            dependencies: ["Backend", "Domain"],
+            dependencies: ["Backend", "Domain", .product(name: "SwiftProtobuf", package: "swift-protobuf")],
             resources: [.copy("Recorded")],
             swiftSettings: settings
         ),

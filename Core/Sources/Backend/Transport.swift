@@ -1,0 +1,159 @@
+import Domain
+import Foundation
+import SwiftProtobuf
+import os
+
+let log = Logger(subsystem: "TransitMesh", category: "backend")
+
+/// Unary gRPC-web: https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md
+extension BackendClient {
+    /// `method`: such as `PlannerService/Plan`.
+    @concurrent
+    func call<Answer: Message>(
+        _ method: String, _ question: some Message, timeout: TimeInterval = 10, as: Answer.Type = Answer.self
+    ) async throws -> Answer {
+        var request = URLRequest(url: server.appending(path: "transitmesh.v1.\(method)"), timeoutInterval: timeout)
+        request.httpMethod = "POST"
+        request.setValue("application/grpc-web+proto", forHTTPHeaderField: "content-type")
+        request.setValue("gzip", forHTTPHeaderField: "grpc-accept-encoding")
+        do {
+            request.httpBody = Frame.write(try question.serializedBytes())
+            let (body, response) = try await send(request)
+            try Task.checkCancellation()
+            return try Answer(serializedBytes: try message(in: body, of: response))
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            let failure = error as? BackendError ?? .broken("\(error)")
+            log.error("\(method, privacy: .public): \(String(describing: failure), privacy: .public)")
+            throw failure
+        }
+    }
+
+    /// A lost connection is tried once more: every call only reads, so it can be repeated.
+    private func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        do {
+            do {
+                return try await session.data(for: request)
+            } catch let error as URLError where error.code == .networkConnectionLost {
+                return try await session.data(for: request)
+            }
+        } catch let error as URLError {
+            switch error.code {
+            case .cancelled:
+                throw CancellationError()
+            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+                throw BackendError.offline
+            case .badURL, .unsupportedURL, .appTransportSecurityRequiresSecureConnection:
+                throw BackendError.broken("\(server): \(error.localizedDescription)")
+            default:
+                throw BackendError.unreachable
+            }
+        }
+    }
+
+    private func message(in body: Data, of response: URLResponse) throws -> Data {
+        guard let response = response as? HTTPURLResponse else { throw BackendError.unreachable }
+        // The page of a proxy or of the login of a Wi-Fi is not an answer of the backend.
+        guard response.value(forHTTPHeaderField: "content-type")?.hasPrefix("application/grpc-web") == true,
+            let frames = Frame.read(body)
+        else { throw BackendError.unreachable }
+
+        // An error without a message has the trailers in the HTTP headers.
+        let trailers = try frames.first { $0.isTrailers }?.trailers()
+        func trailer(_ name: String) -> String? { trailers?[name] ?? response.value(forHTTPHeaderField: name) }
+        guard let status = trailer("grpc-status") else { throw BackendError.unreachable }
+        guard status == "0" else {
+            let text = trailer("grpc-message") ?? ""
+            throw BackendError(
+                status: status, code: trailer("tm-error-code"), message: text.removingPercentEncoding ?? text)
+        }
+        guard let message = frames.first(where: { !$0.isTrailers }) else { throw BackendError.broken("no message") }
+        return try message.content()
+    }
+}
+
+extension BackendError {
+    /// `code`: of the contract. The errors of the gRPC layer itself have none.
+    fileprivate init(status: String, code: String?, message: String) {
+        switch (code, status) {
+        case ("outside_coverage", _):
+            self = .outsideCoverage(
+                message.hasPrefix("origin") ? .origin : message.hasPrefix("destination") ? .destination : nil)
+        case ("date_out_of_range", _): self = .dateOutOfRange
+        case ("not_ready", _): self = .starting
+        case ("graph_unavailable", _): self = .timetablesUnavailable
+        case ("not_found", _), (nil, "5"): self = .notFound
+        case (nil, "12"): self = .unsupported
+        // Deadline exceeded, unavailable.
+        case (nil, "4"), (nil, "14"): self = .unreachable
+        default: self = .broken("\(code ?? "status \(status)"): \(message)")
+        }
+    }
+}
+
+/// A flag, the length in four bytes, the content.
+private struct Frame {
+    var flags: UInt8
+    var bytes: Data
+
+    var isTrailers: Bool { flags & 0x80 != 0 }
+
+    static func write(_ message: Data) -> Data {
+        var frame = Data([0])
+        withUnsafeBytes(of: UInt32(message.count).bigEndian) { frame.append(contentsOf: $0) }
+        return frame + message
+    }
+
+    /// `nil` when the body is cut.
+    static func read(_ body: Data) -> [Frame]? {
+        var frames: [Frame] = []
+        var rest = body
+        while let flags = rest.popFirst() {
+            guard rest.count >= 4 else { return nil }
+            let length = rest.prefix(4).reduce(0) { $0 << 8 | Int($1) }
+            rest = rest.dropFirst(4)
+            guard rest.count >= length else { return nil }
+            frames.append(Frame(flags: flags, bytes: rest.prefix(length)))
+            rest = rest.dropFirst(length)
+        }
+        return frames
+    }
+
+    func content() throws -> Data {
+        guard flags & 1 != 0 else { return bytes }
+        guard let content = bytes.gunzipped() else { throw BackendError.broken("gzip") }
+        return content
+    }
+
+    func trailers() throws -> [String: String] {
+        var trailers: [String: String] = [:]
+        for line in String(decoding: try content(), as: UTF8.self).split(whereSeparator: \.isNewline) {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            trailers[line[..<colon].lowercased()] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        }
+        return trailers
+    }
+}
+
+extension Data {
+    /// One gzip member (RFC 1952). The system unpacks what is inside, but does not read its header.
+    fileprivate func gunzipped() -> Data? {
+        guard count >= 18, starts(with: [0x1F, 0x8B, 8]) else { return nil }
+        let flags = self[startIndex + 3]
+        let size = suffix(4).reversed().reduce(0) { $0 << 8 | Int($1) }
+        var rest = dropFirst(10).dropLast(8)
+        func skipText() {
+            rest = rest.drop { $0 != 0 }.dropFirst()
+        }
+        if flags & 4 != 0 {
+            let length = rest.prefix(2).reversed().reduce(0) { $0 << 8 | Int($1) }
+            rest = rest.dropFirst(2 + length)
+        }
+        if flags & 8 != 0 { skipText() }
+        if flags & 16 != 0 { skipText() }
+        if flags & 2 != 0 { rest = rest.dropFirst(2) }
+        guard let content = try? (rest as NSData).decompressed(using: .zlib), content.length == size else { return nil }
+        return content as Data
+    }
+}

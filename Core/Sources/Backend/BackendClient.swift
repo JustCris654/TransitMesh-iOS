@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import SwiftProtobuf
 
 /// The questions that the app asks to the backend, in the types of `Domain`.
 ///
@@ -14,47 +15,123 @@ public struct BackendClient: Sendable {
         self.session = session
     }
 
+    // Every question is `@concurrent`: decoding and converting must not run on the main thread, where the app asks.
+
     /// What the server covers, and the sources of its data.
+    @concurrent
     public func coverage() async throws -> Coverage {
-        throw BackendError.unsupported
+        try Coverage(try await call("PlannerService/GetInfo", Transitmesh_V1_GetInfoRequest()))
     }
 
     /// The most important places of an area: those with rail first, then those with more lines.
     /// `limit` `nil`: all of them.
+    @concurrent
     public func places(in area: Area, limit: Int?) async throws -> [Place] {
-        throw BackendError.unsupported
+        try answered(try await placeMessages(in: area, limit: limit), Place.init)
+    }
+
+    /// As they come from the network, which is also how `PlaceStore` saves them.
+    @concurrent
+    func placeMessages(in area: Area, limit: Int?) async throws -> [Transitmesh_V1_StopPlace] {
+        let places = try await pages(limit: limit ?? .max) { token in
+            let answer: Transitmesh_V1_ListPlacesInBboxResponse = try await call(
+                "MobilityService/ListPlacesInBbox",
+                Transitmesh_V1_ListPlacesInBboxRequest.with {
+                    $0.bbox = area.wire
+                    $0.pageSize = Int32(clamping: min(1000, limit ?? 1000))
+                    $0.pageToken = token
+                })
+            return (answer.places, answer.nextPageToken)
+        }
+        // A place can come twice when the data of the server changes between two pages.
+        var seen: Set<StopID> = []
+        return places.filter { place in
+            place.stops.first.map { seen.insert(StopID(feed: $0.feedID, stop: $0.stopID)).inserted } ?? true
+        }
     }
 
     /// For each stop the place that holds it now, `nil` when the stop is gone. In the order of the request.
+    @concurrent
     public func places(holding stops: [StopID]) async throws -> [Place?] {
-        throw BackendError.unsupported
+        try await inGroups(of: stops) { group in
+            let answer: Transitmesh_V1_GetPlacesResponse = try await call(
+                "MobilityService/GetPlaces", Transitmesh_V1_GetPlacesRequest.with { $0.stops = group.map(\.wire) })
+            guard answer.places.count == group.count else { throw BackendError.broken("other places than those asked") }
+            return try answer.places.map { $0.stops.isEmpty ? nil : try Place($0) }
+        }.flatMap { $0 }
     }
 
     /// Places by name or town, the best ones first.
+    @concurrent
     public func places(named text: String, near: Coordinate?, limit: Int) async throws -> [Place] {
-        throw BackendError.unsupported
+        let answer: Transitmesh_V1_SearchStopsResponse = try await call(
+            "MobilityService/SearchStops",
+            Transitmesh_V1_SearchStopsRequest.with {
+                $0.query = String(text.prefix(200))
+                if let near { $0.near = near.wire }
+                $0.limit = Int32(clamping: limit)
+            })
+        return try answered(answer.places, Place.init)
     }
 
     /// The next departures of a group of stops, from any feed. `start` `nil`: now.
     /// `perLine`: only the first ones for each stop, line and direction.
+    @concurrent
     public func departures(from stops: [StopID], start: Date?, window: Duration, perLine: Int?) async throws -> DepartureBoard {
-        throw BackendError.unsupported
+        let boards = try await inGroups(of: stops) { group in
+            try DepartureBoard(
+                try await call(
+                    "MobilityService/ListDepartures",
+                    Transitmesh_V1_ListDeparturesRequest.with {
+                        $0.stops = group.map(\.wire)
+                        $0.from = start?.formatted(.iso8601) ?? ""
+                        $0.windowS = UInt32(clamping: window.components.seconds)
+                        if let perLine { $0.maxPerLine = UInt32(clamping: perLine) }
+                    }))
+        }
+        return DepartureBoard(merging: boards)
     }
 
+    @concurrent
     public func trip(_ run: RunID) async throws -> Trip {
-        throw BackendError.unsupported
+        let answer: Transitmesh_V1_GetTripResponse = try await call(
+            "MobilityService/GetTrip",
+            Transitmesh_V1_GetTripRequest.with {
+                $0.feedID = run.feed
+                $0.tripID = run.trip
+                $0.date = run.serviceDate
+            })
+        return try Trip(answer, run: run)
     }
 
     public func journeys(_ request: JourneyRequest) async throws -> JourneyPlan {
         throw BackendError.unsupported
     }
 
+    @concurrent
     public func vehicles(in area: Area) async throws -> [Vehicle] {
-        throw BackendError.unsupported
+        try await vehicles(where: .with { $0.bbox = area.wire })
     }
 
+    @concurrent
     public func vehicles(of line: LineID) async throws -> [Vehicle] {
-        throw BackendError.unsupported
+        try await vehicles(
+            where: .with {
+                $0.feedID = line.feed
+                $0.routeID = line.route
+            })
+    }
+
+    private func vehicles(where filter: Transitmesh_V1_ListVehiclePositionsRequest) async throws -> [Vehicle] {
+        let vehicles = try await pages { token in
+            var question = filter
+            question.pageSize = 5000
+            question.pageToken = token
+            let answer: Transitmesh_V1_ListVehiclePositionsResponse = try await call(
+                "RealtimeService/ListVehiclePositions", question)
+            return (answer.vehicles, answer.nextPageToken)
+        }
+        return try answered(vehicles, Vehicle.init)
     }
 
     public func sharingSystems() async throws -> [SharingSystem] {
@@ -67,5 +144,34 @@ public struct BackendClient: Sendable {
 
     public func sharingStations(in area: Area, modes: Set<Mode>) async throws -> [SharingStation] {
         throw BackendError.unsupported
+    }
+
+    /// All the items of a list, page after page.
+    private func pages<Item>(
+        limit: Int = .max, _ page: (_ token: String) async throws -> (items: [Item], next: String)
+    ) async throws -> [Item] {
+        var items: [Item] = []
+        var token = ""
+        repeat {
+            let (more, next) = try await page(token)
+            // Else a server that does not move on would keep the phone asking forever.
+            guard next.isEmpty || (next != token && !more.isEmpty) else { throw BackendError.broken("pages without end") }
+            items += more
+            token = next
+        } while !token.isEmpty && items.count < limit
+        return Array(items.prefix(limit))
+    }
+
+    /// The backend takes at most 200 stops at a time.
+    private func inGroups<Answer: Sendable>(
+        of stops: [StopID], _ ask: @Sendable @escaping (ArraySlice<StopID>) async throws -> Answer
+    ) async throws -> [Answer] {
+        let starts = Array(stride(from: 0, to: stops.count, by: 200))
+        return try await withThrowingTaskGroup(of: (Int, Answer).self) { tasks in
+            for start in starts {
+                tasks.addTask { (start, try await ask(stops[start..<min(start + 200, stops.count)])) }
+            }
+            return try await tasks.reduce(into: [:]) { $0[$1.0] = $1.1 }.sorted { $0.key < $1.key }.map(\.value)
+        }
     }
 }

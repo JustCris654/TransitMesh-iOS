@@ -1,0 +1,71 @@
+#!/bin/bash
+# Records again the answers that the tests of Core use, as they come from the network: gRPC-web frames with gzip.
+#   scripts/record.sh <address of a backend>
+# Run it by day: the board needs vehicles in real time.
+# Only feeds with open data may be in the repository: another one stops the script.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+server="${1:?usage: scripts/record.sh <address of a backend>}"
+open_feeds='actv-aut|actv-nav|trenitalia|tt-urbano|tt-extra|sta|roma'
+recorded=Core/Tests/BackendTests/Recorded
+protoc=build/protoc-37.1/bin/protoc
+[[ -x "$protoc" ]] || { echo "no protoc: run scripts/generate.sh first"; exit 1; }
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# file, method, message (as in <message>Request), question in the text format of protobuf
+record() {
+    local answer="$work/$1.grpc" text="$work/$1.txt" schema
+    schema="Core/Proto/transitmesh/v1/$2.proto"
+    "$protoc" --proto_path=Core/Proto --encode="transitmesh.v1.$4Request" "$schema" <<<"$5" >"$work/question"
+    { perl -e 'print pack("CN", 0, -s $ARGV[0])' "$work/question"; cat "$work/question"; } >"$work/frame"
+    curl --fail --silent --show-error --output "$answer" --data-binary "@$work/frame" \
+        --header 'content-type: application/grpc-web+proto' --header 'grpc-accept-encoding: gzip' \
+        "$server/transitmesh.v1.$3/$4"
+    perl -e 'local $/; open F, $ARGV[0]; $_ = <F>; print substr($_, 5, unpack("xN", $_))' "$answer" | gunzip \
+        | "$protoc" --proto_path=Core/Proto --decode="transitmesh.v1.$4Response" "$schema" >"$text"
+    if grep 'feed_id: ' "$text" | grep -vE "\"($open_feeds)\"" || grep cotral "$text"; then
+        echo "$1: not only open feeds"
+        exit 1
+    fi
+}
+
+field() { sed -n "s/^ *$2: \"\(.*\)\"/\1/p" "$work/$1.txt" | head -1; }
+stops() { sed "s/\([^ ]*\) \(.*\)/stops { feed_id: \"\1\" stop_id: \"\2\" }/"; }
+
+merano='bbox { min_lon: 11.12 min_lat: 46.65 max_lon: 11.18 max_lat: 46.69 } page_size: 80'
+record places-1 mobility MobilityService ListPlacesInBbox "$merano"
+record places-2 mobility MobilityService ListPlacesInBbox "$merano page_token: \"$(field places-1 next_page_token)\""
+record search mobility MobilityService SearchStops 'query: "merano" limit: 5'
+
+# All of Piazzale Roma in Venice, buses and boats.
+record board mobility MobilityService ListDepartures "window_s: 3600 $(stops <<<'actv-nav 5031
+actv-aut 6085
+actv-nav 5027
+actv-nav 5028
+actv-nav 5029
+actv-nav 5030
+actv-nav 5104
+actv-nav 5112')"
+# Some platforms of Merano, for their alerts.
+record board-alerts mobility MobilityService ListDepartures "window_s: 3600 $(stops <<<'sta it:22021:210:51:31039
+trenitalia IT::ScheduledStopPoint:railTRENITALIA:830002216
+sta it:22021:210:1:1
+sta it:22021:210:2:2840')"
+
+# The first trip of the board with real-time data.
+perl -ne '
+    $feed = $1 if /^    feed_id: "(.*)"/;
+    $trip = $1 if /^    trip_id: "(.*)"/;
+    $live = 1 if /^    realtime_state: REALTIME_STATE_UPDATED/;
+    if ($live && /^    service_date: "(.*)"/) { print "feed_id: \"$feed\" trip_id: \"$trip\" date: \"$1\""; exit }
+    $live = 0 if /^  }/;' "$work/board.txt" >"$work/trip"
+[[ -s "$work/trip" ]] || { echo "board: nothing in real time now"; exit 1; }
+record trip mobility MobilityService GetTrip "$(<"$work/trip")"
+
+record vehicles realtime RealtimeService ListVehiclePositions \
+    'bbox { min_lon: 12.31 min_lat: 45.41 max_lon: 12.37 max_lat: 45.445 } page_size: 5000'
+
+mv "$work"/*.grpc "$recorded/"
+du -ch "$recorded"/*.grpc
