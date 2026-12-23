@@ -140,7 +140,9 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
 
   /// Start on this vehicle, where the traveller is at `departure`, instead of a
   /// place. Every itinerary then begins with a leg on it, from the stop before the
-  /// next one to where the traveller gets off: at a change, or to walk to `to`.
+  /// next one to where the traveller gets off: at a change, or to walk to `to`. A
+  /// train that goes on after the end of this trip, as a trip of another feed or
+  /// version with the same `trip_short_name`, is no change: the leg is on that trip.
   /// Not with `arrive_by`. `sharing_modes` has no effect.
   var onBoard: Transitmesh_V1_OnBoard {
     get {_storage._onBoard ?? Transitmesh_V1_OnBoard()}
@@ -185,7 +187,8 @@ nonisolated struct Transitmesh_V1_PlanResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Ordered by arrival, then transfers. Can be empty.
+  /// Ordered by arrival, then transfers. Can be empty. Two that differ only by the
+  /// feed of the same trains are one, with the feed that has real time.
   var itineraries: [Transitmesh_V1_Itinerary] = []
 
   var timing: Transitmesh_V1_PlanTiming {
@@ -454,7 +457,8 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
 
   /// Transit legs, with `leg_alternatives`: other departures of any line between
   /// the two stops or their stations, by departure. Up to 3 that fit between the
-  /// legs before and after this one, and the next one after this leg's.
+  /// legs before and after this one, and the next one after this leg's. A train is
+  /// there once, and never when it is the one of this leg.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
@@ -1395,9 +1399,10 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   mutating func clearChange() {_uniqueStorage()._change = nil}
 
   /// Other departures of any line between the two stops or their stations, up to
-  /// two hours after the end of this one, as in `Leg.alternatives`. For a ride that has not
-  /// begun, also a canceled one, when it is known from when the traveller can take
-  /// another: from `ready_at` or now, the later one, or after the ride before.
+  /// two hours after the end of the last ride of the request, as in
+  /// `Leg.alternatives`. For a ride that has not begun, also a canceled one, when it
+  /// is known from when the traveller can take another: from `ready_at` or now, the
+  /// later one, or after the ride before.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}

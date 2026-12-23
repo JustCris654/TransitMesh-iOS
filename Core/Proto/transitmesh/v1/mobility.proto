@@ -13,7 +13,10 @@ import "transitmesh/v1/realtime.proto";
 // the other fields unchanged, until it comes back empty.
 //
 // Errors use the gRPC status codes. The `tm-error-code` trailer holds the
-// error code of the TransitMesh contract (for example `not_found`).
+// error code of the TransitMesh contract (for example `not_found`). A `feed_id`
+// that the core does not have is NOT_FOUND in `GetStop`, `GetTrip` and
+// `ListRouteTrips`, as an unknown stop, trip or route is, and INVALID_ARGUMENT where
+// it only filters a list.
 service MobilityService {
   // All stops, ordered by `feed_id`, then `stop_id`.
   rpc ListStops(ListStopsRequest) returns (ListStopsResponse);
@@ -31,7 +34,8 @@ service MobilityService {
   // One stop, with the routes that serve it and its departures on one day.
   rpc GetStop(GetStopRequest) returns (GetStopResponse);
   // The next departures of a group of stops, from any feed: of all the stops of
-  // a place, or of all the places near the traveller.
+  // a place, or of all the places near the traveller. A train that several feeds
+  // have, or that a feed has in several versions, is listed once.
   rpc ListDepartures(ListDeparturesRequest) returns (ListDeparturesResponse);
   // All routes, ordered by `feed_id`, then `route_id`.
   rpc ListRoutes(ListRoutesRequest) returns (ListRoutesResponse);
@@ -81,22 +85,32 @@ message SearchStopsRequest {
   // "S. Lucia" is "Santa Lucia", "Staz. F.S." is a station. Without any letter
   // or digit nothing is found.
   string query = 1;
-  // Where the traveller is, or the map shows: of places alike, the nearest one
-  // comes first.
+  // Where the traveller is, or the map shows. Places less than 10 km away come
+  // before the others, stations too, when every word of the query is a whole
+  // word: "ospedale" gives the hospital of the city. And of places alike, the
+  // nearest one comes first.
   optional LatLon near = 2;
   // At most this many places: 1 to 50. 0 means 10.
   int32 limit = 3;
 }
 
 message SearchStopsResponse {
-  // Places with a word of the query in their name come before those that only
-  // have the town. Of both, those where every word of the query is a whole word
-  // come first, then those with the fewest words that are only in the town
-  // (none, when the query is their whole name with the town), then those served
-  // by rail, then those with the words in their own name and not only in that of
-  // a stop merged into them, then those whose whole name is the query, then
-  // those with more routes.
+  // For the whole name of a town, one place of the town comes first, together
+  // with the stations and the other places of that name that are in the town, or
+  // near it or `near`: "aosta" gives a stop of Aosta before a station "Aosta" in
+  // another city, but not for somebody in that city.
+  //
+  // Then come the places with the fewest words of the query that are only in
+  // the town (none, when the query is their whole name with the town), then
+  // those where every word of the query is a whole word (a last word of one or
+  // two letters is half typed, and always counts as one), then those with the
+  // words in their own name, or in the one that another railway gives them, and
+  // not only in that of a bus stop merged into them, then those near `near`,
+  // then those served by rail, then those whose whole name is the query (without
+  // the town first, then with it), then those with more routes.
   repeated StopPlace places = 1;
+  // Those of `GetInfoResponse`: their places are not here.
+  repeated string unavailable_feeds = 2;
 }
 
 // A station, or a group of stops that a traveller sees as one: the platforms,
@@ -145,6 +159,8 @@ message ListPlacesInBboxResponse {
   repeated StopPlace places = 1;
   // Empty on the last page.
   string next_page_token = 2;
+  // Those of `GetInfoResponse`: their places are on no page.
+  repeated string unavailable_feeds = 3;
 }
 
 message GetPlacesRequest {
@@ -200,12 +216,13 @@ message StopDeparture {
   optional string service_date = 9;
   // Number of the train, as on the board of a station: "3571". Not set for an
   // added trip, nor for any other vehicle, metro included: there it is a code of
-  // the operator, which only `Trip.short_name` has.
+  // the operator.
   optional string trip_short_name = 10;
 }
 
 message ListDeparturesRequest {
-  // 1 to 200.
+  // 1 to 200. A stop that is repeated has its departures only at its first place in
+  // the answer, and is empty at the others.
   repeated StopRef stops = 1;
   // Start of the window: RFC 3339, or a local time without offset, as in
   // `PlanRequest.departure`. Empty: now.
@@ -215,7 +232,8 @@ message ListDeparturesRequest {
   optional uint32 window_s = 3;
   // Only the first departures of the window for each stop, route and headsign,
   // at least 1. Canceled ones do not count: they are listed until the limit is
-  // reached. Not set: no limit.
+  // reached. A train that is listed from another feed counts all the same. Not
+  // set: no limit.
   optional uint32 max_per_line = 4;
 }
 
@@ -225,7 +243,8 @@ message ListDeparturesResponse {
   // The routes of these departures, each once, ordered by `feed_id`, then
   // `route_id`.
   repeated Route routes = 2;
-  // Alerts in force during the window for these stops and routes, each once.
+  // Alerts in force during the window for these stops and routes, each once, and
+  // for the routes of a train that is listed from another feed.
   repeated Alert alerts = 3;
   // The feeds that did not answer, whose stops have no departures here, and
   // those without a timetable for the day of `from`.
@@ -237,6 +256,14 @@ message StopDepartures {
   // The trips that take passengers at this stop, of any service day, by best
   // known time of departure: a late trip is listed until it leaves. Canceled
   // ones are included, with their timetable times. Empty for an unknown stop.
+  //
+  // A train is at one of the stops of the request only: trains with the same
+  // `trip_short_name` that leave stops at most 1 km apart within 2 minutes, by the
+  // timetable, are one when one of them ends where the other calls too. Listed is
+  // the one that real time says something about, then the one with more stops
+  // ahead, then one with a `headsign`, then the first by `feed_id` and `trip_id`.
+  // A canceled one takes only the place of trains of other feeds that have no
+  // real-time data.
   repeated StopDeparture departures = 2;
 }
 
@@ -275,7 +302,7 @@ message Trip {
   string route_id = 3;
   // As in `StopDeparture`.
   optional string headsign = 4;
-  // Public number of the trip, such as a train number (`trip_short_name`).
+  // Number of the train, as `StopDeparture.trip_short_name`.
   optional string short_name = 5;
   // GTFS `direction_id`, 0 or 1.
   optional uint32 direction_id = 6;

@@ -111,8 +111,10 @@ nonisolated struct Transitmesh_V1_SearchStopsRequest: Sendable {
   /// or digit nothing is found.
   var query: String = String()
 
-  /// Where the traveller is, or the map shows: of places alike, the nearest one
-  /// comes first.
+  /// Where the traveller is, or the map shows. Places less than 10 km away come
+  /// before the others, stations too, when every word of the query is a whole
+  /// word: "ospedale" gives the hospital of the city. And of places alike, the
+  /// nearest one comes first.
   var near: Transitmesh_V1_LatLon {
     get {_near ?? Transitmesh_V1_LatLon()}
     set {_near = newValue}
@@ -137,14 +139,23 @@ nonisolated struct Transitmesh_V1_SearchStopsResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Places with a word of the query in their name come before those that only
-  /// have the town. Of both, those where every word of the query is a whole word
-  /// come first, then those with the fewest words that are only in the town
-  /// (none, when the query is their whole name with the town), then those served
-  /// by rail, then those with the words in their own name and not only in that of
-  /// a stop merged into them, then those whose whole name is the query, then
-  /// those with more routes.
+  /// For the whole name of a town, one place of the town comes first, together
+  /// with the stations and the other places of that name that are in the town, or
+  /// near it or `near`: "aosta" gives a stop of Aosta before a station "Aosta" in
+  /// another city, but not for somebody in that city.
+  ///
+  /// Then come the places with the fewest words of the query that are only in
+  /// the town (none, when the query is their whole name with the town), then
+  /// those where every word of the query is a whole word (a last word of one or
+  /// two letters is half typed, and always counts as one), then those with the
+  /// words in their own name, or in the one that another railway gives them, and
+  /// not only in that of a bus stop merged into them, then those near `near`,
+  /// then those served by rail, then those whose whole name is the query (without
+  /// the town first, then with it), then those with more routes.
   var places: [Transitmesh_V1_StopPlace] = []
+
+  /// Those of `GetInfoResponse`: their places are not here.
+  var unavailableFeeds: [String] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -260,6 +271,9 @@ nonisolated struct Transitmesh_V1_ListPlacesInBboxResponse: Sendable {
 
   /// Empty on the last page.
   var nextPageToken: String = String()
+
+  /// Those of `GetInfoResponse`: their places are on no page.
+  var unavailableFeeds: [String] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -407,7 +421,7 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
 
   /// Number of the train, as on the board of a station: "3571". Not set for an
   /// added trip, nor for any other vehicle, metro included: there it is a code of
-  /// the operator, which only `Trip.short_name` has.
+  /// the operator.
   var tripShortName: String {
     get {_tripShortName ?? String()}
     set {_tripShortName = newValue}
@@ -433,7 +447,8 @@ nonisolated struct Transitmesh_V1_ListDeparturesRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// 1 to 200.
+  /// 1 to 200. A stop that is repeated has its departures only at its first place in
+  /// the answer, and is empty at the others.
   var stops: [Transitmesh_V1_StopRef] = []
 
   /// Start of the window: RFC 3339, or a local time without offset, as in
@@ -453,7 +468,8 @@ nonisolated struct Transitmesh_V1_ListDeparturesRequest: Sendable {
 
   /// Only the first departures of the window for each stop, route and headsign,
   /// at least 1. Canceled ones do not count: they are listed until the limit is
-  /// reached. Not set: no limit.
+  /// reached. A train that is listed from another feed counts all the same. Not
+  /// set: no limit.
   var maxPerLine: UInt32 {
     get {_maxPerLine ?? 0}
     set {_maxPerLine = newValue}
@@ -483,7 +499,8 @@ nonisolated struct Transitmesh_V1_ListDeparturesResponse: Sendable {
   /// `route_id`.
   var routes: [Transitmesh_V1_Route] = []
 
-  /// Alerts in force during the window for these stops and routes, each once.
+  /// Alerts in force during the window for these stops and routes, each once, and
+  /// for the routes of a train that is listed from another feed.
   var alerts: [Transitmesh_V1_Alert] = []
 
   /// The feeds that did not answer, whose stops have no departures here, and
@@ -512,6 +529,14 @@ nonisolated struct Transitmesh_V1_StopDepartures: Sendable {
   /// The trips that take passengers at this stop, of any service day, by best
   /// known time of departure: a late trip is listed until it leaves. Canceled
   /// ones are included, with their timetable times. Empty for an unknown stop.
+  ///
+  /// A train is at one of the stops of the request only: trains with the same
+  /// `trip_short_name` that leave stops at most 1 km apart within 2 minutes, by the
+  /// timetable, are one when one of them ends where the other calls too. Listed is
+  /// the one that real time says something about, then the one with more stops
+  /// ahead, then one with a `headsign`, then the first by `feed_id` and `trip_id`.
+  /// A canceled one takes only the place of trains of other feeds that have no
+  /// real-time data.
   var departures: [Transitmesh_V1_StopDeparture] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -644,7 +669,7 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
   /// Clears the value of `headsign`. Subsequent reads from it will return its default value.
   mutating func clearHeadsign() {self._headsign = nil}
 
-  /// Public number of the trip, such as a train number (`trip_short_name`).
+  /// Number of the train, as `StopDeparture.trip_short_name`.
   var shortName: String {
     get {_shortName ?? String()}
     set {_shortName = newValue}
@@ -1138,7 +1163,7 @@ nonisolated extension Transitmesh_V1_SearchStopsRequest: SwiftProtobuf.Message, 
 
 nonisolated extension Transitmesh_V1_SearchStopsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SearchStopsResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}places\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}places\0\u{3}unavailable_feeds\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1147,6 +1172,7 @@ nonisolated extension Transitmesh_V1_SearchStopsResponse: SwiftProtobuf.Message,
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.places) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.unavailableFeeds) }()
       default: break
       }
     }
@@ -1156,11 +1182,15 @@ nonisolated extension Transitmesh_V1_SearchStopsResponse: SwiftProtobuf.Message,
     if !self.places.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.places, fieldNumber: 1)
     }
+    if !self.unavailableFeeds.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.unavailableFeeds, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Transitmesh_V1_SearchStopsResponse, rhs: Transitmesh_V1_SearchStopsResponse) -> Bool {
     if lhs.places != rhs.places {return false}
+    if lhs.unavailableFeeds != rhs.unavailableFeeds {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1306,7 +1336,7 @@ nonisolated extension Transitmesh_V1_ListPlacesInBboxRequest: SwiftProtobuf.Mess
 
 nonisolated extension Transitmesh_V1_ListPlacesInBboxResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ListPlacesInBboxResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}places\0\u{3}next_page_token\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}places\0\u{3}next_page_token\0\u{3}unavailable_feeds\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1316,6 +1346,7 @@ nonisolated extension Transitmesh_V1_ListPlacesInBboxResponse: SwiftProtobuf.Mes
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.places) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.nextPageToken) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.unavailableFeeds) }()
       default: break
       }
     }
@@ -1328,12 +1359,16 @@ nonisolated extension Transitmesh_V1_ListPlacesInBboxResponse: SwiftProtobuf.Mes
     if !self.nextPageToken.isEmpty {
       try visitor.visitSingularStringField(value: self.nextPageToken, fieldNumber: 2)
     }
+    if !self.unavailableFeeds.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.unavailableFeeds, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Transitmesh_V1_ListPlacesInBboxResponse, rhs: Transitmesh_V1_ListPlacesInBboxResponse) -> Bool {
     if lhs.places != rhs.places {return false}
     if lhs.nextPageToken != rhs.nextPageToken {return false}
+    if lhs.unavailableFeeds != rhs.unavailableFeeds {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
