@@ -1,0 +1,323 @@
+import Domain
+import SwiftUI
+
+/// What a row says of a journey: six facts, and the reason to choose it when there is one.
+nonisolated struct JourneySummary: Hashable {
+    struct End: Hashable {
+        /// Only when it is not today, and for the arrival when it is not the day of the departure.
+        var day: String?
+        var clock: String
+    }
+
+    enum Step: Hashable {
+        case walk(minutes: Int)
+        case shared(Mode, minutes: Int)
+        case ride(Line)
+    }
+
+    enum State: Hashable {
+        case left
+        /// It cannot be made any more, and why.
+        case broken(String)
+        case tightChange(String)
+        /// `line`: of which ride, when there are several.
+        case live(Delay, line: String?)
+        case alerts(Int)
+    }
+
+    var departure: End
+    /// `nil` when it cannot be made any more.
+    var arrival: End?
+    var duration: String?
+    var steps: [Step]
+    /// "2 cambi", "9 min a piedi".
+    var facts: [String]
+    var label: String?
+    var states: [State]
+    var spoken: String
+
+    init(_ journey: Journey, label: Journey.Label?, hasLeft: Bool, now: Date) {
+        let day = journey.departure.day(from: now)
+        departure = End(day: day, clock: journey.departure.clock)
+        arrival = journey.arrival.map { arrival in
+            let own = arrival.day(from: now)
+            return End(day: own == day ? nil : own, clock: arrival.clock)
+        }
+        duration = journey.minutes.map { Texts.duration(.seconds($0 * 60)) }
+        steps = journey.legs.compactMap(Step.init)
+        facts = journey.facts
+        self.label = label?.text
+        states = journey.states(hasLeft: hasLeft, now: now)
+
+        // The times first, as in the row: who listens to a list goes on as soon as they do not fit.
+        func moment(_ time: ServiceTime, _ day: String?) -> String {
+            [day, time.spokenClock].compactMap(\.self).joined(separator: " ")
+        }
+        var times = [String(localized: "Parti \(moment(journey.departure, day))")]
+        if let end = journey.arrival, let minutes = journey.minutes {
+            times.append(String(localized: "arrivi \(moment(end, arrival?.day))"))
+            times.append(Texts.spokenDuration(minutes: minutes))
+        }
+        if let label { times.append(label.text) }
+        let vehicles = steps.compactMap(\.spoken).joined(separator: String(localized: ", poi "))
+        let walk = journey.minutesOnFoot
+        let details = [
+            vehicles.isEmpty ? nil : vehicles, journey.changeFact,
+            walk > 0 ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
+        ]
+        let sentences =
+            [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")] + states.map(\.spoken)
+            + [journey.isFromTimetable ? String(localized: "Da orario") : ""]
+        spoken = sentences.filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+}
+
+nonisolated extension JourneySummary {
+    /// The shape of a row while the journeys are on their way.
+    static let placeholder = JourneySummary()
+
+    private init() {
+        (departure, arrival, duration) = (End(clock: "00:00"), End(clock: "00:00"), "00 min")
+        steps = [.walk(minutes: 5), .ride(Line(id: LineID(feed: "", route: ""), shortName: "00", mode: .bus, routeType: 3))]
+        (facts, states, spoken) = (["Una riga di testo"], [], "")
+    }
+}
+
+nonisolated extension JourneySummary.Step {
+    /// `nil` for some steps between two platforms.
+    fileprivate init?(_ leg: Leg) {
+        let minutes = leg.minutes
+        switch leg.kind {
+        case .walk:
+            guard minutes > 0 else { return nil }
+            self = .walk(minutes: minutes)
+        case .ride(let ride): self = .ride(ride.line)
+        case .shared(let rental): self = .shared(rental.mode, minutes: minutes)
+        }
+    }
+
+    fileprivate var spoken: String? {
+        switch self {
+        case .walk: nil
+        case .shared(let mode, let minutes): String(localized: "\(mode.sharedName) per \(Texts.spokenDuration(minutes: minutes))")
+        case .ride(let line): line.spokenName
+        }
+    }
+}
+
+nonisolated extension Leg {
+    /// From one clock to the other, so that the parts of a journey are never longer than the whole.
+    fileprivate var minutes: Int { arrival.best.minutes(from: departure.best) }
+}
+
+nonisolated extension Journey {
+    /// No ride of it has real-time data: a row says so by having no wave.
+    fileprivate var isFromTimetable: Bool { !rides.isEmpty && rides.allSatisfy { $0.state == .timetable } }
+
+    fileprivate var minutesOnFoot: Int { legs.filter { $0.mode == .walk }.map(\.minutes).reduce(0, +) }
+
+    fileprivate var facts: [String] {
+        let walk = minutesOnFoot
+        let onFoot =
+            isOnFoot ? Texts.distance(Double(legs.map(\.distance).reduce(0, +))) : String(localized: "\(walk) min a piedi")
+        return [changeFact, walk > 0 ? onFoot : nil].compactMap(\.self)
+    }
+
+    /// How many changes, or that no vehicle leaves at a fixed time.
+    fileprivate var changeFact: String? {
+        let vehicles = legs.filter { $0.mode != .walk }
+        let shared = vehicles.first { $0.ride == nil }?.mode
+        if vehicles.isEmpty { return String(localized: "Tutto a piedi") }
+        if !changes.isEmpty { return String(localized: "\(changes.count) cambi") }
+        // With a shared vehicle and a bus there is no change, but it is not a direct journey either.
+        return shared.map(\.sharedName) ?? String(localized: "Senza cambi")
+    }
+
+    private var isOnFoot: Bool { legs.allSatisfy { $0.mode == .walk } }
+
+    fileprivate func states(hasLeft: Bool, now: Date) -> [JourneySummary.State] {
+        var states: [JourneySummary.State] = []
+        if hasLeft { states.append(.left) }
+        if let obstacle, let ride = legs[obstacle.ride].ride {
+            states.append(.broken(obstacle.text(line: ride.line.name, isFirst: rides.first?.run == ride.run)))
+        }
+        let tight = changes.filter { $0.verdict == .tight }.map(\.available).min()
+        if let tight {
+            let minutes = Int((tight / 60).rounded(.down))
+            states.append(.tightChange(String(localized: "Cambio stretto: \(minutes) min")))
+        }
+        if changes.contains(where: { $0.verdict == .unsure }) { states.append(.tightChange(String(localized: "Cambio incerto"))) }
+        // The one that is late the most: the times of the row count them all.
+        let delays = legs.compactMap { leg in
+            leg.ride.flatMap { ride in ride.delay(of: leg.departure, now: now).map { ($0, ride.line.shortLabel) } }
+        }
+        if let (delay, line) = delays.max(by: { abs($0.0.minutes ?? 0) < abs($1.0.minutes ?? 0) }) {
+            states.append(.live(delay, line: rides.count > 1 ? line : nil))
+        }
+        if !alerts.isEmpty { states.append(.alerts(alerts.count)) }
+        return states
+    }
+
+    private var rides: [Ride] { legs.compactMap(\.ride) }
+}
+
+nonisolated extension Ride {
+    /// `nil` for a time of the timetable.
+    func delay(of time: RunTime, now: Date) -> Delay? {
+        switch state {
+        case .live: Delay(time, state: .live, seenAt: knownAt, now: now)
+        // Its feed does not answer any more: the last prediction, but nobody confirms it.
+        case .unanswered(wasLive: true): Delay(time, state: .live, seenAt: .distantPast, now: now)
+        case .timetable, .canceled, .unknown, .unanswered: nil
+        }
+    }
+}
+
+nonisolated extension Journey.Obstacle {
+    fileprivate func text(line: String, isFirst: Bool) -> String {
+        switch reason {
+        case .canceled: String(localized: "\(line): corsa cancellata")
+        case .unknown: String(localized: "\(line): corsa non più negli orari")
+        case .startSkipped, .endSkipped: String(localized: "\(line): salta la fermata")
+        case .missed:
+            isFirst ? String(localized: "\(line): troppo tardi per prenderlo") : String(localized: "Coincidenza persa: \(line)")
+        }
+    }
+}
+
+nonisolated extension JourneySummary.State {
+    fileprivate var spoken: String {
+        switch self {
+        case .left: String(localized: "Troppo tardi")
+        case .broken(let text), .tightChange(let text): text
+        case .live(let delay, let line): [line, delay.spoken].compactMap(\.self).joined(separator: " ")
+        case .alerts(let count): String(localized: "\(count) avvisi")
+        }
+    }
+}
+
+nonisolated extension Journey.Label {
+    var text: String {
+        switch self {
+        case .fastest: String(localized: "più veloce")
+        case .fewestChanges: String(localized: "meno cambi")
+        case .leastWalking: String(localized: "meno a piedi")
+        }
+    }
+}
+
+struct JourneyRow: View {
+    let journey: JourneySummary
+    /// Its path is the one on the map.
+    var isOnMap = false
+
+    @Environment(\.isOnGlass) private var isMapInSight
+
+    private var isOver: Bool { journey.states.contains(.left) || journey.arrival == nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            PairLayout(alignment: .firstTextBaseline) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) { times }
+                    VStack(alignment: .leading, spacing: 2) { times }
+                }
+                .layoutPriority(1)
+            } trailing: {
+                if let duration = journey.duration { Text(duration).fontWeight(.medium).fixedSize() }
+            }
+            FlowLayout {
+                ForEach(journey.steps.indices, id: \.self) { StepView(step: journey.steps[$0]) }
+            }
+            PairLayout(alignment: .top) {
+                FlowLayout(spacing: 10) {
+                    Text(journey.facts.joined(separator: " · "))
+                    ForEach(journey.states, id: \.self) { StateView(state: $0) }
+                }
+            } trailing: {
+                HStack(spacing: 4) {
+                    if let label = journey.label { Text(label).fontWeight(.semibold) }
+                    if isMarked { Image(systemName: "map.fill") }
+                }
+                .fixedSize()
+            }
+            .font(.footnote)
+        }
+        .monospacedDigit()
+        .foregroundStyle(isOver ? .secondary : .primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(journey.spoken)
+        .accessibilityValue(isMarked ? Text("Sulla mappa") : Text(verbatim: ""))
+    }
+
+    private var isMarked: Bool { isOnMap && isMapInSight }
+
+    @ViewBuilder private var times: some View {
+        clock(journey.departure)
+        if let arrival = journey.arrival {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "arrow.right").font(.footnote.weight(.semibold))
+                clock(arrival)
+            }
+        }
+    }
+
+    private func clock(_ end: JourneySummary.End) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let day = end.day { Text(day).font(.footnote) }
+            Text(end.clock).font(.title3.weight(.semibold)).strikethrough(journey.arrival == nil)
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+private struct StepView: View {
+    let step: JourneySummary.Step
+
+    @Environment(\.redactionReasons) private var redaction
+
+    var body: some View {
+        switch step {
+        case .ride(let line):
+            if redaction.isEmpty {
+                LineBadge(line: line)
+            } else {
+                // Its colour is not a text: it would stay.
+                LineBadge(line: line).hidden().background(.quaternary, in: .rect(cornerRadius: 6))
+            }
+        case .walk(let minutes): own(symbol: "figure.walk", minutes: minutes)
+        case .shared(let mode, let minutes): own(symbol: mode.sharedSymbol, minutes: minutes)
+        }
+    }
+
+    private func own(symbol: String, minutes: Int) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: symbol).font(.subheadline)
+            Text(minutes, format: .number).font(.footnote)
+        }
+    }
+}
+
+private struct StateView: View {
+    let state: JourneySummary.State
+
+    var body: some View {
+        switch state {
+        case .left: Text("Troppo tardi").fontWeight(.semibold)
+        case .broken(let text): Text(text).fontWeight(.semibold).foregroundStyle(.canceled)
+        case .tightChange(let text): Text(text).fontWeight(.medium).foregroundStyle(.late)
+        case .live(let delay, let line):
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if !delay.isOld { LiveSymbol() }
+                if let line { Text(line) }
+                DelayText(delay: delay)
+            }
+        case .alerts(let count):
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)
+                Text("\(count) avvisi")
+            }
+        }
+    }
+}

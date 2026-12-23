@@ -21,7 +21,7 @@ A map that never goes away, and one panel with all the rest.
 | iPhone upright | Sheet at the bottom with three heights: low (search field only), half, full |
 | iPhone on its side, iPad | Floating column on the left, over the map |
 
-- One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options of a search open on top, as a second sheet that closes with a choice.
+- One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options and the time of a search open on top, as a second sheet that closes with a choice.
 - **Native look** (decision of the owner, December 2026): the Liquid Glass of iOS and Apple's Human Interface Guidelines. The rules, with the guideline behind each one, are in [design.md](design.md).
 - Pages that are read (journey, trip) open at full height, pages that belong to a point of the map (stop, shared vehicle) at half height. The app remembers the height that the traveller chose for the journey (R 2).
 - Turning the phone keeps the page, the scroll position and the map area.
@@ -103,10 +103,12 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 
 - Starts by itself when both ends are known, and only when an input changes. Coming back never repeats the search and never moves the list. Results older than 2 minutes offer "Aggiorna".
 - Visible: the time ("Parti ora", "Parti alle", "Arriva entro"). Behind **Opzioni**: means to avoid, most changes, longest walk, walking speed, shared vehicles. The button says what is on: "Opzioni: senza bus" (R 14). Options are remembered, the time is not.
-- A row has six facts: times, duration, sequence of lines, changes, minutes on foot, state (live, late, tight change) (R 17). At least four rows on a full panel.
-- In order of time, as people read a timetable, with labels for the choice: "più veloce", "meno cambi", "meno a piedi" (R 15). Travel that feels shorter (walking counts 1.7 times, waiting 1.8, a change 5 minutes) decides which journey the map shows first.
-- "Prima" at the top and "Dopo" at the bottom add journeys without losing the others.
-- Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. A failed network has another text and "Riprova".
+- A row has six facts: times, duration, sequence of lines, changes, minutes on foot, state (live, late, tight change) (R 17). At least four rows on a full panel. A long sequence goes on in a second line, nothing is cut.
+- In order of time, as people read a timetable, with labels for the choice: "più veloce", "meno cambi", "meno a piedi" (R 15). Travel that feels shorter (walking counts 1.7 times, waiting 1.8, a change 5 minutes) decides which journey the map shows first. A swipe on another row shows that one, and a small map marks the row that is shown.
+- A journey that cannot be started any more stays in its place, grey, with "Troppo tardi": it tells what was missed. When it is too late for all of them the list says it, with "Parti ora".
+- "Prima" at the top and "Dopo" at the bottom add journeys without losing the others. After "Prima" the journey that was the first one stays in sight, with the earlier ones over it.
+- Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. It says until when it has looked. A failed network has another text and "Riprova".
+- Without the own position the page says why, and offers another start: not allowed, not asked yet, or not found in ten seconds.
 
 ### 7. Journey detail
 

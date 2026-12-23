@@ -1,6 +1,6 @@
 import Domain
 
-/// From where to where, as the traveller chose it.
+/// From where to where and when, as the traveller chose it.
 nonisolated struct Route: Codable, Hashable {
     enum End: Codable, Hashable {
         /// Wherever the traveller is at the moment of the search.
@@ -11,6 +11,8 @@ nonisolated struct Route: Codable, Hashable {
     /// `nil`: not chosen yet.
     var origin: End? = .ownPosition
     var destination: End?
+    /// It belongs to this search and not to the options, which are remembered: another end keeps it, a new search does not.
+    var time = JourneyRequest.Time.now
 }
 
 /// What a choice on the search page is for.

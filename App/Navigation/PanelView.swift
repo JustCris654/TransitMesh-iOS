@@ -58,7 +58,12 @@ struct PanelView: View {
             PointPickerScreen(goal: goal, name: name)
                 .showsOnMap(MapContent(isPicking: true), page: page)
         case .journeys(let route):
-            JourneysScreen(route: route).showsOnMap(page: page)
+            let model = journeys(of: route)
+            JourneysScreen(model: model)
+                .showsOnMap(MapContent(paths: model.paths), page: page)
+        case .journey(let open):
+            JourneyScreen(open: open, list: journeys(of: open.route))
+                .showsOnMap(MapContent(paths: open.journey.mapPaths), page: page)
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
         case .options:
@@ -70,5 +75,10 @@ struct PanelView: View {
         case .sources:
             SourcesScreen(backend: services.backend).showsOnMap(page: page)
         }
+    }
+
+    /// One model for the list and for the journey that is open: what one learns, the other shows.
+    private func journeys(of route: Route) -> JourneysModel {
+        router.model(for: .journeys(route)) { JourneysModel(route: route, services: services) }
     }
 }

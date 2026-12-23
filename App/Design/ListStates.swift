@@ -6,23 +6,18 @@ import SwiftUI
 // their `FailureRow`.
 
 /// Rows with the final shape, without text. After a second they say what is coming.
-struct LoadingRows: View {
+struct LoadingRows<Row: View>: View {
     let text: LocalizedStringKey
+    @ViewBuilder let row: (Int) -> Row
 
     @State private var isSlow = false
 
     var body: some View {
         Section {
             ForEach(0..<5, id: \.self) { index in
-                HStack {
-                    Text(verbatim: "0000")
-                    Text(verbatim: index.isMultiple(of: 2) ? "Una direzione lunga" : "Una direzione")
-                    Spacer()
-                    Text(verbatim: "00 min")
-                }
-                .padding(.vertical, 10)
-                .redacted(reason: .placeholder)
-                .accessibilityHidden(true)
+                row(index)
+                    .redacted(reason: .placeholder)
+                    .accessibilityHidden(true)
             }
         } header: {
             if isSlow { Text(text) }
@@ -34,21 +29,53 @@ struct LoadingRows: View {
     }
 }
 
+extension LoadingRows where Row == LoadingLine {
+    /// Rows of one line, as most lists have.
+    init(text: LocalizedStringKey) {
+        self.init(text: text) { LoadingLine(isLong: $0.isMultiple(of: 2)) }
+    }
+}
+
+struct LoadingLine: View {
+    let isLong: Bool
+
+    var body: some View {
+        HStack {
+            Text(verbatim: "0000")
+            Text(verbatim: isLong ? "Una direzione lunga" : "Una direzione")
+            Spacer()
+            Text(verbatim: "00 min")
+        }
+        .padding(.vertical, 10)
+    }
+}
+
 /// Instead of the rows, when there are none: why, and what to do.
 struct Notice: View {
+    struct Action {
+        let title: LocalizedStringKey
+        let run: () -> Void
+    }
+
     let title: String
     var detail: String?
     var symbol: String
     var actionTitle: LocalizedStringKey = "Riprova"
     var action: (() -> Void)?
+    /// What else to try, after `action`.
+    var others: [Action] = []
 
     var body: some View {
         ContentUnavailableView {
             Label(title, systemImage: symbol)
         } description: {
-            if let detail { Text(detail) }
+            // In a list a detail that has just come can be cut to one line.
+            if let detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
         } actions: {
-            if let action { Button(actionTitle, action: action).buttonStyle(.bordered).controlSize(.large) }
+            let all = (action.map { [Action(title: actionTitle, run: $0)] } ?? []) + others
+            ForEach(all.indices, id: \.self) { Button(all[$0].title, action: all[$0].run) }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
         }
     }
 }

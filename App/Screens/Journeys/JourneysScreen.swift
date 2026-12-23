@@ -1,11 +1,545 @@
+import Domain
 import SwiftUI
 
-/// Holds the place of the journeys.
 struct JourneysScreen: View {
-    let route: Route
+    @Bindable var model: JourneysModel
+    @Environment(Router.self) private var router
+    /// Confirmed on the wheels, for when they are gone: the new time makes this page again.
+    @State private var chosenTime: JourneyRequest.Time?
 
     var body: some View {
-        PanelList { Text("I viaggi arrivano presto") }
-            .navigationTitle("Viaggi")
+        PanelList {
+            Section {
+                EndsRow(route: model.route, position: model.position)
+                ChoicesRow(model: model)
+            }
+            results
+        }
+        .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
+        .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
+        .toolbar {
+            if model.isOld {
+                if model.isSearching {
+                    ProgressView()
+                } else {
+                    Button("Aggiorna", action: model.searchAgain)
+                }
+            }
+        }
+        .sheet(item: $model.sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in
+            switch sheet {
+            case .options: OptionsSheet(preferences: model.preferences)
+            case .departure: TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(model.draft) }
+            case .arrival: TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(model.draft) }
+            }
+        }
+        .whileVisible { model.tick() }
+        .whileVisible(id: model.query) { await model.search() }
+        .whileVisible(id: model.earlier) { await load(.earlier) }
+        .whileVisible(id: model.later) { await load(.later) }
+        // The one that the traveller opens is on the map also after coming back.
+        .onChange(of: router.path.last) { _, page in
+            if case .journey(let open) = page { model.showOnMap(open.journey.id) }
+        }
+    }
+
+    private func show(_ time: JourneyRequest.Time) {
+        var route = model.route
+        route.time = time
+        router.show(route)
+    }
+
+    private func load(_ side: JourneyPlan.Side) async -> Duration? {
+        await model.loadMore(on: side)
+        return nil
+    }
+
+    /// In the bar, where it is in sight wherever the list is.
+    private var age: String? {
+        guard model.isOld, let plan = model.plan else { return nil }
+        return String(localized: "Aggiornato \(Texts.age(of: plan.receivedAt, now: model.now))")
+    }
+
+    private var failure: BackendError? {
+        if case .failed(let failure) = model.problem { failure } else { nil }
+    }
+
+    // MARK: Results
+
+    @ViewBuilder private var results: some View {
+        if model.route.destination == nil {
+            Notice(
+                title: String(localized: "Dove vuoi andare?"), symbol: "mappin.and.ellipse",
+                actionTitle: "Scegli la destinazione", action: chooseDestination)
+        } else if model.route.origin == nil {
+            Notice(
+                title: String(localized: "Da dove parti?"), symbol: "smallcircle.filled.circle",
+                actionTitle: "Scegli la partenza", action: chooseOrigin)
+        } else if !model.query.isPositionAllowed {
+            PositionNotice(location: model.location, choose: choosePosition)
+        } else if let plan = model.plan {
+            if plan.journeys.isEmpty {
+                NothingFound(model: model, plan: plan) { show(.now) }
+            } else {
+                list(plan)
+            }
+        } else if let problem = model.problem {
+            notice(problem)
+        } else {
+            SearchingRows()
+        }
+    }
+
+    private func list(_ plan: JourneyPlan) -> some View {
+        Section {
+            if let failure {
+                FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
+            }
+            GapRows(plan: plan, feedNames: model.feedNames)
+            if plan.journeys.allSatisfy(model.hasLeft) { tooLate }
+            MoreRow(side: .earlier, model: model)
+            ForEach(plan.journeys) { journey in
+                JourneyLink(journey: journey, model: model)
+                    .reportsScroll(journey.id, to: $model.scroll)
+            }
+            MoreRow(side: .later, model: model)
+        } footer: {
+            if model.problem == nil { AgeText(receivedAt: plan.receivedAt) }
+        }
+    }
+
+    private var tooLate: some View {
+        PairLayout {
+            Label("Ormai è tardi per tutti", systemImage: "clock").labelStyle(.aligned)
+        } trailing: {
+            Button {
+                if model.time == .now { model.searchAgain() } else { show(.now) }
+            } label: {
+                Text(model.time == .now ? "Aggiorna" : "Parti ora").frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+        }
+        .listRowInsets(.vertical, 4)
+    }
+
+    @ViewBuilder private func notice(_ problem: JourneysModel.Problem) -> some View {
+        switch problem {
+        case .positionNotFound:
+            Notice(
+                title: String(localized: "Non trovo la tua posizione"),
+                detail: String(localized: "Al chiuso o sotto terra può succedere."), symbol: "location.slash",
+                action: model.searchAgain, others: [.init(title: "Scegli un altro punto", run: choosePosition)])
+        case .sameEnds:
+            Notice(
+                title: String(localized: "Partenza e arrivo sono quasi lo stesso punto"),
+                detail: String(localized: "Tra i due ci sono meno di 50 metri."), symbol: "mappin.and.ellipse",
+                actionTitle: "Cambia la destinazione", action: chooseDestination)
+        case .failed(.outsideCoverage(let end?)):
+            Notice(
+                title: end == .origin
+                    ? String(localized: "La partenza è fuori dalla zona coperta")
+                    : String(localized: "L'arrivo è fuori dalla zona coperta"),
+                detail: String(localized: "Per ora c'è solo l'Italia."), symbol: "map",
+                actionTitle: end == .origin ? "Cambia la partenza" : "Cambia la destinazione",
+                action: end == .origin ? chooseOrigin : chooseDestination)
+        case .failed(.dateOutOfRange):
+            Notice(
+                title: BackendError.dateOutOfRange.title, detail: String(localized: "Prova un giorno più vicino."),
+                symbol: "calendar", actionTitle: "Parti ora", action: model.time == .now ? nil : { show(.now) })
+        case .failed(let failure):
+            Notice(failure: failure, retry: model.searchAgain)
+        }
+    }
+
+    private func chooseOrigin() { router.path.append(.search(.newOrigin(of: model.route))) }
+    private func chooseDestination() { router.path.append(.search(.newDestination(of: model.route))) }
+    /// Instead of the own position, at whichever end it is.
+    private func choosePosition() { model.route.origin == .ownPosition ? chooseOrigin() : chooseDestination() }
+}
+
+// MARK: Ends and choices
+
+/// All the symbols of the page in one column. The style of a list gives them one that is as wide as the row wants.
+private struct AlignedLabelStyle: LabelStyle {
+    @ScaledMetric private var column = 24
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon.frame(width: column).accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == AlignedLabelStyle {
+    fileprivate static var aligned: AlignedLabelStyle { AlignedLabelStyle() }
+}
+
+private struct EndsRow: View {
+    let route: Route
+    let position: LocationService.Position?
+    @Environment(Router.self) private var router
+    @ScaledMetric private var column = 24
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                EndLink(
+                    end: route.origin, position: position, symbol: "smallcircle.filled.circle", role: "Partenza",
+                    missing: "Scegli la partenza", goal: .newOrigin(of: route))
+                Divider().padding(.leading, column + 8)
+                EndLink(
+                    end: route.destination, position: position, symbol: "mappin.circle", role: "Arrivo",
+                    missing: "Scegli la destinazione", goal: .newDestination(of: route))
+            }
+            Button {
+                router.show(Route(origin: route.destination, destination: route.origin, time: route.time))
+            } label: {
+                Label("Scambia partenza e arrivo", systemImage: "arrow.up.arrow.down")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .disabled(route.origin == nil && route.destination == nil)
+        }
+        .listRowInsets(.vertical, 2)
+    }
+}
+
+private struct EndLink: View {
+    let end: Route.End?
+    let position: LocationService.Position?
+    let symbol: String
+    let role: LocalizedStringKey
+    let missing: LocalizedStringKey
+    let goal: SearchGoal
+
+    var body: some View {
+        NavigationLink(value: Page.search(goal)) {
+            HStack {
+                Label {
+                    VStack(alignment: .leading, spacing: 1) {
+                        if let end {
+                            Text(end.title).lineLimit(2)
+                            if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                        } else {
+                            Text(missing).foregroundStyle(.tint)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: end == .ownPosition ? "location.fill" : symbol)
+                }
+                .labelStyle(.aligned)
+                Spacer(minLength: 0)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .navigationLinkIndicatorVisibility(.hidden)
+        .accessibilityLabel(role)
+        .accessibilityValue([end?.title ?? String(localized: "da scegliere"), detail].compactMap(\.self).joined(separator: ", "))
+    }
+
+    private var detail: String? {
+        guard end == .ownPosition else {
+            // "Roma Termini, Roma" says it twice.
+            return end?.locality.flatMap { end?.title.localizedStandardContains($0) == true ? nil : $0 }
+        }
+        guard let position, position.accuracy > 200 else { return nil }
+        return String(localized: "Approssimativa, entro \(Texts.distance(position.accuracy))")
+    }
+}
+
+nonisolated extension Route.End {
+    var title: String {
+        switch self {
+        case .ownPosition: String(localized: "La mia posizione")
+        case .chosen(.point(_, let address?)): String(localized: "Vicino a \(address.name)")
+        case .chosen(let end): end.name ?? String(localized: "Punto sulla mappa")
+        }
+    }
+
+    var locality: String? { if case .chosen(let end) = self { end.locality } else { nil } }
+}
+
+/// When, and how: what is on is in the text of the button.
+private struct ChoicesRow: View {
+    @Bindable var model: JourneysModel
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                time.fixedSize()
+                Spacer(minLength: 8)
+                options.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                time
+                options
+            }
+        }
+        .buttonStyle(.borderless)
+        .listRowInsets(.vertical, 0)
+    }
+
+    private var time: some View {
+        Menu {
+            // Not a picker: the time that is on can be changed too.
+            choice("Parti ora", isOn: model.time == .now) {
+                var route = model.route
+                route.time = .now
+                if model.time != .now { router.show(route) }
+            }
+            choice("Parti alle…", isOn: model.time.isDeparture) { open(.departure) }
+            choice("Arriva entro…", isOn: model.time.isArrival) { open(.arrival) }
+        } label: {
+            label(model.time.text(from: model.now), symbol: "clock", opensMenu: true)
+        }
+    }
+
+    private var options: some View {
+        Button {
+            model.sheet = .options
+        } label: {
+            let changes = model.preferences.options.changes
+            label(
+                changes.isEmpty ? String(localized: "Opzioni") : String(localized: "Opzioni: \(changes.joined(separator: ", "))"),
+                symbol: "slider.horizontal.3")
+        }
+    }
+
+    private func choice(_ title: LocalizedStringKey, isOn: Bool, _ choose: @escaping () -> Void) -> some View {
+        Toggle(title, isOn: Binding(get: { isOn }, set: { _ in choose() }))
+    }
+
+    private func label(_ text: String, symbol: String, opensMenu: Bool = false) -> some View {
+        Label {
+            HStack(spacing: 6) {
+                // The time is always whole. Of many options the first ones are enough: the sheet has them all.
+                Text(text).lineLimit(opensMenu ? nil : 3).multilineTextAlignment(.leading)
+                if opensMenu { Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true) }
+            }
+        } icon: {
+            Image(systemName: symbol)
+        }
+        .labelStyle(.aligned)
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+
+    private func open(_ sheet: JourneysModel.Sheet) {
+        model.draft =
+            switch model.time {
+            case .departure(let date), .arrival(let date): date
+            // The next five minutes: a time that is nearly gone is not worth a choice.
+            case .now: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
+            }
+        model.sheet = sheet
+    }
+}
+
+// MARK: Rows
+
+private struct JourneyLink: View {
+    let journey: Journey
+    let model: JourneysModel
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let summary = JourneySummary(
+            journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), now: model.now)
+        if let request = model.request {
+            NavigationLink(value: Page.journey(OpenJourney(journey: journey, request: request, route: model.route))) {
+                JourneyRow(journey: summary, isOnMap: model.shown == journey.id)
+            }
+            .navigationLinkIndicatorVisibility(.hidden)
+            .swipeActions { showOnMap }
+            .contextMenu { showOnMap }
+        }
+    }
+
+    private var showOnMap: some View {
+        Button("Mostra sulla mappa", systemImage: "map") {
+            model.showOnMap(journey.id)
+            if router.height == .full { router.height = .half }
+        }
+        .tint(.accentColor)
+    }
+}
+
+/// "Prima" over the journeys, "Dopo" under them.
+private struct MoreRow: View {
+    let side: JourneyPlan.Side
+    let model: JourneysModel
+
+    var body: some View {
+        if model.offersMore(on: side) {
+            switch model.more(on: side) {
+            case .offered:
+                Button {
+                    model.askMore(on: side)
+                } label: {
+                    label
+                }
+            case .loading:
+                HStack {
+                    label
+                    Spacer()
+                    ProgressView()
+                }
+                .foregroundStyle(.secondary)
+            case .failed(let failure):
+                PairLayout {
+                    Label {
+                        Text(failure.title)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
+                    }
+                    .labelStyle(.aligned)
+                } trailing: {
+                    Button {
+                        model.askMore(on: side)
+                    } label: {
+                        Text("Riprova").frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                .listRowInsets(.vertical, 4)
+            case .ended:
+                Text(side == .earlier ? "Nessun altro viaggio nelle 12 ore prima" : "Nessun altro viaggio nelle 12 ore dopo")
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private var label: some View {
+        Label(side == .earlier ? "Prima" : "Dopo", systemImage: side == .earlier ? "chevron.up" : "chevron.down")
+            .labelStyle(.aligned)
+            .accessibilityLabel(side == .earlier ? "Viaggi prima" : "Viaggi dopo")
+    }
+}
+
+/// Quiet: the journeys that are here are right, but others can be missing.
+private struct GapRows: View {
+    let plan: JourneyPlan
+    let feedNames: FeedNames
+
+    var body: some View {
+        ForEach(texts, id: \.self) { text in
+            Label {
+                Text(text).font(.footnote)
+            } icon: {
+                Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
+            }
+            .labelStyle(.aligned)
+        }
+    }
+
+    private var texts: [String] {
+        [
+            plan.silentFeeds.isEmpty ? nil : feedNames.silence(of: plan.silentFeeds),
+            plan.expiredFeeds.isEmpty ? nil : feedNames.absence(of: plan.expiredFeeds),
+        ].compactMap(\.self)
+    }
+}
+
+// MARK: Nothing to show
+
+private struct SearchingRows: View {
+    var body: some View {
+        LoadingRows(text: "Cerco i viaggi") { _ in JourneyRow(journey: .placeholder) }
+    }
+}
+
+/// The own position is an end of the route, and the app may not know it.
+private struct PositionNotice: View {
+    let location: LocationService
+    let choose: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if location.permission == .denied {
+            Notice(
+                title: String(localized: "Posizione non consentita"),
+                detail: String(localized: "Scegli un altro punto, o consentila a TransitMesh nelle Impostazioni."),
+                symbol: "location.slash", actionTitle: "Scegli un altro punto", action: choose,
+                others: [.init(title: "Impostazioni", run: openSettings)])
+        } else {
+            Notice(
+                title: String(localized: "Serve la tua posizione"),
+                detail: String(localized: "Solo per cercare questo viaggio."), symbol: "location",
+                actionTitle: "Usa la mia posizione", action: location.request,
+                others: [.init(title: "Scegli un altro punto", run: choose)])
+        }
+    }
+
+    private func openSettings() {
+        if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+    }
+}
+
+/// The server has answered that there is no journey: until when it has looked, and what can change the answer.
+private struct NothingFound: View {
+    let model: JourneysModel
+    let plan: JourneyPlan
+    let leaveNow: () -> Void
+
+    var body: some View {
+        switch model.more(on: side) {
+        case .loading: SearchingRows()
+        case .failed(let failure): Notice(failure: failure) { model.askMore(on: side) }
+        case .offered, .ended: answer
+        }
+    }
+
+    @ViewBuilder private var answer: some View {
+        // Without the timetables of someone "no journey" would not be true.
+        if !plan.silentFeeds.isEmpty {
+            Notice(
+                title: model.feedNames.silence(of: plan.silentFeeds), detail: BackendError.timetablesUnavailable.detail,
+                symbol: "exclamationmark.circle", action: model.searchAgain, others: wider)
+        } else if !plan.expiredFeeds.isEmpty {
+            Notice(
+                title: model.feedNames.absence(of: plan.expiredFeeds), detail: reach, symbol: "calendar",
+                actionTitle: "Parti ora", action: model.time == .now ? nil : leaveNow, others: further + wider)
+        } else {
+            Notice(title: String(localized: "Nessun viaggio trovato"), detail: reach, symbol: "clock", others: further + wider)
+        }
+    }
+
+    /// Where an arrival cannot be made, there may be an earlier one.
+    private var side: JourneyPlan.Side { model.time.isArrival ? .earlier : .later }
+
+    private var reach: String? {
+        guard let request = model.request else { return nil }
+        let limit = ServiceTime(chosen: plan.horizon(of: request))
+        switch (side, limit.day(from: model.now)) {
+        case (.later, nil): return String(localized: "Ho cercato partenze fino alle \(limit.clock).")
+        case (.later, let day?): return String(localized: "Ho cercato partenze fino a \(day) alle \(limit.clock).")
+        case (.earlier, nil): return String(localized: "Ho cercato partenze dalle \(limit.clock).")
+        case (.earlier, let day?): return String(localized: "Ho cercato partenze da \(day) alle \(limit.clock).")
+        }
+    }
+
+    private var further: [Notice.Action] {
+        [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.askMore(on: side) }]
+    }
+
+    /// The options that leave journeys out.
+    private var wider: [Notice.Action] {
+        let options = model.preferences.options
+        var actions: [Notice.Action] = []
+        if let walk = JourneyOptions.walks.first(where: { $0 > options.maxWalk }), options.maxWalk < 3000 {
+            actions.append(.init(title: "Cammina fino a \(Texts.distance(Double(walk)))") { model.change { $0.maxWalk = walk } })
+        }
+        if !options.avoided.isEmpty { actions.append(.init(title: "Usa tutti i mezzi") { model.change { $0.avoided = [] } }) }
+        if options.maxChanges != nil { actions.append(.init(title: "Con più cambi") { model.change { $0.maxChanges = nil } }) }
+        return actions
     }
 }

@@ -57,6 +57,11 @@ nonisolated enum Texts {
         return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
     }
 
+    /// "4 ore e 14 minuti".
+    static func spokenDuration(minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+
     /// "80 m", "1,2 km".
     static func distance(_ metres: Double) -> String {
         measured(metres).formatted(.measurement(width: .abbreviated, usage: .road))

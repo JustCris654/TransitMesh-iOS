@@ -13,6 +13,7 @@ nonisolated enum Page: Codable, Hashable {
     /// The map under a pin, for the same goals as the search.
     case pointPicker(SearchGoal)
     case journeys(Route)
+    case journey(OpenJourney)
     case savedPlaces
     /// Of every search, from the settings.
     case options
@@ -23,7 +24,7 @@ nonisolated enum Page: Codable, Hashable {
     var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .pointPicker: .half
-        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
+        case .trip, .search, .journeys, .journey, .savedPlaces, .options, .settings, .sources: .full
         }
     }
 }
@@ -40,6 +41,22 @@ nonisolated struct TripReference: Codable, Hashable {
     let headsign: String?
     let trainNumber: String?
     let boarding: Boarding?
+}
+
+/// A journey of a list. Complete on its own: it can be saved, and guide without asking anything else.
+nonisolated struct OpenJourney: Codable, Hashable {
+    /// As it was when the traveller opened it, so that the page stays the same one while its times change. How it stands
+    /// now is in the list of `route`: see `JourneysModel.replace`.
+    let journey: Journey
+    /// The search that found it.
+    let request: JourneyRequest
+    let route: Route
+
+    /// The path of a page is compared and looked up often, and a journey has thousands of points.
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(journey.id)
+        hasher.combine(route)
+    }
 }
 
 nonisolated enum PanelHeight: String, Codable {

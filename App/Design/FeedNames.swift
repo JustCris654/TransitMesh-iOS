@@ -16,6 +16,23 @@ final class FeedNames {
         self.backend = backend
     }
 
+    /// For feeds that did not answer.
+    func silence(of feeds: [String]) -> String {
+        few(feeds).map { String(localized: "Gli orari di \($0) non rispondono") }
+            ?? String(localized: "Alcuni orari non rispondono")
+    }
+
+    /// For feeds without a timetable for the day of a journey.
+    func absence(of feeds: [String]) -> String {
+        few(feeds).map { String(localized: "Mancano gli orari di \($0) per questo giorno") }
+            ?? String(localized: "Mancano alcuni orari per questo giorno")
+    }
+
+    /// A long journey can miss ten of them: their names would take the place of the journeys.
+    private func few(_ feeds: [String]) -> String? {
+        feeds.count > 3 ? String(localized: "\(feeds.count) operatori") : list(feeds)
+    }
+
     /// "Trenitalia e ATAC", `nil` while a name is not known: the ids are for the developers.
     func list(_ feeds: [String]) -> String? {
         let known = feeds.compactMap { names?[$0] }

@@ -27,7 +27,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - **The search field is in the bar**, in the place of the title, as in the panel of Apple's maps: a low panel shows nothing else. It is the field of the system (`UISearchTextField`), because `searchable` puts it under the title or at the bottom of a phone. What is chosen or set often comes under it as one line of chips.
 - What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart.
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
-- Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures and stops of a trip. Ours: there the time is at the right edge, and an arrow on each row would take its place.
+- Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures, journeys and stops of a trip. Ours: there a time is at the right edge, and an arrow on each row would take its place.
 - A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time.
 - Nothing to show: `ContentUnavailableView` through `Notice`. Loading: rows of the final shape, redacted.
 
@@ -43,7 +43,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 | Text | Style |
 | --- | --- |
-| Minutes of a departure | `title3`, semibold, digits of one width |
+| Minutes of a departure, clocks of a journey | `title3`, semibold, digits of one width |
 | Direction, stop | `body`; bold for the stop of the traveller |
 | Clock, delay, next times, number of a train | `footnote` |
 | Badge of a line | `subheadline`, bold |
