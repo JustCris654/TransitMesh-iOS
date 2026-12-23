@@ -13,6 +13,21 @@ extension String {
             }
     }
 
+    /// As a name on the map, not as a text that someone is typing.
+    package var isNameOfStreet: Bool {
+        startsWithKindOfStreet || folded.words.first?.isGermanStreet == true
+    }
+
+    /// The words that tell whether two names are the same. The saints have one form, because the operators shorten them.
+    package var nameWords: [String] {
+        withoutQuay.folded.words.filter { !littleWords.contains($0) }.map { saints.contains($0) ? "s" : $0 }
+    }
+
+    /// `Rialto "A"` and `Burano (A)` are quays of one stop. The address server loses the last quotation mark.
+    package var withoutQuay: String {
+        replacing(/\s*["(]\w{1,2}[")]?$/, with: "")
+    }
+
     private var folded: String {
         folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
@@ -46,3 +61,6 @@ private let kindsOfStreet: Set<String> = [
 private let numberedByOperators: Set<String> = [
     "linea", "linee", "linie", "bus", "autobus", "tram", "metro", "treno", "binario", "fermata", "terminal",
 ]
+
+private let littleWords: Set<String> = ["di", "del", "dello", "della", "dell", "dei", "degli", "delle", "de", "d"]
+private let saints: Set<String> = ["san", "santo", "santa", "sant", "santi", "ss"]

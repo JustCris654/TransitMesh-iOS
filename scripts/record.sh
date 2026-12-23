@@ -1,12 +1,14 @@
 #!/bin/bash
 # Records again the answers that the tests of Core use, as they come from the network: gRPC-web frames with gzip.
-#   scripts/record.sh <address of a backend>
+# And those of the address server, a Pelias, without its own address and without what the app does not read.
+#   scripts/record.sh <address of a backend> <address of a Pelias>
 # Run it by day: the board needs vehicles in real time and the first journey a shared bicycle.
 # Only feeds with open data may be in the repository: another one stops the script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-server="${1:?usage: scripts/record.sh <address of a backend>}"
+server="${1:?usage: scripts/record.sh <address of a backend> <address of a Pelias>}"
+addresses="${2:?usage: scripts/record.sh <address of a backend> <address of a Pelias>}"
 open_feeds='actv-aut|actv-nav|trenitalia|tt-urbano|tt-extra|sta|roma'
 recorded=Core/Tests/BackendTests/Recorded
 protoc=build/protoc-37.1/bin/protoc
@@ -30,6 +32,16 @@ record() {
         echo "$1: not only open feeds"
         exit 1
     fi
+}
+
+# file, call, parameters
+record_addresses() {
+    local answer="$work/$1.json" call="$2" parameter parameters=(--data-urlencode lang=it)
+    shift 2
+    for parameter in "$@"; do parameters+=(--data-urlencode "$parameter"); done
+    curl --fail --silent --show-error --get "${parameters[@]}" "$addresses/v1/$call" \
+        | jq --compact-output 'del(.geocoding, .bbox) | .features[] |= del(.bbox)
+            | .features[].properties |= with_entries(select(.key | test("gid$|^country|^macroregion") | not))' >"$answer"
 }
 
 field() { sed -n "s/^ *$2: \"\(.*\)\"/\1/p" "$work/$1.txt" | head -1; }
@@ -81,5 +93,15 @@ bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_siz
 record sharing-stations sharing SharingService ListSharingStations "$senigallia"
 record shared-vehicles sharing SharingService ListSharingVehicles "$bergamo"
 
-mv "$work"/*.grpc "$recorded/"
-du -ch "$recorded"/*.grpc
+# As the app asks. A house number, a stop of Venice among hotels and bridges, a German street of a town.
+autocomplete() {
+    record_addresses "$1" autocomplete "text=$2" "layers=$3" size=20 categories= "focus.point.lat=$4" "focus.point.lon=$5"
+}
+layers=street,venue,locality,localadmin,neighbourhood
+autocomplete addresses-number 'via piave 12 mestre' "$layers,address" 45.48 12.23
+autocomplete addresses-rialto 'rialto' "$layers" 45.44 12.34
+autocomplete addresses-german 'bahnhofstrasse meran' "$layers" 46.5 11.36
+record_addresses address-at reverse point.lat=45.4907 point.lon=12.2355 boundary.circle.radius=0.15 layers=address,street size=1
+
+mv "$work"/*.grpc "$work"/*.json "$recorded/"
+du -ch "$recorded"/*.grpc "$recorded"/*.json

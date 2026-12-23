@@ -5,11 +5,13 @@ import Testing
 
 @testable import Backend
 
-/// A backend that gives prepared answers, one for each request in their order. The client is the real one.
+/// A server that gives prepared answers, one for each request in their order. The clients are the real ones.
 final class FakeServer: Sendable {
     enum Answer: Sendable {
         /// A file of `Recorded`, as it came from the network.
         case recorded(String)
+        /// The same, of the address server.
+        case recordedAddresses(String)
         case message(any Message)
         case error(status: Int, code: String?, message: String)
         case http(status: Int, type: String, body: Data)
@@ -38,6 +40,7 @@ final class FakeServer: Sendable {
     private let state: Mutex<State>
     private let info: Answer
     let client: BackendClient
+    var addresses: AddressClient { AddressClient(server: client.server, session: client.session) }
 
     /// `info`: the answer to every `GetInfo`, which the store asks next to the places. It is not one of the requests.
     init(_ answers: Answer..., info: Answer = .info()) {
@@ -57,6 +60,12 @@ final class FakeServer: Sendable {
     /// What the client asked in its request number `index`.
     func question<Question: Message>(_ index: Int, as: Question.Type = Question.self) throws -> Question {
         try Question(serializedBytes: state.withLock { $0.bodies[index] }.dropFirst(5))
+    }
+
+    /// What was asked in the address of the request number `index`.
+    func parameters(_ index: Int) -> [String: String] {
+        let items = URLComponents(url: requests[index].url!, resolvingAgainstBaseURL: false)!.queryItems!
+        return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value!) })
     }
 
     func waitForRequests(_ count: Int) async throws {
@@ -94,6 +103,8 @@ private final class FakeConnection: URLProtocol {
         switch server!.receive(request, body: request.httpBodyStream.map(Data.init(reading:)) ?? Data()) {
         case .recorded(let name):
             answer(body: recorded(name))
+        case .recordedAddresses(let name):
+            answer(type: "application/json; charset=utf-8", body: recorded(name, "json"))
         case .message(let message):
             answer(body: frame(try! message.serializedBytes()) + frame(Data("grpc-status:0\r\n".utf8), flags: 0x80))
         case .error(let status, let code, let message):
@@ -124,8 +135,8 @@ private final class FakeConnection: URLProtocol {
     }
 }
 
-func recorded(_ name: String) -> Data {
-    try! Data(contentsOf: Bundle.module.url(forResource: "Recorded/\(name)", withExtension: "grpc")!)
+func recorded(_ name: String, _ kind: String = "grpc") -> Data {
+    try! Data(contentsOf: Bundle.module.url(forResource: "Recorded/\(name)", withExtension: kind)!)
 }
 
 func frame(_ content: Data, flags: UInt8 = 0) -> Data {
