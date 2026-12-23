@@ -122,7 +122,7 @@ extension Address.Kind {
         case .health: "cross.case"
         case .worship: "building"
         case .culture: "building.columns"
-        case .office: "envelope"
+        case .office: "flag"
         case .place: "mappin.circle"
         }
     }
