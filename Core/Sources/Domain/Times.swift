@@ -1,0 +1,57 @@
+import Foundation
+
+/// A moment, with the clock of the place where it happens.
+///
+/// The instant serves to sort and to count the minutes left. The offset serves to
+/// write the time as the board of the stop does, wherever the phone thinks it is.
+public struct ServiceTime: Hashable, Codable, Sendable, Comparable {
+    public var instant: Date
+    /// Seconds from UTC at the stop.
+    public var offset: Int
+
+    public init(instant: Date, offset: Int) {
+        self.instant = instant
+        self.offset = offset
+    }
+
+    public var timeZone: TimeZone {
+        TimeZone(secondsFromGMT: offset) ?? .gmt
+    }
+
+    public static func < (left: ServiceTime, right: ServiceTime) -> Bool {
+        left.instant < right.instant
+    }
+}
+
+public enum RunState: String, Codable, Sendable {
+    /// No real-time data: the times are those of the timetable.
+    case timetable
+    /// The times are predicted or measured.
+    case live
+    /// The run does not take place, or skips this stop.
+    case canceled
+    /// Not in the timetable.
+    case added
+
+    public var isLive: Bool { self == .live || self == .added }
+}
+
+/// The best known time, next to the one of the timetable.
+public struct RunTime: Hashable, Codable, Sendable {
+    public var best: ServiceTime
+    /// `nil` when it is not known, as for an added run.
+    public var scheduled: ServiceTime?
+
+    public init(best: ServiceTime, scheduled: ServiceTime? = nil) {
+        self.best = best
+        self.scheduled = scheduled
+    }
+
+    /// Whole minutes between the two times as they are written, so that 08:12 and 08:16
+    /// always differ by 4. Negative when early.
+    public var delayMinutes: Int? {
+        guard let scheduled else { return nil }
+        func minute(_ time: ServiceTime) -> Int { Int((time.instant.timeIntervalSince1970 / 60).rounded(.down)) }
+        return minute(best) - minute(scheduled)
+    }
+}

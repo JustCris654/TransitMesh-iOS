@@ -1,0 +1,35 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let settings: [SwiftSetting] = [
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+]
+
+let package = Package(
+    name: "Core",
+    platforms: [.iOS(.v26), .macOS(.v26)],
+    products: [
+        .library(name: "Domain", targets: ["Domain"]),
+        .library(name: "Backend", targets: ["Backend"]),
+    ],
+    dependencies: [
+        // Without its optional parts (field masks, delimited streams): nothing here uses them.
+        .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0", traits: [])
+    ],
+    targets: [
+        .target(name: "Domain", swiftSettings: settings),
+        .target(
+            name: "Backend",
+            dependencies: ["Domain", .product(name: "SwiftProtobuf", package: "swift-protobuf")],
+            swiftSettings: settings
+        ),
+        .testTarget(
+            name: "BackendTests",
+            dependencies: ["Backend", "Domain"],
+            resources: [.copy("Recorded")],
+            swiftSettings: settings
+        ),
+    ]
+)
