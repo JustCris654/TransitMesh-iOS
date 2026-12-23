@@ -7,7 +7,8 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
 private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
 
 @Test func aHouseNumberInATown() async throws {
-    let server = FakeServer(.recordedAddresses("addresses-number"))
+    let answer = FakeServer.Answer.recordedAddresses("addresses-number")
+    let server = FakeServer(answer, answer, answer)
     let addresses = try await server.addresses.addresses(named: "via piave,12 mestre ", near: mestre)
 
     let question = server.parameters(0)
@@ -15,7 +16,15 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(question["text"] == "via piave,12 mestre ")
     #expect(question["lang"] == "it")
     #expect(question["focus.point.lat"] == "45.48" && question["focus.point.lon"] == "12.23")
-    #expect(question["layers"]?.split(separator: ",").contains("address") == true)
+    func asksForHouseNumbers(_ index: Int) -> Bool? {
+        server.parameters(index)["layers"]?.split(separator: ",").contains("address")
+    }
+    #expect(asksForHouseNumbers(0) == true)
+    // The first number is of the street, not of a house.
+    _ = try await server.addresses.addresses(named: "p.zza 25 aprile", near: nil)
+    #expect(asksForHouseNumbers(1) == false)
+    _ = try await server.addresses.addresses(named: "p.zza 25 aprile, 3", near: nil)
+    #expect(asksForHouseNumbers(2) == true)
 
     let first = try #require(addresses.first)
     #expect(first.kind == .address)

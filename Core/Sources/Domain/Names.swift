@@ -14,6 +14,14 @@ extension String {
             }
     }
 
+    /// Whether it has the number of a house. The first number of "via 25 aprile" or "p.zza 5 giornate" belongs to the name.
+    package var hasHouseNumber: Bool {
+        let text = folded
+        let start = text.prefix { !$0.isNumber }.filter(\.isLetter)
+        let isOfTheName = start.isEmpty || start == "v" || kindsOfStreet.contains(start)
+        return text.words.count { $0.first?.isNumber == true } > (isOfTheName ? 1 : 0)
+    }
+
     /// As a name on the map, not as a text that someone is typing.
     package var isNameOfStreet: Bool {
         startsWithKindOfStreet || folded.words.first?.isGermanStreet == true

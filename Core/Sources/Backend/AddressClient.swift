@@ -21,11 +21,10 @@ public struct AddressClient: Sendable {
     @concurrent
     public func addresses(named text: String, near: Coordinate?) async throws -> [Address] {
         guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return [] }
-        // Asked for without a number in the text, the house numbers of one street hide everything else.
-        let hasNumber = text.split { !$0.isLetter && !$0.isNumber }.contains { $0.first?.isNumber == true }
         var question = [
             "text": text,
-            "layers": "street,venue,locality,localadmin,neighbourhood" + (hasNumber ? ",address" : ""),
+            // Asked for without a house number in the text, those of one street hide everything else.
+            "layers": "street,venue,locality,localadmin,neighbourhood" + (text.hasHouseNumber ? ",address" : ""),
             "size": "20",
             // Empty: all of them, and the answer says to which ones a place belongs.
             "categories": "",
