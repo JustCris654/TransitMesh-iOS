@@ -83,7 +83,6 @@ nonisolated extension Domain.Alert {
 
     fileprivate var period: String? {
         guard let endsAt else { return nil }
-        let day = Date.FormatStyle(timeZone: endsAt.timeZone).day().month(.wide)
-        return String(localized: "Fine: \(endsAt.instant.formatted(day)), \(endsAt.clock)")
+        return String(localized: "Fine: \(endsAt.date(from: .now)), \(endsAt.clock)")
     }
 }

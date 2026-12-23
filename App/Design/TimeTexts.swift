@@ -38,6 +38,14 @@ nonisolated extension ServiceTime {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: instant)).day
             ?? 0
     }
+
+    /// "31 dicembre", with the year when it is not this one.
+    func date(from now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let style = Date.FormatStyle(timeZone: timeZone).day().month(.wide)
+        return instant.formatted(calendar.isDate(now, equalTo: instant, toGranularity: .year) ? style : style.year())
+    }
 }
 
 nonisolated enum Texts {
