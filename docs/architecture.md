@@ -51,10 +51,11 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
 - When the app needs something that the API does not have, we ask the backend instead of working around it. `ListPlacesInBbox`, `GetPlaces` and `ListDepartures` came this way: the stop page of Venezia Mestre was 11 calls and 206 kB, now it is one call of about 7 kB.
+- The search of the app is one function that gives stops and addresses together. Today it asks our backend and Apple; a search of addresses in the backend is under discussion and would replace Apple's behind it.
 - Errors are one enum: outside coverage, date out of range, starting, no network, bad answer, not supported by this server, and so on. A cancelled call is `CancellationError`, never an error on the screen.
 - Timeouts: 10 s for a request, 20 s for a plan. One retry, only for a lost connection, and only because every call can be repeated safely.
 - gzip is asked for on every call.
-- The address of the server comes from the developer settings, else from `Info.plist`, which takes it from the xcconfig. A change makes a new client and empties the caches. Release builds accept only `https`.
+- The address of the server comes from the developer settings, else from `Info.plist`, which takes it from the xcconfig. A change makes a new client and empties the caches. Plain `http` works only for addresses of the local network: iOS itself refuses the others (`NSAllowsLocalNetworking`).
 
 ### Kindness to the server
 
