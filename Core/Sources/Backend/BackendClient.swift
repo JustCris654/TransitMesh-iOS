@@ -66,6 +66,25 @@ public struct BackendClient: Sendable {
         }.flatMap { $0 }
     }
 
+    /// The place of each saved stop now. When a stop is gone with a new timetable: the place with its name near its
+    /// position, else one with the same means at its very position. `nil`: there is none. In the order of the request.
+    @concurrent
+    public func places(of saved: [SavedStop]) async throws -> [Place?] {
+        var found = try await places(holding: saved.map(\.id))
+        for (index, stop) in saved.enumerated() where found[index] == nil {
+            let at = stop.coordinate
+            // 450 metres to each side.
+            let area = Area(
+                south: at.latitude - 0.004, west: at.longitude - 0.006, north: at.latitude + 0.004, east: at.longitude + 0.006)
+            let near = try await places(in: area, limit: nil)
+                .sorted { $0.coordinate.distance(to: at) < $1.coordinate.distance(to: at) }
+            found[index] =
+                near.first { SavedStop($0).hasNameAndPosition(of: stop) }
+                ?? near.first { $0.coordinate.distance(to: at) <= 50 && !Set($0.modes).isDisjoint(with: stop.modes) }
+        }
+        return found
+    }
+
     /// Places by name or town, the best ones first.
     @concurrent
     public func places(named text: String, near: Coordinate?, limit: Int) async throws -> [Place] {

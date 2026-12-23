@@ -1,7 +1,9 @@
-import Backend
 import Domain
 import Foundation
+import SwiftProtobuf
 import Testing
+
+@testable import Backend
 
 private let rialto = place("Rialto", in: "Venezia", 45.43758, 12.33556, id: "5038")
 private let casa = Address(
@@ -42,6 +44,33 @@ private let casa = Address(
     #expect(saved.recents.first?.name == "Via Piave 14")
     saved.forgetRecents()
     #expect(saved.recents.isEmpty)
+}
+
+@Test func aFavoriteThatIsGoneWithANewTimetable() async throws {
+    var saved = SavedPlaces()
+    let old = place("Merano, Stazione", in: "Merano", 46.6731, 11.149, id: "old")
+    for favorite in [rialto, old, rialto] { saved.setFavorite(favorite, true) }
+    saved.home = .stop(SavedStop(old))
+    #expect(saved.favorites.map(\.name) == ["Rialto", "Merano, Stazione"])
+
+    // The backend knows the first one, and has other stops around the position of the second.
+    let found: Transitmesh_V1_SearchStopsResponse = try await message(recorded: "search")
+    let known = Transitmesh_V1_GetPlacesResponse.with { $0.places = [found.places[1], Transitmesh_V1_StopPlace()] }
+    let server = FakeServer(.message(known), .recorded("places-1"), .recorded("places-2"))
+    let places = try await server.client.places(of: saved.favorites)
+    let question: Transitmesh_V1_ListPlacesInBboxRequest = try server.question(1)
+    #expect(try Area(question.bbox).contains(old.coordinate))
+    let now = try #require(places[1])
+    // The station: another name, the same position.
+    #expect(now.name == "Merano" && now.modes.contains(.rail))
+
+    #expect(!saved.isFavorite(now))
+    saved.renew(saved.favorites[1], as: now)
+    #expect(saved.isFavorite(now))
+    #expect(saved.home == .stop(SavedStop(now)))
+    #expect(saved.favorites.map(\.id) == [rialto.id, now.id])
+    saved.setFavorite(now, false)
+    #expect(saved.favorites.map(\.name) == ["Rialto"])
 }
 
 @Test func whatIsSavedIsThereAtTheNextLaunch() throws {

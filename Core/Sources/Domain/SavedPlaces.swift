@@ -1,6 +1,7 @@
 import Foundation
 
-/// A stop that the phone keeps. The place that holds it can change with a new timetable.
+/// A stop that the phone keeps. The place that holds it can change with a new timetable: `BackendClient.places(of:)`
+/// finds the one of now.
 public struct SavedStop: Hashable, Codable, Sendable, Identifiable {
     public var id: StopID
     public var name: String
@@ -103,6 +104,22 @@ public struct SavedPlaces: Hashable, Codable, Sendable {
 
     public mutating func forgetRecents() {
         recents = []
+    }
+
+    /// The stop is gone with a new timetable, and `place` is what `BackendClient.places(of:)` found instead of it.
+    /// Without this it would be looked for every time, and the place would not be a favourite.
+    public mutating func renew(_ stop: SavedStop, as place: Place) {
+        func renewed(_ end: JourneyEnd) -> JourneyEnd {
+            if case .stop(let saved) = end, saved.id == stop.id { .stop(SavedStop(place)) } else { end }
+        }
+        // Two platforms can now be one place.
+        var ids: Set<StopID> = []
+        favorites = favorites.map { $0.id == stop.id ? SavedStop(place) : $0 }.filter { ids.insert($0.id).inserted }
+        home = home.map(renewed)
+        work = work.map(renewed)
+        recents = recents.map(renewed).reduce(into: []) { once, end in
+            if !once.contains(where: end.repeats) { once.append(end) }
+        }
     }
 }
 
