@@ -97,6 +97,9 @@ private let request = JourneyRequest(
     var again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: now)
     #expect(again.origin == request.origin && again.destination == request.destination)
     #expect(again.time == .departure(later.departure.instant - 300 - journey.legs[0].duration))
+    // Who has left already is at the stop: from home it would not find what leaves there in a few minutes.
+    again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: journey.departure.instant + 60)
+    #expect(again.origin == journey.legs[1].from.coordinate && again.time == .departure(later.departure.instant - 300))
     // In the middle of the journey it starts at the stop, when the traveller is there.
     again = broken.search(fromRideAt: 3, toCatch: nil, of: request, at: now)
     #expect(again.origin == broken.legs[3].from.coordinate && again.time == .departure(broken.legs[2].arrival.best.instant))

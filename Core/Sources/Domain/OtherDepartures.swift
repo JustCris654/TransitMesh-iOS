@@ -35,7 +35,7 @@ extension Journey {
         journey.legs.replaceSubrange(start..<end, with: before + [leg] + after)
         // Who takes another first ride after the time to leave may still be at home, or at the stop already.
         let latest = journey.latestDeparture
-        let staysLeft = departure.instant <= now && (index != rides.first || latest < now)
+        let staysLeft = hasLeft(at: now) && (index != rides.first || latest < now)
         journey.fitWalks(leaving: staysLeft ? departure.instant : max(now, latest))
         return journey
     }
@@ -43,14 +43,14 @@ extension Journey {
     /// The search that takes the place of the rest of the journey, from the stop where the ride at `index` starts. For
     /// an `obstacle`, and for an `alternative` that does not keep the connections: it finds that one, or what is better.
     ///
-    /// For the first ride it starts where the journey does, because the way to the stop has to change too.
+    /// Who has not left yet starts where the journey does, because the way to the first stop has to change too.
     public func search(
         fromRideAt index: Int, toCatch alternative: Ride.Alternative?, of request: JourneyRequest, at now: Date
     ) -> JourneyRequest {
         var search = request
         // Some minutes more, because the search walks from the middle of the station to the platform.
         let catching = alternative.map { $0.departure.instant - 300 }
-        if index != rides.first {
+        if index != rides.first || hasLeft(at: now) {
             let ready = readyAt(index).instant
             search.origin = legs[index].from.coordinate
             search.time = .departure(max(now, ready, catching ?? ready))

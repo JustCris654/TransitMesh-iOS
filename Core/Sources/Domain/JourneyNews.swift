@@ -88,8 +88,7 @@ extension Journey {
             journey.legs[index].take(answer, at: now)
         }
         // Who has left keeps the way to the first stop, and waits there for a late vehicle.
-        let hasLeft = departure.instant <= now
-        journey.fitWalks(leaving: hasLeft ? departure.instant : max(now, journey.latestDeparture))
+        journey.fitWalks(leaving: hasLeft(at: now) ? departure.instant : max(now, journey.latestDeparture))
         for change in journey.changes {
             guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run],
                 // Else it was said of other times: those of the timetable, when the last live ones are kept.
@@ -100,6 +99,9 @@ extension Journey {
         }
         return journey
     }
+
+    /// As far as is known: who has a journey open follows it.
+    func hasLeft(at now: Date) -> Bool { departure.instant <= now }
 
     /// When to leave so as to be at the first stop just in time.
     var latestDeparture: Date {
