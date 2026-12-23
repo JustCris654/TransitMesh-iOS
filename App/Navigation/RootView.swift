@@ -18,8 +18,12 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            MapView(model: map)
+            MapView(model: map, services: services)
                 .id(services.backend.server)
+                .overlay(alignment: .topTrailing) {
+                    MyPositionButton(model: map, location: services.location)
+                        .padding()
+                }
             if !usesSheet {
                 panel
                     .frame(width: height == .compact ? 340 : 380)

@@ -96,6 +96,9 @@
     "Aggiornato %@" : {
 
     },
+    "Annulla" : {
+
+    },
     "Avviso dell'operatore" : {
 
     },
@@ -175,6 +178,12 @@
     "Indirizzo del server" : {
 
     },
+    "La mappa ti segue" : {
+
+    },
+    "La mia posizione" : {
+
+    },
     "La tua fermata" : {
 
     },
@@ -191,6 +200,34 @@
 
     },
     "Mappa e strade" : {
+
+    },
+    "Mappa, %lld fermate visibili" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mappa, %lld fermata visibile"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mappa, %lld fermate visibili"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Mappa, caricamento delle fermate" : {
+
+    },
+    "Mappa, fermate non disponibili" : {
 
     },
     "Metro %@" : {
@@ -212,6 +249,9 @@
 
     },
     "Non ci sono orari per questo giorno" : {
+
+    },
+    "Non consentita" : {
 
     },
     "Non ferma qui" : {
@@ -248,7 +288,13 @@
     "Per orario" : {
 
     },
+    "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {
+
+    },
     "Percorso deviato" : {
+
+    },
+    "Posizione non consentita" : {
 
     },
     "Qualcosa non ha funzionato" : {
@@ -324,6 +370,15 @@
 
     },
     "alle %lld" : {
+
+    },
+    "aperto" : {
+
+    },
+    "battello" : {
+
+    },
+    "bus" : {
 
     },
     "cancellata la corsa %@" : {
@@ -430,6 +485,12 @@
           }
         }
       }
+    },
+    "tram" : {
+
+    },
+    "treno o metro" : {
+
     },
     "−%lld min" : {
 

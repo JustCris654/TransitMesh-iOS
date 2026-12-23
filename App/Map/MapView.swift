@@ -1,9 +1,45 @@
+import Domain
+import MapKit
 import SwiftUI
 
 struct MapView: View {
     let model: MapModel
+    let services: AppServices
 
     var body: some View {
-        Color(.systemGray6).ignoresSafeArea()
+        MapCanvas(
+            model: model, services: services, selectedPlace: model.selectedPlace, paths: model.paths, margins: model.margins,
+            request: model.request, isFollowing: model.isFollowing, hasPosition: services.location.permission.isGranted
+        )
+        .ignoresSafeArea()
+    }
+}
+
+/// The values are read by `MapView`, so that SwiftUI knows when to update the map.
+private struct MapCanvas: UIViewRepresentable {
+    let model: MapModel
+    let services: AppServices
+    let selectedPlace: Place?
+    let paths: [MapPath]
+    let margins: EdgeInsets
+    let request: (number: Int, target: MapModel.Target)?
+    let isFollowing: Bool
+    let hasPosition: Bool
+
+    func makeCoordinator() -> MapCoordinator {
+        MapCoordinator(model: model, services: services)
+    }
+
+    func makeUIView(context: Context) -> MKMapView {
+        context.coordinator.map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.setMargins(margins)
+        coordinator.select(selectedPlace)
+        coordinator.show(paths)
+        if let request { coordinator.move(request) }
+        coordinator.setPosition(isShown: hasPosition, isFollowed: isFollowing)
     }
 }
