@@ -1,5 +1,6 @@
 #if DEBUG
     import Foundation
+    import Synchronization
 
     /// What the UI tests ask with launch arguments.
     enum TestHooks {
@@ -12,6 +13,9 @@
         /// of Core use and not from the network. An app in the simulator may not read them from the folder of the project.
         nonisolated static let answers: [String: Data]? = ProcessInfo.processInfo.environment["recordedAnswers"]
             .flatMap { try? JSONDecoder().decode([String: Data].self, from: Data($0.utf8)) }
+
+        /// `-answersOnce`: the server answers each question once, then it cannot be reached.
+        nonisolated static let answersOnce = ProcessInfo.processInfo.arguments.contains("-answersOnce")
 
         static let session: URLSession = {
             guard answers != nil else { return .shared }
@@ -32,6 +36,8 @@
             "ListVehiclePositions": "vehicles", "Plan": "journeys", "GetPlaces": "places-holding", "GetInfo": "info",
         ]
 
+        private static let answered = Mutex<Set<String>>([])
+
         /// From the time of the recording to now, in whole minutes: the first departure of the board leaves soon.
         private static let shift: TimeInterval = {
             guard let board = message("board"), let range = board.firstRange(of: time),
@@ -48,7 +54,8 @@
 
         override func startLoading() {
             let method = request.url?.lastPathComponent ?? ""
-            guard let url = request.url, let message = Self.files[method].flatMap(Self.message),
+            let isNew = Self.answered.withLock { $0.insert(method).inserted }
+            guard isNew || !TestHooks.answersOnce, let url = request.url, let message = Self.files[method].flatMap(Self.message),
                 let response = HTTPURLResponse(
                     url: url, statusCode: 200, httpVersion: nil, headerFields: ["content-type": "application/grpc-web+proto"])
             else {

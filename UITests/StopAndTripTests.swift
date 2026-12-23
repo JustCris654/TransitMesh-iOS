@@ -1,6 +1,7 @@
 import XCTest
 
-/// From a stop to a trip and back, and the settings, with the audit of each page. The answers are recorded.
+/// From a stop to a trip and back, a server that stops, and the settings, with the audit of each page. The answers are
+/// recorded.
 @MainActor
 final class StopAndTripTests: XCTestCase {
     override func setUp() async throws {
@@ -48,6 +49,27 @@ final class StopAndTripTests: XCTestCase {
         XCTAssertEqual(departures.count, all)
     }
 
+    func testDeparturesStayWhenTheServerStops() throws {
+        let app = launch(page: Self.piazzaleRoma, order: "line", arguments: ["-answersOnce"])
+        let departures = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '"))
+        XCTAssertTrue(departures.firstMatch.waitForExistence(timeout: 10))
+
+        // By time all the runs are needed: a new question, without an answer.
+        app.buttons["Ordine e linee"].tap()
+        app.buttons["Per orario"].tap()
+        XCTAssertTrue(app.staticTexts["Impossibile aggiornare"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(departures.count, 0)
+        try audit(app, without: .contrast)
+
+        // Far from the first rows the bar still says how old they are, and the list where runs are missing.
+        let gap = app.staticTexts["Da qui mancano delle partenze"]
+        for _ in 0..<10 where !gap.exists { app.swipeUp() }
+        XCTAssertTrue(gap.exists)
+        XCTAssertTrue(
+            app.navigationBars["Piazzale Roma"].staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aggiornato '"))
+                .firstMatch.exists)
+    }
+
     func testSettings() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Impostazioni"].waitForExistence(timeout: 10))
@@ -79,11 +101,11 @@ final class StopAndTripTests: XCTestCase {
         XCTAssertEqual(issues, [])
     }
 
-    private func launch(page: String? = nil) -> XCUIApplication {
+    private func launch(page: String? = nil, order: String = "time", arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = ["recordedAnswers": Self.recordedAnswers]
         // Nothing is left of the test before.
-        app.launchArguments = ["-open pages", ""]
+        app.launchArguments = ["-open pages", "", "-departures.order.large", order] + arguments
         if let page { app.launchArguments += ["-openPage", page] }
         app.launch()
         return app
