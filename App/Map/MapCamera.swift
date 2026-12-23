@@ -55,6 +55,27 @@ final class MapCamera {
         }
     }
 
+    /// Brings the map to the traveller, close enough to read the names around, and lets it follow. From far away the
+    /// first call only comes near: to be called again at the end of that move.
+    func follow(_ position: Coordinate) {
+        guard map.zoom > Self.streetZoom - 0.01 else {
+            show(.point(position))
+            return
+        }
+        farthest = map.camera.centerCoordinateDistance
+        map.setUserTrackingMode(.follow, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    /// MapKit follows at a zoom of its own, about 14, until two fingers choose another one. This keeps it from moving away.
+    private var farthest: CLLocationDistance? {
+        didSet { map.cameraZoomRange = farthest.flatMap { MKMapView.CameraZoomRange(maxCenterCoordinateDistance: $0) } }
+    }
+
+    /// The traveller chooses the zoom, or the map no longer follows.
+    func freeZoom() {
+        if farthest != nil { farthest = nil }
+    }
+
     /// Moves the map, at the same zoom, when the point is covered. This ends the following of the traveller.
     func uncover(_ point: MKMapPoint) {
         guard !isFree(point), freeRect != nil else { return }
@@ -70,11 +91,14 @@ final class MapCamera {
         target = new
         isAsked = true
         isTargetOld = false
+        freeZoom()
         moveToTarget(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     func containerChanged() {
         guard map.bounds.size != size else { return }
+        // At the same zoom a lower map is seen from less far.
+        if let farthest { self.farthest = farthest * map.bounds.height / size.height }
         size = map.bounds.size
         resizedAt = .now
         isTargetOld = false
@@ -96,11 +120,13 @@ final class MapCamera {
         map.bounds.size != size || resizedAt.duration(to: .now) < .seconds(1)
     }
 
-    /// To be called when MapKit starts a move. It comes from the traveller, unless we or a new size asked for it.
-    func moveStarts() {
-        guard !isMoving, !isResizing else { return }
+    /// To be called when MapKit starts a move. `true` when it comes from the traveller, or follows them: neither we nor
+    /// a new size asked for it.
+    func moveStarts() -> Bool {
+        guard !isMoving, !isResizing else { return false }
         isTargetOld = true
         isAsked = false
+        return true
     }
 
     func moveEnded() {

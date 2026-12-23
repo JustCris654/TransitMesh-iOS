@@ -80,6 +80,7 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 - **Lines of a journey.** All the casings first, then the colours; walks are dotted. The dots of the places fade while a journey is open.
 - **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
 - **Panel.** Its height goes into the margins of the map, so that logo and "Legal" stay visible, as the licence asks.
+- **Own position.** MapKit follows the traveller, but at a zoom of its own, about 14, also from closer. A limit on the zoom keeps the one of the traveller until two fingers choose another.
 
 ### Addresses
 

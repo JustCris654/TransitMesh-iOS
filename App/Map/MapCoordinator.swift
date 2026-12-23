@@ -19,6 +19,8 @@ final class MapCoordinator: NSObject {
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
     private var touched: Place?
+    /// The last step of a move.
+    private var movedAt = ContinuousClock.now
 
     init(model: MapModel, services: AppServices) {
         self.model = model
@@ -89,8 +91,20 @@ final class MapCoordinator: NSObject {
 
     func setPosition(isShown: Bool, isFollowed: Bool) {
         if map.showsUserLocation != isShown { map.showsUserLocation = isShown }
-        let mode = isShown && isFollowed ? MKUserTrackingMode.follow : .none
-        if map.userTrackingMode != mode { map.setUserTrackingMode(mode, animated: !UIAccessibility.isReduceMotionEnabled) }
+        if isShown, isFollowed {
+            follow()
+        } else if isFollowing {
+            map.userTrackingMode = .none
+        }
+    }
+
+    /// Not `model.isFollowing`, which also waits for a position.
+    private var isFollowing: Bool { map.userTrackingMode != .none }
+
+    /// To be called when the map can start: with the first position, and at the end of a move.
+    private func follow() {
+        guard model.isFollowing, !isFollowing, let position = map.userLocation.location else { return }
+        camera.follow(Coordinate(position.coordinate))
     }
 
     // MARK: What happens on the map
@@ -177,8 +191,9 @@ final class MapCoordinator: NSObject {
         let touch = UITapGestureRecognizer(target: self, action: #selector(touched(_:)))
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.require(toFail: twice)
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
-        for gesture in [twice, touch, tap, press] {
+        for gesture in [twice, touch, tap, pinch, press] {
             gesture.delegate = self
             map.addGestureRecognizer(gesture)
         }
@@ -198,10 +213,16 @@ final class MapCoordinator: NSObject {
         model.onPickPlace?(touched)
     }
 
+    private var isStill: Bool { movedAt.duration(to: .now) > .milliseconds(100) }
+
     private func place(at point: CGPoint) -> Place? {
         if let place = markers.place(at: point) { return place }
         let finger = map.mapRect(of: CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44))
         return loader.index.nearest(to: finger.center, within: finger.width / 2, zoom: map.zoom)?.place
+    }
+
+    @objc private func pinched() {
+        camera.freeZoom()
     }
 
     @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {
@@ -216,7 +237,8 @@ extension MapCoordinator: UIGestureRecognizerDelegate {
 
 extension MapCoordinator: MKMapViewDelegate {
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
-        camera.moveStarts()
+        let isByHand = camera.moveStarts()
+        if isByHand, !isFollowing, model.isFollowing { model.isFollowing = false }
         loader.mapMoves()
         if touched != nil {
             touched = nil
@@ -225,16 +247,25 @@ extension MapCoordinator: MKMapViewDelegate {
     }
 
     func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
+        movedAt = .now
         refreshMarkers()
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
         camera.moveEnded()
         loader.mapStopped(at: self.map.mapRect(of: map.bounds), zoom: self.map.zoom)
+        follow()
         report()
     }
 
+    func mapView(_ map: MKMapView, didUpdate userLocation: MKUserLocation) {
+        // Else the end of the move comes to the same.
+        if isStill { follow() }
+    }
+
     func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+        guard mode == .none else { return }
+        camera.freeZoom()
         Task { if map.userTrackingMode == .none, model.isFollowing { model.isFollowing = false } }
     }
 
