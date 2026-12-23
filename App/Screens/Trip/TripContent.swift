@@ -22,9 +22,9 @@ nonisolated struct TripContent: Hashable {
     /// The row to open the page at: one stop before the own one, or before the next one.
     var opening: Int?
 
-    init(_ trip: Trip, stop: StopID?, now: Date) {
+    init(_ trip: Trip, boarding: TripReference.Boarding?, now: Date) {
         let isOld = now.timeIntervalSince(trip.receivedAt) > Refresh.liveLimit
-        let own = trip.calls.firstIndex { $0.stop.id == stop }
+        let own = trip.passage(boarding)
         isCanceled = trip.state == .canceled
         var lastDelay: DepartureTime.Delay?
         rows = trip.calls.enumerated().map { index, call in
@@ -53,5 +53,16 @@ nonisolated struct TripContent: Hashable {
                 isOwn: index == own, spoken: spoken.joined(separator: ", "))
         }
         opening = (own ?? rows.firstIndex { !$0.isPassed }).map { max($0 - 1, 0) }
+    }
+}
+
+nonisolated extension Trip {
+    /// The call where the traveller gets on: of the passages at that stop the one nearest to that time.
+    fileprivate func passage(_ boarding: TripReference.Boarding?) -> Int? {
+        guard let boarding else { return nil }
+        func distance(_ call: Call) -> TimeInterval {
+            abs((call.departure.scheduled ?? call.departure.best).instant.timeIntervalSince(boarding.time))
+        }
+        return calls.indices.filter { calls[$0].stop.id == boarding.stop }.min { distance(calls[$0]) < distance(calls[$1]) }
     }
 }

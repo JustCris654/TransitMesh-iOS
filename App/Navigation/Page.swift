@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 
 /// A page of the panel: ids, and what is needed to show its title at once. It can be saved and restored.
 nonisolated enum Page: Codable, Hashable {
@@ -21,12 +22,17 @@ nonisolated enum Page: Codable, Hashable {
 }
 
 nonisolated struct TripReference: Codable, Hashable {
-    var run: RunID
-    var line: Line
-    var headsign: String?
-    var trainNumber: String?
-    /// Where the traveller gets on.
-    var stop: StopID?
+    /// Where the traveller gets on. A run can pass twice at a stop: the time tells which passage it is.
+    struct Boarding: Codable, Hashable {
+        let stop: StopID
+        let time: Date
+    }
+
+    let run: RunID
+    let line: Line
+    let headsign: String?
+    let trainNumber: String?
+    let boarding: Boarding?
 }
 
 nonisolated enum PanelHeight: String, Codable {

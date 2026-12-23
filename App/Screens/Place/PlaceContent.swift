@@ -123,6 +123,7 @@ nonisolated extension DepartureSummary {
             line: run.line, trainNumber: run.trainNumber, direction: run.direction, time: time, canceled: canceled.map(\.clock),
             later: later.map(\.clock), spoken: spoken.joined(separator: ", "),
             trip: TripReference(
-                run: run.run, line: run.line, headsign: run.headsign, trainNumber: run.trainNumber, stop: run.stop))
+                run: run.run, line: run.line, headsign: run.headsign, trainNumber: run.trainNumber,
+                boarding: .init(stop: run.stop, time: (run.time.scheduled ?? run.time.best).instant)))
     }
 }

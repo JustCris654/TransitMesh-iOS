@@ -43,7 +43,7 @@ final class TripModel {
             failure = nil
             let path = MapPath(id: 0, points: trip.path, style: .ride(trip.line.color), stops: trip.calls.map(\.stop.coordinate))
             if paths != [path] { paths = [path] }
-            if isFirst { scrolled = TripContent(trip, stop: reference.stop, now: .now).opening }
+            if isFirst { scrolled = TripContent(trip, boarding: reference.boarding, now: .now).opening }
             show()
         } catch is CancellationError {
             return nil
@@ -61,7 +61,7 @@ final class TripModel {
     private func show() {
         now = .now
         guard let trip else { return }
-        let new = TripContent(trip, stop: reference.stop, now: now)
+        let new = TripContent(trip, boarding: reference.boarding, now: now)
         if new != content { content = new }
     }
 }
