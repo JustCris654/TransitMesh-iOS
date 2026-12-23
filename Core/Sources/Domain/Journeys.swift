@@ -121,7 +121,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     }
 
     /// The positions in `legs` of the rides by public transport.
-    var rides: [Int] { legs.indices.filter { legs[$0].ride != nil } }
+    package var rides: [Int] { legs.indices.filter { legs[$0].ride != nil } }
 }
 
 public struct Leg: Hashable, Codable, Sendable {
@@ -310,6 +310,9 @@ public struct Ride: Hashable, Codable, Sendable {
     package var isTightChange: Bool
     /// Some can have left since: see `alternatives(at:)`.
     package var alternatives: [Alternative]
+    /// The arrival of the ride before that they were looked for with, `nil` when it is not known: what they say of the
+    /// connections is not true of another one.
+    package var alternativesAfter: Date?
 
     public init(
         run: RunID, line: Line, headsign: String?, trainNumber: String?, state: State, knownAt: Date, board: Int, alight: Int,

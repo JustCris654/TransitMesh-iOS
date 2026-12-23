@@ -14,7 +14,9 @@ private let request = JourneyRequest(
     let journey = try await server.client.journeys(request).journeys[0]
     let now = journey.departure.instant - 300
     let old = try #require(journey.legs[3].ride)
-    let other = try #require(old.alternatives.first { $0.run.trip == recording.trip.tripID })
+    var other = try #require(old.alternatives.first { $0.run.trip == recording.trip.tripID })
+    // It was chosen before a refresh gave it another time.
+    other.departure.instant -= 60
     let trip = try await server.client.trip(other.run)
     let taken = try #require(journey.taking(other, forRideAt: 3, trip: trip, at: now))
 
@@ -37,7 +39,7 @@ private let request = JourneyRequest(
     #expect(question.rides[1].tripID == other.run.trip && question.rides[1].fromIndex == UInt32(other.board))
     let back = try #require(ride.alternatives.first { $0.run == old.run })
     #expect(back.keepsConnections && back.departure == journey.legs[3].departure.best && back.board == old.board)
-    #expect(!ride.alternatives.contains(other))
+    #expect(!ride.alternatives.contains { $0.run == other.run })
     // With the stops of another run there is no journey.
     #expect(taken.taking(back, forRideAt: 3, trip: trip, at: now) == nil)
 }
@@ -53,7 +55,9 @@ private let request = JourneyRequest(
         return other
     }
     /// The journey with a run that leaves some minutes after the ride at `index`.
-    func taking(_ index: Int, minutes: Double, walkAfter: TimeInterval, keeps: Bool) throws -> (Ride.Alternative, Journey) {
+    func taking(
+        _ index: Int, of journey: Journey, minutes: Double, walkAfter: TimeInterval, keeps: Bool
+    ) throws -> (Ride.Alternative, Journey) {
         let leg = journey.legs[index]
         let line = try #require(leg.ride).line
         func late(_ time: RunTime) -> RunTime {
@@ -63,6 +67,11 @@ private let request = JourneyRequest(
             run: RunID(feed: "f", trip: "other", serviceDate: "2026-12-23"), line: line, headsign: nil, trainNumber: nil,
             from: platform(near: leg.from), to: platform(near: leg.to), departure: late(leg.departure).best,
             arrival: late(leg.arrival).best, board: 0, alight: 1, walkAfter: walkAfter, keepsConnections: keeps)
+        var journey = journey
+        if case .ride(var ride) = leg.kind {
+            ride.alternatives.append(other)
+            journey.legs[index].kind = .ride(ride)
+        }
         let calls = [(other.from, leg.departure), (other.to, leg.arrival)].map { end, time in
             Trip.Call(
                 stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: late(time),
@@ -75,7 +84,7 @@ private let request = JourneyRequest(
     }
 
     let longer = journey.legs[2].duration + 30
-    let (earlier, taken) = try taking(1, minutes: -4, walkAfter: longer, keeps: true)
+    let (earlier, taken) = try taking(1, of: journey, minutes: -4, walkAfter: longer, keeps: true)
     // The way to the first ride is longer and starts earlier, the one after it takes as long as the backend says.
     #expect(taken.legs[0].duration > journey.legs[0].duration + 60)
     #expect(taken.legs[0].arrival.best == earlier.departure && taken.legs[1].path.count == 2)
@@ -88,11 +97,24 @@ private let request = JourneyRequest(
     }
     #expect(taken.legs[0].path.last == earlier.from.coordinate && taken.legs[2].path.first == earlier.to.coordinate)
     // The data does not know the walk to another platform between two rides, but the backend says that it fits.
-    let (_, tight) = try taking(3, minutes: 0, walkAfter: 200, keeps: true)
+    let (_, tight) = try taking(3, of: journey, minutes: 0, walkAfter: 200, keeps: true)
     #expect(tight.changes[0].spare >= 60 && tight.legs[2].duration > journey.legs[2].duration)
+    // It said so for the arrival before. Now the first ride is ten minutes late, and nobody walks faster for that.
+    var late = journey
+    late.legs[1].arrival.best.instant += 600
+    late.legs[2].departure.best.instant += 600
+    late.legs[2].arrival.best.instant += 600
+    let minutes = (600 - journey.changes[0].spare) / 60
+    let (_, lost) = try taking(3, of: late, minutes: minutes, walkAfter: 200, keeps: true)
+    #expect(lost.changes[0].verdict == .lost && lost.legs[2].duration > journey.legs[2].duration + 60)
+    // A lost ride is nothing to go back to, and going back to the one that made it lost does not bring it back.
+    #expect(lost.legs[3].ride?.alternatives.contains { $0.run == journey.legs[3].ride?.run } == false)
+    let (_, sooner) = try taking(1, of: late, minutes: -10, walkAfter: longer, keeps: true)
+    let slow = try #require(sooner.legs[1].ride?.alternatives.first { $0.run == journey.legs[1].ride?.run })
+    #expect(sooner.obstacle == nil && !slow.keepsConnections)
 
     // One that breaks the connection says so, and the search for it leaves in time to catch it.
-    let (later, broken) = try taking(1, minutes: 60, walkAfter: longer, keeps: false)
+    let (later, broken) = try taking(1, of: journey, minutes: 60, walkAfter: longer, keeps: false)
     #expect(broken.arrival == nil && broken.obstacle?.ride == 3 && broken.obstacle?.reason == .missed)
     var again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: now)
     #expect(again.origin == request.origin && again.destination == request.destination)

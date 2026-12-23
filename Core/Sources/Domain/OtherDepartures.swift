@@ -7,21 +7,26 @@ extension Journey {
     /// alternative is one that does not keep the connections, the result has an `obstacle`: see
     /// `search(fromRideAt:toCatch:of:at:)`. `nil` when `trip` is another run.
     public func taking(_ alternative: Ride.Alternative, forRideAt index: Int, trip: Trip, at now: Date) -> Journey? {
-        guard let old = legs[index].ride, trip.run == alternative.run, 0 <= alternative.board,
-            alternative.board < alternative.alight, alternative.alight < trip.calls.count
+        guard let old = legs[index].ride else { return nil }
+        // A refresh can have come since the traveller chose it: the run is the same, its times are not.
+        let alternative = old.alternatives.first { $0.run == alternative.run } ?? alternative
+        guard trip.run == alternative.run, 0 <= alternative.board, alternative.board < alternative.alight,
+            alternative.alight < trip.calls.count
         else { return nil }
         let start = legs[..<index].lastIndex { $0.ride != nil }.map { $0 + 1 } ?? 0
         let end = legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count
 
         var ride = Ride(alternative, of: trip)
-        ride.alternatives = old.alternatives.filter { $0 != alternative }
-        if obstacle?.ride != index {
+        ride.alternativesAfter = old.alternativesAfter
+        ride.alternatives = old.alternatives.filter { $0.run != alternative.run }
+        if problem(ofRideAt: index) == nil {
             // So that the traveller can go back to it.
             ride.alternatives.append(
                 Ride.Alternative(
                     run: old.run, line: old.line, headsign: old.headsign, trainNumber: old.trainNumber, from: legs[index].from,
                     to: legs[index].to, departure: legs[index].departure.best, arrival: legs[index].arrival.best,
-                    board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end), keepsConnections: true))
+                    board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
+                    keepsConnections: end == legs.count || problem(ofRideAt: end) == nil))
             ride.alternatives.sort { $0.departure < $1.departure }
         }
         let path = trip.path(from: alternative.board, to: alternative.alight)
@@ -73,8 +78,11 @@ extension Journey {
         if last?.to.kind == new.kind { return [] }
         var walk = way.last?.mode == .walk ? way.removeLast() : Leg(standingAt: old, alternative.departure)
         walk.extend(to: new)
-        if let last, alternative.keepsConnections {
-            // How long the walk takes is not in the data, but the backend says that it fits, with a minute to change.
+        if let last, let ride = legs[range.upperBound].ride, alternative.keepsConnections,
+            ride.alternatives.contains(alternative), ride.alternativesAfter == last.arrival.best.instant
+        {
+            // How long the walk takes is not in the data, but the backend says that it fits, with a minute to change. That
+            // holds for the arrival that it was said for: a later one makes the change shorter, not the walk.
             let known = alternative.departure.instant.timeIntervalSince(last.arrival.best.instant) - 60
             walk.arrival.best.instant = min(walk.arrival.best.instant, walk.departure.best.instant + max(0, known))
         }

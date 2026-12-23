@@ -56,10 +56,13 @@ extension Journey {
     /// The first one on the way. `nil`: as far as is known the journey can be made.
     public var obstacle: Obstacle? {
         for index in rides {
-            guard let reason = legs[index].ride?.refusal ?? (isMissed(index) ? .missed : nil) else { continue }
-            return Obstacle(ride: index, reason: reason)
+            if let reason = problem(ofRideAt: index) { return Obstacle(ride: index, reason: reason) }
         }
         return nil
+    }
+
+    func problem(ofRideAt index: Int) -> Obstacle.Reason? {
+        legs[index].ride?.refusal ?? (isMissed(index) ? .missed : nil)
     }
 
     private func verdict(on index: Int, spare: TimeInterval) -> Change.Verdict {

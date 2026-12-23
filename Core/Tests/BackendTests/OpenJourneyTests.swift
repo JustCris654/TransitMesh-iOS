@@ -102,6 +102,7 @@ extension Transitmesh_V1_RideUpdate {
     #expect(live.legs[2].departure.best == live.legs[1].arrival.best)
     #expect(live.changes.map(\.spare) == [spare - 60] && live.changes[0].verdict == .tight)
     #expect(live.alerts.map(\.id.alert) == ["strike"])
+    #expect(live.legs[3].ride?.alternativesAfter == live.legs[1].arrival.best.instant)
 
     // The run is taken out of the real-time data: its last times count for two minutes, whoever does not answer.
     var kept = try await live.updated(at: start + 30) { $0.rides[0].state = .unavailable }
@@ -109,6 +110,7 @@ extension Transitmesh_V1_RideUpdate {
     kept = try await kept.updated(at: start + 90)
     #expect(kept.legs.map(\.arrival) == live.legs.map(\.arrival) && kept.legs[1].from == live.legs[1].from)
     #expect(kept.changes.map(\.spare) == [spare - 60] && kept.changes[0].verdict == .tight)
+    #expect(kept.legs[3].ride?.alternativesAfter == planned.legs[1].arrival.best.instant)
     #expect(kept.legs[1].ride?.isLive(at: start + 110) == true && kept.legs[1].ride?.isLive(at: start + 130) == false)
     let timetable = try await kept.updated(at: start + 130)
     #expect(timetable.legs[1].ride?.state == .timetable && timetable.legs[1].departure == planned.legs[1].departure)

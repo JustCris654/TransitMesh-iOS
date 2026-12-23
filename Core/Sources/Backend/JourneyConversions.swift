@@ -55,6 +55,11 @@ extension Journey {
                     wire.legs[index], receivedAt: receivedAt, fromSystem: own ?? system(at: index - 1),
                     toSystem: own ?? system(at: index + 1))
             })
+        for (before, index) in zip(rides, rides.dropFirst()) {
+            guard case .ride(var ride) = legs[index].kind else { continue }
+            ride.alternativesAfter = legs[before].arrival.best.instant
+            legs[index].kind = .ride(ride)
+        }
     }
 }
 
