@@ -44,10 +44,10 @@ private struct SystemField: UIViewRepresentable {
     }
 
     func updateUIView(_ field: UISearchTextField, context: Context) {
-        let wasActive = context.coordinator.field.isActive
         context.coordinator.field = self
         if field.text != text { field.text = text }
-        guard isActive != wasActive else { return }
+        guard isActive != context.coordinator.isActive else { return }
+        context.coordinator.isActive = isActive
         // Not while SwiftUI updates: the keyboard changes the layout.
         Task { if isActive { field.becomeFirstResponder() } else { field.resignFirstResponder() } }
     }
@@ -58,9 +58,12 @@ private struct SystemField: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextFieldDelegate {
         var field: SystemField
+        /// What the keyboard knows: a change of the traveller comes from it, any other one opens or closes it.
+        var isActive: Bool
 
         init(_ field: SystemField) {
             self.field = field
+            isActive = field.isActive
         }
 
         @objc func changed(_ sender: UISearchTextField) {
@@ -68,6 +71,7 @@ private struct SystemField: UIViewRepresentable {
         }
 
         func textFieldDidBeginEditing(_ textField: UITextField) {
+            isActive = true
             if !field.isActive { field.isActive = true }
         }
 
