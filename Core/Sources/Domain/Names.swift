@@ -9,7 +9,8 @@ extension String {
         // "Goethestr." needs its full stop: without it, it could be "Mestre", still being typed.
         return startsWithKindOfStreet || words.contains(where: \.isGermanStreet) || folded.contains("str.")
             || zip(words, words.dropFirst()).contains { name, number in
-                number.first?.isNumber == true && name.count >= 3 && name.allSatisfy(\.isLetter)
+                // Five digits are a postal code.
+                1...4 ~= number.prefix(while: \.isNumber).count && name.count >= 3 && name.allSatisfy(\.isLetter)
                     && !numberedByOperators.contains(name)
             }
     }
