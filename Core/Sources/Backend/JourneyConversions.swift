@@ -18,13 +18,17 @@ extension JourneyRequest {
             $0.maxItineraries = 5
             $0.maxAccessM = UInt32(clamping: options.maxWalk)
             $0.sharingModes = Mode.shared.filter(options.shared.contains).map(\.wire)
-            $0.avoidModes = Mode.transit.filter(options.avoided.contains).map(\.wire)
+            $0.avoidModes = options.avoidedWire
             if let maxChanges = options.maxChanges { $0.maxTransfers = UInt32(clamping: maxChanges) }
             $0.walkSpeedMps = options.pace.metresPerSecond
             $0.legAlternatives = true
             $0.walkSteps = true
         }
     }
+}
+
+extension JourneyOptions {
+    var avoidedWire: [Transitmesh_V1_Mode] { Mode.transit.filter(avoided.contains).map(\.wire) }
 }
 
 extension JourneyPlan {
@@ -182,7 +186,7 @@ extension Ride.Pass {
 }
 
 extension Ride.Alternative {
-    fileprivate init(_ wire: Transitmesh_V1_LegAlternative) throws {
+    init(_ wire: Transitmesh_V1_LegAlternative) throws {
         guard wire.hasRoute, wire.hasFrom, wire.hasTo else { throw BackendError.broken("alternative without route or ends") }
         self.init(
             run: RunID(

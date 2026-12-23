@@ -146,6 +146,26 @@ public struct BackendClient: Sendable {
         try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20))
     }
 
+    /// What is known at `now` of the rides of `journey` that are not over, for `Journey.updated(with:)`. `nil` when none
+    /// is left: nothing will change any more.
+    ///
+    /// `request` is the search that the journey comes from. Without `alternatives` those already known stay: they cost
+    /// the server more than the rest, so ask for them while they are on the screen.
+    @concurrent
+    public func news(
+        of journey: Journey, from request: JourneyRequest, alternatives: Bool, at now: Date
+    ) async throws -> JourneyNews? {
+        let left = journey.ridesLeft(at: now)
+        guard !left.isEmpty else { return nil }
+        let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
+            "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
+        guard answer.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
+        let rides = zip(left, answer.rides).compactMap { index, wire in
+            journey.legs[index].ride.map { ($0.run, JourneyNews.Answer(wire, of: $0)) }
+        }
+        return JourneyNews(rides: Dictionary(rides, uniquingKeysWith: { first, _ in first }), askedAt: now)
+    }
+
     @concurrent
     public func vehicles(in area: Area) async throws -> [Vehicle] {
         try await vehicles(where: .with { $0.bbox = area.wire })

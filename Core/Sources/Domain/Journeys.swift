@@ -71,7 +71,7 @@ public struct JourneyPlan: Hashable, Codable, Sendable {
 /// Complete on its own: it can be saved, and guide without asking anything else.
 ///
 /// Its times are those of its legs, so a journey with new times of its rides is again a journey. See also
-/// `changes` and `obstacle`.
+/// `changes`, `obstacle` and `updated(with:)`.
 public struct Journey: Hashable, Codable, Sendable, Identifiable {
     /// The vehicles, in their order: new times do not make another journey. Empty when it is all on foot.
     public struct ID: Hashable, Codable, Sendable {
@@ -225,9 +225,24 @@ public struct LegEnd: Hashable, Codable, Sendable {
         case street
     }
 
+    public struct Platform: Hashable, Codable, Sendable {
+        public var stop: StopID
+        public var name: String
+        /// Shown to passengers there.
+        public var code: String?
+
+        public init(stop: StopID, name: String, code: String?) {
+            self.stop = stop
+            self.name = name
+            self.code = code
+        }
+    }
+
     public var kind: Kind
     public var name: String
     public var coordinate: Coordinate
+    /// Where the vehicle stops instead of at the platform of the timetable. Where it is on the map is not known.
+    public var newPlatform: Platform?
 
     public init(kind: Kind, name: String, coordinate: Coordinate) {
         self.kind = kind
@@ -311,6 +326,11 @@ public struct Ride: Hashable, Codable, Sendable {
         self.alerts = alerts
         self.isTightChange = isTightChange
         self.alternatives = alternatives
+    }
+
+    /// Whether to show the times as live: not when they were last confirmed too long ago.
+    public func isLive(at now: Date) -> Bool {
+        state == .live && now.timeIntervalSince(knownAt) <= RunState.liveLimit
     }
 
     /// The other departures that have not left yet. Those of a search by arrival can be of the day before.

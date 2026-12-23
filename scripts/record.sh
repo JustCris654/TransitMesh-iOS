@@ -88,6 +88,19 @@ record journey-shared planner PlannerService Plan 'from { lat: 43.7096 lon: 13.2
 record journeys planner PlannerService Plan 'from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
     max_itineraries: 5 leg_alternatives: true walk_steps: true'
 
+# How the first of these journeys stands. The tests need two rides in it, with a walk before and after each.
+perl -ne '
+    if (/^  legs/) { %leg = () }
+    $leg{$1} = $2 if /^    (feed_id|trip_id|service_date|from_index|to_index|duration_s|departure): (.*)/;
+    if (/^  }/) { if ($leg{trip_id}) { push @rides, {%leg} } elsif (@rides) { $rides[-1]{walk} += $leg{duration_s} } }
+    exit if /^}/;
+    END {
+        print "ready_at: $rides[0]{departure} alternatives: true\n";
+        print "rides { ", map("$_: $ride->{$_} ", qw(feed_id trip_id service_date from_index to_index)),
+            "walk_after_s: ", $ride->{walk} // 0, " }\n" while $ride = shift @rides;
+    }' "$work/journeys.txt" >"$work/rides"
+record refresh planner PlannerService RefreshItinerary "$(<"$work/rides")"
+
 senigallia='bbox { min_lon: 13.1 min_lat: 43.6 max_lon: 13.3 max_lat: 43.8 } page_size: 5000'
 bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_size: 5000'
 record sharing-stations sharing SharingService ListSharingStations "$senigallia"

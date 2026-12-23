@@ -36,6 +36,10 @@ public enum RunState: String, Codable, Sendable {
     case added
 
     public var isLive: Bool { self == .live || self == .added }
+
+    /// How long predicted times are worth more than the timetable after the last answer that had them. Operators take a
+    /// run out of their real-time data for a minute or two, mostly around its departure.
+    public static let liveLimit: TimeInterval = 120
 }
 
 /// The best known time, next to the one of the timetable.
