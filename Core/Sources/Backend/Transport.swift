@@ -16,42 +16,55 @@ extension BackendClient {
         request.httpMethod = "POST"
         request.setValue("application/grpc-web+proto", forHTTPHeaderField: "content-type")
         request.setValue("gzip", forHTTPHeaderField: "grpc-accept-encoding")
-        do {
+        return try await logged(method) {
             request.httpBody = Frame.write(try question.serializedBytes())
-            let (body, response) = try await send(request)
-            try Task.checkCancellation()
+            let (body, response) = try await session.answer(to: request)
             return try Answer(serializedBytes: try message(in: body, of: response))
-        } catch {
-            // Whatever went wrong, a cancelled question has no failure to show.
-            try Task.checkCancellation()
-            let failure = error as? BackendError ?? .broken("\(error)")
-            log.error("\(method, privacy: .public): \(String(describing: failure), privacy: .public)")
-            throw failure
         }
     }
+}
 
+/// Gives to every failure the form that the clients promise: a `BackendError`, or a `CancellationError`.
+func logged<Answer>(_ question: String, _ ask: () async throws -> Answer) async throws -> Answer {
+    do {
+        return try await ask()
+    } catch {
+        // Whatever went wrong, a cancelled question has no failure to show.
+        try Task.checkCancellation()
+        let failure = error as? BackendError ?? .broken("\(error)")
+        log.error("\(question, privacy: .public): \(String(describing: failure), privacy: .public)")
+        throw failure
+    }
+}
+
+extension URLSession {
     /// A lost connection is tried once more: every call only reads, so it can be repeated.
-    private func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    func answer(to request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         do {
+            let (body, response): (Data, URLResponse)
             do {
-                return try await session.data(for: request)
+                (body, response) = try await data(for: request)
             } catch let error as URLError where error.code == .networkConnectionLost {
-                return try await session.data(for: request)
+                (body, response) = try await data(for: request)
             }
+            try Task.checkCancellation()
+            guard let response = response as? HTTPURLResponse else { throw BackendError.unreachable }
+            return (body, response)
         } catch let error as URLError {
             switch error.code {
             case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
                 throw BackendError.offline
             case .badURL, .unsupportedURL, .appTransportSecurityRequiresSecureConnection:
-                throw BackendError.broken("\(server): \(error.localizedDescription)")
+                throw BackendError.broken("\(request.url?.host() ?? ""): \(error.localizedDescription)")
             default:
                 throw BackendError.unreachable
             }
         }
     }
+}
 
-    private func message(in body: Data, of response: URLResponse) throws -> Data {
-        guard let response = response as? HTTPURLResponse else { throw BackendError.unreachable }
+extension BackendClient {
+    private func message(in body: Data, of response: HTTPURLResponse) throws -> Data {
         // The page of a proxy or of the login of a Wi-Fi is not an answer of the backend.
         guard response.value(forHTTPHeaderField: "content-type")?.hasPrefix("application/grpc-web") == true,
             let frames = Frame.read(body)
