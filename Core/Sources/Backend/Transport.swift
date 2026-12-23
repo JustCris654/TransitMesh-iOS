@@ -63,8 +63,9 @@ extension BackendClient {
         guard let status = trailer("grpc-status") else { throw BackendError.unreachable }
         guard status == "0" else {
             let text = trailer("grpc-message") ?? ""
-            throw BackendError(
-                status: status, code: trailer("tm-error-code"), message: text.removingPercentEncoding ?? text)
+            let code = trailer("tm-error-code")
+            log.error("grpc-status \(status, privacy: .public) \(code ?? "", privacy: .public)")
+            throw BackendError(status: status, code: code, message: text.removingPercentEncoding ?? text)
         }
         guard let message = frames.first(where: { !$0.isTrailers }) else { throw BackendError.broken("no message") }
         return try message.content()
@@ -83,8 +84,9 @@ extension BackendError {
         case ("graph_unavailable", _): self = .timetablesUnavailable
         case ("not_found", _), (nil, "5"): self = .notFound
         case (nil, "12"): self = .unsupported
-        // Deadline exceeded, unavailable.
-        case (nil, "4"), (nil, "14"): self = .unreachable
+        // Cancelled, unknown, deadline exceeded, resource exhausted, internal, unavailable: trouble of the server, or of
+        // a proxy in front of it, that passes.
+        case ("internal", _), (nil, "1"), (nil, "2"), (nil, "4"), (nil, "8"), (nil, "13"), (nil, "14"): self = .unreachable
         default: self = .broken("\(code ?? "status \(status)"): \(message)")
         }
     }

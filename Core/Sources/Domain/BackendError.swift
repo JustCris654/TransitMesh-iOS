@@ -6,7 +6,7 @@ public enum BackendError: Error, Hashable, Sendable {
 
     /// The phone has no network.
     case offline
-    /// The server cannot be reached, or stopped answering.
+    /// The server cannot be reached, stopped answering, or fails for now.
     case unreachable
     /// The server is loading its data: try again in a few seconds.
     case starting

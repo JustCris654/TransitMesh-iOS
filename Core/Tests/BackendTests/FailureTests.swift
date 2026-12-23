@@ -22,6 +22,10 @@ import Testing
     (.error(status: 9, code: "date_out_of_range", message: ""), .dateOutOfRange),
     (.error(status: 5, code: "not_found", message: ""), .notFound),
     (.error(status: 12, code: nil, message: ""), .unsupported),
+    (.error(status: 13, code: "internal", message: ""), .unreachable),
+    // Of a proxy that has too much to do, and of the backend for a question that is too large.
+    (.error(status: 8, code: nil, message: ""), .unreachable),
+    (.error(status: 8, code: "payload_too_large", message: ""), .broken("payload_too_large: ")),
     (
         .error(status: 3, code: "invalid_request", message: "window_s%20%C3%A8%20100%"),
         .broken("invalid_request: window_s%20%C3%A8%20100%")
