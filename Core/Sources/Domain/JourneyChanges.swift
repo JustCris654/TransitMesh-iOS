@@ -9,6 +9,9 @@ extension Journey {
             case tight
             /// The vehicle leaves before the traveller is there.
             case lost
+            /// The vehicle has left while the app did not look, about when the traveller was there. They know whether they
+            /// are on it: say what to do in both cases, with `next(insteadOfRideAt:at:)`.
+            case unsure
         }
 
         /// The position in `legs` of the ride to get on.
@@ -66,15 +69,16 @@ extension Journey {
     }
 
     private func verdict(on index: Int, spare: TimeInterval) -> Change.Verdict {
-        if spare < 0 { return .lost }
+        if isMissed(index) { return .lost }
+        if let left = legs[index].ride?.leftBetween, readyAt(index).instant > left.lowerBound { return .unsure }
         // With five minutes to spare the backend never calls a change tight: what it said was about other times.
         return spare < 60 || (legs[index].ride?.isTightChange == true && spare < 300) ? .tight : .safe
     }
 
     private func isMissed(_ index: Int) -> Bool {
-        let late = readyAt(index).instant.timeIntervalSince(departure(of: index).instant)
+        let last = legs[index].ride?.leftBetween?.upperBound ?? departure(of: index).instant
         // The way to the first ride is planned without a second to spare, and predictions move by some.
-        return late > (index == rides.first ? 60 : 0)
+        return readyAt(index).instant > last + (index == rides.first ? 60 : 0)
     }
 
     private func departure(of index: Int) -> ServiceTime { legs[index].departure.best }

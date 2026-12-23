@@ -108,7 +108,8 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
 
     public var departure: ServiceTime { legs[0].departure.best }
 
-    /// `nil` when the journey cannot be made any more: `obstacle` says where it breaks.
+    /// `nil` when the journey cannot be made any more: `obstacle` says where it breaks. With a change that is `.unsure` it
+    /// is the arrival of who has got on.
     public var arrival: ServiceTime? { obstacle == nil ? legs[legs.count - 1].arrival.best : nil }
 
     /// `nil` as `arrival`.
@@ -299,6 +300,10 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
+    /// When the departure was last predicted, or guessed: see `leftBetween`. `nil`: only the timetable is known.
+    package var departureSeenAt: Date?
+    /// The vehicle has left while nobody looked. The departure is then a guess in between, not a time to call live.
+    public package(set) var leftBetween: ClosedRange<Date>?
     /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
     /// still waits for it needs its other departures.
     package var endedAt: Date?
@@ -330,6 +335,7 @@ public struct Ride: Hashable, Codable, Sendable {
         self.trainNumber = trainNumber
         self.state = state
         self.knownAt = knownAt
+        departureSeenAt = state == .live ? knownAt : nil
         self.board = board
         self.alight = alight
         self.passes = passes
