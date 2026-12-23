@@ -57,6 +57,9 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 - gzip is asked for on every call.
 - The address of the server comes from the developer settings, else from `Info.plist`, which takes it from the xcconfig. A change makes a new client and empties the caches. Plain `http` works only for addresses of the local network: iOS itself refuses the others (`NSAllowsLocalNetworking`).
 
+- A bad item in a list (a stop without a position) is left out and logged. When all of them are bad the answer is a failure, never an empty list.
+- A cell on the disk is one line with version and server, then the protobuf message as it came: 1,400 places are read in 1.5 ms (JSON 10 ms, binary property list 17 ms). Another server makes the files useless. A place belongs to the cell of its coordinate; the box that we ask for is a hair wider, so that a place on a border is neither lost nor doubled.
+
 ### Kindness to the server
 
 The core has no limit on parallel searches. The app never plans while someone is typing, cancels what nobody waits for, waits for the map to rest before asking for an area, and never asks again for an area that it holds.

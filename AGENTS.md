@@ -10,6 +10,8 @@ Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [Trans
 | The same, with the UI tests | `scripts/check.sh --ui "<name or id of a simulator>"` |
 | Only the flows of the package, no simulator | `swift test --package-path Core` |
 | Build for the simulator | `xcodebuild build -project TransitMesh.xcodeproj -scheme TransitMesh -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet` |
+| Messages of the API, after a change of the contract | `scripts/generate.sh <checkout of the backend>` |
+| Recorded answers of the tests, by day | `scripts/record.sh <address of a backend>` |
 | Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Tests` |
 
 The build goes to `build/`, which git ignores. Measure only with `-configuration Release`.
@@ -22,6 +24,7 @@ The build goes to `build/`, which git ignores. Measure only with `-configuration
 | --- | --- | --- |
 | `Core/Sources/Domain` | Our types and the rules | Foundation |
 | `Core/Sources/Backend` | Calls, wire format, places on disk | Domain, SwiftProtobuf |
+| `Core/Proto`, `Core/Sources/Backend/Generated` | Copy of the contract and its messages: written by the script, never by hand | |
 | `Core/Tests` | Whole flows against recorded answers | |
 | `App/Map` | The only folder that draws with MapKit | |
 | `App/Navigation` | Router, pages, panel | |
