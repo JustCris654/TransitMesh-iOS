@@ -1,0 +1,270 @@
+import Domain
+import SwiftUI
+
+/// The first page of the panel: the search, and what leaves near the traveller without a tap.
+struct HomeScreen: View {
+    let model: HomeModel
+
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        @Bindable var router = router
+        @Bindable var search = model.search
+        // Not a `Group`: with it the bar would be made again, and the keyboard would close as soon as it opens.
+        ZStack {
+            if router.isSearching {
+                SearchList(goal: .destination, model: search)
+            } else {
+                HomeList(model: model)
+            }
+        }
+        .navigationTitle("Vicino a te")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            SearchField(text: $search.text, prompt: "Dove vuoi andare?", isActive: $router.isSearching)
+            ToolbarItem(placement: .primaryAction) {
+                if router.isSearching {
+                    Button(role: .close) { router.isSearching = false }
+                } else {
+                    NavigationLink(value: Page.settings) { Label("Impostazioni", systemImage: "gearshape") }
+                }
+            }
+        }
+        .onChange(of: router.isSearching) { if !router.isSearching { search.text = "" } }
+    }
+}
+
+private struct HomeList: View {
+    @Bindable var model: HomeModel
+
+    @Environment(Router.self) private var router
+    @Environment(SavedPlacesModel.self) private var saved
+    @Environment(LocationService.self) private var location
+    @Environment(\.isPanelLow) private var isPanelLow
+
+    private struct Trigger: Hashable {
+        var query: HomeModel.Query
+        var isPanelLow: Bool
+    }
+
+    var body: some View {
+        PanelList {
+            Section {
+                if let failure = saved.failure { SavedFailureRow(failure: failure) }
+            } header: {
+                SavedChips()
+            }
+            if model.area != nil {
+                AreaRow(model: model)
+            } else {
+                PositionRows(model: model)
+            }
+            departures
+            if model.area == nil, !location.permission.isGranted || model.isWithoutPosition {
+                RecentRows(goal: .destination, limit: 5)
+            }
+        }
+        .remembersScroll($model.scroll, rows: model.content?.rowIDs ?? [])
+        .task { await location.keepUpdating() }
+        .task(id: location.permission) { await model.waitForPosition() }
+        .onChange(of: location.position) { model.travellerMoved() }
+        .whileVisible { await model.tick() }
+        .whileVisible(id: Trigger(query: model.query, isPanelLow: isPanelLow)) {
+            isPanelLow ? nil : await model.refresh()
+        }
+    }
+
+    @ViewBuilder private var departures: some View {
+        if model.isBeginning {
+            if let failure = model.failure {
+                Notice(failure: failure, retry: model.retry)
+            } else {
+                LoadingRows(text: model.query.subject == nil ? "Cerco dove sei" : "Cerco le fermate")
+            }
+        } else if let places = model.places, let content = model.content {
+            Section {
+                if let failure = model.failure {
+                    if let receivedAt = content.receivedAt {
+                        FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
+                    } else {
+                        Notice(failure: failure, retry: model.retry)
+                    }
+                }
+                ForEach(content.gaps, id: \.self) { GapRow(gap: $0, feedNames: model.feedNames) }
+                if places.isFar, !places.items.isEmpty { Text("Nessuna fermata a meno di 1 km. Le più vicine:") }
+            }
+            ForEach(content.groups) { PlaceSection(group: $0, model: model) }
+            end(places, content)
+        }
+    }
+
+    @ViewBuilder private func end(_ places: HomePlaces, _ content: HomeContent) -> some View {
+        if places.items.isEmpty, model.failure == nil {
+            switch places.subject {
+            case .around:
+                Notice(
+                    title: String(localized: "Qui intorno non abbiamo fermate"), symbol: "mappin.slash",
+                    actionTitle: "Cerca un luogo"
+                ) { router.isSearching = true }
+            case .area:
+                Notice(
+                    title: String(localized: "Nessuna fermata in questa zona"),
+                    detail: String(localized: "Sposta la mappa e cerca di nuovo."), symbol: "mappin.slash")
+            case .favorites: EmptyView()
+            }
+        } else {
+            Section {
+                if model.isMoreComing, model.failure == nil {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if places.hasMore, content.receivedAt != nil {
+                    Button("Mostra altre fermate", action: model.showMore)
+                }
+            } footer: {
+                if model.failure == nil, let receivedAt = content.receivedAt { AgeText(receivedAt: receivedAt) }
+            }
+        }
+    }
+}
+
+// MARK: Departures
+
+private struct PlaceSection: View {
+    let group: HomeContent.Group
+    @Bindable var model: HomeModel
+
+    var body: some View {
+        Section {
+            NavigationLink(value: Page.place(group.item.place)) { PlaceTitle(group: group, model: model) }
+                .reportsScroll(HomeContent.RowID(place: group.id), to: $model.scroll)
+            ForEach(group.rows) { row in
+                HomeRow(row: row, model: model)
+                    .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: $model.scroll)
+            }
+            if group.hasMore {
+                NavigationLink("Tutte le partenze", value: Page.place(group.item.place))
+            }
+        }
+    }
+}
+
+private struct PlaceTitle: View {
+    let group: HomeContent.Group
+    let model: HomeModel
+
+    var body: some View {
+        PairLayout(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(group.item.place.name).font(.headline)
+                if let note { Text(note).font(.footnote) }
+            }
+        } trailing: {
+            if let distance = group.item.distance { Text(Texts.distance(distance)).font(.subheadline).monospacedDigit() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            [group.item.place.name, group.item.distance.map(Texts.spokenDistance), note].compactMap(\.self).joined(
+                separator: ", ")
+        )
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Why there are no departures under it.
+    private var note: String? {
+        if !group.rows.isEmpty { return nil }
+        if group.item.isMissing { return String(localized: "Ora non è negli orari") }
+        return model.content?.receivedAt == nil ? nil : String(localized: "Nessuna partenza nelle prossime 2 ore")
+    }
+}
+
+/// Reads the time by itself, so that the rest of the page is not made again with it.
+private struct HomeRow: View {
+    let row: PlaceContent.Row
+    let model: HomeModel
+
+    var body: some View { DepartureLink(row: row, now: model.now) }
+}
+
+// MARK: Where
+
+/// The list is of an area of the map.
+private struct AreaRow: View {
+    let model: HomeModel
+
+    @Environment(MapModel.self) private var map
+    @Environment(LocationService.self) private var location
+
+    var body: some View {
+        PairLayout {
+            Label("In questa zona", systemImage: "map")
+        } trailing: {
+            Button {
+                model.list(nil)
+                if let position = location.position { map.show(position.coordinate) }
+            } label: {
+                Text(location.permission.isGranted ? "Torna vicino a te" : "Chiudi").frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+}
+
+/// What stands between the traveller and an exact list. Nothing when the position is exact.
+private struct PositionRows: View {
+    let model: HomeModel
+
+    @Environment(MapModel.self) private var map
+    @Environment(LocationService.self) private var location
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        switch location.permission {
+        case .notAsked:
+            Section {
+                Button("Mostra le partenze vicino a te", systemImage: "location") {
+                    location.request()
+                    map.isFollowing = true
+                }
+            } footer: {
+                Text("La posizione serve a trovare le fermate intorno a te, solo mentre usi l'app.")
+                    .foregroundStyle(Color.primary)
+            }
+        case .denied:
+            Section {
+                Button("Mostra le partenze vicino a te", systemImage: "location.slash") { openURL(.settingsOfTheApp) }
+            } footer: {
+                Text("Ora la posizione non è consentita: puoi cambiarlo nelle Impostazioni.")
+                    .foregroundStyle(Color.primary)
+            }
+        case .approximate:
+            PairLayout {
+                Label("Posizione approssimativa", systemImage: "location.circle")
+            } trailing: {
+                Button {
+                    location.requestExact()
+                } label: {
+                    Text("Usa quella esatta").frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+            }
+        case .precise:
+            if model.isWithoutPosition { Label("Non trovo la tua posizione", systemImage: "location.slash") }
+        }
+    }
+}
+
+/// Over the map, when it shows another area than the list.
+struct ListAreaButton: View {
+    let model: HomeModel
+    let map: MapModel
+    let router: Router
+
+    var body: some View {
+        if router.path.isEmpty, !router.isSearching, let area = map.visibleArea, model.canList(area) {
+            Button("Cerca in questa zona", systemImage: "magnifyingglass") {
+                model.list(area)
+                if router.height == .low { router.height = .half }
+            }
+            .buttonStyle(.glass)
+        }
+    }
+}

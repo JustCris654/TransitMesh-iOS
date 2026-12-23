@@ -45,6 +45,10 @@ A map that never goes away, and one panel with all the rest.
 ```
 
 - Answers "what leaves near me" with **0 taps** (R 1). Places by distance, inside each one a row for each line and direction with its next departure, live ones marked. A line and direction that is already listed at a nearer place is not repeated.
+- Eight places at first, with all their departures in one request, and "Mostra altre fermate" for more. A place shows the six directions that leave first, in the order of the lines, and "Tutte le partenze" opens its page: a large station has fifty, and the stop on the other side of the road would be lost under them. The nearest place stays also without departures, and says so.
+- The list follows the traveller at its refresh, every 30 s, and at once only after a jump of 250 m: a walk costs no request more, and no row moves in between.
+- Nothing within 1 km: the three nearest places up to 5 km. Nothing there either: the search.
+- Only the approximate position is allowed: no distances, because they would be wrong by kilometres, and a button for the exact one.
 - With the location denied or not asked yet: favourites, recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
 - When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" lists those in the visible area.
 - Order on opening: map and saved stops from the phone, then location, then departures. Nothing waits for what comes after it.

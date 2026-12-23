@@ -3,6 +3,8 @@ import SwiftUI
 extension EnvironmentValues {
     /// Whether the map shines through the panel: always, but for a sheet at full height, which the system makes opaque.
     @Entry var isOnGlass = true
+    /// Whether the panel is so low that only its bar can be seen.
+    @Entry var isPanelLow = false
 }
 
 /// The list of every page of the panel: the grouped one of the system, on the glass.

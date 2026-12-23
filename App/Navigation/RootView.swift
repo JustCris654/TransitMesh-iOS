@@ -8,6 +8,8 @@ struct RootView: View {
     @Binding var services: AppServices
 
     @State private var router = Router()
+    /// Not in the router: it lives as long as the server is the same, and the map has a button for it.
+    @State private var home: HomeModel
     @State private var map = MapModel()
     @State private var isExplainingPosition = false
     /// Without the status bar.
@@ -19,6 +21,11 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.scenePhase) private var phase
+
+    init(services: Binding<AppServices>) {
+        _services = services
+        _home = State(initialValue: HomeModel(services: services.wrappedValue))
+    }
 
     var body: some View {
         ZStack {
@@ -40,8 +47,11 @@ struct RootView: View {
                         .accessibilitySortPriority(1)
                 }
                 HStack(alignment: .top) {
-                    MapNotice(model: map)
-                        .frame(maxWidth: .infinity)
+                    VStack {
+                        MapNotice(model: map)
+                        ListAreaButton(model: home, map: map, router: router)
+                    }
+                    .frame(maxWidth: .infinity)
                     MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
                 }
                 .padding()
@@ -75,6 +85,7 @@ struct RootView: View {
         .onChange(of: services.backend.server) {
             // The ids of the open pages belong to the old server.
             router.path.removeAll { $0 != .settings }
+            home = HomeModel(services: services)
         }
         // After the first frame.
         .task { services.saved.load() }
@@ -106,9 +117,10 @@ struct RootView: View {
     private static let columnShape = RoundedRectangle(cornerRadius: 32)
 
     private var panel: some View {
-        PanelView(services: $services)
+        PanelView(services: $services, home: home)
             .explainsPosition(isPresented: $isExplainingPosition)
             .environment(\.isOnGlass, !usesSheet || router.height != .full)
+            .environment(\.isPanelLow, usesSheet && router.height == .low)
             .environment(router)
             .environment(map)
             .environment(services.location)

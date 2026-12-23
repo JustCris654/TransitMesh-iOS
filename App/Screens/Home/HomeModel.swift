@@ -1,0 +1,222 @@
+import Backend
+import Domain
+import Foundation
+import Observation
+
+/// What leaves near the traveller, in an area of the map, or from the favourites. It lives as long as the server is the same.
+@Observable
+final class HomeModel {
+    /// What is asked. A new value asks at once.
+    struct Query: Hashable {
+        /// `nil`: the position is on its way.
+        var subject: HomePlaces.Subject?
+        var count = 8
+        var attempt = 0
+    }
+
+    /// The map area that the traveller chose instead of their position.
+    private(set) var area: Area?
+    private(set) var places: HomePlaces?
+    /// Of `places`.
+    private(set) var content: HomeContent?
+    private(set) var failure: BackendError?
+    /// For the minutes left. Only the rows read it: it changes more often than the rest of the page.
+    private(set) var now = Date.now
+    var scroll = ScrollMemory<HomeContent.RowID>()
+    let search: SearchModel
+    let feedNames: FeedNames
+
+    private var count = 8
+    private var attempt = 0
+    /// The position does not come: the home is useful without it.
+    private var isPositionLate = false
+
+    private let backend: BackendClient
+    private let store: PlaceStore
+    private let location: LocationService
+    private let saved: SavedPlacesModel
+    @ObservationIgnored private var known: KnownDepartures?
+    /// Of the position for which the places were found.
+    @ObservationIgnored private var accuracy = 0.0
+    @ObservationIgnored private var askedAt = Date.distantPast
+    /// Counts the contents that were asked: only the last one is shown.
+    @ObservationIgnored private var lastContent = 0
+
+    init(services: AppServices) {
+        backend = services.backend
+        store = services.places
+        location = services.location
+        saved = services.saved
+        feedNames = services.feedNames
+        search = SearchModel(services: services)
+    }
+
+    var query: Query { Query(subject: subject, count: count, attempt: attempt) }
+
+    private var subject: HomePlaces.Subject? {
+        if let area { return .area(area) }
+        if location.permission.isGranted {
+            if location.position != nil { return .around }
+            if !isPositionLate { return nil }
+        }
+        return .favorites(saved.places.favorites)
+    }
+
+    /// Another list was asked, and nothing of it is here yet.
+    var isBeginning: Bool {
+        switch subject {
+        case nil: true
+        // They are on the phone.
+        case .favorites: false
+        case let subject: subject != places?.subject
+        }
+    }
+
+    /// More places were asked and are not here yet.
+    var isMoreComing: Bool { places.map { $0.hasMore && $0.items.count < count } ?? false }
+
+    /// Whether the position is allowed and does not come.
+    var isWithoutPosition: Bool { location.permission.isGranted && location.position == nil && isPositionLate }
+
+    // MARK: What the traveller asks
+
+    func retry() {
+        attempt += 1
+    }
+
+    func showMore() {
+        count += 8
+    }
+
+    /// `nil`: near the traveller again.
+    func list(_ area: Area?) {
+        guard area != self.area else { return }
+        self.area = area
+        count = 8
+        scroll = ScrollMemory()
+    }
+
+    /// Whether the area of the map is another one than that of the list, and not too large to have a list of its own.
+    func canList(_ area: Area) -> Bool {
+        guard area.diagonal < 15_000 else { return false }
+        if case .favorites = subject { return true }
+        return places?.center.map { !area.contains($0) } ?? false
+    }
+
+    // MARK: Refresh
+
+    /// To be called with each new position. A walk moves the list at its next refresh, a jump at once.
+    func travellerMoved() {
+        guard subject == .around, let position = location.position, let center = places?.center,
+            position.coordinate.distance(to: center) > 250,
+            // The first position is often rough, and the next one good. Else a train would ask all the time.
+            position.accuracy < accuracy / 2 || askedAt.timeIntervalSinceNow < -10
+        else { return }
+        attempt += 1
+    }
+
+    func waitForPosition() async {
+        guard location.permission.isGranted, location.position == nil else { return }
+        try? await Task.sleep(for: .seconds(8))
+        if !Task.isCancelled { isPositionLate = true }
+    }
+
+    func refresh() async -> Duration? {
+        guard let subject else { return nil }
+        askedAt = .now
+        do {
+            if case .favorites(let stops) = subject {
+                begin(HomePlaces(subject: subject, items: stops.map { .init(place: saved.found[$0.id] ?? Place($0)) }))
+                try await saved.findStops(with: backend)
+            }
+            let new = try await find(subject)
+            try Task.checkCancellation()
+            begin(new)
+            if !new.items.isEmpty {
+                let question = PlaceModel.Query(perLine: 3)
+                let stops = new.items.flatMap { $0.place.stops.map(\.id) }
+                let board = try await backend.departures(
+                    from: stops, start: nil, window: question.window, perLine: question.perLine)
+                known = await KnownDepartures.after(known, board, query: question)
+                try Task.checkCancellation()
+            }
+            places = new
+            await show()
+            failure = nil
+            if content?.gaps.isEmpty == false { await feedNames.load() }
+            try? await saved.findStops(with: backend)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            failure = error as? BackendError ?? .broken("\(error)")
+        }
+        return Refresh.pause(after: failure)
+    }
+
+    /// Another list than before: the names of its places come at once, the departures in a moment.
+    private func begin(_ new: HomePlaces) {
+        guard new.subject != places?.subject else { return }
+        known = nil
+        lastContent += 1
+        (places, content) = (new, HomeContent(new))
+    }
+
+    /// Minutes go by also without an answer.
+    func tick() async -> Duration {
+        await show()
+        return .seconds(5)
+    }
+
+    private func show() async {
+        guard let known, let places else { return }
+        lastContent += 1
+        let number = lastContent
+        let now = Date.now
+        let new = await HomeContent.made(of: places, known, now: now, unless: content)
+        guard number == lastContent else { return }
+        self.now = now
+        if let new { content = new }
+    }
+
+    private func find(_ subject: HomePlaces.Subject) async throws -> HomePlaces {
+        var found = HomePlaces(subject: subject)
+        var nearest: [Place] = []
+        switch subject {
+        case .around:
+            guard let position = location.position else { throw CancellationError() }
+            let point = position.coordinate
+            accuracy = position.accuracy
+            found.center = point
+            nearest = try await store.places(in: Area(around: point, reach: 1000))
+            if nearest.isEmpty {
+                nearest = Array(try await store.places(in: Area(around: point, reach: 5000)).prefix(3))
+                found.isFar = true
+            }
+        case .area(let area):
+            found.center = area.center
+            nearest = try await store.places(in: area)
+        case .favorites(let stops):
+            found.items = stops.map { stop in
+                let place = saved.found[stop.id]
+                return HomePlaces.Item(place: place ?? Place(stop), isMissing: place == nil)
+            }
+            return found
+        }
+        found.hasMore = nearest.count > count
+        // An area has its places from its middle: their distances from the traveller would look out of order.
+        let isAround = subject == .around
+        found.items = nearest.prefix(count).map { place in
+            HomePlaces.Item(place: place, distance: isAround ? location.distance(to: place.coordinate) : nil)
+        }
+        return found
+    }
+}
+
+nonisolated extension Place {
+    /// Until the backend says which place has the stop now.
+    init(_ stop: SavedStop) {
+        self.init(
+            name: stop.name, locality: stop.locality, coordinate: stop.coordinate, modes: stop.modes,
+            stops: [Stop(stop)], lineCount: 0)
+    }
+}

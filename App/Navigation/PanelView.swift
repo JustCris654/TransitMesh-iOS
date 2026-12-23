@@ -4,13 +4,14 @@ import SwiftUI
 /// Everything that is not the map. The same view in the sheet and in the column.
 struct PanelView: View {
     @Binding var services: AppServices
+    let home: HomeModel
     @Environment(Router.self) private var router
 
     var body: some View {
         @Bindable var router = router
         @Bindable var saved = services.saved
         NavigationStack(path: $router.path) {
-            StartScreen()
+            HomeScreen(model: home)
                 .showsOnMap(page: nil)
                 .navigationDestination(for: Page.self) { page in
                     destination(page)
@@ -61,20 +62,6 @@ struct PanelView: View {
             SettingsScreen(services: $services).showsOnMap(page: page)
         case .sources:
             SourcesScreen(backend: services.backend).showsOnMap(page: page)
-        }
-    }
-}
-
-/// Holds the place of the home.
-private struct StartScreen: View {
-    var body: some View {
-        PanelList {
-            Text("Tocca una fermata sulla mappa")
-        }
-        .navigationTitle("Vicino a te")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            NavigationLink(value: Page.settings) { Label("Impostazioni", systemImage: "gearshape") }
         }
     }
 }
