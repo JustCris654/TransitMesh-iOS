@@ -19,10 +19,10 @@ A map that never goes away, and one panel with all the rest.
 | Space | Panel |
 | --- | --- |
 | iPhone upright | Sheet at the bottom with three heights: low (search field only), half, full |
-| iPhone on its side, iPad | Column on the left, map beside it |
+| iPhone on its side, iPad | Floating column on the left, over the map |
 
 - One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options of a search open on top, as a second sheet that closes with a choice.
-- **Native look** (decision of the owner, December 2026): the Liquid Glass of the system and Apple's Human Interface Guidelines. The panel is a system sheet with its own glass, the controls on the map are glass buttons, lists and bars are those of the system. Our first prototype showed that small grey text on bare glass is hard to read over a coloured map: so times and lines sit in the grouped rows of the system, which have their own fill, and use its vibrant text styles.
+- **Native look** (decision of the owner, December 2026): the Liquid Glass of iOS and Apple's Human Interface Guidelines. The rules, with the guideline behind each one, are in [design.md](design.md).
 - Pages that are read (journey, trip) open at full height, pages that belong to a point of the map (stop, shared vehicle) at half height. The app remembers the height that the traveller chose for the journey (R 2).
 - Turning the phone keeps the page, the scroll position and the map area.
 
@@ -62,7 +62,7 @@ A map that never goes away, and one panel with all the rest.
 - Title, distance, star for the favourites, "Vai qui" and "Parti da qui".
 - Alerts in force, one line each, open with a tap (R 20).
 - Departures of **the whole place**, all its platforms and both sides of the road. Two orders: **per linea** (row for each line and direction with the next three times) and **per orario**. Large stations open by time, the others by line. The choice is remembered.
-- Chips with the lines filter what is already loaded, without a request.
+- One menu in the bar chooses the order and the lines to keep, from what is already loaded, without a request. What is hidden is said in words over the list, with the way back. Coloured chips were tried: a station has tens of lines, and they took the place of a departure.
 - A row: line in its colour, "verso ...", "4 min" large and "10:23" small (R 6), over 60 minutes only the clock. Live: wave symbol and the delay in words ("+3 min", "in orario"). Timetable: plain time, no symbol. Cancelled: stays in the list, struck through, with the word "Cancellata" (R 7).
 - Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato alle 10:19". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5).
 - Two service days around midnight are merged.

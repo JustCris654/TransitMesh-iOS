@@ -1,6 +1,6 @@
 # TransitMesh for iOS
 
-Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [TransitMesh](https://github.com/JustCris654/TransitMesh). What it does is in [docs/product.md](docs/product.md), how it is built and why in [docs/architecture.md](docs/architecture.md), the evidence in [docs/research/](docs/research/). Read the first two before you change anything.
+Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [TransitMesh](https://github.com/JustCris654/TransitMesh). What it does is in [docs/product.md](docs/product.md), how it looks in [docs/design.md](docs/design.md), how it is built and why in [docs/architecture.md](docs/architecture.md), the evidence in [docs/research/](docs/research/). Read the first three before you change anything.
 
 ## Commands
 
@@ -44,7 +44,7 @@ Folders are synchronized: a new file needs no change in `project.pbxproj`.
 - **Tests.** Few, on whole flows. Never extract code only to test it, no test for a trivial change.
 - **Main thread.** `App` is on the main actor. In this project an `async` function runs where it is called: decoding, sorting and building of map features must be `@concurrent`.
 - **Times** are written with the clock of the stop (`ServiceTime`), through the functions of `App/Design`. Never a bare `.formatted()`.
-- **Design.** The native Liquid Glass of the system and Apple's Human Interface Guidelines: system sheets, bars, lists, buttons and materials before anything of our own. Glass belongs to controls and navigation, not to the content.
+- **Design.** The native Liquid Glass of the system and Apple's Human Interface Guidelines: system sheets, bars, lists, buttons and materials before anything of our own. The rules are in `docs/design.md`, with what to look at before a page is finished.
 - **Failures** are never shown as an empty result. Each list has five states: loading, saved, empty, failed, offline.
 - **Accessibility** is part of a screen: a row is one element with one sentence, text styles without fixed heights, never colour alone, reduced motion.
 - **The backend** is a separate project. When the app needs something from it, ask there, do not work around it here.
