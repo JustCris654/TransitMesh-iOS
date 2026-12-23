@@ -1,0 +1,100 @@
+# Design
+
+The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guidelines. A new screen starts from the parts of the system. What is ours is only what the system does not have: the badge of a line, the time of a departure, the line of the stops. "HIG" links to the page behind a rule, "ours" marks a decision of this project and says why.
+
+## Layers
+
+| Layer | What | Material |
+| --- | --- | --- |
+| Map | The content, always there | None |
+| Panel | Sheet on a phone held upright, floating column elsewhere | Glass of the system |
+| Bars and menus | Back, title, one menu for each page | Glass of the system, on its own |
+| Rows | What people read | Thick material on the glass, the fill of the system on a full sheet |
+
+- Glass is for controls and navigation, never for content ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). No `glassEffect` on a row, a badge or a card, and no glass on glass ([WWDC25 219](https://developer.apple.com/videos/play/wwdc2025/219/)).
+- The sheet has no background of ours: `presentationBackground` hides the glass ([WWDC25 323](https://developer.apple.com/videos/play/wwdc2025/323/)). It floats at low and half height, and iOS makes it opaque at full height.
+- The only `glassEffect` of the app is the column, because no container of the system floats beside a map also on a phone on its side. Only the regular variant.
+- **Rows have the thick material while they are on glass.** The fill of the system is a thin grey there: over the lagoon a small clock had 3.7:1. The guidelines give the thicker materials to text that needs contrast ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). `PanelList` does it for every page.
+- Text of ours directly on the glass is `Color.primary`: the grey of a footer is lost over a coloured map.
+
+## Pages
+
+- A page is a `PanelList` with `navigationTitle`, `navigationSubtitle` and at most one menu at the right. No `ScrollView`: a list gives separators, swipes, keyboard and VoiceOver.
+- Two sections at most before the content that people came for. Several alerts are one row that opens.
+- A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name of more than 28 characters is also the first row, because the bar cuts its end.
+- Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
+- Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures and stops of a trip. Ours: there the time is at the right edge, and an arrow on each row would take its place.
+- A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time.
+- Nothing to show: `ContentUnavailableView` through `Notice`. Loading: rows of the final shape, redacted.
+
+## Filters and choices
+
+- Order and lines are one menu in the bar. Choices that exclude each other are a `Picker`, the others are `Toggle`s that keep the menu open ([HIG Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons)). Coloured chips over the list were removed: a station has tens of lines, and they took the place of a departure.
+- What a filter hides is said in words over the list, with the way back: "Solo T1", "Mostra tutte". The symbol in the bar also takes the accent colour.
+- The label of a menu must not change while it is open: another symbol makes the button again and closes it.
+
+## Text
+
+- Text styles only, never a size. Regular, medium, semibold and bold, nothing lighter ([HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
+
+| Text | Style |
+| --- | --- |
+| Minutes of a departure | `title3`, semibold, digits of one width |
+| Direction, stop | `body`; bold for the stop of the traveller |
+| Clock, delay, next times, number of a train | `footnote` |
+| Badge of a line | `subheadline`, bold |
+
+- **Times are always `.primary`.** Small and large tell them apart, not grey: the secondary style of iOS has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)).
+- `.secondary` is for what can be skipped: town, operator, stops already passed.
+- At accessibility sizes a row becomes vertical: line, direction, time, the rest.
+
+## Colour
+
+- The accent colour is for what can be tapped, and for a filter that is on. No tint for decoration ([HIG Color](https://developer.apple.com/design/human-interface-guidelines/color)).
+- Three colours have a meaning, always with a word or a symbol: `live`, `late` (early too, because an early run can be missed), `canceled`. They have a variant for "Increase contrast".
+- The colours of the lines come from the feeds, only inside a badge and on the line of the stops. The text of a badge is computed when the feed gives less than 4.5:1.
+
+Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
+
+| Text | Map in light | Satellite, light | Map in dark | Satellite, dark |
+| --- | --- | --- | --- | --- |
+| `live`, `late` | 5.3 | 5.4 | 8.0 | 7.7 |
+| `.secondary` on a row | 3.9 | 3.5 | 4.1 | 4.5 |
+| Subtitle of the bar, drawn by iOS | 3.1 | 3.9 | 2.7 | not measured |
+
+## Space
+
+- Margins, insets and corners are those of the list and of the sheet. Do not set them, except: sections are compact, and rows joined by a line have no vertical inset.
+- Everything that can be tapped is at least 44 by 44 points ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
+- The column is 340 points wide on a phone on its side and 380 elsewhere, 8 points from the edges. The container follows the size classes, never the device ([HIG Layout](https://developer.apple.com/design/human-interface-guidelines/layout)).
+
+## Buttons and symbols
+
+- In a bar and over the map: buttons of the system with their glass. In a list: a plain row with a text, or `.borderless` at its end. `.bordered` only in a `Notice`. At most one `.glassProminent` for each page, for the action people came for ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
+- SF Symbols, one colour, without a frame of ours ([HIG SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). A symbol in a bar has a label.
+- `dot.radiowaves.up.forward` is only for live times, `exclamationmark.triangle.fill` only for alerts of an operator, `exclamationmark.circle` for our own failures.
+
+## Motion and haptics
+
+- Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). Panel, menus and pages move as the system moves them, also with "Reduce motion".
+- No haptics today. They are for a rare event that the traveller waits for, such as a favourite that is saved, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
+
+## Icon
+
+`App/Resources/AppIcon.icon`, in the format of Icon Composer: a mesh of three lines and three stops, without letters. The layers are flat SVG files, because light, shadow and glass are of the system ([HIG App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons)). To see the variants without opening the tool:
+
+```
+"$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" App/Resources/AppIcon.icon \
+    --export-image --output-file icon.png --platform iOS --rendition Dark --width 512 --height 512 --scale 1
+```
+
+## Never
+
+- A background of ours under a page, a card inside a card, a shadow, a gradient.
+- Glass on content, or the clear variant.
+- Grey for a time, colour without a word.
+- A control made by hand when the system has one.
+
+## Before a page is finished
+
+Look at it over a map in light and in dark, at half and at full height, on a phone on its side, at the largest text size, and with "Reduce transparency" and "Increase contrast".
