@@ -123,6 +123,9 @@
     "Cerca più avanti" : {
 
     },
+    "Comuni e quartieri" : {
+
+    },
     "Corsa cancellata" : {
 
     },
@@ -160,6 +163,9 @@
     "Gli orari non rispondono" : {
 
     },
+    "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
+
+    },
     "Il server non risponde" : {
 
     },
@@ -173,6 +179,9 @@
 
     },
     "In tempo reale" : {
+
+    },
+    "Indirizzi e luoghi" : {
 
     },
     "Indirizzo del server" : {
@@ -258,6 +267,9 @@
 
     },
     "Non vuol dire che non ci siano corse." : {
+
+    },
+    "Numeri civici" : {
 
     },
     "Orari" : {
@@ -357,6 +369,9 @@
     "Vicino a te" : {
 
     },
+    "Vie, luoghi e numeri civici" : {
+
+    },
     "a mezzanotte" : {
 
     },
@@ -370,9 +385,6 @@
 
     },
     "alle %lld" : {
-
-    },
-    "aperto" : {
 
     },
     "battello" : {

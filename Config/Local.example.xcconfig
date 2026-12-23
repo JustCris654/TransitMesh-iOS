@@ -1,3 +1,5 @@
-// Copy to Local.xcconfig, which git ignores, and set the address of your backend.
-// A server on this Mac, for the simulator:
+// Copy to Local.xcconfig, which git ignores, and set the addresses of your backend and of your Pelias with the addresses
+// of Italy. Without the second one the search finds only stops.
+// Servers on this Mac, for the simulator:
 SERVER_URL = http:/$()/127.0.0.1:8080
+ADDRESS_SERVER_URL = http:/$()/127.0.0.1:4000

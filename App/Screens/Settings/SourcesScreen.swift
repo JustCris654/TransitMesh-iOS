@@ -30,6 +30,20 @@ struct SourcesScreen: View {
             } else {
                 LoadingRows(text: "Carico le fonti")
             }
+            Section {
+                ForEach(AddressSource.all, id: \.owner) { source in
+                    Link(destination: source.url) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(source.owner).font(.body)
+                            Text(verbatim: "\(source.data). \(source.licence)").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Text("I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni.")
+                    .font(.subheadline)
+            } header: {
+                Text("Indirizzi e luoghi")
+            }
         }
         .navigationTitle("Fonti dei dati")
         .whileVisible(id: attempt, load)
@@ -46,6 +60,38 @@ struct SourcesScreen: View {
             return Refresh.pause(after: failure)
         }
     }
+}
+
+/// The data of our server for the addresses, as its page "/attribution" lists it.
+private struct AddressSource {
+    let owner: String
+    let data: String
+    let licence: String
+    let url: URL
+
+    private static let streets = String(localized: "Vie, luoghi e numeri civici")
+    private static let numbers = String(localized: "Numeri civici")
+
+    static let all = [
+        AddressSource(
+            owner: "OpenStreetMap", data: streets, licence: "Open Database License",
+            url: URL(string: "https://www.openstreetmap.org/copyright")!),
+        AddressSource(
+            owner: "ANNCSU, Istat e Agenzia delle Entrate", data: numbers, licence: "CC BY 4.0",
+            url: URL(string: "https://www.anncsu.gov.it/")!),
+        AddressSource(
+            owner: "BDTRE, Regione Piemonte", data: numbers, licence: "CC BY 4.0",
+            url: URL(string: "https://creativecommons.org/licenses/by/4.0/")!),
+        AddressSource(
+            owner: "Regione autonoma Friuli Venezia Giulia", data: numbers, licence: "IODL 2.0",
+            url: URL(string: "https://www.dati.gov.it/iodl/2.0/")!),
+        AddressSource(
+            owner: "Regione Siciliana", data: numbers, licence: "CC BY 4.0",
+            url: URL(string: "https://creativecommons.org/licenses/by/4.0/")!),
+        AddressSource(
+            owner: "Who's On First, GeoNames, Quattroshapes", data: String(localized: "Comuni e quartieri"), licence: "CC BY 4.0",
+            url: URL(string: "https://whosonfirst.org/docs/licenses/")!),
+    ]
 }
 
 /// Tens of feeds share a few licences: one closed group for each licence.

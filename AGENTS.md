@@ -17,7 +17,7 @@ Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [Trans
 
 The build goes to `build/`, which git ignores. Measure only with `-configuration Release`.
 
-**First time:** copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and write the address of a backend. Without it the app builds, but reaches no server.
+**First time:** copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and write the addresses of a backend and of a Pelias. Without them the app builds, but reaches no server.
 
 ## Structure
 

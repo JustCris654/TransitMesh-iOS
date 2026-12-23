@@ -21,7 +21,8 @@ ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -
 
-// Address of the backend. "$()" keeps "//" from starting a comment.
-// The real one goes in Local.xcconfig, which git ignores: see Local.example.xcconfig.
+// Addresses of the backend and of the server for the addresses. "$()" keeps "//" from starting a comment.
+// The real ones go in Local.xcconfig, which git ignores: see Local.example.xcconfig.
 SERVER_URL = https:/$()/transitmesh.invalid
+ADDRESS_SERVER_URL = https:/$()/addresses.invalid
 #include? "Local.xcconfig"

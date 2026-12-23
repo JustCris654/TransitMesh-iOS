@@ -5,6 +5,7 @@ import Foundation
 /// No view is needed to make it, so that the system can start the app in the background.
 struct AppServices {
     let backend: BackendClient
+    let addresses: AddressClient
     let places: PlaceStore
     let location = LocationService()
 
@@ -16,6 +17,7 @@ struct AppServices {
         #else
             backend = BackendClient(server: server)
         #endif
+        addresses = AddressClient(server: ServerAddress.built("AddressServerURL"))
         places = PlaceStore(client: backend, folder: Self.placesFolder)
     }
 }
@@ -23,11 +25,15 @@ struct AppServices {
 enum ServerAddress {
     static let settingsKey = "serverAddress"
 
-    /// The one of the developer settings, else the one of the build (`SERVER_URL` in Config/Local.xcconfig).
+    /// The one of the developer settings, else the one of the build.
     static var current: URL {
-        let chosen = UserDefaults.standard.string(forKey: settingsKey).flatMap { URL(string: $0) }
-        let built = (Bundle.main.infoDictionary?["ServerURL"] as? String).flatMap { URL(string: $0) }
-        guard let address = chosen ?? built else { fatalError("Info.plist has no valid ServerURL") }
+        UserDefaults.standard.string(forKey: settingsKey).flatMap { URL(string: $0) } ?? built("ServerURL")
+    }
+
+    /// From Config/Local.xcconfig, through a key of Info.plist.
+    static func built(_ key: String) -> URL {
+        let address = (Bundle.main.infoDictionary?[key] as? String).flatMap { URL(string: $0) }
+        guard let address else { fatalError("Info.plist has no valid \(key)") }
         return address
     }
 
