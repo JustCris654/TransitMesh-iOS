@@ -67,11 +67,14 @@ public struct BackendClient: Sendable {
     }
 
     /// The place of each saved stop now. When a stop is gone with a new timetable: the place with its name near its
-    /// position, else one with the same means at its very position. `nil`: there is none. In the order of the request.
+    /// position, else one with the same means at its very position. `nil`: there is none, or its feed is missing now and
+    /// can be back at any time. In the order of the request.
     @concurrent
     public func places(of saved: [SavedStop]) async throws -> [Place?] {
         var found = try await places(holding: saved.map(\.id))
-        for (index, stop) in saved.enumerated() where found[index] == nil {
+        guard found.contains(nil) else { return found }
+        let missing = try await coverage().missingFeeds
+        for (index, stop) in saved.enumerated() where found[index] == nil && !missing.contains(stop.id.feed) {
             let at = stop.coordinate
             // 450 metres to each side.
             let area = Area(

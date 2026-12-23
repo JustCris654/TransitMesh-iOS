@@ -94,6 +94,14 @@ private let casa = Address(
     #expect(saved.favorites.map(\.name) == ["Rialto"])
 }
 
+/// Its stops come back with the feed: another stop near by must not take their place.
+@Test func aFavoriteOfAMissingFeed() async throws {
+    let none = Transitmesh_V1_GetPlacesResponse.with { $0.places = [.init()] }
+    let server = FakeServer(.message(none), info: .info(missing: [rialto.id.feed]))
+    #expect(try await server.client.places(of: [SavedStop(rialto)]) == [nil])
+    #expect(server.methods == ["GetPlaces"])
+}
+
 @Test func whatIsSavedIsThereAtTheNextLaunch() throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "saved-\(UUID())/deep")
     defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
