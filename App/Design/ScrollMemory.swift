@@ -5,11 +5,20 @@ nonisolated struct ScrollMemory<ID: Hashable> {
     /// The first visible row.
     fileprivate var first: ID?
     fileprivate var isAtTop = true
+    /// Where `first` stays when the rows above it change.
+    fileprivate var anchor = UnitPoint.top
 
     /// `row`: where to open the list, `nil` for its top.
     init(opensAt row: ID? = nil) {
         first = row
         isAtTop = row == nil
+    }
+
+    /// To call together with rows that the traveller has asked for above `row`, the first one. Who still looks at it sees
+    /// them over it, and not in its place.
+    mutating func addsRows(above row: ID) {
+        guard isAtTop || first == nil || first == row else { return }
+        (first, isAtTop, anchor) = (row, false, .center)
     }
 }
 
@@ -57,8 +66,9 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
                     guard !movement.isGoingOn, let index = old.firstIndex(of: first) else { return }
                     let kept = Set(new)
                     if let row = old[index...].first(where: kept.contains), new.firstIndex(of: row) != index {
-                        list.scrollTo(row, anchor: .top)
+                        list.scrollTo(row, anchor: memory.anchor)
                     }
+                    memory.anchor = .top
                 }
         }
     }
