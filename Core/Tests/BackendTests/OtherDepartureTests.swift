@@ -1,0 +1,133 @@
+import Domain
+import Foundation
+import SwiftProtobuf
+import Testing
+
+@testable import Backend
+
+private let request = JourneyRequest(
+    origin: Coordinate(latitude: 45.4822, longitude: 12.2318), destination: Coordinate(latitude: 45.417, longitude: 12.369))
+
+@Test func anotherDepartureOfARide() async throws {
+    let recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip-other")
+    let server = FakeServer(.recorded("journeys"), .recorded("trip-other"), .recorded("refresh"))
+    let journey = try await server.client.journeys(request).journeys[0]
+    let now = journey.departure.instant - 300
+    let old = try #require(journey.legs[3].ride)
+    let other = try #require(old.alternatives.first { $0.run.trip == recording.trip.tripID })
+    let trip = try await server.client.trip(other.run)
+    let taken = try #require(journey.taking(other, forRideAt: 3, trip: trip, at: now))
+
+    let ride = try #require(taken.legs[3].ride)
+    #expect(ride.run == other.run && ride.line == other.line && taken.legs.count == journey.legs.count)
+    #expect(ride.passes.map(\.stop) == trip.calls[(other.board + 1)..<other.alight].map(\.stop))
+    // Of a run that can start elsewhere and go further, only the part of this ride.
+    let path = taken.legs[3].path
+    #expect(path.count > 2 && path.count <= trip.path.count)
+    #expect(path[0].distance(to: other.from.coordinate) < 200)
+    #expect(path[path.count - 1].distance(to: other.to.coordinate) < 200)
+    #expect(taken.legs[3].distance > Int(other.from.coordinate.distance(to: other.to.coordinate)) - 400)
+    // What comes before stays, what comes after moves.
+    #expect(taken.legs[..<3] == journey.legs[..<3])
+    #expect(taken.arrival?.instant == trip.calls[other.alight].arrival.best.instant + other.walkAfter)
+
+    // The refresh asks for the new run, and the traveller can go back to the old one.
+    _ = try await server.client.news(of: taken, from: request, alternatives: true, at: now)
+    let question: Transitmesh_V1_RefreshItineraryRequest = try server.question(2)
+    #expect(question.rides[1].tripID == other.run.trip && question.rides[1].fromIndex == UInt32(other.board))
+    let back = try #require(ride.alternatives.first { $0.run == old.run })
+    #expect(back.keepsConnections && back.departure == journey.legs[3].departure.best && back.board == old.board)
+    #expect(!ride.alternatives.contains(other))
+    // With the stops of another run there is no journey.
+    #expect(taken.taking(back, forRideAt: 3, trip: trip, at: now) == nil)
+}
+
+/// The first journey of the recording, with departures from and to platforms that are 100 metres away.
+@Test func anotherDepartureFromAnotherPlatform() async throws {
+    let journey = try await FakeServer(.recorded("journeys")).client.journeys(request).journeys[0]
+    let now = journey.departure.instant - 1200
+    func platform(near end: LegEnd) -> LegEnd {
+        var other = end
+        other.kind = .stop(StopID(feed: "f", stop: "\(end.name) 2"))
+        other.coordinate.latitude += 100 / 111_195
+        return other
+    }
+    /// The journey with a run that leaves some minutes after the ride at `index`.
+    func taking(_ index: Int, minutes: Double, walkAfter: TimeInterval, keeps: Bool) throws -> (Ride.Alternative, Journey) {
+        let leg = journey.legs[index]
+        let line = try #require(leg.ride).line
+        func late(_ time: RunTime) -> RunTime {
+            RunTime(best: ServiceTime(instant: time.best.instant + minutes * 60, offset: time.best.offset))
+        }
+        let other = Ride.Alternative(
+            run: RunID(feed: "f", trip: "other", serviceDate: "2026-12-23"), line: line, headsign: nil, trainNumber: nil,
+            from: platform(near: leg.from), to: platform(near: leg.to), departure: late(leg.departure).best,
+            arrival: late(leg.arrival).best, board: 0, alight: 1, walkAfter: walkAfter, keepsConnections: keeps)
+        let calls = [(other.from, leg.departure), (other.to, leg.arrival)].map { end, time in
+            Trip.Call(
+                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: late(time),
+                departure: late(time), state: .timetable)
+        }
+        let trip = Trip(
+            run: other.run, line: line, headsign: nil, calls: calls, path: [], state: .timetable, alerts: [],
+            receivedAt: now)
+        return (other, try #require(journey.taking(other, forRideAt: index, trip: trip, at: now)))
+    }
+
+    let longer = journey.legs[2].duration + 30
+    let (earlier, taken) = try taking(1, minutes: -4, walkAfter: longer, keeps: true)
+    // The way to the first ride is longer and starts earlier, the one after it takes as long as the backend says.
+    #expect(taken.legs[0].duration > journey.legs[0].duration + 60)
+    #expect(taken.legs[0].arrival.best == earlier.departure && taken.legs[1].path.count == 2)
+    #expect(taken.legs[2].duration == longer && taken.arrival == journey.arrival)
+    for (leg, next) in zip(taken.legs, taken.legs.dropFirst()) {
+        #expect(leg.to == next.from)
+        guard case .walk(let steps) = leg.kind else { continue }
+        #expect(steps.map(\.distance).reduce(0, +) == leg.distance)
+        #expect(steps.last.map { leg.path.indices.contains($0.start) } == true)
+    }
+    #expect(taken.legs[0].path.last == earlier.from.coordinate && taken.legs[2].path.first == earlier.to.coordinate)
+    // The data does not know the walk to another platform between two rides, but the backend says that it fits.
+    let (_, tight) = try taking(3, minutes: 0, walkAfter: 200, keeps: true)
+    #expect(tight.changes[0].spare >= 60 && tight.legs[2].duration > journey.legs[2].duration)
+
+    // One that breaks the connection says so, and the search for it leaves in time to catch it.
+    let (later, broken) = try taking(1, minutes: 60, walkAfter: longer, keeps: false)
+    #expect(broken.arrival == nil && broken.obstacle?.ride == 3 && broken.obstacle?.reason == .missed)
+    var again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: now)
+    #expect(again.origin == request.origin && again.destination == request.destination)
+    #expect(again.time == .departure(later.departure.instant - 300 - journey.legs[0].duration))
+    // In the middle of the journey it starts at the stop, when the traveller is there.
+    again = broken.search(fromRideAt: 3, toCatch: nil, of: request, at: now)
+    #expect(again.origin == broken.legs[3].from.coordinate && again.time == .departure(broken.legs[2].arrival.best.instant))
+}
+
+/// Out along a road and back along the same one: near each stop there are two points of the line.
+@Test func aRideOnALineThatComesBack() async throws {
+    let journey = try await FakeServer(.recorded("journeys")).client.journeys(request).journeys[0]
+    let (leg, now) = (journey.legs[3], journey.departure.instant)
+    let line = try #require(leg.ride).line
+    func point(_ east: Double, _ north: Double) -> Coordinate {
+        Coordinate(latitude: 45 + north / 111_195, longitude: 12 + east / 78_600)
+    }
+    let road = stride(from: 0.0, through: 1000, by: 50).map { $0 }
+    let shape = road.map { point($0, 0) } + road.reversed().map { point($0, 2) }
+    // The stops of the way out are on the side of the way back.
+    let stops = [point(0, 10), point(500, 10), point(1000, 10), point(500, -10), point(0, -10)]
+    let trip = Trip(
+        run: RunID(feed: "f", trip: "t", serviceDate: "2026-12-23"), line: line, headsign: nil,
+        calls: stops.map {
+            Trip.Call(
+                stop: Stop(id: StopID(feed: "f", stop: "s"), name: "", coordinate: $0), arrival: leg.arrival,
+                departure: leg.departure, state: .timetable)
+        }, path: shape, state: .timetable, alerts: [], receivedAt: now)
+    func path(from board: Int, to alight: Int) -> [Coordinate]? {
+        let other = Ride.Alternative(
+            run: trip.run, line: line, headsign: nil, trainNumber: nil, from: leg.from, to: leg.to, departure: leg.departure.best,
+            arrival: leg.arrival.best, board: board, alight: alight, walkAfter: 0, keepsConnections: true)
+        return journey.taking(other, forRideAt: 3, trip: trip, at: now)?.legs[3].path
+    }
+    #expect(path(from: 0, to: 1) == Array(shape.prefix(11)))
+    #expect(path(from: 1, to: 3)?.count == 22)
+    #expect(path(from: 3, to: 4) == Array(shape.suffix(11)))
+}

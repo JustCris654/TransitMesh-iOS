@@ -100,6 +100,15 @@ perl -ne '
             "walk_after_s: ", $ride->{walk} // 0, " }\n" while $ride = shift @rides;
     }' "$work/journeys.txt" >"$work/rides"
 record refresh planner PlannerService RefreshItinerary "$(<"$work/rides")"
+# The run of another departure for its last ride.
+perl -ne '
+    if (/^  legs/) { $other = "" }
+    $run{$1} = $2 if /^ {6,8}(feed_id|trip_id|service_date): (.*)/;
+    $other ||= "feed_id: $run{feed_id} trip_id: $run{trip_id} date: $run{service_date}" if /^      keeps_connections: true/;
+    $last = $other if $other;
+    if (/^}/) { print $last; exit }' "$work/journeys.txt" >"$work/other"
+[[ -s "$work/other" ]] || { echo "journeys: no other departures for the first one"; exit 1; }
+record trip-other mobility MobilityService GetTrip "$(<"$work/other")"
 
 senigallia='bbox { min_lon: 13.1 min_lat: 43.6 max_lon: 13.3 max_lat: 43.8 } page_size: 5000'
 bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_size: 5000'
