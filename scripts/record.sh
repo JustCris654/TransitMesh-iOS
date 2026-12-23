@@ -95,13 +95,12 @@ record shared-vehicles sharing SharingService ListSharingVehicles "$bergamo"
 
 # As the app asks. A house number, a station of Rome among churches and hotels, a German street of a town.
 autocomplete() {
-    record_addresses "$1" autocomplete "text=$2" "layers=$3" size=20 categories= "focus.point.lat=$4" "focus.point.lon=$5"
+    record_addresses "$1" autocomplete "text=$2" size=20 categories= "focus.point.lat=$3" "focus.point.lon=$4"
 }
-layers=street,venue,locality,localadmin,neighbourhood
-autocomplete addresses-number 'via piave 12 mestre' "$layers,address" 45.48 12.23
-autocomplete addresses-station 'roma san pietro' "$layers" 41.89 12.49
-autocomplete addresses-german 'bahnhofstrasse meran' "$layers" 46.5 11.36
-record_addresses address-at reverse point.lat=45.4907 point.lon=12.2355 boundary.circle.radius=0.15 layers=address,street size=1
+autocomplete addresses-number 'via piave 12 mestre' 45.48 12.23
+autocomplete addresses-station 'roma san pietro' 41.89 12.49
+autocomplete addresses-german 'bahnhofstrasse meran' 46.5 11.36
+record_addresses address-at reverse point.lat=45.4907 point.lon=12.2355 boundary.circle.radius=0.05 layers=address,street size=1
 
 mv "$work"/*.grpc "$work"/*.json "$recorded/"
 du -ch "$recorded"/*.grpc "$recorded"/*.json

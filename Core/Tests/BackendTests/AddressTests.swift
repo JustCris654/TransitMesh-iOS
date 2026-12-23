@@ -14,7 +14,6 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
     #expect(question["text"] == "via piave,12 mestre ")
     #expect(question["lang"] == "it")
     #expect(question["focus.point.lat"] == "45.48" && question["focus.point.lon"] == "12.23")
-    #expect(question["layers"]?.hasSuffix(",address") == true)
     // Without this no answer says what a place is.
     #expect(question["categories"] == "")
 
@@ -32,10 +31,8 @@ private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
     ("p.zza 25 aprile", false), ("roma p.zza 25 aprile", false), ("v. 25 aprile", false), ("25 aprile mestre", false),
     ("p.zza 25 aprile, 3", true), ("mestre via 25 aprile 3", true), ("via del corso 12", true), ("via piave n.12", true),
 ])
-func houseNumbersAreAskedForWhenTheTextHasOne(text: String, hasNumber: Bool) async throws {
-    let server = FakeServer(.recordedAddresses("addresses-number"))
-    _ = try await server.addresses.addresses(named: text, near: nil)
-    #expect(server.parameters(0)["layers"]?.hasSuffix(",address") == hasNumber)
+func houseNumbers(text: String, hasNumber: Bool) {
+    #expect(text.hasHouseNumber == hasNumber)
 }
 
 @Test func aTownDoesNotHideTheStreet() async throws {
@@ -43,8 +40,6 @@ func houseNumbersAreAskedForWhenTheTextHasOne(text: String, hasNumber: Bool) asy
     let addresses = try await server.addresses.addresses(named: "bahnhofstrasse meran", near: nil)
 
     let question = server.parameters(0)
-    // The house numbers would fill the list.
-    #expect(question["layers"]?.contains("address") == false)
     #expect(question["focus.point.lat"] == nil)
     // The server has the town first.
     #expect(addresses.last?.kind == .town && addresses.last?.name == "Merano" && addresses.last?.locality == nil)
@@ -67,6 +62,14 @@ func houseNumbersAreAskedForWhenTheTextHasOne(text: String, hasNumber: Bool) asy
     #expect(shown.contains { $0.kind == .worship } && shown.contains { $0.kind == .hotel })
     // The bus stop of another town takes nothing away.
     #expect(addresses.without([place("San Pietro", in: "Trieste", 45.66, 13.77)]) == addresses)
+}
+
+@Test func aRegionIsNoPlaceToGo() async throws {
+    let region = """
+        {"features":[{"geometry":{"coordinates":[11.87,45.65]},"properties":{"layer":"macroregion","name":"Veneto"}}]}
+        """
+    let server = FakeServer(.http(status: 200, type: "application/json", body: Data(region.utf8)))
+    #expect(try await server.addresses.addresses(named: "veneto", near: nil).isEmpty)
 }
 
 /// Names and positions of the real servers.
@@ -148,7 +151,7 @@ func nearlyTheSame(
     #expect(address?.name == "Via Piave 11")
     #expect(server.requests[0].url?.path() == "/v1/reverse")
     #expect(server.parameters(0)["point.lat"] == "45.4907" && server.parameters(0)["point.lon"] == "12.2355")
-    #expect(server.parameters(0)["boundary.circle.radius"] == "0.15")
+    #expect(server.parameters(0)["boundary.circle.radius"] == "0.05")
     // In the middle of the sea.
     #expect(try await server.addresses.address(at: Coordinate(latitude: 45.3, longitude: 12.9)) == nil)
 }

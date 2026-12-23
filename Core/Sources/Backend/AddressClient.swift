@@ -13,7 +13,10 @@ public struct AddressClient: Sendable {
     /// the traveller, also after the recents are deleted.
     public init(server: URL, session: URLSession = URLSession(configuration: .ephemeral)) {
         self.server = server
-        self.session = session
+        // As in `BackendClient`.
+        let configuration = session.configuration
+        configuration.timeoutIntervalForResource = 30
+        self.session = URLSession(configuration: configuration)
     }
 
     /// Addresses, streets, towns and places of interest for a text that someone is typing, the best ones first.
@@ -23,8 +26,6 @@ public struct AddressClient: Sendable {
         guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return [] }
         var question = [
             "text": String(text.prefix(200)),
-            // Asked for without a house number in the text, those of one street hide everything else.
-            "layers": "street,venue,locality,localadmin,neighbourhood" + (text.hasHouseNumber ? ",address" : ""),
             "size": "20",
             // Empty: all of them, and the answer says to which ones a place belongs.
             "categories": "",
@@ -37,14 +38,14 @@ public struct AddressClient: Sendable {
         return try await ask("v1/autocomplete", question).tidied(for: text)
     }
 
-    /// The nearest address or street, to give a name to a point of the map. `nil`: none within 150 metres.
+    /// The nearest address or street, to give a name to a point of the map. `nil`: none within 50 metres.
     @concurrent
     public func address(at point: Coordinate) async throws -> Address? {
         try await ask(
             "v1/reverse",
             [
                 "point.lat": "\(point.latitude)", "point.lon": "\(point.longitude)",
-                "boundary.circle.radius": "0.15",
+                "boundary.circle.radius": "0.05",
                 // Not the places of interest: the nearest one is a shop inside the station.
                 "layers": "address,street",
                 "size": "1",
@@ -60,7 +61,12 @@ public struct AddressClient: Sendable {
             // The page of a proxy or of the login of a Wi-Fi is not an answer of the server.
             guard response.mimeType == "application/json" else { throw BackendError.unreachable }
             switch response.statusCode {
-            case 200: return try answered(try JSONDecoder().decode(Answer.self, from: body).features, Address.init)
+            case 200:
+                // "Veneto", "Italia": nobody goes to the middle of them.
+                let regions: Set = ["country", "macroregion", "region", "county"]
+                let found = try JSONDecoder().decode(Answer.self, from: body).features
+                    .filter { !regions.contains($0.properties.layer ?? "") }
+                return try answered(found, Address.init)
             // Without the answer, which repeats the text and the position: the error goes to the log.
             case 400: throw BackendError.broken("status 400")
             case 404: throw BackendError.unsupported

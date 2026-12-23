@@ -14,9 +14,10 @@ extension String {
             }
     }
 
-    /// Whether it has the number of a house. The one of "25 aprile", "roma via 20 settembre" or "p.zza 5 giornate" belongs
-    /// to the name, the one of "via del corso 12" does not.
-    package var hasHouseNumber: Bool {
+    /// Whether the text of a search has the number of a house, so that a street among the answers is one whose number is
+    /// not known. The one of "25 aprile", "roma via 20 settembre" or "p.zza 5 giornate" belongs to the name, the one of
+    /// "via del corso 12" does not.
+    public var hasHouseNumber: Bool {
         let words = folded.words
         let kindOfStreet = words.first == "v" ? 0 : words.firstIndex(where: kindsOfStreet.contains)
         return words.indices.dropFirst().contains { words[$0].first?.isNumber == true && $0 - 1 != kindOfStreet }
