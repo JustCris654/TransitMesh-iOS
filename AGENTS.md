@@ -10,6 +10,7 @@ Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [Trans
 | The same, with the UI tests | `scripts/check.sh --ui "<name or id of a simulator>"` |
 | Only the flows of the package, no simulator | `swift test --package-path Core` |
 | Build for the simulator | `xcodebuild build -project TransitMesh.xcodeproj -scheme TransitMesh -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet` |
+| Texts of the code into the String Catalog | `scripts/strings.sh` |
 | Messages of the API, after a change of the contract | `scripts/generate.sh <checkout of the backend>` |
 | Recorded answers of the tests, by day | `scripts/record.sh <address of a backend>` |
 | Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Tests` |
@@ -43,6 +44,7 @@ Folders are synchronized: a new file needs no change in `project.pbxproj`.
 - **Tests.** Few, on whole flows. Never extract code only to test it, no test for a trivial change.
 - **Main thread.** `App` is on the main actor. In this project an `async` function runs where it is called: decoding, sorting and building of map features must be `@concurrent`.
 - **Times** are written with the clock of the stop (`ServiceTime`), through the functions of `App/Design`. Never a bare `.formatted()`.
+- **Design.** The native Liquid Glass of the system and Apple's Human Interface Guidelines: system sheets, bars, lists, buttons and materials before anything of our own. Glass belongs to controls and navigation, not to the content.
 - **Failures** are never shown as an empty result. Each list has five states: loading, saved, empty, failed, offline.
 - **Accessibility** is part of a screen: a row is one element with one sentence, text styles without fixed heights, never colour alone, reduced motion.
 - **The backend** is a separate project. When the app needs something from it, ask there, do not work around it here.

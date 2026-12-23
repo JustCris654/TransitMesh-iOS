@@ -92,9 +92,9 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 ## Navigation
 
-`Router` (one for each scene) holds the path, the height of the panel and what the map must show. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
+`Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
 
-Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region; the title style is set on every page; the panel has a solid background.
+Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region; the title style is set on every page.
 
 ## Saved on the phone
 
@@ -141,7 +141,7 @@ Signposts mark launch to map, query to results, tap to departures and answer to 
 ## Tests
 
 - **Flows in `Core`** (Swift Testing, `swift test`, no simulator): the real client with recorded answers of the real backend, from the request to what the screen will show. One for each question: places, search, stop page, plan, trip, shared vehicles, failures.
-- **UI tests** (XCTest): from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
+- **UI tests** (XCTest), with the recorded answers in their own bundle, because an app in the simulator may not read the folders of the Mac: from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
 - **By hand**: VoiceOver on every new page, the largest text, dark mode, a phone on its side.
 
 Recorded answers come from open feeds only, with a script that makes them again.

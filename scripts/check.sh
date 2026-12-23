@@ -13,7 +13,8 @@ swift test --package-path Core --quiet
 if [[ "${1:-}" == "--ui" ]]; then
     destination="platform=iOS Simulator,${2:+name=$2}"
     [[ "${2:-}" =~ ^[0-9A-F-]{36}$ ]] && destination="platform=iOS Simulator,id=$2"
-    xcodebuild test -project TransitMesh.xcodeproj -scheme TransitMesh -destination "$destination" -derivedDataPath build -quiet
+    xcodebuild test -project TransitMesh.xcodeproj -scheme TransitMesh -destination "$destination" -derivedDataPath build \
+        -collect-test-diagnostics never -quiet
 else
     xcodebuild build -project TransitMesh.xcodeproj -scheme TransitMesh -destination 'generic/platform=iOS Simulator' \
         -derivedDataPath build -quiet

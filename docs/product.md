@@ -22,7 +22,7 @@ A map that never goes away, and one panel with all the rest.
 | iPhone on its side, iPad | Column on the left, map beside it |
 
 - One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options of a search open on top, as a second sheet that closes with a choice.
-- The panel has a solid background. The prototype with the transparent glass of iOS 26 made times hard to read over a coloured map.
+- **Native look** (decision of the owner, December 2026): the Liquid Glass of the system and Apple's Human Interface Guidelines. The panel is a system sheet with its own glass, the controls on the map are glass buttons, lists and bars are those of the system. Our first prototype showed that small grey text on bare glass is hard to read over a coloured map: so times and lines sit in the grouped rows of the system, which have their own fill, and use its vibrant text styles.
 - Pages that are read (journey, trip) open at full height, pages that belong to a point of the map (stop, shared vehicle) at half height. The app remembers the height that the traveller chose for the journey (R 2).
 - Turning the phone keeps the page, the scroll position and the map area.
 

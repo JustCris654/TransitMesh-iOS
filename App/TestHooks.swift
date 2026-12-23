@@ -8,9 +8,13 @@
             argument("-openPage").flatMap { try? JSONDecoder().decode(Page.self, from: Data($0.utf8)) }
         }
 
-        /// `-recordedAnswers <folder>`: the answers come from the files that the tests of Core use, not from the network.
+        /// `recordedAnswers` in the environment, the content of each file in base 64: the answers are those that the tests
+        /// of Core use and not from the network. An app in the simulator may not read them from the folder of the project.
+        nonisolated static let answers: [String: Data]? = ProcessInfo.processInfo.environment["recordedAnswers"]
+            .flatMap { try? JSONDecoder().decode([String: Data].self, from: Data($0.utf8)) }
+
         static let session: URLSession = {
-            guard argument("-recordedAnswers") != nil else { return .shared }
+            guard answers != nil else { return .shared }
             let configuration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [RecordedServer.self]
             return URLSession(configuration: configuration)
@@ -64,9 +68,7 @@
 
         /// The message in the first frame of a file, one character for each byte.
         private static func message(_ file: String) -> String? {
-            guard let folder = TestHooks.argument("-recordedAnswers"),
-                let answer = try? Data(contentsOf: URL(filePath: folder).appending(path: "\(file).grpc")), answer.count > 23
-            else { return nil }
+            guard let answer = TestHooks.answers?[file], answer.count > 23 else { return nil }
             let size = answer[1..<5].reduce(0) { $0 << 8 | Int($1) }
             // Without the header and the end of gzip, which Foundation does not know.
             let deflated = answer[15..<(5 + size - 8)]

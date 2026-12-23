@@ -49,6 +49,7 @@ actv-nav 5029
 actv-nav 5030
 actv-nav 5104
 actv-nav 5112')"
+record places-holding mobility MobilityService GetPlaces "$(stops <<<'actv-nav 5031')"
 # Some platforms of Merano, for their alerts.
 record board-alerts mobility MobilityService ListDepartures "window_s: 3600 $(stops <<<'sta it:22021:210:51:31039
 trenitalia IT::ScheduledStopPoint:railTRENITALIA:830002216

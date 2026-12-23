@@ -16,7 +16,7 @@ struct SourcesScreen: View {
                 let sources = Sources(coverage)
                 Section {
                     ForEach(sources.others, id: \.self) { Text($0).font(.subheadline) }
-                    Text("Mappa di sfondo e indirizzi: Apple Maps").font(.subheadline)
+                    Text("Mappa di sfondo: Apple Maps").font(.subheadline)
                 } header: {
                     Text("Mappa e strade").foregroundStyle(.quiet)
                 }
