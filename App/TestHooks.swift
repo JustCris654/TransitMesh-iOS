@@ -17,9 +17,13 @@
         /// `-answersOnce`: the server answers each question once, then it cannot be reached.
         nonisolated static let answersOnce = ProcessInfo.processInfo.arguments.contains("-answersOnce")
 
-        /// Where the saved places are: with recorded answers each launch starts without any.
-        static let savedFolder =
-            answers == nil ? URL.applicationSupportDirectory : .temporaryDirectory.appending(path: "saved-\(UUID())")
+        /// Where the app writes instead of `folder`. With recorded answers each launch starts empty, and leaves nothing: the
+        /// one recorded place would stay as all the places of its cell, also for the real server.
+        static func folder(for folder: URL) -> URL {
+            answers == nil ? folder : temporaryFolder.appending(path: folder.lastPathComponent)
+        }
+
+        private static let temporaryFolder = URL.temporaryDirectory.appending(path: "test-\(UUID())")
 
         /// `nil`: the one of the app.
         static let session: URLSession? = {

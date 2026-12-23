@@ -14,12 +14,8 @@ struct AppServices {
     let saved = Self.saved
 
     private static let location = LocationService()
-    #if DEBUG
-        private static let saved = SavedPlacesModel(folder: TestHooks.savedFolder)
-    #else
-        private static let saved = SavedPlacesModel(folder: .applicationSupportDirectory)
-    #endif
-    static let placesFolder = URL.cachesDirectory.appending(path: "places")
+    private static let saved = SavedPlacesModel(folder: folder(.applicationSupportDirectory))
+    static let placesFolder = folder(.cachesDirectory.appending(path: "places"))
 
     init(server: URL = ServerAddress.current) {
         let addressServer = ServerAddress.built("AddressServerURL")
@@ -34,6 +30,14 @@ struct AppServices {
         #endif
         places = PlaceStore(client: backend, folder: Self.placesFolder)
         feedNames = FeedNames(backend: backend)
+    }
+
+    private static func folder(_ folder: URL) -> URL {
+        #if DEBUG
+            TestHooks.folder(for: folder)
+        #else
+            folder
+        #endif
     }
 }
 
