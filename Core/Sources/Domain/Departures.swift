@@ -117,7 +117,6 @@ public struct Trip: Hashable, Codable, Sendable {
     public var run: RunID
     public var line: Line
     public var headsign: String?
-    public var trainNumber: String?
     /// A stop can come twice: only the position in the list identifies a call.
     public var calls: [Call]
     public var path: [Coordinate]
@@ -126,13 +125,12 @@ public struct Trip: Hashable, Codable, Sendable {
     public var receivedAt: Date
 
     public init(
-        run: RunID, line: Line, headsign: String?, trainNumber: String?, calls: [Call], path: [Coordinate], state: RunState,
-        alerts: [Alert], receivedAt: Date
+        run: RunID, line: Line, headsign: String?, calls: [Call], path: [Coordinate], state: RunState, alerts: [Alert],
+        receivedAt: Date
     ) {
         self.run = run
         self.line = line
         self.headsign = headsign
-        self.trainNumber = trainNumber
         self.calls = calls
         self.path = path
         self.state = state

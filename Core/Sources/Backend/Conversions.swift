@@ -239,7 +239,7 @@ extension Trip {
     init(_ wire: Transitmesh_V1_GetTripResponse, run: RunID) throws {
         guard wire.hasRoute, !wire.stopTimes.isEmpty else { throw BackendError.broken("trip without route or stops") }
         self.init(
-            run: run, line: try Line(wire.route), headsign: wire.trip.headsign.orNil, trainNumber: wire.trip.shortName.orNil,
+            run: run, line: try Line(wire.route), headsign: wire.trip.headsign.orNil,
             calls: try wire.stopTimes.map { call in
                 func time(_ best: String, scheduled: String) throws -> RunTime {
                     RunTime(
