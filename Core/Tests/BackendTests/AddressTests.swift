@@ -80,6 +80,7 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     (.stop, "Trento Autostazione", 46.07082, 11.11941, "Trento. Autostaz. Dante", "Trento", 46.07079, 11.11846, true),
     (.place, "Stazione Tiburtina", 41.909, 12.52752, "ROMA, Stazione Tiburtina FS", "Roma", 41.90961, 12.52756, true),
     (.street, "Ferrovia", 45.44106, 12.32212, "Ferrovia \"A\"", "Venezia", 45.44102, 12.32221, true),
+    (.place, "Cordusio", 45.46545, 9.18626, "CORDUSIO", "Milano", 45.46548, 9.18628, true),
     // What only has its name, or is not so near.
     (.street, "Piazza Duomo", 45.66618, 12.24244, "PIAZZA DUOMO", "Treviso", 45.66651, 12.24297, false),
     (.hotel, "Principe", 44.41615, 8.92024, "Genova Piazza Principe", "Genova", 44.41687, 8.9217, false),
