@@ -2,11 +2,11 @@ import SwiftUI
 
 @main
 struct TransitMeshApp: App {
-    private let services = AppServices()
+    @State private var services = AppServices()
 
     var body: some Scene {
         WindowGroup {
-            RootView(services: services)
+            RootView(services: $services)
         }
     }
 }

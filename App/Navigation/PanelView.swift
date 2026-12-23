@@ -1,0 +1,49 @@
+import Domain
+import SwiftUI
+
+/// Everything that is not the map. The same view in the sheet and in the column.
+struct PanelView: View {
+    @Binding var services: AppServices
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        @Bindable var router = router
+        NavigationStack(path: $router.path) {
+            StartScreen()
+                .showsOnMap(page: nil)
+                .navigationDestination(for: Page.self) { page in
+                    destination(page)
+                        // On every page: without it a page takes the style of the one before.
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+        }
+    }
+
+    @ViewBuilder private func destination(_ page: Page) -> some View {
+        switch page {
+        case .place(let place): Color.clear.panelTitle(place.name).showsOnMap(MapContent(place: place), page: page)
+        case .stop(let stop): Color.clear.panelTitle(stop.name).showsOnMap(page: page)
+        case .trip(let trip): Color.clear.panelTitle(trip.headsign ?? trip.line.label).showsOnMap(page: page)
+        case .settings: Color.clear.panelTitle("Impostazioni").showsOnMap(page: page)
+        case .sources: Color.clear.panelTitle("Fonti dei dati").showsOnMap(page: page)
+        }
+    }
+}
+
+/// Holds the place of the home.
+private struct StartScreen: View {
+    var body: some View {
+        ScrollView {
+            Text("Tocca una fermata sulla mappa")
+                .font(.body)
+                .foregroundStyle(.quiet)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle("TransitMesh")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            NavigationLink(value: Page.settings) { Label("Impostazioni", systemImage: "gearshape") }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+import Domain
+import SwiftUI
+
+/// What a page shows on the map while it is the open one.
+struct MapContent: Hashable {
+    var place: Place?
+    var paths: [MapPath] = []
+}
+
+extension View {
+    /// `page` `nil`: the first page of the panel.
+    func showsOnMap(_ content: MapContent = MapContent(), page: Page?) -> some View {
+        modifier(ShowsOnMap(content: content, page: page))
+    }
+}
+
+/// Only the open page writes: the order in which SwiftUI removes the old page and shows the new one does not matter.
+private struct ShowsOnMap: ViewModifier {
+    let content: MapContent
+    let page: Page?
+    @Environment(Router.self) private var router
+    @Environment(MapModel.self) private var map
+
+    func body(content view: Content) -> some View {
+        view.onChange(of: router.path.last == page ? content : nil, initial: true) { _, content in
+            guard let content else { return }
+            map.selectedPlace = content.place
+            map.paths = content.paths
+            if let area = Area(around: content.paths.flatMap(\.points)) {
+                map.show(area)
+            } else if let place = content.place, map.visibleArea?.contains(place.coordinate) != true {
+                map.show(place.coordinate)
+            }
+        }
+    }
+}
