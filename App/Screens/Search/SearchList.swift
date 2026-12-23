@@ -18,7 +18,7 @@ struct SearchList: View {
                 Notice(
                     title: String(localized: "Nessun risultato"),
                     detail: String(localized: "Controlla come è scritto, o cerca il nome della via."), symbol: "magnifyingglass")
-                PickerLink(goal: goal)
+                Section { PickerLink(goal: goal) }
             } else {
                 ForEach(model.visibleSections) { ResultSection(section: $0, goal: goal, model: model) }
             }

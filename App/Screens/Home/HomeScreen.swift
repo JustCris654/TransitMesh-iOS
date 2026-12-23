@@ -265,6 +265,9 @@ struct ListAreaButton: View {
                 if router.height == .low { router.height = .half }
             }
             .buttonStyle(.glass)
+            // Larger it would hide the map that it is about.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityShowsLargeContentViewer()
         }
     }
 }
