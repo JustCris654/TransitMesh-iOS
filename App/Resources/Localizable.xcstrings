@@ -120,6 +120,9 @@
     "Carico le partenze" : {
 
     },
+    "Cerca" : {
+
+    },
     "Cerca più avanti" : {
 
     },
@@ -166,6 +169,9 @@
     "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
 
     },
+    "I viaggi arrivano presto" : {
+
+    },
     "Il server non risponde" : {
 
     },
@@ -191,6 +197,9 @@
 
     },
     "La mia posizione" : {
+
+    },
+    "La ricerca arriva presto" : {
 
     },
     "La tua fermata" : {
@@ -364,6 +373,9 @@
 
     },
     "Versione" : {
+
+    },
+    "Viaggi" : {
 
     },
     "Vicino a te" : {

@@ -31,6 +31,10 @@ struct PanelView: View {
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
                 .showsOnMap(MapContent(paths: model.paths), page: page)
+        case .search(let goal):
+            SearchScreen(goal: goal).showsOnMap(page: page)
+        case .journeys(let route):
+            JourneysScreen(route: route).showsOnMap(page: page)
         case .settings:
             SettingsScreen(services: $services).showsOnMap(page: page)
         case .sources:

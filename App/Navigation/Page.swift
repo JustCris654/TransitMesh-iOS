@@ -6,6 +6,8 @@ nonisolated enum Page: Codable, Hashable {
     /// A stop whose place is not known yet, such as one of a trip.
     case stop(Stop)
     case trip(TripReference)
+    case search(SearchGoal)
+    case journeys(Route)
     case settings
     case sources
 
@@ -13,7 +15,7 @@ nonisolated enum Page: Codable, Hashable {
     var openingHeight: PanelHeight {
         switch self {
         case .place, .stop: .half
-        case .trip, .settings, .sources: .full
+        case .trip, .search, .journeys, .settings, .sources: .full
         }
     }
 }

@@ -27,6 +27,15 @@ final class Router {
         }
     }
 
+    /// Opens the journeys. When one end was chosen on the search page, that page goes away, and the journeys before it
+    /// are replaced: "back" never finds a choice that was already made.
+    func show(_ route: Route) {
+        var pages = path
+        if case .search = pages.last { pages.removeLast() }
+        if case .journeys = pages.last { pages.removeLast() }
+        path = pages + [.journeys(route)]
+    }
+
     /// The model of an open page. It lives here because turning the phone makes all the views of the panel again.
     func model<Model: AnyObject>(for page: Page, make: () -> Model) -> Model {
         if let model = models[page] as? Model { return model }
