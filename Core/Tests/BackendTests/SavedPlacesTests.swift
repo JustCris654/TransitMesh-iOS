@@ -64,11 +64,16 @@ private let casa = Address(
     saved.home = .stop(SavedStop(old))
     #expect(saved.favorites.map(\.name) == ["Rialto", "Merano, Stazione"])
 
+    // At the very position of the stop of the other direction, 7 metres from its own.
+    let terme = place("Merano, Terme Dir. Periferia", in: "Merano", 46.668572, 11.159154, id: "also old")
+
     // The backend knows the first one, and has other stops around the position of the second.
     let found: Transitmesh_V1_SearchStopsResponse = try await message(recorded: "search")
-    let known = Transitmesh_V1_GetPlacesResponse.with { $0.places = [found.places[1], Transitmesh_V1_StopPlace()] }
-    let server = FakeServer(.message(known), .recorded("places-1"), .recorded("places-2"))
-    let places = try await server.client.places(of: saved.favorites)
+    let known = Transitmesh_V1_GetPlacesResponse.with { $0.places = [found.places[1], .init(), .init()] }
+    let pages = [FakeServer.Answer.recorded("places-1"), .recorded("places-2")]
+    let server = FakeServer(.message(known), pages[0], pages[1], pages[0], pages[1])
+    let places = try await server.client.places(of: saved.favorites + [SavedStop(terme)])
+    #expect(places[2]?.name == "Merano, Terme Dir. Periferia")
     let question: Transitmesh_V1_ListPlacesInBboxRequest = try server.question(1)
     #expect(try Area(question.bbox).contains(old.coordinate))
     let now = try #require(places[1])

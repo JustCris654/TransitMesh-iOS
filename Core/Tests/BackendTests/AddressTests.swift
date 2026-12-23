@@ -16,6 +16,8 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(question["lang"] == "it")
     #expect(question["focus.point.lat"] == "45.48" && question["focus.point.lon"] == "12.23")
     #expect(question["layers"]?.hasSuffix(",address") == true)
+    // Without this no answer says what a place is.
+    #expect(question["categories"] == "")
 
     let first = try #require(addresses.first)
     #expect(first.kind == .address)
@@ -146,6 +148,7 @@ func nearlyTheSame(
     #expect(address?.name == "Via Piave 11")
     #expect(server.requests[0].url?.path() == "/v1/reverse")
     #expect(server.parameters(0)["point.lat"] == "45.4907" && server.parameters(0)["point.lon"] == "12.2355")
+    #expect(server.parameters(0)["boundary.circle.radius"] == "0.15")
     // In the middle of the sea.
     #expect(try await server.addresses.address(at: Coordinate(latitude: 45.3, longitude: 12.9)) == nil)
 }
