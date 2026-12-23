@@ -59,7 +59,14 @@ extension [Address] {
     /// because of the name of that town: "piazza armerina".
     package func tidied(for text: String) -> [Address] {
         var once: [Address] = []
-        for address in self where !once.contains(where: address.repeats) { once.append(address) }
+        for address in self {
+            if let index = once.firstIndex(where: address.repeats) {
+                // The quarter, and not the car park that has its name.
+                if address.kind == .town, once[index].kind != .town { once[index] = address }
+            } else {
+                once.append(address)
+            }
+        }
         guard text.looksLikeAddress else { return once }
         let towns = once.filter { $0.kind == .town && !($0.name.isNameOfStreet && $0.name.isNamed(in: text)) }
         return once.filter { !towns.contains($0) } + towns
