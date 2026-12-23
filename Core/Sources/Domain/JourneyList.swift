@@ -70,11 +70,15 @@ extension JourneyPlan {
     }
 
     /// The question whose answer continues this list on one side, for `adding(_:)`. `nil` when the list is empty.
+    ///
+    /// It looks over twelve hours, the most that the backend allows, so that after the last bus of the evening come those
+    /// of the morning. Where many leave it costs no more: the answer is full with the next ones.
     public func request(for side: Side, of request: JourneyRequest) -> JourneyRequest? {
         // A walk or a shared vehicle leaves at any time: it says nothing about where the list ends.
         let timed = journeys.filter { !$0.rides.isEmpty }
         let ends = timed.isEmpty ? journeys : timed
         var next = request
+        next.window = 43200
         switch side {
         case .earlier:
             guard let first = ends.compactMap(\.legs.last?.arrival.best.instant).min() else { return nil }
@@ -86,7 +90,8 @@ extension JourneyPlan {
         return next
     }
 
-    /// The list with the journeys of `more` that it does not have yet. As many as before: there are no others on that side.
+    /// The list with the journeys of `more` that it does not have yet. As many as before: within twelve hours there are no
+    /// others on that side.
     public func adding(_ more: JourneyPlan) -> JourneyPlan {
         var known = Set(journeys.map(\.id))
         return JourneyPlan(

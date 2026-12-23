@@ -11,6 +11,9 @@ public struct JourneyRequest: Hashable, Codable, Sendable {
     public var destination: Coordinate
     public var time: Time
     public var options: JourneyOptions
+    /// How many seconds after `time` to look for departures, or before it for arrivals. `nil`: what the backend does by
+    /// itself, enough for a first list.
+    package var window: Int?
 
     public init(origin: Coordinate, destination: Coordinate, time: Time = .now, options: JourneyOptions = JourneyOptions()) {
         self.origin = origin

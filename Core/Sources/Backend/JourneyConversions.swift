@@ -16,6 +16,7 @@ extension JourneyRequest {
             }
             // The most that the backend gives.
             $0.maxItineraries = 5
+            if let window { $0.searchWindowS = UInt32(clamping: window) }
             $0.maxAccessM = UInt32(clamping: options.maxWalk)
             $0.sharingModes = Mode.shared.filter(options.shared.contains).map(\.wire)
             $0.avoidModes = options.avoidedWire

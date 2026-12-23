@@ -29,10 +29,10 @@ import Testing
     }
 
     let earlier: Transitmesh_V1_PlanRequest = try server.question(1)
-    #expect(earlier.arriveBy && earlier.maxTransfers == 2)
+    #expect(earlier.arriveBy && earlier.maxTransfers == 2 && earlier.searchWindowS == 43200)
     #expect(try ServiceTime(rfc3339: earlier.departure).instant == ServiceTime(rfc3339: times[1].1).instant - 1)
     let later: Transitmesh_V1_PlanRequest = try server.question(2)
-    #expect(!later.arriveBy && later.maxTransfers == 2)
+    #expect(!later.arriveBy && later.maxTransfers == 2 && later.searchWindowS == 43200)
     // The one on foot can leave at any time: it does not say where the list ends.
     #expect(try ServiceTime(rfc3339: later.departure).instant == ServiceTime(rfc3339: times[2].0).instant + 1)
 
