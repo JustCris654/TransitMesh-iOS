@@ -10,7 +10,7 @@ nonisolated final class MapPlace: Sendable {
     init(_ place: Place) {
         self.place = place
         point = MKMapPoint(place.coordinate.location)
-        mode = place.mapMode
+        mode = place.modes.main
     }
 }
 

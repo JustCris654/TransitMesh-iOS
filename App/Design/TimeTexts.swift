@@ -58,7 +58,17 @@ nonisolated enum Texts {
 
     /// "80 m", "1,2 km".
     static func distance(_ metres: Double) -> String {
-        Measurement(value: metres, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
+        measured(metres).formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+
+    /// "a 80 metri".
+    static func spokenDistance(_ metres: Double) -> String {
+        String(localized: "a \(measured(metres).formatted(.measurement(width: .wide, usage: .road)))")
+    }
+
+    /// From 900 metres the system writes "0,95 km".
+    private static func measured(_ metres: Double) -> Measurement<UnitLength> {
+        Measurement(value: 900..<1000 ~= metres ? 1000 : metres, unit: .meters)
     }
 
     /// "adesso", "40 s fa", "3 min fa", "2 h fa". Never a clock: the one of the phone can be another than that of the

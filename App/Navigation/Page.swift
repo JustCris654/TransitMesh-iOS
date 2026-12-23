@@ -9,6 +9,7 @@ nonisolated enum Page: Codable, Hashable {
     case trip(TripReference)
     case search(SearchGoal)
     case journeys(Route)
+    case savedPlaces
     case settings
     case sources
 
@@ -16,7 +17,7 @@ nonisolated enum Page: Codable, Hashable {
     var openingHeight: PanelHeight {
         switch self {
         case .place, .stop: .half
-        case .trip, .search, .journeys, .settings, .sources: .full
+        case .trip, .search, .journeys, .savedPlaces, .settings, .sources: .full
         }
     }
 }

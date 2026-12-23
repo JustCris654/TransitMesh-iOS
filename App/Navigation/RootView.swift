@@ -74,9 +74,13 @@ struct RootView: View {
             // The ids of the open pages belong to the old server.
             router.path.removeAll { $0 != .settings }
         }
+        // After the first frame.
+        .task { services.saved.load() }
         .onChange(of: router.path) { saved = router.saved }
         .onChange(of: phase) {
             if phase == .background { saved = router.saved }
+            // Such as before the first unlock of the phone.
+            if phase == .active, services.saved.failure != nil { services.saved.load() }
         }
     }
 
@@ -97,6 +101,7 @@ struct RootView: View {
             .environment(\.isOnGlass, !usesSheet || router.height != .full)
             .environment(router)
             .environment(map)
+            .environment(services.saved)
     }
 
     private var detent: Binding<PresentationDetent> {

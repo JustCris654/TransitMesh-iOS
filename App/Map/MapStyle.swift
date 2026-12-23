@@ -32,10 +32,10 @@ extension Mode {
     }
 }
 
-extension Place {
-    /// The means that gives the icon: the one for which people would look for this place.
-    nonisolated var mapMode: Mode {
-        [Mode.rail, .tram, .ferry].first(where: modes.contains) ?? .bus
+extension [Mode] {
+    /// The means that gives the icon: the one for which people would look for a place that has all these.
+    nonisolated var main: Mode {
+        [Mode.rail, .tram, .ferry].first(where: contains) ?? .bus
     }
 }
 

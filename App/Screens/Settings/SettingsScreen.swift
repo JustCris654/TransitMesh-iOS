@@ -1,11 +1,23 @@
 import Backend
+import Domain
 import SwiftUI
 
 struct SettingsScreen: View {
     @Binding var services: AppServices
 
+    @Environment(SavedPlacesModel.self) private var saved
+    @State private var isForgetting = false
+
     var body: some View {
         PanelList {
+            Section {
+                NavigationLink("Luoghi salvati", value: Page.savedPlaces)
+                Button("Cancella i recenti", role: .destructive) { isForgetting = true }
+                    .disabled(saved.places.recents.isEmpty)
+                    .confirmationDialog("Cancellare i luoghi usati di recente?", isPresented: $isForgetting) {
+                        Button("Cancella i recenti", role: .destructive) { saved.change { $0.forgetRecents() } }
+                    }
+            }
             Section {
                 NavigationLink("Fonti dei dati", value: Page.sources)
                 LabeledContent("Versione", value: version)

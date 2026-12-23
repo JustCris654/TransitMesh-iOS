@@ -17,8 +17,13 @@
         /// `-answersOnce`: the server answers each question once, then it cannot be reached.
         nonisolated static let answersOnce = ProcessInfo.processInfo.arguments.contains("-answersOnce")
 
-        static let session: URLSession = {
-            guard answers != nil else { return .shared }
+        /// Where the saved places are: with recorded answers each launch starts without any.
+        static let savedFolder =
+            answers == nil ? URL.applicationSupportDirectory : .temporaryDirectory.appending(path: "saved-\(UUID())")
+
+        /// `nil`: the one of the app.
+        static let session: URLSession? = {
+            guard answers != nil else { return nil }
             let configuration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [RecordedServer.self]
             return URLSession(configuration: configuration)
@@ -32,9 +37,12 @@
 
     private nonisolated final class RecordedServer: URLProtocol {
         private static let files = [
-            "ListDepartures": "board", "GetTrip": "trip", "ListPlacesInBbox": "places-2", "SearchStops": "search",
+            // The one place of `board`: its message has the same form.
+            "ListDepartures": "board", "GetTrip": "trip", "ListPlacesInBbox": "places-holding", "SearchStops": "search",
             "ListVehiclePositions": "vehicles", "Plan": "journeys", "GetPlaces": "places-holding", "GetInfo": "info",
         ]
+        /// Of the address server.
+        private static let addressFiles = ["autocomplete": "addresses-german", "reverse": "address-at"]
 
         private static let answered = Mutex<Set<String>>([])
 
@@ -55,22 +63,29 @@
         override func startLoading() {
             let method = request.url?.lastPathComponent ?? ""
             let isNew = Self.answered.withLock { $0.insert(method).inserted }
-            guard isNew || !TestHooks.answersOnce, let url = request.url, let message = Self.files[method].flatMap(Self.message),
-                let response = HTTPURLResponse(
-                    url: url, statusCode: 200, httpVersion: nil, headerFields: ["content-type": "application/grpc-web+proto"])
-            else {
+            guard isNew || !TestHooks.answersOnce, let answer = Self.answer(to: method) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
                 return
             }
+            guard let url = request.url,
+                let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: ["content-type": answer.type])
+            else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: answer.body)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+
+        private static func answer(to method: String) -> (type: String, body: Data)? {
+            if let addresses = addressFiles[method].flatMap({ TestHooks.answers?[$0] }) { return ("application/json", addresses) }
+            guard let message = files[method].flatMap(message) else { return nil }
             // A time keeps its length, so the message stays valid.
-            let current = message.replacing(Self.time) { match in
+            let current = message.replacing(time) { match in
                 guard let date = try? Date(String(match.output), strategy: .iso8601) else { return String(match.output) }
                 let style = Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: TimeZone(secondsFromGMT: 3600) ?? .gmt)
-                return date.addingTimeInterval(Self.shift).formatted(style)
+                return date.addingTimeInterval(shift).formatted(style)
             }
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Self.frame(current, flags: 0) + Self.frame("grpc-status:0\r\n", flags: 0x80))
-            client?.urlProtocolDidFinishLoading(self)
+            return ("application/grpc-web+proto", frame(current, flags: 0) + frame("grpc-status:0\r\n", flags: 0x80))
         }
 
         /// The message in the first frame of a file, one character for each byte.

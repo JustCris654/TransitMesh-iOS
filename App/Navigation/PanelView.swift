@@ -7,6 +7,7 @@ struct PanelView: View {
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var saved = services.saved
         NavigationStack(path: $router.path) {
             StartScreen()
                 .showsOnMap(page: nil)
@@ -15,6 +16,10 @@ struct PanelView: View {
                         // On every page: without it a page takes the style of the one before.
                         .navigationBarTitleDisplayMode(.inline)
                 }
+        }
+        .alert("Non salvato", isPresented: $saved.isChangeLost) {
+        } message: {
+            Text(saved.failure?.text ?? "")
         }
     }
 
@@ -40,6 +45,8 @@ struct PanelView: View {
             SearchScreen(goal: goal).showsOnMap(page: page)
         case .journeys(let route):
             JourneysScreen(route: route).showsOnMap(page: page)
+        case .savedPlaces:
+            SavedPlacesScreen().showsOnMap(page: page)
         case .settings:
             SettingsScreen(services: $services).showsOnMap(page: page)
         case .sources:

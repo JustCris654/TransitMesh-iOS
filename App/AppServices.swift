@@ -8,19 +8,30 @@ struct AppServices {
     let addresses: AddressClient
     let places: PlaceStore
     let feedNames: FeedNames
-    /// The same one after a change of the server: it knows whether the app is in front, and who listens to it.
+    /// These two are the same after a change of the server: one knows whether the app is in front and who listens to it,
+    /// the other one belongs to the traveller.
     let location = Self.location
+    let saved = Self.saved
 
     private static let location = LocationService()
+    #if DEBUG
+        private static let saved = SavedPlacesModel(folder: TestHooks.savedFolder)
+    #else
+        private static let saved = SavedPlacesModel(folder: .applicationSupportDirectory)
+    #endif
     static let placesFolder = URL.cachesDirectory.appending(path: "places")
 
     init(server: URL = ServerAddress.current) {
+        let addressServer = ServerAddress.built("AddressServerURL")
         #if DEBUG
-            backend = BackendClient(server: server, session: TestHooks.session)
+            backend = BackendClient(server: server, session: TestHooks.session ?? .shared)
+            addresses =
+                TestHooks.session.map { AddressClient(server: addressServer, session: $0) }
+                ?? AddressClient(server: addressServer)
         #else
             backend = BackendClient(server: server)
+            addresses = AddressClient(server: addressServer)
         #endif
-        addresses = AddressClient(server: ServerAddress.built("AddressServerURL"))
         places = PlaceStore(client: backend, folder: Self.placesFolder)
         feedNames = FeedNames(backend: backend)
     }
