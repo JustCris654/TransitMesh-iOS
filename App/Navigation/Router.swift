@@ -14,10 +14,6 @@ final class Router {
     private var heightsBefore: [PanelHeight] = []
     @ObservationIgnored private var models: [Page: AnyObject] = [:]
 
-    func open(_ page: Page) {
-        path.append(page)
-    }
-
     /// A tap on the map: the place replaces what is open, it does not pile up.
     func pick(_ place: Place) {
         if path == [.place(place)] {
