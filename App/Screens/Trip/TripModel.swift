@@ -14,7 +14,8 @@ final class TripModel {
     var scroll = ScrollMemory<Int>()
 
     private let backend: BackendClient
-    private var liveAt: Date?
+    /// When the times of `trip` arrived: they can be older than the rest of it.
+    @ObservationIgnored private var predictedAt = Date.distantPast
 
     init(trip: TripReference, backend: BackendClient) {
         reference = trip
@@ -29,13 +30,13 @@ final class TripModel {
         do {
             var trip = try await backend.trip(reference.run)
             try Task.checkCancellation()
-            if trip.state.isLive {
-                liveAt = trip.receivedAt
-            } else if trip.state == .timetable, let last = self.trip, last.state.isLive, let liveAt,
-                trip.receivedAt.timeIntervalSince(liveAt) < Refresh.liveLimit
+            if trip.state == .timetable, let last = self.trip, last.state.isLive,
+                Refresh.keeps(last.calls[0].departure, seenAt: predictedAt, now: trip.receivedAt)
             {
-                // Around a departure the operators take the run out of their real-time data: see `LiveMemory`.
-                trip = last
+                // The run is not in the real-time data any more: see `LiveMemory`.
+                (trip.calls, trip.state) = (last.calls, last.state)
+            } else {
+                predictedAt = trip.receivedAt
             }
             let isFirst = self.trip == nil
             self.trip = trip
@@ -59,7 +60,7 @@ final class TripModel {
 
     private func show() {
         guard let trip else { return }
-        let new = TripContent(trip, boarding: reference.boarding, now: .now)
+        let new = TripContent(trip, predictedAt: predictedAt, boarding: reference.boarding, now: .now)
         if new != content { content = new }
     }
 }

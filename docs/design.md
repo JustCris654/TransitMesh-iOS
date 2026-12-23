@@ -75,6 +75,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 - In a bar and over the map: buttons of the system with their glass. In a list: a plain row with a text, or `.borderless` at its end. `.bordered` only in a `Notice`. At most one `.glassProminent` for each page, for the action people came for ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
 - SF Symbols, one colour, without a frame of ours ([HIG SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). A symbol in a bar has a label.
 - `dot.radiowaves.up.forward` is only for live times, `exclamationmark.triangle.fill` only for alerts of an operator, `exclamationmark.circle` for our own failures.
+- A prediction that nobody has confirmed for two minutes has no symbol and no colour, and its delay becomes "era +3 min". `Delay` decides it from the moment of the answer, so that no page can forget it.
 
 ## Motion and haptics
 

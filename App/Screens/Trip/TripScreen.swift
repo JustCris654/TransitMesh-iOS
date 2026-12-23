@@ -8,14 +8,9 @@ struct TripScreen: View {
         PanelList {
             if let trip = model.trip, let content = model.content {
                 Section {
-                    TripHeader(line: trip.line)
+                    TripHeader(line: trip.line, direction: title.isLongTitle ? direction : nil, content: content)
                     if let failure = model.failure {
                         FailureRow(failure: failure, receivedAt: trip.receivedAt, retry: model.retry)
-                    }
-                    if content.isCanceled {
-                        Label("Corsa cancellata", systemImage: "xmark.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(.canceled)
                     }
                     AlertRows(alerts: trip.alerts)
                 }
@@ -47,24 +42,36 @@ struct TripScreen: View {
     }
 
     private var title: String {
-        [model.reference.line.shortLabel, model.reference.trainNumber].compactMap(\.self).joined(separator: " ")
-            + (model.reference.headsign.map { String(localized: " per \($0)") } ?? "")
+        [model.reference.line.shortLabel, model.reference.trainNumber, direction].compactMap(\.self).joined(separator: " ")
+    }
+
+    private var direction: String? {
+        model.reference.headsign.map { String(localized: "per \($0)") }
     }
 }
 
 private struct TripHeader: View {
     let line: Line
+    let direction: String?
+    let content: TripContent
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             LineBadge(line: line)
             VStack(alignment: .leading) {
+                if let direction { Text(direction).font(.headline) }
                 if let name = line.longName { Text(name) }
                 if let name = line.operatorName { Text(name).foregroundStyle(.secondary) }
+                if content.isTimetable { Text("Da orario, senza dati in tempo reale") }
             }
             .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
+        if content.isCanceled {
+            Label("Corsa cancellata", systemImage: "xmark.circle.fill")
+                .font(.headline)
+                .foregroundStyle(.canceled)
+        }
     }
 }
 
@@ -87,9 +94,9 @@ private struct CallRow: View {
                         .fontWeight(row.isOwn ? .bold : .regular)
                         .strikethrough(row.isCanceled)
                         .multilineTextAlignment(.leading)
-                    if row.isOwn {
+                    if let note = row.note {
                         // The styles add up: a second grey on a passed row could not be read.
-                        Text("La tua fermata").font(.footnote).foregroundStyle(row.isPassed ? .primary : .secondary)
+                        Text(note).font(.footnote).foregroundStyle(row.isPassed ? .primary : .secondary)
                     }
                     if row.isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
                 }
@@ -115,9 +122,12 @@ private struct CallRow: View {
 
     @ViewBuilder private var time: some View {
         if let delay = row.delay { DelayText(delay: delay).font(.footnote) }
-        Text(row.clock)
-            .fontWeight(row.isOwn ? .bold : .medium)
-            .strikethrough(row.isCanceled)
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            if row.isLive { LiveSymbol() }
+            Text(row.clock)
+                .fontWeight(row.isOwn ? .bold : .medium)
+                .strikethrough(row.isCanceled)
+        }
     }
 
     /// The ring leaves a hole in the line, whatever the fill of the row is.

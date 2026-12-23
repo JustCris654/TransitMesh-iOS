@@ -26,12 +26,16 @@ nonisolated extension ServiceTime {
         return minute == 0 ? start : String(localized: "\(start) e \(minute)")
     }
 
-    /// Days between today and this moment, on the calendar of the stop.
-    func daysAhead(of now: Date) -> Int {
+    /// "domani", "venerdì", on the calendar of the stop. `nil` for a time of today or gone.
+    func day(from now: Date) -> String? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: instant)).day
-            ?? 0
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: instant)).day
+        return switch days ?? 0 {
+        case ...0: nil
+        case 1: String(localized: "domani")
+        default: instant.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide))
+        }
     }
 
     /// "31 dicembre", with the year when it is not this one.

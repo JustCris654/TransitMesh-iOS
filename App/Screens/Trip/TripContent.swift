@@ -8,49 +8,58 @@ nonisolated struct TripContent: Hashable {
         var id: Int
         var stop: Stop
         var clock: String
+        /// Predicted or measured, and not too long ago.
+        var isLive: Bool
         /// Only where it changes, and at the own stop: the same delay on every row is noise.
-        var delay: DepartureTime.Delay?
+        var delay: Delay?
         var isPassed: Bool
         var isCanceled: Bool
         /// Where the traveller gets on.
         var isOwn: Bool
+        /// Under the name of the own stop: "La tua fermata", and the day when it is not today.
+        var note: String?
         var spoken: String
     }
 
     var rows: [Row]
     var isCanceled: Bool
+    /// Nobody follows this run: all its times are of the timetable.
+    var isTimetable: Bool
     /// The row to open the page at: one stop before the own one, or before the next one. `nil` for the top.
     var opening: Int?
 
-    init(_ trip: Trip, boarding: TripReference.Boarding?, now: Date) {
-        let isOld = now.timeIntervalSince(trip.receivedAt) > Refresh.liveLimit
+    /// `predictedAt`: when the answer with these times arrived.
+    init(_ trip: Trip, predictedAt: Date, boarding: TripReference.Boarding?, now: Date) {
         let own = trip.passage(boarding)
         isCanceled = trip.state == .canceled
-        var lastDelay: DepartureTime.Delay?
+        isTimetable = trip.state == .timetable
+        var lastDelay: Delay?
         rows = trip.calls.enumerated().map { index, call in
             // Someone who gets on wants the departure, someone who gets off the arrival.
             let isArrival = index == trip.calls.count - 1 || own.map { index > $0 } == true
-            let (time, state) = call.state.shown(isArrival ? call.arrival : call.departure, isOld: isOld)
+            let time = isArrival ? call.arrival : call.departure
             let isCanceled = call.state == .canceled || trip.state == .canceled
             let isPassed = !isCanceled && time.best.instant < now
-            let delay = state.isLive && !isCanceled ? DepartureTime.Delay(minutes: time.delayMinutes) : nil
+            let delay = isCanceled ? nil : Delay(time, state: call.state, seenAt: predictedAt, now: now)
 
+            let day = index == own ? time.best.day(from: now) : nil
             var spoken = [call.stop.name]
             if index == own { spoken.append(String(localized: "la tua fermata")) }
-            spoken.append(time.best.spokenClock)
+            spoken.append([day, time.best.spokenClock].compactMap(\.self).joined(separator: " "))
             if isCanceled {
                 spoken.append(String(localized: "non ferma qui"))
             } else if isPassed {
                 spoken.append(String(localized: "già passata"))
-            } else if let delay {
-                spoken.append(delay.spoken)
+            } else {
+                spoken.append(delay?.spoken ?? String(localized: "da orario"))
             }
             let showsDelay = !isPassed && (index == own || delay != lastDelay)
             if !isPassed, !isCanceled { lastDelay = delay }
             return Row(
-                id: index, stop: call.stop, clock: time.best.clock, delay: showsDelay ? delay : nil, isPassed: isPassed,
-                isCanceled: isCanceled,
-                isOwn: index == own, spoken: spoken.joined(separator: ", "))
+                id: index, stop: call.stop, clock: time.best.clock, isLive: delay?.isOld == false,
+                delay: showsDelay ? delay : nil, isPassed: isPassed, isCanceled: isCanceled, isOwn: index == own,
+                note: index == own ? [String(localized: "La tua fermata"), day].compactMap(\.self).joined(separator: ", ") : nil,
+                spoken: spoken.joined(separator: ", "))
         }
         opening = (own ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
     }

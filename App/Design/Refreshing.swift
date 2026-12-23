@@ -2,8 +2,15 @@ import Domain
 import SwiftUI
 
 nonisolated enum Refresh {
-    /// After this age the predictions of a list are no longer worth more than its timetable.
+    /// After this age a prediction is no longer live.
     static let liveLimit: TimeInterval = 120
+
+    /// Whether a prediction still counts when a new answer comes without one: operators take a run out of their
+    /// real-time data around its departure. After the limit the timetable comes back, but alone it never decides that
+    /// a late run has left, nor that an early one is still to come.
+    static func keeps(_ time: RunTime, seenAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(seenAt) < liveLimit || min(time.best, time.scheduled ?? time.best).instant < now
+    }
 
     /// How long to wait before asking again. `nil`: the answer will not change.
     static func pause(after failure: BackendError?) -> Duration? {
@@ -13,14 +20,6 @@ nonisolated enum Refresh {
         case .offline, .starting: .seconds(5)
         case .outsideCoverage, .dateOutOfRange, .notFound, .unsupported: nil
         }
-    }
-}
-
-nonisolated extension RunState {
-    /// What to say of a time that is `isOld`: a prediction becomes the time of the timetable, a cancellation stays.
-    func shown(_ time: RunTime, isOld: Bool) -> (RunTime, RunState) {
-        guard isOld, isLive else { return (time, self) }
-        return (RunTime(best: time.scheduled ?? time.best, scheduled: time.scheduled), .timetable)
     }
 }
 

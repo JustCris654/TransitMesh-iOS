@@ -1,7 +1,6 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
-    " per %@" : {},
     "%@ cancellata" : {},
     "%@ cancellate" : {},
     "%@ e %lld" : {
@@ -88,6 +87,7 @@
     "Comuni e quartieri" : {},
     "Corsa cancellata" : {},
     "Corse in più" : {},
+    "Da orario, senza dati in tempo reale" : {},
     "Di solito bastano pochi secondi." : {},
     "Fermata spostata" : {},
     "Fine: %@, %@" : {
@@ -210,7 +210,7 @@
     "cancellate le corse %@" : {},
     "da orario" : {},
     "domani" : {},
-    "domani %@" : {},
+    "era %@" : {},
     "già passata" : {},
     "in anticipo di %lld minuti" : {
       "localizations" : {
@@ -262,6 +262,7 @@
     "la tua fermata" : {},
     "non ferma qui" : {},
     "ora" : {},
+    "per %@" : {},
     "poi %@" : {},
     "tra %lld minuti" : {
       "localizations" : {

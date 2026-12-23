@@ -64,12 +64,12 @@ A map that never goes away, and one panel with all the rest.
 - Departures of **the whole place**, all its platforms and both sides of the road. Two orders: **per linea** (row for each line and direction with the next three times) and **per orario**. Large stations open by time, the others by line. The choice is remembered.
 - One menu in the bar chooses the order and the lines to keep, from what is already loaded, without a request. What is hidden is said in words over the list, with the way back. Coloured chips were tried: a station has tens of lines, and they took the place of a departure.
 - A row: line in its colour, "verso ...", "4 min" large and "10:23" small (R 6), over 60 minutes only the clock. Live: wave symbol and the delay in words ("+3 min", "in orario"). Timetable: plain time, no symbol. Cancelled: stays in the list, struck through, with the word "Cancellata" (R 7).
-- Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato alle 10:19". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5).
+- Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato 20 s fa". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5): the time stays the last predicted one, with the words "era +3 min". Going back to the timetable would hide a late run that has still to come.
 - Two service days around midnight are merged.
 
 ### 4. Trip page
 
-All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. Path and live vehicle on the map, with the age of its position. Alerts of the line. A tap on a stop opens its page.
+All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. The wave symbol tells each live time from one of the timetable, and the top says when the whole run has no live data. A run can pass twice at a stop: the one that was tapped is marked. Path and live vehicle on the map, with the age of its position. Alerts of the line. A tap on a stop opens its page.
 
 ### 5. Search
 

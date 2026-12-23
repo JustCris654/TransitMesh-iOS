@@ -1,91 +1,78 @@
 import Domain
 import SwiftUI
 
-/// When a run leaves, in words: made once for each answer and each minute, not while drawing.
-nonisolated struct DepartureTime: Hashable {
-    enum Delay: Hashable {
-        case onTime
-        case late(Int)
-        case early(Int)
-        /// Live, without a timetable to compare with.
-        case unknown
+/// What the real-time data say of a time. A time of the timetable has none.
+nonisolated struct Delay: Hashable {
+    /// Negative when early, `nil` without a timetable to compare with.
+    var minutes: Int?
+    /// Nobody has confirmed the prediction for a while: still the best that we know, but no longer live.
+    var isOld: Bool
 
-        var text: String {
-            switch self {
-            case .onTime: String(localized: "in orario")
-            case .late(let minutes): String(localized: "+\(minutes) min")
-            case .early(let minutes): String(localized: "−\(minutes) min")
-            case .unknown: String(localized: "in tempo reale")
-            }
-        }
-
-        var spoken: String {
-            switch self {
-            case .onTime: String(localized: "in orario, in tempo reale")
-            case .late(let minutes): String(localized: "in ritardo di \(minutes) minuti")
-            case .early(let minutes): String(localized: "in anticipo di \(minutes) minuti")
-            case .unknown: String(localized: "in tempo reale")
-            }
-        }
+    /// `seenAt`: when the answer with this time arrived.
+    init?(_ time: RunTime, state: RunState, seenAt: Date, now: Date) {
+        guard state.isLive else { return nil }
+        minutes = time.delayMinutes
+        isOld = now.timeIntervalSince(seenAt) > Refresh.liveLimit
     }
 
+    /// "+3 min", "era +3 min".
+    var text: String {
+        let text =
+            switch minutes {
+            case nil: String(localized: "in tempo reale")
+            case 0?: String(localized: "in orario")
+            case let late? where late > 0: String(localized: "+\(late) min")
+            case let early?: String(localized: "−\(-early) min")
+            }
+        return isOld ? String(localized: "era \(text)") : text
+    }
+
+    var spoken: String {
+        let text =
+            switch minutes {
+            case nil: String(localized: "in tempo reale")
+            case 0?: isOld ? String(localized: "in orario") : String(localized: "in orario, in tempo reale")
+            case let late? where late > 0: String(localized: "in ritardo di \(late) minuti")
+            case let early?: String(localized: "in anticipo di \(-early) minuti")
+            }
+        return isOld ? String(localized: "era \(text)") : text
+    }
+}
+
+/// When a run leaves, in words.
+nonisolated struct DepartureTime: Hashable {
     /// "4 min", "ora", or the clock when it is far.
     var large: String
     /// The clock next to the minutes, or the day next to a clock.
     var small: String?
-    /// Only for a live time.
+    /// Only for a predicted time.
     var delay: Delay?
     var isCanceled = false
     /// "tra 9 minuti, alle 10 e 28, in ritardo di 3 minuti".
     var spoken: String
 
-    init(_ time: RunTime, state: RunState, now: Date) {
+    init(_ time: RunTime, state: RunState, seenAt: Date, now: Date) {
         let clock = time.best.clock
-        let spokenClock = time.best.spokenClock
-        guard state != .canceled else {
-            large = clock
-            isCanceled = true
-            spoken = String(localized: "\(spokenClock), cancellata")
-            return
-        }
+        let day = time.best.day(from: now)
         // Rounded down: better early at the stop than late.
         let minutes = Int((time.best.instant.timeIntervalSince(now) / 60).rounded(.down))
-        if minutes > 60 {
+        if state == .canceled || minutes > 60 {
             large = clock
-            switch time.best.daysAhead(of: now) {
-            case ...0: spoken = spokenClock
-            case 1:
-                small = String(localized: "domani")
-                spoken = String(localized: "domani \(spokenClock)")
-            default:
-                small = time.best.instant.formatted(Date.FormatStyle(timeZone: time.best.timeZone).weekday(.wide))
-                spoken = "\(small ?? "") \(spokenClock)"
-            }
+            small = day
+            spoken = [day, time.best.spokenClock].compactMap(\.self).joined(separator: " ")
         } else {
-            small = clock
             large = minutes < 1 ? String(localized: "ora") : String(localized: "\(minutes) min")
+            small = clock
             let wait = minutes < 1 ? String(localized: "ora") : String(localized: "tra \(minutes) minuti")
-            spoken = "\(wait), \(spokenClock)"
+            spoken = "\(wait), \(time.best.spokenClock)"
         }
-        if state.isLive {
-            let delay = Delay(minutes: time.delayMinutes)
-            self.delay = delay
-            spoken += ", \(delay.spoken)"
+        if state == .canceled {
+            isCanceled = true
+            spoken = String(localized: "\(spoken), cancellata")
         } else {
-            spoken += ", " + String(localized: "da orario")
+            delay = Delay(time, state: state, seenAt: seenAt, now: now)
+            spoken += ", " + (delay?.spoken ?? String(localized: "da orario"))
         }
-    }
-}
-
-nonisolated extension DepartureTime.Delay {
-    init(minutes: Int?) {
-        self =
-            switch minutes {
-            case nil: .unknown
-            case 0?: .onTime
-            case let late? where late > 0: .late(late)
-            case let early?: .early(-early)
-            }
     }
 }
 
@@ -96,25 +83,31 @@ struct DepartureTimeView: View {
     var body: some View {
         VStack(alignment: alignment, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                if time.delay != nil { LiveSymbol() }
+                if let delay = time.delay, !delay.isOld { LiveSymbol() }
                 Text(time.large)
                     .font(.title3.weight(.semibold))
                     .strikethrough(time.isCanceled)
                     .foregroundStyle(time.isCanceled ? .secondary : .primary)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if let delay = time.delay { DelayText(delay: delay) }
-                if let small = time.small { Text(small) }
-                if time.isCanceled { Text("Cancellata").fontWeight(.semibold).foregroundStyle(.canceled) }
+            // One under the other when the text is so large that they do not fit.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) { details }
+                VStack(alignment: alignment, spacing: 1) { details }
             }
             .font(.footnote)
         }
         .monospacedDigit()
         .lineLimit(1)
     }
+
+    @ViewBuilder private var details: some View {
+        if let delay = time.delay { DelayText(delay: delay) }
+        if let small = time.small { Text(small) }
+        if time.isCanceled { Text("Cancellata").fontWeight(.semibold).foregroundStyle(.canceled) }
+    }
 }
 
-/// Next to every time that is predicted or measured, never next to one of the timetable.
+/// Next to every time that is predicted or measured, never next to one of the timetable or to an old prediction.
 struct LiveSymbol: View {
     var body: some View {
         Image(systemName: "dot.radiowaves.up.forward")
@@ -125,19 +118,17 @@ struct LiveSymbol: View {
 }
 
 struct DelayText: View {
-    let delay: DepartureTime.Delay
+    let delay: Delay
 
     var body: some View {
         Text(delay.text)
             .fontWeight(.medium)
-            .foregroundStyle(isAsPlanned ? .live : .late)
+            .foregroundStyle(style)
     }
 
-    /// An early run is a warning too: it can be missed.
-    private var isAsPlanned: Bool {
-        switch delay {
-        case .onTime, .unknown: true
-        case .late, .early: false
-        }
+    /// An early run is a warning too: it can be missed. The colours are only for what is live.
+    private var style: Color {
+        if delay.isOld { return .primary }
+        return (delay.minutes ?? 0) == 0 ? .live : .late
     }
 }

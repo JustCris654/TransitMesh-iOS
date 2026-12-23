@@ -37,13 +37,7 @@ nonisolated struct PlaceContent: Hashable {
 
     /// `chosen` empty: all the lines.
     init(_ board: DepartureBoard, order: DepartureOrder, chosen: Set<LineKey>, now: Date) {
-        let isOld = now.timeIntervalSince(board.receivedAt) > Refresh.liveLimit
         let coming = Self.withoutRepetitions(board.departures)
-            .map { departure in
-                var shown = departure
-                (shown.time, shown.state) = departure.state.shown(departure.time, isOld: isOld)
-                return shown
-            }
             .filter { $0.time.best.instant > now.addingTimeInterval(-60) }
             .sorted { $0.time.best < $1.time.best }
 
@@ -51,8 +45,9 @@ nonisolated struct PlaceContent: Hashable {
         let visible = chosen.isEmpty ? coming : coming.filter { chosen.contains(LineKey($0.line)) }
         rows =
             switch order {
-            case .time: visible.map { Row(id: .run($0.id), departure: DepartureSummary($0, now: now)) }
-            case .line: Self.byDirection(visible, now: now)
+            case .time:
+                visible.map { Row(id: .run($0.id), departure: DepartureSummary(next: [$0], seenAt: board.receivedAt, now: now)) }
+            case .line: Self.byDirection(visible, seenAt: board.receivedAt, now: now)
             }
     }
 
@@ -68,7 +63,7 @@ nonisolated struct PlaceContent: Hashable {
     }
 
     /// In the order of the lines and not of the times: a row stays where it is when the board changes.
-    private static func byDirection(_ departures: [Departure], now: Date) -> [Row] {
+    private static func byDirection(_ departures: [Departure], seenAt: Date, now: Date) -> [Row] {
         Dictionary(grouping: departures) { Row.ID.direction(LineKey($0.line), $0.direction) }
             .map { (id: $0.key, runs: $0.value) }
             .sorted { left, right in
@@ -76,7 +71,7 @@ nonisolated struct PlaceContent: Hashable {
                 if LineKey(one.line) != LineKey(other.line) { return isBefore(one.line, other.line) }
                 return one.direction.localizedStandardCompare(other.direction) == .orderedAscending
             }
-            .map { Row(id: $0.id, departure: DepartureSummary(next: $0.runs, now: now)) }
+            .map { Row(id: $0.id, departure: DepartureSummary(next: $0.runs, seenAt: seenAt, now: now)) }
     }
 
     private static func isBefore(_ one: Line, _ other: Line) -> Bool {
@@ -94,17 +89,12 @@ nonisolated extension Departure {
 }
 
 nonisolated extension DepartureSummary {
-    /// One run.
-    init(_ departure: Departure, now: Date) {
-        self.init(next: [departure], now: now)
-    }
-
     /// The next runs of one line in one direction, in order of time, at least one. The first that takes place is
     /// the large one; the canceled ones before it are named, because someone may be waiting for them.
-    init(next runs: [Departure], now: Date) {
+    init(next runs: [Departure], seenAt: Date, now: Date) {
         let main = runs.firstIndex { $0.state != .canceled } ?? 0
         let run = runs[main]
-        let time = DepartureTime(run.time, state: run.state, now: now)
+        let time = DepartureTime(run.time, state: run.state, seenAt: seenAt, now: now)
         let canceled = runs[..<main].map(\.time.best)
         let later = runs[(main + 1)...].filter { $0.state != .canceled }.prefix(2).map(\.time.best)
 
