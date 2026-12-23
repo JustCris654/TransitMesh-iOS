@@ -30,6 +30,13 @@ final class Router {
     /// Opens the journeys. When one end was chosen on the search page, that page goes away, and the journeys before it
     /// are replaced: "back" never finds a choice that was already made.
     func show(_ route: Route) {
+        if case .journeys = path.last {
+            // Changed on its own page, as when the two ends change place: the panel stays where the traveller put it.
+            let height = height
+            path[path.count - 1] = .journeys(route)
+            self.height = height
+            return
+        }
         var pages = path
         if case .search = pages.last { pages.removeLast() }
         if case .journeys = pages.last { pages.removeLast() }
