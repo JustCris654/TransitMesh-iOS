@@ -66,10 +66,14 @@ package struct RideNews: Hashable, Sendable {
 }
 
 extension Journey {
-    /// The positions in `legs` of the rides to ask news of. A ride ends two minutes after its arrival: until then the
-    /// prediction can still move, and after that nothing takes it back.
+    /// The positions in `legs` of the rides to ask news of. A ride is not over because its last known arrival has passed:
+    /// that can be hours old, and the traveller still on board. It is two minutes after the first answer that follows,
+    /// because a feed can drop a late run for that long. For the backend too a run is at most six hours late.
     package func ridesLeft(at now: Date) -> [Int] {
-        rides.filter { legs[$0].arrival.best.instant + RunState.liveLimit > now }
+        rides.filter { index in
+            let end = legs[index].ride?.endedAt.map { $0 + RunState.liveLimit }
+            return now < end ?? legs[index].arrival.best.instant + 6 * 3600
+        }
     }
 
     /// When the traveller can be at the stop where a ride starts: for the first one, by leaving at `earliest`.
@@ -85,7 +89,9 @@ extension Journey {
         var journey = self
         for index in rides {
             guard let run = legs[index].ride?.run, let answer = news.rides[run] else { continue }
-            journey.legs[index].take(answer, at: now)
+            let ready = journey.readyAt(index).instant
+            journey.legs[index].take(answer, readyAt: ready, at: now)
+            journey.fitWalks(leaving: departure.instant)
         }
         // Who has left keeps the way to the first stop, and waits there for a late vehicle.
         journey.fitWalks(leaving: hasLeft(at: now) ? departure.instant : max(now, journey.latestDeparture))
@@ -137,56 +143,82 @@ extension JourneyNews {
     }
 }
 
+extension RideNews {
+    /// Nobody can take the ride.
+    fileprivate var isRefusal: Bool {
+        state == .canceled || stops.first?.state == .canceled || stops.last?.state == .canceled
+    }
+}
+
+extension Ride {
+    fileprivate var wasLive: Bool { state == .live || state == .unanswered(wasLive: true) }
+
+    /// Whether the last live times are still worth more than the timetable.
+    fileprivate func wasLiveLately(at now: Date) -> Bool { wasLive && now <= knownAt + RunState.liveLimit }
+
+    /// A canceled ride stays canceled until its feed says something else.
+    fileprivate mutating func loseSight() {
+        if state == .live || state == .timetable { state = .unanswered(wasLive: state == .live) }
+    }
+}
+
 extension Leg {
-    fileprivate mutating func take(_ answer: JourneyNews.Answer, at now: Date) {
+    /// `ready`: when the traveller is at the stop where the ride starts.
+    fileprivate mutating func take(_ answer: JourneyNews.Answer, readyAt ready: Date, at now: Date) {
         guard var ride else { return }
+        // A feed drops a run for a minute or two, mostly when it leaves, and for good when it ends. Its last times count
+        // for that long, and always once it had to leave: a bus an hour late has not left an hour ago, and who is on
+        // board of a run that is not in the data any more still arrives.
+        let hadToLeave = min(departure.best, departure.scheduled ?? departure.best).instant <= now
+        let keepsTimes = hadToLeave || ride.wasLiveLately(at: now)
+        // And a cancellation after the arrival does not undo a ride that was under way.
+        let tookPlace = departure.best.instant <= ride.knownAt && arrival.best.instant <= now
+        if case .ride(let news) = answer {
+            ride.alerts = news.alerts
+            // The backend looks two hours ahead: the plan can know a later one.
+            if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
+        }
         switch answer {
-        case .ride(let news):
-            take(news, at: now)
-            return
-        case .unknown: ride.state = .unknown
-        // A canceled ride stays canceled until its feed says something else.
-        case .unanswered where ride.state == .live || ride.state == .timetable:
-            ride.state = .unanswered(wasLive: ride.state == .live)
-        case .unanswered: break
+        case .unanswered:
+            ride.loseSight()
+        case .unknown where !keepsTimes:
+            ride.state = .unknown
+        case .ride(let news)
+        where news.isRefusal ? !tookPlace : (news.state != .timetable || !ride.wasLive || !keepsTimes):
+            take(news, for: &ride, readyAt: ready, at: now)
+        case .ride, .unknown:
+            if ride.wasLiveLately(at: now) { ride.state = .live } else { ride.loseSight() }
+        }
+        if arrival.best.instant > now || ride.refusal != nil {
+            ride.endedAt = nil
+        } else if answer != .unanswered {
+            ride.endedAt = ride.endedAt ?? now
         }
         kind = .ride(ride)
     }
 
-    /// A time that is not live any more is kept when it was, for as long as it is worth more than the timetable.
-    private mutating func take(_ news: RideNews, at now: Date) {
-        guard var ride, let first = news.stops.first, let last = news.stops.last else { return }
-        defer { kind = .ride(ride) }
-        ride.alerts = news.alerts
-        // The backend looks two hours ahead: the plan can know a later one.
-        if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
-        let wasLive = ride.state == .live || ride.state == .unanswered(wasLive: true)
-        if news.state == .timetable, wasLive {
-            if now.timeIntervalSince(ride.knownAt) <= RunState.liveLimit {
-                ride.state = .live
-                return
-            }
-            // The timetable cannot be right about what it has before the last live answer, and what was still to come then:
-            // a bus an hour late has not left an hour ago.
-            func isRefuted(_ time: ServiceTime, last: ServiceTime) -> Bool {
-                time.instant <= ride.knownAt && ride.knownAt < last.instant
-            }
-            if isRefuted(first.departure, last: departure.best) || isRefuted(last.arrival, last: arrival.best) {
-                ride.state = .unanswered(wasLive: true)
-                return
-            }
-        }
-        /// In a live ride the stops behind the vehicle go back to the timetable.
-        func best(_ time: ServiceTime, _ state: RunState, last: ServiceTime) -> ServiceTime {
-            let isBehind = news.state == .live && wasLive && !state.isLive && last.instant <= now + RunState.liveLimit
-            return isBehind ? last : time
+    private mutating func take(_ news: RideNews, for ride: inout Ride, readyAt ready: Date, at now: Date) {
+        guard let first = news.stops.first, let last = news.stops.last else { return }
+        let (wasLive, knownAt) = (ride.wasLive, ride.knownAt)
+        let delay = news.scheduledArrival.map { last.arrival.instant.timeIntervalSince($0.instant) } ?? 0
+        /// In a live ride the stops behind the vehicle go back to the timetable, which does not know when it was there.
+        func best(_ time: ServiceTime, _ state: RunState, known: ServiceTime, readyAt ready: Date? = nil) -> ServiceTime {
+            guard news.state == .live, !state.isLive else { return time }
+            if wasLive, known.instant <= knownAt { return known }
+            // It was there about when it was expected shortly before. Else as late as it is now at the end.
+            let isExpected = wasLive && known.instant <= knownAt + RunState.liveLimit
+            var left = isExpected ? known.instant : time.instant + delay
+            guard isExpected || min(time.instant, left) <= now else { return time }
+            // Only about: who was there a few minutes after that can well be on board.
+            if let ready, left < ready, ready <= left + 300 { left = ready }
+            return ServiceTime(instant: min(left, now), offset: time.offset)
         }
         departure = RunTime(
-            best: best(first.departure, first.state, last: departure.best), scheduled: news.scheduledDeparture)
-        arrival = RunTime(best: best(last.arrival, last.state, last: arrival.best), scheduled: news.scheduledArrival)
+            best: best(first.departure, first.state, known: departure.best, readyAt: ready), scheduled: news.scheduledDeparture)
+        arrival = RunTime(best: best(last.arrival, last.state, known: arrival.best), scheduled: news.scheduledArrival)
         for (index, stop) in zip(ride.passes.indices, news.stops.dropFirst()) {
-            ride.passes[index].arrival = best(stop.arrival, stop.state, last: ride.passes[index].arrival)
-            ride.passes[index].departure = best(stop.departure, stop.state, last: ride.passes[index].departure)
+            ride.passes[index].arrival = best(stop.arrival, stop.state, known: ride.passes[index].arrival)
+            ride.passes[index].departure = best(stop.departure, stop.state, known: ride.passes[index].departure)
             ride.passes[index].isSkipped = stop.state == .canceled
         }
         ride.skipsStart = first.state == .canceled

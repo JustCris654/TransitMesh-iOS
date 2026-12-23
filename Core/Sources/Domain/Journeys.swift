@@ -279,8 +279,8 @@ public struct Ride: Hashable, Codable, Sendable {
         case canceled
         /// Its feed does not have the run any more. The times are the last ones known.
         case unknown
-        /// Its feed did not answer, or has lost sight of a late vehicle. The times are the last ones known, and `wasLive`
-        /// says of which kind.
+        /// Its feed did not answer, or has dropped the run after the time when it had to leave. The times are the last
+        /// ones known, and `wasLive` says of which kind.
         case unanswered(wasLive: Bool)
 
         package init(_ state: RunState) {
@@ -299,6 +299,9 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
+    /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
+    /// still waits for it needs its other departures.
+    package var endedAt: Date?
     /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.
     public var board: Int
     public var alight: Int
