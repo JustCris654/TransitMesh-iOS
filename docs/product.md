@@ -1,0 +1,163 @@
+# Product: screens and flows
+
+What the app does, screen by screen, and why. "R n" is a design rule of [similar-apps-and-ux.md](research/similar-apps-and-ux.md) (section 4.1). How it is built is in [architecture.md](architecture.md).
+
+## The promise
+
+**One search for all the public transport of Italy, and what leaves near you without a tap.** No adverts, no account, no tickets. The reviews of the Italian apps show that this place is free: they fail on adverts, slowness, tickets and logins.
+
+Three qualities come before any feature:
+
+1. **Fast.** Something useful is on the screen at once, from the phone if the network is slow.
+2. **Honest.** Every time says whether it is live or from the timetable, and how old it is. A failure never looks like "no service".
+3. **Usable by everybody.** VoiceOver, large text and contrast are conditions to release a screen, not a later task.
+
+## The frame
+
+A map that never goes away, and one panel with all the rest.
+
+| Space | Panel |
+| --- | --- |
+| iPhone upright | Sheet at the bottom with three heights: low (search field only), half, full |
+| iPhone on its side, iPad | Column on the left, map beside it |
+
+- One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options of a search open on top, as a second sheet that closes with a choice.
+- The panel has a solid background. The prototype with the transparent glass of iOS 26 made times hard to read over a coloured map.
+- Pages that are read (journey, trip) open at full height, pages that belong to a point of the map (stop, shared vehicle) at half height. The app remembers the height that the traveller chose for the journey (R 2).
+- Turning the phone keeps the page, the scroll position and the map area.
+
+## Screens
+
+### 1. Home: "Vicino a te"
+
+```
+        map, with the stops around
+┌──────────────────────────────────┐
+│  ( Dove vuoi andare?          )  │
+│  [Casa] [Lavoro] [★ Mestre FS]   │
+│                                  │
+│  Mestre Centro          120 m    │
+│  T1  → Venezia     ◉ 4 min 10:23 │
+│  4L  → Venezia       9 min 10:28 │
+│  Corso del Popolo       240 m    │
+│  15  → Aeroporto   ◉ 6 min 10:25 │
+└──────────────────────────────────┘
+```
+
+- Answers "what leaves near me" with **0 taps** (R 1). Places by distance, inside each one a row for each line and direction with its next departure, live ones marked. A line and direction that is already listed at a nearer place is not repeated.
+- With the location denied or not asked yet: favourites, recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
+- When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" lists those in the visible area.
+- Order on opening: map and saved stops from the phone, then location, then departures. Nothing waits for what comes after it.
+
+### 2. Map
+
+- One marker for each place, not for each platform. Far out only the important places, those with the most lines, and rail first. Closer all of them as dots, at street level as icons with the name. No bubbles with a number: they hide the answer, and the sources disagree on whether they help (section 4.2 of the research). The levels and numbers are in the architecture document.
+- Every visible marker reacts to a tap, with a target of 44 points.
+- Layers, in a small menu: means of transport (all on), shared vehicles (off, R 25), vehicles in real time (off: no evidence that they help on a general map). An active filter is visible on the button.
+- Long press on the map: "Parti da qui", "Vai qui".
+- With an open page the map shows what belongs to it: the stop, the path of the trip with its vehicle, the journey. The other stops fade.
+
+### 3. Stop page
+
+- Title, distance, star for the favourites, "Vai qui" and "Parti da qui".
+- Alerts in force, one line each, open with a tap (R 20).
+- Departures of **the whole place**, all its platforms and both sides of the road. Two orders: **per linea** (row for each line and direction with the next three times) and **per orario**. Large stations open by time, the others by line. The choice is remembered.
+- Chips with the lines filter what is already loaded, without a request.
+- A row: line in its colour, "verso ...", "4 min" large and "10:23" small (R 6), over 60 minutes only the clock. Live: wave symbol and the delay in words ("+3 min", "in orario"). Timetable: plain time, no symbol. Cancelled: stays in the list, struck through, with the word "Cancellata" (R 7).
+- Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato alle 10:19". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5).
+- Two service days around midnight are merged.
+
+### 4. Trip page
+
+All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. Path and live vehicle on the map, with the age of its position. Alerts of the line. A tap on a stop opens its page.
+
+### 5. Search
+
+- One field for everything: stops and stations, addresses and places, own position (R 10). Before typing: Casa, Lavoro, favourites, recents (R 12).
+- Rows: icon and word for the kind, name, town, distance (R 11). Near things first, large stations before small stops.
+- Results from the second letter, 200 ms after the last key. The old list stays until the new one comes, late answers are thrown away.
+- Addresses come from Apple's search, stops from our backend. The sections have a title, so that a slow one never moves the other.
+- A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step.
+- From the home, a result opens the journeys from the own position. A small button on the row opens the stop page instead.
+
+### 6. Journeys
+
+```
+│ ● La mia posizione            ⇅  │
+│ ○ Roma Termini                   │
+│ [Parti ora ▾]  [Opzioni]         │
+│ 10:21 → 14:35     4 h 14    più veloce
+│ 🚶3  15  🚶2  RV  FR              │
+│ 2 cambi · 9 min a piedi · ◉ +2   │
+```
+
+- Starts by itself when both ends are known, and only when an input changes. Coming back never repeats the search and never moves the list. Results older than 2 minutes offer "Aggiorna".
+- Visible: the time ("Parti ora", "Parti alle", "Arriva entro"). Behind **Opzioni**: means to avoid, most changes, longest walk, walking speed, shared vehicles. The button says what is on: "Opzioni: senza bus" (R 14). Options are remembered, the time is not.
+- A row has six facts: times, duration, sequence of lines, changes, minutes on foot, state (live, late, tight change) (R 17). At least four rows on a full panel.
+- In order of time, as people read a timetable, with labels for the choice: "più veloce", "meno cambi", "meno a piedi" (R 15). Travel that feels shorter (walking counts 1.7 times, waiting 1.8, a change 5 minutes) decides which journey the map shows first.
+- "Prima" at the top and "Dopo" at the bottom add journeys without losing the others.
+- Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. A failed network has another text and "Riprova".
+
+### 7. Journey detail
+
+- **Opens as a list** at full height (R 2, the SBB lesson). One tap on a leg lowers the panel and shows that leg on the map, one tap brings the list back.
+- Vertical line with the legs in their colours. Each ride: line, "verso ...", departure and arrival with their live state, number of stops (tap to open them), operator. Each change: minutes available, how much of it is walking, and a warning in words when it is tight: "Cambio stretto: 4 min", "dopo questo: 10:42" (R 16).
+- Walks: minutes and distance, on the map with a tap. Turn by turn comes when the backend has it.
+- "Altre partenze" of each ride (R 18): the ones that keep the connections first, and the first one after that, to know what a missed connection costs.
+- Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site.
+- Alerts of the legs on top, once each. Sharing as text, without the position of the traveller.
+- Refreshes while open. The place for "Avvia" is kept free for live guidance.
+
+### 8. Shared vehicles
+
+Layer from street zoom. The card says operator, kind, range, price, for a station the vehicles by kind and the free docks, and the age of the data. Two buttons: open the operator, go there.
+
+### 9. Settings and information
+
+Walking speed, means to avoid, address of the server (hidden in a developer section), clear recents, and **sources of the data**: every feed with its licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
+
+## States of every list
+
+| State | What the traveller sees |
+| --- | --- |
+| Loading, nothing saved | Rows with the final shape, without text. After 1 s what is being loaded |
+| Loading, something saved | The saved rows with their age |
+| Empty | Why, in words, and what to do. Only when the backend said so |
+| Failed | "Impossibile aggiornare", "Riprova", and the saved rows if there are any |
+| Offline | Strip "Sei offline: orari delle 9:12". Reloads by itself when the network returns |
+
+## Taps
+
+Checked at each release (R 3).
+
+| Task | Taps |
+| --- | --- |
+| What leaves near me | 0 |
+| Departures of a favourite stop | 1 |
+| Go home | 1 |
+| Go to a place used recently | 2 |
+| Go to a new place | 2 and typing |
+| Second journey, after reading the first | 2 (back, tap), with the list where it was |
+
+## Order of building
+
+| Step | Content |
+| --- | --- |
+| Foundation | Map with places, stop page with today's calls, settings, sources of the data |
+| First product | Home, stop page and trip page complete, search, journeys, detail, favourites and recents, shared vehicles, vehicles on the map |
+| Later | Live guidance, line page, alerts chosen by the traveller, widget |
+
+## Left out, with the reason
+
+- **Tickets, accounts, adverts, ratings prompts**: the first causes of anger in the reviews.
+- **Favourite lines**: make sense with alerts for lines.
+- **Charts of uncertainty**: good in experiments, never tested by people who walk.
+- **Planning offline**: 4 requests in 1,394 reviews. Saved departures and the open journey are enough.
+- **Platforms**: praised more than anything in one Italian app, but nearly none of our feeds has them. If they come, they get a place in every row (R 9).
+- **Crowding**: no data.
+
+## To test with people
+
+1. Home at half height with the map, or a full list with a map button?
+2. By line or by time, at a large station?
+3. Which words are clear for a time without real time: nothing, "da orario", "programmato"?
