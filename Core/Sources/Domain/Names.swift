@@ -6,7 +6,8 @@ extension String {
     /// Told by the text alone, before any answer. The web app follows the same rule.
     public var looksLikeAddress: Bool {
         let words = folded.words
-        return startsWithKindOfStreet || words.contains(where: \.isGermanStreet)
+        // "Goethestr." needs its full stop: without it, it could be "Mestre", still being typed.
+        return startsWithKindOfStreet || words.contains(where: \.isGermanStreet) || folded.contains("str.")
             || zip(words, words.dropFirst()).contains { name, number in
                 number.first?.isNumber == true && name.count >= 3 && name.allSatisfy(\.isLetter)
                     && !numberedByOperators.contains(name)
@@ -45,7 +46,7 @@ extension String {
     }
 
     private var isGermanStreet: Bool {
-        hasSuffix("strasse") || ["str", "gasse", "platz", "weg"].contains { hasSuffix($0) && count > $0.count }
+        hasSuffix("strasse") || ["gasse", "platz", "weg"].contains { hasSuffix($0) && count > $0.count }
     }
 }
 
