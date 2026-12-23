@@ -2,7 +2,8 @@ import Domain
 import SwiftUI
 
 // The states of every list, as rows of a `List`: `LoadingRows`, `Notice` for an empty or failed one without rows,
-// `FailureRow` over old rows, `AgeText` under fresh ones.
+// `FailureRow` over old rows, `AgeText` under fresh ones. `pageTitle` says that the rows are old also when they hide
+// their `FailureRow`.
 
 /// Rows with the final shape, without text. After a second they say what is coming.
 struct LoadingRows: View {
@@ -55,9 +56,13 @@ struct Notice: View {
 extension Notice {
     init(failure: BackendError, retry: @escaping () -> Void) {
         self.init(
-            title: failure.title, detail: failure.detail, symbol: failure == .offline ? "wifi.slash" : "exclamationmark.circle",
+            title: failure.title, detail: failure.detail, symbol: failure.symbol,
             action: Refresh.pause(after: failure) == nil ? nil : retry)
     }
+}
+
+extension BackendError {
+    fileprivate var symbol: String { self == .offline ? "wifi.slash" : "exclamationmark.circle" }
 }
 
 /// Over rows that an update could not replace: why they are old, and how old.
@@ -67,32 +72,85 @@ struct FailureRow: View {
     let retry: () -> Void
 
     var body: some View {
-        let clock = ServiceTime(onPhone: receivedAt).clock
-        HStack {
+        PairLayout {
             Label {
                 Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare")
-                Text("Orari delle \(clock)")
+                AgeOfRows(receivedAt: receivedAt)
             } icon: {
-                Image(systemName: failure == .offline ? "wifi.slash" : "exclamationmark.circle").foregroundStyle(.late)
+                Image(systemName: failure.symbol).foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
-            Spacer()
+        } trailing: {
             Button(action: retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.borderless)
         }
+    }
+}
+
+/// Second line of a row that says why others are old.
+struct AgeOfRows: View {
+    let receivedAt: Date
+
+    var body: some View {
+        Ticking { now in Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))") }
     }
 }
 
 /// Under fresh rows.
 struct AgeText: View {
     let receivedAt: Date
-    let now: Date
 
     var body: some View {
-        Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
+        Ticking { now in Text("Aggiornato \(Texts.age(of: receivedAt, now: now))") }
             .monospacedDigit()
             // It lies on the glass, where the grey of a footer is lost over a coloured map.
             .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity)
+    }
+}
+
+extension String {
+    /// The bar cuts it: the page says it again in full.
+    var isLongTitle: Bool { count > 28 }
+}
+
+extension View {
+    /// The title of a page with data, and a detail under it. While the updates fail, the age of the data takes the place
+    /// of the detail: it stays in sight wherever the list is. `receivedAt` `nil`: no data yet, the page says why.
+    func pageTitle(_ title: String, detail: String? = nil, failure: BackendError?, receivedAt: Date?) -> some View {
+        navigationTitle(title)
+            .navigationSubtitle(detail ?? "")
+            .toolbar {
+                if let failure, let receivedAt {
+                    ToolbarItem(placement: .subtitle) { OldData(failure: failure, receivedAt: receivedAt) }
+                }
+            }
+    }
+}
+
+private struct OldData: View {
+    let failure: BackendError
+    let receivedAt: Date
+
+    var body: some View {
+        Ticking { now in
+            let age = Texts.age(of: receivedAt, now: now)
+            HStack(spacing: 4) {
+                Image(systemName: failure.symbol).imageScale(.small).accessibilityHidden(true)
+                Text(failure == .offline ? "Offline, aggiornato \(age)" : "Aggiornato \(age)")
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.late)
+            .lineLimit(1)
+        }
+    }
+}
+
+/// Makes `content` again while a time goes by, and nothing else of the page.
+private struct Ticking<Content: View>: View {
+    @ViewBuilder let content: (Date) -> Content
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { content($0.date) }
     }
 }
 

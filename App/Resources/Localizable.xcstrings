@@ -69,6 +69,7 @@
         }
       }
     },
+    "%lld h fa" : {},
     "%lld min" : {},
     "%lld min fa" : {},
     "%lld s fa" : {},
@@ -157,8 +158,8 @@
     "Non ferma qui" : {},
     "Non vuol dire che non ci siano corse." : {},
     "Numeri civici" : {},
+    "Offline, aggiornato %@" : {},
     "Orari" : {},
-    "Orari delle %@" : {},
     "Orari: %@ - %@" : {
       "localizations" : {
         "it" : {
@@ -193,6 +194,7 @@
     "Torna a quello predefinito" : {},
     "Tram %@" : {},
     "Treno %@" : {},
+    "Ultimo aggiornamento: %@" : {},
     "Usa questo server" : {},
     "Versione" : {},
     "Viaggi" : {},
@@ -201,7 +203,6 @@
     "a mezzanotte" : {},
     "adesso" : {},
     "all'una" : {},
-    "alle %@" : {},
     "alle %lld" : {},
     "battello" : {},
     "bus" : {},

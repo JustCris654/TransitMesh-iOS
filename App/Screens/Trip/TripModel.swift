@@ -10,7 +10,6 @@ final class TripModel {
     private(set) var content: TripContent?
     private(set) var paths: [MapPath] = []
     private(set) var failure: BackendError?
-    private(set) var now = Date.now
     private(set) var attempt = 0
     var scroll = ScrollMemory<Int>()
 
@@ -59,9 +58,8 @@ final class TripModel {
     }
 
     private func show() {
-        now = .now
         guard let trip else { return }
-        let new = TripContent(trip, boarding: reference.boarding, now: now)
+        let new = TripContent(trip, boarding: reference.boarding, now: .now)
         if new != content { content = new }
     }
 }

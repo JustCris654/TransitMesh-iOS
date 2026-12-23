@@ -19,9 +19,10 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 ## Pages
 
-- A page is a `PanelList` with `navigationTitle`, `navigationSubtitle` and at most one menu at the right. No `ScrollView`: a list gives separators, swipes, keyboard and VoiceOver.
+- A page is a `PanelList` with a title, a subtitle and at most one menu at the right. No `ScrollView`: a list gives separators, swipes, keyboard and VoiceOver.
 - Two sections at most before the content that people came for. Several alerts are one row that opens.
 - A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name of more than 28 characters is also the first row, because the bar cuts its end.
+- A page with data has `pageTitle`, not `navigationTitle`: while the updates fail, the subtitle becomes the age of the data. The row that explains the failure is at the top of the list, and a trip opens far below it.
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
 - Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures and stops of a trip. Ours: there the time is at the right edge, and an arrow on each row would take its place.
 - A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time.
@@ -46,7 +47,8 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 - **Times are always `.primary`.** Small and large tell them apart, not grey: the secondary style of iOS has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)).
 - `.secondary` is for what can be skipped: town, operator, stops already passed.
-- At accessibility sizes a row becomes vertical: line, direction, time, the rest.
+- At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides.
+- An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.
 
 ## Colour
 

@@ -7,7 +7,7 @@ struct PlaceScreen: View {
     var body: some View {
         PanelList {
             // The bar cuts a long name, and its end is what tells two stops of the same street apart.
-            if model.name.count > 28 { Text(model.name).font(.headline) }
+            if model.name.isLongTitle { Text(model.name).font(.headline) }
             if let content = model.content, let receivedAt = model.receivedAt, !isWithoutAnswer {
                 Section {
                     if let failure = model.failure {
@@ -33,7 +33,7 @@ struct PlaceScreen: View {
                     } header: {
                         if !model.chosen.isEmpty { ChosenLines(model: model, lines: content.lines) }
                     } footer: {
-                        if model.failure == nil { AgeText(receivedAt: receivedAt, now: model.now) }
+                        if model.failure == nil { AgeText(receivedAt: receivedAt) }
                     }
                 }
             } else if let failure = model.failure {
@@ -43,8 +43,7 @@ struct PlaceScreen: View {
             }
         }
         .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
-        .navigationTitle(model.name)
-        .navigationSubtitle(model.place?.locality ?? "")
+        .pageTitle(model.name, detail: model.place?.locality, failure: model.failure, receivedAt: model.receivedAt)
         .toolbar {
             if let lines = model.content?.lines, !lines.isEmpty { DepartureMenu(model: model, lines: lines) }
         }
@@ -124,9 +123,9 @@ private struct ChosenLines: View {
     let lines: [Line]
 
     var body: some View {
-        HStack {
+        PairLayout {
             Text("Solo \(names.formatted(.list(type: .and)))").foregroundStyle(Color.primary)
-            Spacer()
+        } trailing: {
             Button(action: model.showAllLines) { Text("Mostra tutte").frame(minHeight: 44).contentShape(.rect) }
         }
     }

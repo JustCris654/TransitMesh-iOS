@@ -4,11 +4,6 @@ import Foundation
 // The only place that writes times, durations, distances and ages.
 
 nonisolated extension ServiceTime {
-    /// A moment on the clock of the phone, such as when an answer arrived.
-    init(onPhone instant: Date) {
-        self.init(instant: instant, offset: TimeZone.current.secondsFromGMT(for: instant))
-    }
-
     /// "09:05", as on the board of the stop.
     var clock: String {
         instant.formatted(
@@ -62,12 +57,13 @@ nonisolated enum Texts {
         Measurement(value: metres, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
     }
 
-    /// "adesso", "40 s fa", "3 min fa". Seconds in tens: a number that runs asks for attention.
+    /// "adesso", "40 s fa", "3 min fa", "2 h fa". Never a clock: the one of the phone can be another than that of the
+    /// stop. Seconds in tens: a number that runs asks for attention.
     static func age(of moment: Date, now: Date) -> String {
         let seconds = Int(now.timeIntervalSince(moment))
         if seconds < 10 { return String(localized: "adesso") }
         if seconds < 60 { return String(localized: "\(seconds / 10 * 10) s fa") }
         if seconds < 3600 { return String(localized: "\(seconds / 60) min fa") }
-        return String(localized: "alle \(ServiceTime(onPhone: moment).clock)")
+        return String(localized: "\(seconds / 3600) h fa")
     }
 }

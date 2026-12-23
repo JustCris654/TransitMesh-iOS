@@ -30,3 +30,27 @@ struct PanelList<Content: View>: View {
         .containerBackground(.clear, for: .navigation)
     }
 }
+
+/// The two sides of a row: one under the other at the accessibility sizes of the text.
+struct PairLayout<Leading: View, Trailing: View>: View {
+    var alignment = VerticalAlignment.center
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                leading
+                trailing
+            }
+        } else {
+            HStack(alignment: alignment, spacing: 10) {
+                leading
+                Spacer(minLength: 4)
+                trailing
+            }
+        }
+    }
+}

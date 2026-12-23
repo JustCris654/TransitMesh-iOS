@@ -31,7 +31,7 @@ struct TripScreen: View {
                         .listRowInsets(.vertical, 0)
                     }
                 } footer: {
-                    if model.failure == nil { AgeText(receivedAt: trip.receivedAt, now: model.now) }
+                    if model.failure == nil { AgeText(receivedAt: trip.receivedAt) }
                 }
             } else if let failure = model.failure {
                 Notice(failure: failure, retry: model.retry)
@@ -41,7 +41,7 @@ struct TripScreen: View {
         }
         .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .environment(\.defaultMinListRowHeight, 1)
-        .navigationTitle(title)
+        .pageTitle(title, failure: model.failure, receivedAt: model.trip?.receivedAt)
         .whileVisible { model.tick() }
         .whileVisible(id: model.attempt) { await model.refresh() }
     }
@@ -75,18 +75,13 @@ private struct CallRow: View {
     let isFirst: Bool
     let isLast: Bool
 
-    @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric(relativeTo: .body) private var halfLine = 11
     private let padding: CGFloat = 11
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Color.clear.frame(width: 14)
-            let layout =
-                textSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-            layout {
+            PairLayout(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.stop.name)
                         .fontWeight(row.isOwn ? .bold : .regular)
@@ -98,13 +93,13 @@ private struct CallRow: View {
                     }
                     if row.isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
                 }
-                if !textSize.isAccessibilitySize { Spacer(minLength: 4) }
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if let delay = row.delay { DelayText(delay: delay).font(.footnote) }
-                    Text(row.clock)
-                        .fontWeight(row.isOwn ? .bold : .medium)
-                        .strikethrough(row.isCanceled)
+            } trailing: {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) { time }
+                    VStack(alignment: .leading, spacing: 2) { time }
                 }
+                .lineLimit(1)
+                .layoutPriority(1)
             }
             .padding(.vertical, padding)
         }
@@ -116,6 +111,13 @@ private struct CallRow: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 28 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.spoken)
+    }
+
+    @ViewBuilder private var time: some View {
+        if let delay = row.delay { DelayText(delay: delay).font(.footnote) }
+        Text(row.clock)
+            .fontWeight(row.isOwn ? .bold : .medium)
+            .strikethrough(row.isCanceled)
     }
 
     /// The ring leaves a hole in the line, whatever the fill of the row is.
