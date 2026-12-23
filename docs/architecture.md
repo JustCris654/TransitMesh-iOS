@@ -48,6 +48,10 @@ Rules between the parts:
 
 The backend sends absolute times with the offset of the feed. `Domain` keeps both: the instant, for minutes left and for sorting, and the offset, to write the clock time of the place and not of the phone. Every clock time on the screen goes through one function. Service days are never computed on the phone: `service_date` comes with the data.
 
+### Vehicles that have left
+
+What an open journey says depends on when a vehicle left a stop, and the feeds do not say it well: they drop the prediction of a stop that was passed, and give to the stops behind an early vehicle the time of its next one (70 of 124 stops of Rome in ten minutes of December 2026). So the departure of a passed stop is the last prediction made at most 15 minutes before it. Without one it is a guess between two moments (`Ride.leftBetween`), and a change that depends on it is `.unsure`: never safe, never lost.
+
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
