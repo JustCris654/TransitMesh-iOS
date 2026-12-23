@@ -1,0 +1,241 @@
+import Domain
+import MapKit
+import SwiftUI
+
+/// Holds the `MKMapView` and passes what happens on it to the parts that draw, load and move.
+final class MapCoordinator: NSObject {
+    let map = ContainedMap()
+
+    private let model: MapModel
+    private let camera: MapCamera
+    private let markers: PlaceMarkers
+    private let paths: MapPaths
+    private var loader: PlaceLoader!
+    private var dots: PlaceDots?
+
+    private var panel = EdgeInsets()
+    private var handledRequest = 0
+    private var reporting: Task<Void, Never>?
+    private var selected: Place?
+    /// Touched, while a second tap could still make it a zoom.
+    private var touched: Place?
+
+    init(model: MapModel, services: AppServices) {
+        self.model = model
+        camera = MapCamera(map: map)
+        markers = PlaceMarkers(map: map)
+        paths = MapPaths(map: map)
+        super.init()
+        loader = PlaceLoader(store: services.places, backend: services.backend) { [weak self] in self?.placesChanged() }
+
+        let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        look.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hospital, .museum, .park, .university, .airport])
+        map.preferredConfiguration = look
+        map.isPitchEnabled = false
+        map.isRotateEnabled = false
+        map.insetsLayoutMarginsFromSafeArea = false
+        map.accessibilityContainerType = .semanticGroup
+        map.delegate = self
+        map.onLayout = { [weak self] in self?.containerChanged() }
+        addGestures()
+        map.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {
+            [weak self] (_: ContainedMap, _) in self?.looksChanged()
+        }
+        if !camera.isRestored, services.location.permission.isGranted { model.isFollowing = true }
+    }
+
+    // MARK: What the model asks
+
+    func setMargins(_ margins: EdgeInsets) {
+        guard margins != panel else { return }
+        let point = selected.map { MKMapPoint($0.coordinate.location) }
+        let wasFree = point.map(camera.isFree) ?? false
+        panel = margins
+        applyMargins()
+        if let point, wasFree { camera.uncover(point) }
+    }
+
+    func select(_ place: Place?) {
+        guard place != selected else { return }
+        selected = place
+        markers.highlight(place)
+        refreshMarkers()
+        if let place { camera.uncover(MKMapPoint(place.coordinate.location)) }
+    }
+
+    func show(_ new: [MapPath]) {
+        guard new != paths.shown else { return }
+        paths.show(new)
+        markers.isFaded = !new.isEmpty
+        replaceDots()
+    }
+
+    func move(_ request: (number: Int, target: MapModel.Target)) {
+        guard request.number != handledRequest else { return }
+        handledRequest = request.number
+        camera.show(request.target)
+    }
+
+    func setPosition(isShown: Bool, isFollowed: Bool) {
+        if map.showsUserLocation != isShown { map.showsUserLocation = isShown }
+        let mode = isShown && isFollowed ? MKUserTrackingMode.follow : .none
+        if map.userTrackingMode != mode { map.setUserTrackingMode(mode, animated: !UIAccessibility.isReduceMotionEnabled) }
+    }
+
+    // MARK: What happens on the map
+
+    private func containerChanged() {
+        applyMargins()
+        camera.containerChanged()
+    }
+
+    private func applyMargins() {
+        let safe = map.safeAreaInsets
+        camera.setMargins(
+            UIEdgeInsets(
+                top: max(safe.top, panel.top), left: max(safe.left, panel.leading), bottom: max(safe.bottom, panel.bottom),
+                right: max(safe.right, panel.trailing)))
+        report()
+    }
+
+    private func looksChanged() {
+        paths.redraw()
+        markers.redraw()
+        replaceDots()
+    }
+
+    private func placesChanged() {
+        replaceDots()
+        report()
+    }
+
+    /// The dots lie over the names of the map, or these would cut them, but under the lines of a journey.
+    private func replaceDots() {
+        let new = PlaceDots(loader.index)
+        map.insertOverlay(new, at: 0, level: paths.shown.isEmpty ? .aboveLabels : .aboveRoads)
+        if let dots { map.removeOverlay(dots) }
+        dots = new
+        refreshMarkers()
+    }
+
+    private func refreshMarkers() {
+        markers.refresh(loader.index, zoom: map.zoom)
+        guard let dots, let renderer = map.renderer(for: dots) else { return }
+        let alpha = dotsAlpha
+        if renderer.alpha != alpha { renderer.alpha = alpha }
+    }
+
+    /// From street level the views take the place of the dots.
+    private var dotsAlpha: CGFloat {
+        map.zoom >= MapZoom.near ? 0 : paths.shown.isEmpty ? 1 : 0.35
+    }
+
+    /// Tells the rest of the app what is in sight, once the map and the panel rest: both can change at each frame.
+    private func report() {
+        reporting?.cancel()
+        reporting = Task {
+            if model.visibleArea != nil { try? await Task.sleep(for: .milliseconds(100)) }
+            guard !Task.isCancelled else { return }
+            let free = camera.freeRect
+            model.mapStopped(at: free.map { Area($0) }, failure: loader.failure)
+            guard let free else { return }
+            camera.save(free)
+            map.accessibilityLabel = summary(of: free)
+            markers.reach = free
+        }
+    }
+
+    /// For VoiceOver, which has no elements for the dots.
+    private func summary(of area: MKMapRect) -> String {
+        var count = 0
+        loader.index.forEach(in: area, zoom: map.zoom) { _ in count += 1 }
+        return switch count {
+        case 0 where loader.failure != nil: String(localized: "Mappa, fermate non disponibili")
+        case 0 where loader.isLoading: String(localized: "Mappa, caricamento delle fermate")
+        default: String(localized: "Mappa, \(count) fermate visibili")
+        }
+    }
+
+    // MARK: Touch
+
+    private func addGestures() {
+        let twice = UITapGestureRecognizer()
+        twice.numberOfTapsRequired = 2
+        let touch = UITapGestureRecognizer(target: self, action: #selector(touched(_:)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.require(toFail: twice)
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
+        for gesture in [twice, touch, tap, press] {
+            gesture.delegate = self
+            map.addGestureRecognizer(gesture)
+        }
+    }
+
+    /// The marker answers at once; the page opens when it is sure that this is not a zoom with two taps.
+    @objc private func touched(_ gesture: UITapGestureRecognizer) {
+        touched = place(at: gesture.location(in: map))
+        guard let touched else { return }
+        markers.highlight(touched)
+        refreshMarkers()
+    }
+
+    @objc private func tapped() {
+        guard let touched else { return }
+        self.touched = nil
+        model.onPickPlace?(touched)
+    }
+
+    private func place(at point: CGPoint) -> Place? {
+        if let place = markers.place(at: point) { return place }
+        let finger = map.mapRect(of: CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44))
+        return loader.index.nearest(to: finger.center, within: finger.width / 2, zoom: map.zoom)?.place
+    }
+
+    @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        model.onPickPoint?(Coordinate(map.convert(gesture.location(in: map), toCoordinateFrom: map)))
+    }
+}
+
+extension MapCoordinator: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
+}
+
+extension MapCoordinator: MKMapViewDelegate {
+    func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
+        camera.moveStarts()
+        loader.mapMoves()
+        if touched != nil {
+            touched = nil
+            markers.highlight(selected)
+        }
+    }
+
+    func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
+        refreshMarkers()
+    }
+
+    func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        camera.moveEnded()
+        loader.mapStopped(at: self.map.mapRect(of: map.bounds), zoom: self.map.zoom)
+        report()
+    }
+
+    func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+        Task { if map.userTrackingMode == .none, model.isFollowing { model.isFollowing = false } }
+    }
+
+    func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        if let dots = overlay as? PlaceDots {
+            let renderer = PlaceDotsRenderer(dots, traits: map.traitCollection)
+            renderer.alpha = dotsAlpha
+            return renderer
+        }
+        return MapPaths.renderer(for: overlay) ?? MKOverlayRenderer(overlay: overlay)
+    }
+
+    func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        guard let place = annotation as? PlaceAnnotation else { return nil }
+        return markers.view(for: place) { [weak self] in self?.model.onPickPlace?($0) }
+    }
+}
