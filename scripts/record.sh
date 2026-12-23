@@ -84,9 +84,11 @@ record vehicles realtime RealtimeService ListVehiclePositions \
 # By shared bicycle to the station of Senigallia, then by train to Ancona.
 record journey-shared planner PlannerService Plan 'from { lat: 43.7096 lon: 13.2099 } to { lat: 43.607 lon: 13.497 }
     sharing_modes: MODE_BICYCLE max_access_m: 800 leg_alternatives: true walk_steps: true'
-# From Mestre to the Lido, with changes between bus or train and boat.
-record journeys planner PlannerService Plan 'from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
-    max_itineraries: 5 leg_alternatives: true walk_steps: true'
+# From Mestre to the Lido, with changes between bus or train and boat. Tomorrow, when nothing is in real time yet: the
+# tests make vehicles late themselves, and count from the timetable.
+tomorrow="$(perl -MPOSIX -e 'print strftime("%Y-%m-%dT10:00:00", localtime(time + 86400))')"
+record journeys planner PlannerService Plan "from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
+    departure: \"$tomorrow\" max_itineraries: 5 leg_alternatives: true walk_steps: true"
 
 # How the first of these journeys stands. The tests need two rides in it, with a walk before and after each.
 perl -ne '

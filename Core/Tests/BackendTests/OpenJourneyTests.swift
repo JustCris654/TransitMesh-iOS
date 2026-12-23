@@ -5,7 +5,8 @@ import Testing
 
 @testable import Backend
 
-/// The search of the recording, with other options. Its first journey is on foot, a ride, on foot, a ride, on foot.
+/// The search of the recording, with other options. Its first journey is on foot, a ride, on foot, a ride, on foot, by the
+/// timetable.
 private let request = JourneyRequest(
     origin: Coordinate(latitude: 45.4822, longitude: 12.2318), destination: Coordinate(latitude: 45.417, longitude: 12.369),
     options: JourneyOptions(avoided: [.tram], pace: .slow))
@@ -14,7 +15,7 @@ private typealias Answer = Transitmesh_V1_RefreshItineraryResponse
 
 private func openJourney() async throws -> Journey {
     let journey = try await FakeServer(.recorded("journeys")).client.journeys(request).journeys[0]
-    try #require(journey.legs.map { $0.ride != nil } == [false, true, false, true, false])
+    try #require(journey.legs.map { $0.ride?.state } == [nil, .timetable, nil, .timetable, nil])
     return journey
 }
 
