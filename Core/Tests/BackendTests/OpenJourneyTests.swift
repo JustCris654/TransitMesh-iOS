@@ -109,6 +109,17 @@ extension Transitmesh_V1_RideUpdate {
     #expect(live.alerts.map(\.id.alert) == ["strike"])
     #expect(live.legs[3].ride?.alternativesAfter == live.legs[1].arrival.best.instant)
 
+    // Less than a minute is always tight. Other departures replace those of the plan, none at all does not.
+    let hurry = try await planned.updated(at: start) {
+        try $0.rides[0].delay(by: spare - 30)
+        $0.rides[1].alternatives.removeFirst()
+    }
+    #expect(hurry.changes.map(\.spare) == [30] && hurry.changes[0].verdict == .tight)
+    let others = try #require(planned.legs[3].ride?.alternatives)
+    #expect(hurry.legs[3].ride?.alternatives.map(\.run) == others.dropFirst().map(\.run))
+    let same = try await hurry.updated(at: start + 30) { $0.rides[1].alternatives = [] }
+    #expect(same.legs[3].ride?.alternatives == hurry.legs[3].ride?.alternatives)
+
     // The run is taken out of the real-time data: its last times count for two minutes, whoever does not answer.
     var kept = try await live.updated(at: start + 30) { $0.rides[0].state = .unavailable }
     #expect(kept.legs[1].ride?.state == .unanswered(wasLive: true) && kept.legs[1].ride?.knownAt == start)
@@ -182,6 +193,9 @@ extension Transitmesh_V1_RideUpdate {
         #expect(gone.obstacle?.reason == .missed)
     }
 
+    // Nobody can leave in the past to catch a vehicle that is early.
+    let early = try await planned.updated(at: planned.departure.instant - 10) { try $0.rides[0].delay(by: -90) }
+    #expect(early.departure.instant == planned.departure.instant - 10 && early.obstacle?.ride == 1)
     // A first ride that moves by some seconds after the traveller has left for it is not lost.
     let left = planned.departure.instant + 10
     #expect(try await planned.updated(at: left) { try $0.rides[0].delay(by: -40) }.obstacle == nil)
