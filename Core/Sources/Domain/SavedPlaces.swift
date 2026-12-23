@@ -1,0 +1,113 @@
+import Foundation
+
+/// A stop that the phone keeps. The place that holds it can change with a new timetable.
+public struct SavedStop: Hashable, Codable, Sendable, Identifiable {
+    public var id: StopID
+    public var name: String
+    /// The town.
+    public var locality: String?
+    public var coordinate: Coordinate
+    public var modes: [Mode]
+
+    public init(_ place: Place) {
+        id = place.id
+        name = place.name
+        locality = place.locality
+        coordinate = place.coordinate
+        modes = place.modes
+    }
+
+    /// For two platforms, whose ids say nothing. Those of one station are up to 370 m apart.
+    package func hasNameAndPosition(of other: SavedStop) -> Bool {
+        name.nameWords == other.name.nameWords && coordinate.distance(to: other.coordinate) <= 400
+    }
+}
+
+/// Where a journey starts or ends, as the traveller chose it. The own position is not one: it changes.
+public enum JourneyEnd: Hashable, Codable, Sendable {
+    case stop(SavedStop)
+    case address(Address)
+    /// A point of the map, and the address next to it if there is one: the name is of the address, the position is not.
+    case point(Coordinate, near: Address?)
+
+    /// `nil`: a point far from any address.
+    public var name: String? {
+        switch self {
+        case .stop(let stop): stop.name
+        case .address(let address): address.name
+        case .point(_, let address): address?.name
+        }
+    }
+
+    /// The town.
+    public var locality: String? {
+        switch self {
+        case .stop(let stop): stop.locality
+        case .address(let address): address.locality
+        case .point(_, let address): address?.locality
+        }
+    }
+
+    public var coordinate: Coordinate {
+        switch self {
+        case .stop(let stop): stop.coordinate
+        case .address(let address): address.coordinate
+        case .point(let coordinate, _): coordinate
+        }
+    }
+
+    /// Whether a list with both would seem to repeat itself.
+    fileprivate func repeats(_ other: JourneyEnd) -> Bool {
+        switch (self, other) {
+        case (.stop(let one), .stop(let two)): one.id == two.id || one.hasNameAndPosition(of: two)
+        case (.stop, _), (_, .stop): false
+        default: name?.nameWords == other.name?.nameWords && coordinate.distance(to: other.coordinate) <= 150
+        }
+    }
+}
+
+/// What the traveller keeps: it never leaves the phone.
+public struct SavedPlaces: Hashable, Codable, Sendable {
+    /// In the order of the traveller, who moves and removes them in a list. To add one: `setFavorite`.
+    public var favorites: [SavedStop] = []
+    public var home: JourneyEnd?
+    public var work: JourneyEnd?
+    /// The last used first.
+    public private(set) var recents: [JourneyEnd] = []
+
+    public init() {}
+
+    /// Whether any platform of the place is a favourite.
+    public func isFavorite(_ place: Place) -> Bool {
+        favorites.contains(where: place.holds)
+    }
+
+    /// A new one goes last.
+    public mutating func setFavorite(_ place: Place, _ isFavorite: Bool) {
+        if !isFavorite {
+            favorites.removeAll(where: place.holds)
+        } else if !self.isFavorite(place) {
+            favorites.append(SavedStop(place))
+        }
+    }
+
+    /// Puts it before the other recents, in the place of the one that is the same for a traveller. The oldest goes away.
+    public mutating func remember(_ end: JourneyEnd) {
+        recents.removeAll(where: end.repeats)
+        recents = [end] + recents.prefix(49)
+    }
+
+    public mutating func forget(_ end: JourneyEnd) {
+        recents.removeAll { $0 == end }
+    }
+
+    public mutating func forgetRecents() {
+        recents = []
+    }
+}
+
+extension Place {
+    fileprivate func holds(_ stop: SavedStop) -> Bool {
+        stops.contains { $0.id == stop.id }
+    }
+}

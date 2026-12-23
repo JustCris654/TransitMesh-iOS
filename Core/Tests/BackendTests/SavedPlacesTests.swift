@@ -1,0 +1,120 @@
+import Backend
+import Domain
+import Foundation
+import Testing
+
+private let rialto = place("Rialto", in: "Venezia", 45.43758, 12.33556, id: "5038")
+private let casa = Address(
+    kind: .address, name: "Via Piave 12", district: "Mestre", locality: "Venezia", province: "VE",
+    coordinate: Coordinate(latitude: 45.49072, longitude: 12.2354))
+
+@Test func recentsAreShortAndNeverRepeat() {
+    var saved = SavedPlaces()
+    for number in 1...60 {
+        saved.remember(.stop(SavedStop(place("Fermata \(number)", in: "Roma", 41.9, 12.5, id: "\(number)"))))
+    }
+    #expect(saved.recents.count == 50)
+    #expect(saved.recents.first?.name == "Fermata 60" && saved.recents.last?.name == "Fermata 11")
+
+    saved.remember(.stop(SavedStop(rialto)))
+    saved.remember(.address(casa))
+    // Another quay is the main stop now, and another source has the house a little further, with another spelling.
+    let quay = place("RIALTO \"A\"", in: "Venezia", 45.43698, 12.33454, id: "5166")
+    var again = casa
+    again.name = "via piave, 12"
+    again.coordinate.latitude += 0.0002
+    saved.remember(.stop(SavedStop(quay)))
+    saved.remember(.address(again))
+    #expect(saved.recents.prefix(3).map(\.name) == ["via piave, 12", "RIALTO \"A\"", "Fermata 60"])
+    // The hotel next to the stop is not the stop, the next house is not the house.
+    saved.remember(.address(Address(kind: .hotel, name: "Rialto", coordinate: rialto.coordinate)))
+    again.name = "Via Piave 14"
+    saved.remember(.address(again))
+    #expect(saved.recents.prefix(4).map(\.name) == ["Via Piave 14", "Rialto", "via piave, 12", "RIALTO \"A\""])
+    // Two taps on the map near the same door, then two in the middle of the fields.
+    let field = Coordinate(latitude: 45.7, longitude: 11.05)
+    saved.remember(.point(again.coordinate, near: again))
+    saved.remember(.point(field, near: nil))
+    saved.remember(.point(Coordinate(latitude: 45.7005, longitude: 11.05), near: nil))
+    #expect(saved.recents.prefix(3).map(\.name) == [nil, "Via Piave 14", "Rialto"])
+
+    saved.forget(.point(Coordinate(latitude: 45.7005, longitude: 11.05), near: nil))
+    #expect(saved.recents.first?.name == "Via Piave 14")
+    saved.forgetRecents()
+    #expect(saved.recents.isEmpty)
+}
+
+@Test func whatIsSavedIsThereAtTheNextLaunch() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "saved-\(UUID())/deep")
+    defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+    func files() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    }
+    #expect(try SavedPlacesFile(folder: folder).read() == SavedPlaces())
+    let saved = try SavedPlacesFile(folder: folder).update {
+        $0.setFavorite(rialto, true)
+        $0.home = .address(casa)
+        $0.work = .point(casa.coordinate, near: nil)
+        $0.remember(.stop(SavedStop(rialto)))
+        $0.remember(.point(rialto.coordinate, near: casa))
+    }
+    #expect(saved.recents.count == 2)
+    #expect(try SavedPlacesFile(folder: folder).read() == saved)
+    let file = try #require(try files().first)
+
+    // Not readable now, as before the first unlock of the phone: a change must not start from nothing.
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path())
+    #expect(throws: CocoaError.self) { try SavedPlacesFile(folder: folder).update { $0.home = nil } }
+    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path())
+    #expect(try SavedPlacesFile(folder: folder).read() == saved)
+
+    let newer = Data(#"{"version":2,"places":"in another form"}"#.utf8)
+    try newer.write(to: file)
+    #expect(throws: SavedPlacesFile.NewerVersion.self) { try SavedPlacesFile(folder: folder).read() }
+    #expect(throws: SavedPlacesFile.NewerVersion.self) { try SavedPlacesFile(folder: folder).update { $0.home = nil } }
+    #expect(try Data(contentsOf: file) == newer)
+
+    let broken = Data(#"{"version":1,"places":{"favorites":[{"na"#.utf8)
+    try broken.write(to: file)
+    let restarted = try SavedPlacesFile(folder: folder).update { $0.setFavorite(rialto, true) }
+    #expect(restarted.favorites.count == 1 && restarted.home == nil)
+    #expect(try SavedPlacesFile(folder: folder).read() == restarted)
+    let aside = try files().filter { $0.lastPathComponent != file.lastPathComponent }
+    #expect(try aside.map { try Data(contentsOf: $0) } == [broken])
+}
+
+/// A file of the first version, as it is on the phones: when this test fails, raise the version and read the old form.
+@Test func aFileOfTheFirstVersion() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "saved-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let stop = """
+        {"id": {"feed": "test", "stop": "5038"}, "name": "Rialto", "locality": "Venezia", "modes": ["bus"],
+         "coordinate": {"latitude": 45.43758, "longitude": 12.33556}}
+        """
+    let address = """
+        {"kind": "address", "name": "Via Piave 12", "district": "Mestre", "locality": "Venezia", "province": "VE",
+         "coordinate": {"latitude": 45.49072, "longitude": 12.2354}}
+        """
+    let point = """
+        {"latitude": 45.7, "longitude": 11.05}
+        """
+    let content = """
+        {"version": 1, "places": {
+            "favorites": [\(stop)],
+            "home": {"address": {"_0": \(address)}},
+            "recents": [
+                {"stop": {"_0": \(stop)}},
+                {"point": {"_0": \(point), "near": \(address)}},
+                {"point": {"_0": \(point)}}
+            ]
+        }}
+        """
+    try Data(content.utf8).write(to: folder.appending(path: "saved-places.json"))
+
+    let saved = try SavedPlacesFile(folder: folder).read()
+    let field = Coordinate(latitude: 45.7, longitude: 11.05)
+    #expect(saved.favorites == [SavedStop(rialto)])
+    #expect(saved.home == .address(casa) && saved.work == nil)
+    #expect(saved.recents == [.stop(SavedStop(rialto)), .point(field, near: casa), .point(field, near: nil)])
+}
