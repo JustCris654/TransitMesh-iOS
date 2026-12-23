@@ -173,10 +173,26 @@ final class PlaceLoader {
             } catch let error as BackendError where !Task.isCancelled {
                 overviewFailure = error
                 failed()
+                await showSavedCells()
             } catch {}  // cancelled: a newer one is on its way, or nobody needs it
         }
         asked = (area, task)
         onNewState?()
+    }
+
+    /// Without an overview the cells that are on the phone have something to show. Not from too far away, where there
+    /// would be thousands to look for.
+    private func showSavedCells() async {
+        guard zoom > 7 else { return }
+        var found: [Cell: PlaceGrid] = [:]
+        for cell in Cell.covering(visible) where index.cells[cell] == nil {
+            guard let saved = await store.saved(cell) else { continue }
+            found[cell] = await PlaceGrid.make(saved.places)
+            if saved.isFresh { fresh.insert(cell) }
+        }
+        guard !found.isEmpty else { return }
+        index.cells.merge(found) { loaded, _ in loaded }
+        onNewPlaces?()
     }
 
     // MARK: Both

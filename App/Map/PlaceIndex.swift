@@ -24,15 +24,26 @@ nonisolated struct PlaceGrid: Sendable {
     private static let side = MKMapSize.world.width / 16384
 
     private let squares: [Square: [MapPlace]]
+    /// In the order of the backend: stations first, then those with the most lines.
+    private let important: [MapPlace]
 
     @concurrent static func make(_ places: [Place]) async -> PlaceGrid {
         PlaceGrid(places)
     }
 
     private init(_ places: [Place]) {
-        squares = Dictionary(grouping: places.map(MapPlace.init)) {
+        let places = places.map(MapPlace.init)
+        squares = Dictionary(grouping: places) {
             Square(x: Int($0.point.x / Self.side), y: Int($0.point.y / Self.side))
         }
+        important = Array(places.prefix(Self.importantCount))
+    }
+
+    private static let importantCount = 130
+
+    /// The most important ones of a cell, as many as an overview would have there.
+    func importantPlaces(zoom: Double) -> ArraySlice<MapPlace> {
+        important.prefix(Int((Double(Self.importantCount) * exp2(2 * (zoom - MapZoom.allPlaces))).rounded(.up)))
     }
 
     func forEach(in rect: MKMapRect, _ body: (MapPlace) -> Void) {
@@ -68,10 +79,9 @@ nonisolated struct PlaceIndex: Sendable {
     var cells: [Cell: PlaceGrid] = [:]
     var overview: (places: PlaceGrid, area: OverviewArea)?
 
-    /// Far out only the overview. Closer the cells, and the overview where a cell is not there yet.
     func forEach(in rect: MKMapRect, zoom: Double, _ body: (MapPlace) -> Void) {
-        guard zoom >= MapZoom.allPlaces else {
-            overview?.places.forEach(in: rect, body)
+        if zoom < MapZoom.allPlaces {
+            forEachImportant(in: rect, zoom: zoom, body)
             return
         }
         for cell in Cell.covering(rect) {
@@ -79,6 +89,20 @@ nonisolated struct PlaceIndex: Sendable {
                 grid.forEach(in: rect, body)
             } else {
                 overview?.places.forEach(in: rect.intersection(cell.mapRect), body)
+            }
+        }
+    }
+
+    /// Those of the overview. Where it does not reach, or is of a much larger area, those of the cells that are here:
+    /// a new overview may take long, or never come.
+    private func forEachImportant(in rect: MKMapRect, zoom: Double, _ body: (MapPlace) -> Void) {
+        let answered = overview.flatMap { $0.area.isEnough(at: zoom) ? $0.area.rect : nil } ?? .null
+        overview?.places.forEach(in: rect) { place in
+            if answered.contains(place.point) || cells[Cell(containing: place.point)] == nil { body(place) }
+        }
+        for (cell, grid) in cells where cell.mapRect.intersects(rect) {
+            for place in grid.importantPlaces(zoom: zoom) where rect.contains(place.point) && !answered.contains(place.point) {
+                body(place)
             }
         }
     }

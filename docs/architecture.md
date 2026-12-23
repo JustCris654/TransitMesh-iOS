@@ -70,7 +70,7 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 
 | Zoom (512 px tiles) | What we show | How |
 | --- | --- | --- |
-| under 11 | Stations and the busiest places, small dots | First page of the visible area, drawn in the overlay |
+| under 11 | Stations and the busiest places, small dots | First page of the visible area, drawn in the overlay. Until it is there, the first places of the cells that the phone has |
 | 11 to 13 | All places as dots of 1 to 2 pt | One overlay for all dots, drawn by MapKit off the main thread |
 | 13 to 15 | Dots of 3 to 4.5 pt with a border; a tap takes the nearest within 22 pt | The same overlay, our index finds the place |
 | from 15 | Icon by means, name, selection, VoiceOver | A view for each place in sight and 25 % around |
