@@ -96,7 +96,7 @@ private let casa = Address(
 
 /// Its stops come back with the feed: another stop near by must not take their place.
 @Test func aFavoriteOfAMissingFeed() async throws {
-    let none = Transitmesh_V1_GetPlacesResponse.with { $0.places = [.init()] }
+    var none = Transitmesh_V1_GetPlacesResponse.with { $0.places = [.init()] }
     var near: Transitmesh_V1_ListPlacesInBboxResponse = try await message(recorded: "places-2")
     let place = try Place(near.places[0])
     var saved = SavedStop(place)
@@ -104,8 +104,12 @@ private let casa = Address(
     let complete = FakeServer(.message(none), .message(near))
     #expect(try await complete.client.places(of: [saved]) == [place])
     near.unavailableFeeds = ["missing"]
+    // One answer says it for all the stops of the feed.
+    var other = saved
+    other.id.stop = "2"
+    none.places.append(.init())
     let server = FakeServer(.message(none), .message(near))
-    #expect(try await server.client.places(of: [saved]) == [nil])
+    #expect(try await server.client.places(of: [saved, other]) == [nil, nil])
 }
 
 @Test func whatIsSavedIsThereAtTheNextLaunch() throws {

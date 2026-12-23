@@ -77,13 +77,15 @@ public struct BackendClient: Sendable {
     @concurrent
     public func places(of saved: [SavedStop]) async throws -> [Place?] {
         var found = try await places(holding: saved.map(\.id))
-        for (index, stop) in saved.enumerated() where found[index] == nil {
+        var missing: Set<String> = []
+        for (index, stop) in saved.enumerated() where found[index] == nil && !missing.contains(stop.id.feed) {
             let at = stop.coordinate
             // 450 metres to each side.
             let area = Area(
                 south: at.latitude - 0.004, west: at.longitude - 0.006, north: at.latitude + 0.004, east: at.longitude + 0.006)
             let answer = try await placeMessage(for: area, limit: nil)
-            guard !answer.unavailableFeeds.contains(stop.id.feed) else { continue }
+            missing.formUnion(answer.unavailableFeeds)
+            guard !missing.contains(stop.id.feed) else { continue }
             let near = try answered(answer.places, Place.init)
                 .sorted { $0.coordinate.distance(to: at) < $1.coordinate.distance(to: at) }
             found[index] =
