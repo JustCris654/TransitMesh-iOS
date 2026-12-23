@@ -34,6 +34,7 @@ final class MapCoordinator: NSObject {
         super.init()
         loader.onNewPlaces = { [weak self] in self?.placesChanged() }
         loader.onNewState = { [weak self] in self?.report() }
+        model.onRetry = { [weak loader] in loader?.askAgain(onlyTemporary: false) }
 
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hospital, .museum, .park, .university, .airport])
@@ -167,7 +168,8 @@ final class MapCoordinator: NSObject {
             camera.rested()
             let free = camera.freeRect
             // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
-            model.mapStopped(at: free.map { Area($0.intersection(.world)) }, failure: loader.failure)
+            model.mapStopped(
+                at: free.map { Area($0.intersection(.world)) }, failure: loader.failure, isLoading: loader.isLoading)
             guard let free else { return }
             if !free.spans180thMeridian { camera.save(free) }
             map.accessibilityLabel = summary(of: free)

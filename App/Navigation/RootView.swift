@@ -20,27 +20,32 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack {
             MapView(model: map, services: services)
                 .id(services.backend.server)
-                .overlay(alignment: .topTrailing) {
-                    MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
-                        .padding()
+            HStack(alignment: .top, spacing: 0) {
+                if !usesSheet {
+                    panel
+                        .frame(width: height == .compact ? 340 : 380)
+                        .clipShape(Self.columnShape)
+                        .glassEffect(in: Self.columnShape)
+                        .padding(8)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.frame(in: .global).maxX
+                        } action: {
+                            columnEdge = $0
+                        }
+                        // Before the map, which says little to VoiceOver.
+                        .accessibilitySortPriority(1)
                 }
-            if !usesSheet {
-                panel
-                    .frame(width: height == .compact ? 340 : 380)
-                    .clipShape(Self.columnShape)
-                    .glassEffect(in: Self.columnShape)
-                    .padding(8)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.frame(in: .global).maxX
-                    } action: {
-                        columnEdge = $0
-                    }
-                    // Before the map, which says little to VoiceOver.
-                    .accessibilitySortPriority(1)
+                HStack(alignment: .top) {
+                    MapNotice(model: map)
+                        .frame(maxWidth: .infinity)
+                    MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
+                }
+                .padding()
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         // Nothing else may be presented from here: the sheet would leave, and never come back.
         .sheet(isPresented: .constant(usesSheet)) {

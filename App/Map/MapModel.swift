@@ -21,10 +21,15 @@ final class MapModel {
     private(set) var visibleArea: Area?
     /// Why places of the visible area are missing. The map asks again by itself.
     private(set) var failure: BackendError?
+    /// Places of the visible area are missing, and can still come.
+    private(set) var isLoading = false
 
     var onPickPlace: ((Place) -> Void)?
     /// A long press.
     var onPickPoint: ((Coordinate) -> Void)?
+
+    /// Set by the map: asks now what failed.
+    var onRetry: (() -> Void)?
 
     // MARK: Camera
 
@@ -54,9 +59,10 @@ final class MapModel {
         request = ((request?.number ?? 0) + 1, target)
     }
 
-    func mapStopped(at area: Area?, failure: BackendError?) {
+    func mapStopped(at area: Area?, failure: BackendError?, isLoading: Bool) {
         if let area, area != visibleArea { visibleArea = area }
         if failure != self.failure { self.failure = failure }
+        if isLoading != self.isLoading { self.isLoading = isLoading }
     }
 }
 
