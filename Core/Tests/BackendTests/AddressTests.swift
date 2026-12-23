@@ -47,6 +47,12 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(addresses.last?.kind == .town && addresses.last?.name == "Merano" && addresses.last?.locality == nil)
     #expect(addresses.filter { $0.kind == .town }.count == 1)
     #expect(addresses.contains { $0.kind == .street && $0.name == "Bahnhofstraße - Via Stazione" && $0.locality == "Egna" })
+
+    // Unless the text is the name of the town.
+    let town = Address(kind: .town, name: "Campo Tures", coordinate: mestre)
+    let street = Address(kind: .street, name: "Via Campo Tures", coordinate: mestre)
+    #expect([town, street].tidied(for: "campo tur") == [town, street])
+    #expect([town, street].tidied(for: "via campo tures") == [street, town])
 }
 
 @Test func theStopsOfTheListAreNotRepeatedAmongTheAddresses() async throws {

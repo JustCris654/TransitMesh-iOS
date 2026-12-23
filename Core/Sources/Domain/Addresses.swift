@@ -55,12 +55,14 @@ extension [Address] {
         filter { address in !places.contains { $0.isSame(as: address) } }
     }
 
-    /// Each thing once, and no town before the streets when the text looks like an address.
+    /// Each thing once. When the text looks like an address no town comes before the streets, unless the text looks so
+    /// because of the name of that town: "piazza armerina".
     package func tidied(for text: String) -> [Address] {
         var once: [Address] = []
         for address in self where !once.contains(where: address.repeats) { once.append(address) }
         guard text.looksLikeAddress else { return once }
-        return once.filter { $0.kind != .town } + once.filter { $0.kind == .town }
+        let towns = once.filter { $0.kind == .town && !($0.name.isNameOfStreet && $0.name.isNamed(in: text)) }
+        return once.filter { !towns.contains($0) } + towns
     }
 }
 

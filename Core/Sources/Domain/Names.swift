@@ -27,6 +27,11 @@ extension String {
         startsWithKindOfStreet || folded.words.first?.isGermanStreet == true
     }
 
+    /// Whether the text of a search says this name, to its end or further: "piazza armer", "piazza armerina enna".
+    package func isNamed(in text: String) -> Bool {
+        zip(folded.words, text.folded.words).allSatisfy { $0.hasPrefix($1) }
+    }
+
     /// The words that tell whether two names are the same. The saints have one form, because the operators shorten them.
     package var nameWords: [String] {
         withoutQuay.folded.words.filter { !littleWords.contains($0) }.map { saints.contains($0) ? "s" : $0 }
