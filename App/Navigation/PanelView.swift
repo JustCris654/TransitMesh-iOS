@@ -28,7 +28,10 @@ struct PanelView: View {
             let model = router.model(for: page) { PlaceModel(stop: stop, backend: services.backend) }
             PlaceScreen(model: model)
                 .showsOnMap(MapContent(place: model.place), page: page)
-        case .trip(let trip): Color.clear.panelTitle(trip.headsign ?? trip.line.label).showsOnMap(page: page)
+        case .trip(let trip):
+            let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
+            TripScreen(model: model)
+                .showsOnMap(MapContent(paths: model.paths), page: page)
         case .settings: Color.clear.panelTitle("Impostazioni").showsOnMap(page: page)
         case .sources: Color.clear.panelTitle("Fonti dei dati").showsOnMap(page: page)
         }
