@@ -26,7 +26,7 @@ nonisolated extension ServiceTime {
         return minute == 0 ? start : String(localized: "\(start) e \(minute)")
     }
 
-    /// "domani", "venerdì", on the calendar of the stop. `nil` for a time of today or gone.
+    /// "domani", "venerdì", "15 gen", on the calendar of the stop. `nil` for a time of today or gone.
     func day(from now: Date) -> String? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -34,7 +34,8 @@ nonisolated extension ServiceTime {
         return switch days ?? 0 {
         case ...0: nil
         case 1: String(localized: "domani")
-        default: instant.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide))
+        case ...6: instant.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide))
+        default: instant.formatted(Date.FormatStyle(timeZone: timeZone).day().month(.abbreviated))
         }
     }
 
