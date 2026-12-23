@@ -4,7 +4,6 @@ import Foundation
 import Testing
 
 private let mestre = Coordinate(latitude: 45.4822, longitude: 12.2318)
-private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
 
 @Test func aHouseNumberInATown() async throws {
     let server = FakeServer(.recordedAddresses("addresses-number"))
@@ -24,8 +23,8 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     #expect(first.name == "Via Piave 12")
     #expect([first.district, first.locality, first.province] == ["Mestre", "Venezia", "VE"])
     #expect(first.coordinate.distance(to: mestre) < 1100)
-    // Its municipality is written "San Donà Di Piave".
-    #expect(addresses.contains { $0.name == "Via Mestre 12" && $0.district == nil && $0.locality == "San Donà di Piave" })
+    let second = try #require(addresses.first { $0.name == "Via Mestre 12" })
+    #expect(second.district == nil && second.locality?.lowercased() == "san donà di piave")
 }
 
 /// The number of a street is not the one of a house.
@@ -59,29 +58,23 @@ func houseNumbersAreAskedForWhenTheTextHasOne(text: String, hasNumber: Bool) asy
     #expect([town, street].tidied(for: "via campo tures") == [street, town])
 }
 
-@Test func theStopsOfTheListAreNotRepeatedAmongTheAddresses() async throws {
-    let server = FakeServer(.recordedAddresses("addresses-rialto"))
-    let addresses = try await server.addresses.addresses(named: "rialto", near: bridge)
-    // Four quays are one stop.
-    #expect(addresses.filter { $0.kind == .stop }.map(\.name) == ["Rialto", "Rialto Mercato"])
-
-    let rialto = place("Rialto", in: "Venezia", 45.43758, 12.33556)
-    let market = place("Rialto Mercato", in: "Venezia", 45.43945, 12.3353)
-    let shown = addresses.without([rialto, market])
-    #expect(shown == addresses.filter { $0.kind != .stop })
-    #expect(shown.contains { $0.name == "Rialto" && $0.kind == .hotel })
-    #expect(shown.contains { $0.name == "Ponte di Rialto" && $0.kind == .culture })
-    #expect(shown.contains { $0.name == "Campo San Giacomo" && $0.kind == .street })
+@Test func theStationOfTheListIsNotRepeatedAmongTheAddresses() async throws {
+    let server = FakeServer(.recordedAddresses("addresses-station"))
+    let addresses = try await server.addresses.addresses(named: "roma san pietro", near: nil)
+    let shown = addresses.without([place("ROMA S.PIETRO", in: "Roma", 41.89602, 12.4545)])
+    let leftOut = addresses.filter { !shown.contains($0) }
+    #expect(Set(leftOut.map(\.name)) == ["Stazione di Roma San Pietro", "Roma San Pietro", "Stazione San Pietro"])
+    #expect(shown.contains { $0.kind == .worship } && shown.contains { $0.kind == .hotel })
     // The bus stop of another town takes nothing away.
-    #expect(addresses.without([place("Maerne Rialto", in: "Martellago", 45.52725, 12.15722)]) == addresses)
+    #expect(addresses.without([place("San Pietro", in: "Trieste", 45.66, 13.77)]) == addresses)
 }
 
 /// Names and positions of the real servers.
 @Test(arguments: [
     // What a traveller would read as the stop.
     (Address.Kind.office, "Milano Stazione Centrale", 45.48627, 9.20634, "MILANO CENTRALE", "Milano", 45.48634, 9.20454, true),
-    (.stop, "Orioshuttle - Milano Stazione Centrale", 45.48589, 9.20633, "MILANO CENTRALE", "Milano", 45.48634, 9.20454, true),
-    (.stop, "Trento Autostazione", 46.07082, 11.11941, "Trento. Autostaz. Dante", "Trento", 46.07079, 11.11846, true),
+    (.stop, "Bahnhof Staben - Stazione di Stava", 46.64646, 10.9723, "Stava", "Naturno", 46.64663, 10.97235, true),
+    (.stop, "Stazione di Attigliano-Bomarzo", 42.51794, 12.29466, "ATTIGLIANO", "Attigliano", 42.51796, 12.29477, true),
     (.place, "Stazione Tiburtina", 41.909, 12.52752, "ROMA, Stazione Tiburtina FS", "Roma", 41.90961, 12.52756, true),
     (.street, "Ferrovia", 45.44106, 12.32212, "Ferrovia \"A\"", "Venezia", 45.44102, 12.32221, true),
     (.place, "Cordusio", 45.46545, 9.18626, "CORDUSIO", "Milano", 45.46548, 9.18628, true),
@@ -118,13 +111,14 @@ func nearlyTheSame(
         found(.street, "Via Novara", in: "Settimo Milanese", "MI", (45.477, 9.055)),
     ]
     #expect(streets.tidied(for: "via novara").map(\.locality) == ["Merano", "Milano", "Settimo Milanese"])
-    // A house of two sources, and the one next to it.
+    // A house of two sources, the one next to it, one in another town.
     let houses = [
         found(.address, "Bahnhofstraße - Via Stazione 5", in: "Appiano", "BZ", (46.45521, 11.25966)),
         found(.address, "Via della Stazione 5", in: "Appiano", "BZ", (46.4552, 11.25964)),
         found(.address, "Via Stazione 5/A", in: "Appiano", "BZ", (46.4553, 11.2597)),
+        found(.address, "Via Stazione 5", in: "Terlano", "BZ", (46.51026, 11.27442)),
     ]
-    #expect(houses.tidied(for: "bahnhofstrasse 5") == [houses[0], houses[2]])
+    #expect(houses.tidied(for: "bahnhofstrasse 5") == [houses[0], houses[2], houses[3]])
     // A car park with the name of its quarter.
     let quarter = found(.town, "Trastevere", in: "Roma", "RM", (41.88877, 12.46663))
     let carPark = found(.place, "Trastevere", in: "Roma", "RM", (41.88384, 12.47123))

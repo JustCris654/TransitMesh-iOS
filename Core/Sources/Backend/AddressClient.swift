@@ -88,7 +88,7 @@ private struct Answer: Decodable {
         var layer: String?
         var name: String?
         var category: [String]?
-        /// The town or village: Mestre.
+        /// A part of the municipality that is a town of its own: Mestre.
         var locality: String?
         /// The municipality: Venezia.
         var localadmin: String?
@@ -112,12 +112,10 @@ extension Address {
             layer: try required(properties.layer, "layer"), name: name, categories: Set(properties.category ?? []))
 
         func same(_ one: String?, _ two: String?) -> Bool { one?.nameWords == two?.nameWords }
-        // Often both are the same town, and one is written better: "Breda di Piave" and "Breda Di Piave", "Scorze" and "Scorzè".
-        let (village, municipality) = (properties.locality, properties.localadmin)
-        let town = village?.lowercased() == municipality?.lowercased() ? village : municipality ?? village
+        // Of a town itself, `locality` is its own name.
+        let (village, town) = (properties.locality, properties.localadmin ?? properties.locality)
         self.init(
-            kind: kind, name: kind == .stop ? name.withoutQuay : name,
-            district: same(village, town) || same(village, name) ? nil : village,
+            kind: kind, name: name, district: same(village, town) || same(village, name) ? nil : village,
             locality: kind == .town && same(town, name) ? nil : town, province: properties.regionA,
             coordinate: try Coordinate(lat: point[1], lon: point[0]))
     }

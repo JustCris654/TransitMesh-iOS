@@ -33,13 +33,10 @@ extension String {
     }
 
     /// The words that tell whether two names are the same. The saints have one form, because the operators shorten them.
+    /// `Rialto "A"` and `Burano (A)` are quays of one stop, and a long name can end as in "CIPRO (MA".
     package var nameWords: [String] {
-        withoutQuay.folded.words.filter { !littleWords.contains($0) }.map { saints.contains($0) ? "s" : $0 }
-    }
-
-    /// `Rialto "A"` and `Burano (A)` are quays of one stop. The address server loses the last quotation mark.
-    package var withoutQuay: String {
-        replacing(/\s*["(]\w{1,2}[")]?$/, with: "")
+        replacing(/\s*["(]\w{1,2}[")]?$/, with: "").folded.words
+            .filter { !littleWords.contains($0) }.map { saints.contains($0) ? "s" : $0 }
     }
 
     private var folded: String {

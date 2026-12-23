@@ -8,7 +8,7 @@ public struct Address: Hashable, Codable, Sendable {
         case street
         /// Or a village, a district.
         case town
-        /// Of public transport, which the server knows from the street map and not from a timetable.
+        /// The building of a station. The stops themselves are `Place`s: the server leaves them out.
         case stop
         case airport
         case hotel
@@ -77,7 +77,7 @@ extension Address {
     /// Whether a list with both would seem to repeat itself.
     ///
     /// The server has a long street in pieces, a street of Alto Adige with its two names in either order, a district as
-    /// two kinds of area, a stop for each quay.
+    /// two kinds of area.
     func repeats(_ other: Address) -> Bool {
         let (words, others) = (name.nameWords, other.name.nameWords)
         let distance = coordinate.distance(to: other.coordinate)
@@ -92,7 +92,7 @@ extension Address {
             [address.district, address.locality, address.province].map { $0?.nameWords }
         }
         // Two shops of one chain can be a few streets apart.
-        let reach = Set([.street, .town, .stop]).isDisjoint(with: [kind, other.kind]) ? 100.0 : 1000
+        let reach = Set([.street, .town]).isDisjoint(with: [kind, other.kind]) ? 100.0 : 1000
         return distance < reach || kind == other.kind && [.street, .town].contains(kind) && town(self) == town(other)
     }
 }
@@ -100,10 +100,9 @@ extension Address {
 extension Place {
     /// Whether the address is this stop, or something that a traveller would read as this stop.
     ///
-    /// The street map knows many stops, with names of its own ("Lido Santa Maria Elisabetta", for us "Lido S.M.E."):
-    /// one word in common is enough. Of what else is there, only the buildings of the station, the platforms and what has
-    /// no kind go, when they have the very name of the stop. Hotels and squares stay, and the cemetery that the stop is
-    /// called after.
+    /// The building of a station has a name of its own ("Bahnhof Staben - Stazione di Stava", for us "Stava"): one word in
+    /// common is enough. Of what else is there, only the platforms and what has no kind go, when they have the very name
+    /// of the stop. Hotels and squares stay, and the cemetery that the stop is called after.
     fileprivate func isSame(as address: Address) -> Bool {
         guard stops.contains(where: { $0.coordinate.distance(to: address.coordinate) <= 150 }) else { return false }
         let words = address.name.stopWords(in: address.locality)

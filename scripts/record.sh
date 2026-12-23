@@ -93,13 +93,13 @@ bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_siz
 record sharing-stations sharing SharingService ListSharingStations "$senigallia"
 record shared-vehicles sharing SharingService ListSharingVehicles "$bergamo"
 
-# As the app asks. A house number, a stop of Venice among hotels and bridges, a German street of a town.
+# As the app asks. A house number, a station of Rome among churches and hotels, a German street of a town.
 autocomplete() {
     record_addresses "$1" autocomplete "text=$2" "layers=$3" size=20 categories= "focus.point.lat=$4" "focus.point.lon=$5"
 }
 layers=street,venue,locality,localadmin,neighbourhood
 autocomplete addresses-number 'via piave 12 mestre' "$layers,address" 45.48 12.23
-autocomplete addresses-rialto 'rialto' "$layers" 45.44 12.34
+autocomplete addresses-station 'roma san pietro' "$layers" 41.89 12.49
 autocomplete addresses-german 'bahnhofstrasse meran' "$layers" 46.5 11.36
 record_addresses address-at reverse point.lat=45.4907 point.lon=12.2355 boundary.circle.radius=0.15 layers=address,street size=1
 
