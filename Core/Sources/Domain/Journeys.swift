@@ -55,13 +55,14 @@ public struct JourneyOptions: Hashable, Codable, Sendable {
 }
 
 public struct JourneyPlan: Hashable, Codable, Sendable {
+    /// In the order of a timetable: see `timetableOrder`.
     public var journeys: [Journey]
     public var silentFeeds: [String]
     public var expiredFeeds: [String]
     public var receivedAt: Date
 
     public init(journeys: [Journey], silentFeeds: [String], expiredFeeds: [String], receivedAt: Date) {
-        self.journeys = journeys
+        self.journeys = journeys.sorted(by: Self.timetableOrder)
         self.silentFeeds = silentFeeds
         self.expiredFeeds = expiredFeeds
         self.receivedAt = receivedAt
