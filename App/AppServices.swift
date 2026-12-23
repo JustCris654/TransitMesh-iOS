@@ -10,7 +10,11 @@ struct AppServices {
     static let placesFolder = URL.cachesDirectory.appending(path: "places")
 
     init(server: URL = ServerAddress.current) {
-        backend = BackendClient(server: server)
+        #if DEBUG
+            backend = BackendClient(server: server, session: TestHooks.session)
+        #else
+            backend = BackendClient(server: server)
+        #endif
         places = PlaceStore(client: backend, folder: Self.placesFolder)
     }
 }

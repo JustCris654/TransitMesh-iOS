@@ -1,16 +1,82 @@
 #if DEBUG
-    import Domain
     import Foundation
 
     /// What the UI tests ask with launch arguments.
     enum TestHooks {
-        /// `-openStop feed/stop`: opens the page of a stop without a tap on the map.
-        static var openedStop: Page? {
-            guard let parts = UserDefaults.standard.string(forKey: "openStop")?.split(separator: "/", maxSplits: 1),
-                parts.count == 2
+        /// `-openPage <json of a Page>`: opens a page without a tap on the map.
+        static var page: Page? {
+            argument("-openPage").flatMap { try? JSONDecoder().decode(Page.self, from: Data($0.utf8)) }
+        }
+
+        /// `-recordedAnswers <folder>`: the answers come from the files that the tests of Core use, not from the network.
+        static let session: URLSession = {
+            guard argument("-recordedAnswers") != nil else { return .shared }
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [RecordedServer.self]
+            return URLSession(configuration: configuration)
+        }()
+
+        nonisolated static func argument(_ name: String) -> String? {
+            let arguments = ProcessInfo.processInfo.arguments
+            return arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
+        }
+    }
+
+    private nonisolated final class RecordedServer: URLProtocol {
+        private static let files = [
+            "ListDepartures": "board", "GetTrip": "trip", "ListPlacesInBbox": "places-2", "SearchStops": "search",
+            "ListVehiclePositions": "vehicles", "Plan": "journeys", "GetPlaces": "places-holding", "GetInfo": "info",
+        ]
+
+        /// From the time of the recording to now, in whole minutes: the first departure of the board leaves soon.
+        private static let shift: TimeInterval = {
+            guard let board = message("board"), let range = board.firstRange(of: time),
+                let first = try? Date(String(board[range]), strategy: .iso8601)
+            else { return 0 }
+            return (first.distance(to: .now) / 60).rounded() * 60 + 120
+        }()
+
+        private static var time: Regex<Substring> { /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d/ }
+
+        override static func canInit(with request: URLRequest) -> Bool { true }
+        override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func stopLoading() {}
+
+        override func startLoading() {
+            let method = request.url?.lastPathComponent ?? ""
+            guard let url = request.url, let message = Self.files[method].flatMap(Self.message),
+                let response = HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: ["content-type": "application/grpc-web+proto"])
+            else {
+                client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+                return
+            }
+            // A time keeps its length, so the message stays valid.
+            let current = message.replacing(Self.time) { match in
+                guard let date = try? Date(String(match.output), strategy: .iso8601) else { return String(match.output) }
+                let style = Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: TimeZone(secondsFromGMT: 3600) ?? .gmt)
+                return date.addingTimeInterval(Self.shift).formatted(style)
+            }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Self.frame(current, flags: 0) + Self.frame("grpc-status:0\r\n", flags: 0x80))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+
+        /// The message in the first frame of a file, one character for each byte.
+        private static func message(_ file: String) -> String? {
+            guard let folder = TestHooks.argument("-recordedAnswers"),
+                let answer = try? Data(contentsOf: URL(filePath: folder).appending(path: "\(file).grpc")), answer.count > 23
             else { return nil }
-            let id = StopID(feed: String(parts[0]), stop: String(parts[1]))
-            return .stop(Stop(id: id, name: id.stop, coordinate: Coordinate(latitude: 45.4823, longitude: 12.2317)))
+            let size = answer[1..<5].reduce(0) { $0 << 8 | Int($1) }
+            // Without the header and the end of gzip, which Foundation does not know.
+            let deflated = answer[15..<(5 + size - 8)]
+            return (try? (Data(deflated) as NSData).decompressed(using: .zlib))
+                .flatMap { String(data: $0 as Data, encoding: .isoLatin1) }
+        }
+
+        private static func frame(_ content: String, flags: UInt8) -> Data {
+            let bytes = content.data(using: .isoLatin1) ?? Data()
+            return Data([flags]) + withUnsafeBytes(of: UInt32(bytes.count).bigEndian) { Data($0) } + bytes
         }
     }
 #endif

@@ -49,7 +49,7 @@ struct RootView: View {
             router.saved = saved
             map.onPickPlace = { router.pick($0) }
             #if DEBUG
-                if let page = TestHooks.openedStop { router.path = [page] }
+                if let page = TestHooks.page { router.path = [page] }
             #endif
         }
         .onChange(of: services.backend.server) {
