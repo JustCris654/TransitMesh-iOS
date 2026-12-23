@@ -6,7 +6,7 @@ public struct Address: Hashable, Codable, Sendable {
         /// With a house number.
         case address
         case street
-        /// Or a village, a district.
+        /// Or a village, a district, a postal code.
         case town
         /// The building of a station. The stops themselves are `Place`s: the server leaves them out.
         case stop

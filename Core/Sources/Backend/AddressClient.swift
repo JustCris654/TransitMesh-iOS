@@ -114,7 +114,7 @@ extension Address {
         let name = try required(properties.name, "name")
         let point = try required(feature.geometry?.coordinates, "position")
         guard point.count >= 2 else { throw BackendError.broken("position") }
-        let kind = try Kind(
+        let kind = Kind(
             layer: try required(properties.layer, "layer"), name: name, categories: Set(properties.category ?? []))
 
         func same(_ one: String?, _ two: String?) -> Bool { one?.nameWords == two?.nameWords }
@@ -128,11 +128,11 @@ extension Address {
 }
 
 extension Address.Kind {
-    fileprivate init(layer: String, name: String, categories: Set<String>) throws {
+    fileprivate init(layer: String, name: String, categories: Set<String>) {
         switch layer {
         case "address": self = .address
         case "street": self = .street
-        case "locality", "localadmin", "neighbourhood": self = .town
+        case "locality", "localadmin", "neighbourhood", "postalcode": self = .town
         // The large squares are places of interest without a category.
         case "venue" where categories.isEmpty: self = name.isNameOfStreet ? .street : .place
         case "venue":
@@ -148,7 +148,7 @@ extension Address.Kind {
                 (.office, ["government"]),
             ]
             self = kinds.first { !categories.isDisjoint(with: $0.1) }?.0 ?? .place
-        default: throw BackendError.broken("layer \(layer)")
+        default: self = .place
         }
     }
 }

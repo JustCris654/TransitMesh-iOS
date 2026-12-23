@@ -66,10 +66,23 @@ func houseNumbers(text: String, hasNumber: Bool) {
 
 @Test func aRegionIsNoPlaceToGo() async throws {
     let region = """
-        {"features":[{"geometry":{"coordinates":[11.87,45.65]},"properties":{"layer":"macroregion","name":"Veneto"}}]}
+        {"geometry":{"coordinates":[11.87,45.65]},"properties":{"layer":"macroregion","name":"Veneto"}}
         """
-    let server = FakeServer(.http(status: 200, type: "application/json", body: Data(region.utf8)))
-    #expect(try await server.addresses.addresses(named: "veneto", near: nil).isEmpty)
+    let code = """
+        {"geometry":{"coordinates":[11.16,46.67]},
+         "properties":{"layer":"postalcode","name":"39012","localadmin":"Merano","region_a":"BZ"}}
+        """
+    func found(_ features: String) async throws -> [Address] {
+        let body = Data(#"{"features":[\#(features)]}"#.utf8)
+        return try await FakeServer(.http(status: 200, type: "application/json", body: body))
+            .addresses.addresses(named: "39012", near: nil)
+    }
+    #expect(try await found(region).isEmpty)
+    // A postal code stands for its town.
+    let town = Address(
+        kind: .town, name: "39012", locality: "Merano", province: "BZ",
+        coordinate: Coordinate(latitude: 46.67, longitude: 11.16))
+    #expect(try await found("\(region),\(code)") == [town])
 }
 
 /// Names and positions of the real servers.
