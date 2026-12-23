@@ -22,7 +22,7 @@ public struct AddressClient: Sendable {
     public func addresses(named text: String, near: Coordinate?) async throws -> [Address] {
         guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return [] }
         var question = [
-            "text": text,
+            "text": String(text.prefix(200)),
             // Asked for without a house number in the text, those of one street hide everything else.
             "layers": "street,venue,locality,localadmin,neighbourhood" + (text.hasHouseNumber ? ",address" : ""),
             "size": "20",
