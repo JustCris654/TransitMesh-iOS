@@ -12,7 +12,7 @@ final class TripModel {
     private(set) var failure: BackendError?
     private(set) var now = Date.now
     private(set) var attempt = 0
-    var scrolled: Int?
+    var scroll = ScrollMemory<Int>()
 
     private let backend: BackendClient
     private var liveAt: Date?
@@ -43,8 +43,8 @@ final class TripModel {
             failure = nil
             let path = MapPath(id: 0, points: trip.path, style: .ride(trip.line.color), stops: trip.calls.map(\.stop.coordinate))
             if paths != [path] { paths = [path] }
-            if isFirst { scrolled = TripContent(trip, boarding: reference.boarding, now: .now).opening }
             show()
+            if isFirst { scroll = ScrollMemory(opensAt: content?.opening) }
         } catch is CancellationError {
             return nil
         } catch {

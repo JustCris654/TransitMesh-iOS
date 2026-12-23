@@ -1,32 +1,87 @@
 import SwiftUI
 
+/// Where a `PanelList` is, kept by the model of its page: it outlives the list when the phone is turned.
+nonisolated struct ScrollMemory<ID: Hashable> {
+    /// The first visible row.
+    fileprivate var first: ID?
+    fileprivate var isAtTop = true
+
+    /// `row`: where to open the list, `nil` for its top.
+    init(opensAt row: ID? = nil) {
+        first = row
+        isAtTop = row == nil
+    }
+}
+
 extension EnvironmentValues {
     /// Where the visible part of a `PanelList` starts on the screen: under the bar.
     @Entry var listTop: CGFloat = 0
 }
 
 extension View {
-    /// Opens a list at `row` as soon as it has rows. The model that keeps `row` outlives the list when the phone is
-    /// turned, and the rows write it with `reportsScroll`.
+    /// Opens a `PanelList` where `memory` says, as soon as it has rows, and keeps the first visible row in its place when
+    /// the rows above it change. At its top the list shows what comes first. Every row must have `reportsScroll`.
     ///
     /// `scrollPosition` is only for a scroll view: on a list it does nothing.
-    func opensAt(_ row: (some Hashable)?, hasRows: Bool) -> some View {
-        ScrollViewReader { list in
-            onChange(of: hasRows, initial: true) {
-                if hasRows, let row { list.scrollTo(row, anchor: .top) }
-            }
-        }
+    func remembersScroll<ID: Hashable>(_ memory: Binding<ScrollMemory<ID>>, rows: [ID]) -> some View {
+        modifier(RemembersScroll(memory: memory, rows: rows))
     }
 
-    /// `row` becomes `id` while this row is the first visible one of its `PanelList`.
-    func reportsScroll<ID: Hashable>(_ id: ID, to row: Binding<ID?>) -> some View {
-        self.id(id).modifier(ReportsScroll(id: id, row: row))
+    func reportsScroll<ID: Hashable>(_ id: ID, to memory: Binding<ScrollMemory<ID>>) -> some View {
+        self.id(id).modifier(ReportsScroll(id: id, memory: memory))
     }
+}
+
+private struct RemembersScroll<ID: Hashable>: ViewModifier {
+    @Binding var memory: ScrollMemory<ID>
+    let rows: [ID]
+
+    @State private var movement = Movement()
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { list in
+            content
+                .onScrollGeometryChange(for: CGFloat.self) {
+                    $0.contentOffset.y + $0.contentInsets.top
+                } action: { _, offset in
+                    movement.add()
+                    // A new list is at its top until it has opened where `memory` says.
+                    if movement.hasOpened, memory.isAtTop != (offset < 1) { memory.isAtTop.toggle() }
+                }
+                .onChange(of: rows, initial: true) { old, new in
+                    guard !new.isEmpty else { return }
+                    defer { movement.hasOpened = true }
+                    guard !memory.isAtTop, let first = memory.first else { return }
+                    guard movement.hasOpened else { return list.scrollTo(first, anchor: .top) }
+                    // Under a moving finger a jump would be worse.
+                    guard !movement.isGoingOn, let index = old.firstIndex(of: first) else { return }
+                    let kept = Set(new)
+                    if let row = old[index...].first(where: kept.contains), new.firstIndex(of: row) != index {
+                        list.scrollTo(row, anchor: .top)
+                    }
+                }
+        }
+    }
+}
+
+/// A list does not tell the phases of its scroll. A finger moves it at each frame, a change of the rows once or twice.
+/// Not observed, because it changes so often.
+private final class Movement {
+    var hasOpened = false
+    private var last = ContinuousClock.now
+    private var frames = 0
+
+    func add() {
+        frames = last.duration(to: .now) < .milliseconds(50) ? frames + 1 : 0
+        last = .now
+    }
+
+    var isGoingOn: Bool { frames > 3 && last.duration(to: .now) < .milliseconds(300) }
 }
 
 private struct ReportsScroll<ID: Hashable>: ViewModifier {
     let id: ID
-    @Binding var row: ID?
+    @Binding var memory: ScrollMemory<ID>
     @Environment(\.listTop) private var top
 
     func body(content: Content) -> some View {
@@ -36,7 +91,7 @@ private struct ReportsScroll<ID: Hashable>: ViewModifier {
             // Half a row is enough to be the first: a list that opens at a row stops a little before or after it.
             return frame.minY <= top + frame.height / 2 && frame.maxY > top + frame.height / 2
         } action: { isFirst in
-            if isFirst { row = id }
+            if isFirst { memory.first = id }
         }
     }
 }

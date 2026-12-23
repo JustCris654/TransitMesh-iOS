@@ -27,7 +27,7 @@ final class PlaceModel {
     private(set) var shownWindow: Duration?
     private(set) var order = DepartureOrder.line
     private(set) var chosen: Set<LineKey> = []
-    var scrolled: PlaceContent.Row.ID?
+    var scroll = ScrollMemory<PlaceContent.Row.ID>()
 
     private let stop: Stop
     private let backend: BackendClient

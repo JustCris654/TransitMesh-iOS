@@ -42,7 +42,7 @@ struct PlaceScreen: View {
                 LoadingRows(text: "Carico le partenze")
             }
         }
-        .opensAt(model.scrolled, hasRows: model.content != nil)
+        .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .navigationTitle(model.name)
         .navigationSubtitle(model.place?.locality ?? "")
         .toolbar {
@@ -63,7 +63,7 @@ struct PlaceScreen: View {
                 DepartureRow(departure: row.departure)
             }
             .navigationLinkIndicatorVisibility(.hidden)
-            .reportsScroll(row.id, to: $model.scrolled)
+            .reportsScroll(row.id, to: $model.scroll)
         }
     }
 

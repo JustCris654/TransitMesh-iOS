@@ -27,7 +27,7 @@ struct TripScreen: View {
                                 isLast: row.id == content.rows.count - 1)
                         }
                         .navigationLinkIndicatorVisibility(.hidden)
-                        .reportsScroll(row.id, to: $model.scrolled)
+                        .reportsScroll(row.id, to: $model.scroll)
                         .listRowInsets(.vertical, 0)
                     }
                 } footer: {
@@ -39,7 +39,7 @@ struct TripScreen: View {
                 LoadingRows(text: "Carico le fermate")
             }
         }
-        .opensAt(model.scrolled, hasRows: model.content != nil)
+        .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .environment(\.defaultMinListRowHeight, 1)
         .navigationTitle(title)
         .whileVisible { model.tick() }

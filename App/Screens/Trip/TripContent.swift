@@ -19,7 +19,7 @@ nonisolated struct TripContent: Hashable {
 
     var rows: [Row]
     var isCanceled: Bool
-    /// The row to open the page at: one stop before the own one, or before the next one.
+    /// The row to open the page at: one stop before the own one, or before the next one. `nil` for the top.
     var opening: Int?
 
     init(_ trip: Trip, boarding: TripReference.Boarding?, now: Date) {
@@ -52,7 +52,7 @@ nonisolated struct TripContent: Hashable {
                 isCanceled: isCanceled,
                 isOwn: index == own, spoken: spoken.joined(separator: ", "))
         }
-        opening = (own ?? rows.firstIndex { !$0.isPassed }).map { max($0 - 1, 0) }
+        opening = (own ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
     }
 }
 

@@ -76,7 +76,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 
 ## Motion and haptics
 
-- Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). Panel, menus and pages move as the system moves them, also with "Reduce motion".
+- Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). A list that can lose rows at its top has `remembersScroll`, which keeps the first visible one where it is. Panel, menus and pages move as the system moves them, also with "Reduce motion".
 - No haptics today. They are for a rare event that the traveller waits for, such as a favourite that is saved, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
 
 ## Icon
