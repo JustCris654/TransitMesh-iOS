@@ -1,0 +1,120 @@
+import Domain
+import Foundation
+import SwiftProtobuf
+import Testing
+
+@testable import Backend
+
+private let cell = Cell(containing: merano.center)
+
+private func newFolder() -> URL {
+    FileManager.default.temporaryDirectory.appending(path: "places-\(UUID().uuidString)")
+}
+
+private func onlyFile(in folder: URL) throws -> URL {
+    let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    #expect(files.count == 1)
+    return try #require(files.first)
+}
+
+@Test func aCellIsAskedOnceAndIsThereAtTheNextLaunch() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(.recorded("places-1"), .recorded("places-2"))
+    let store = PlaceStore(client: server.client, folder: folder)
+    #expect(await store.saved(cell) == nil)
+
+    async let one = store.load(cell)
+    async let two = store.load(cell)
+    let places = try await one
+    #expect(try await two == places)
+    #expect(server.methods.count == 2)  // The two pages of one question.
+    #expect(places.count > 80)
+    #expect(await store.saved(cell)?.places == places)
+
+    // The next launch, without a network.
+    let relaunched = PlaceStore(client: server.client, folder: folder)
+    let saved = try #require(await relaunched.saved(cell))
+    #expect(saved.places == places)
+    #expect(saved.isFresh)
+
+    // Eight days later.
+    let date = Date(timeIntervalSinceNow: -8 * 24 * 3600)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: onlyFile(in: folder).path())
+    let old = try #require(await PlaceStore(client: server.client, folder: folder).saved(cell))
+    #expect(old.places == places)
+    #expect(!old.isFresh)
+
+    // Another server has other places.
+    #expect(await PlaceStore(client: FakeServer().client, folder: folder).saved(cell) == nil)
+}
+
+@Test func aBrokenFileIsAskedAgain() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(.recorded("places-2"), .recorded("places-2"))
+    let places = try await PlaceStore(client: server.client, folder: folder).load(cell)
+    let file = try onlyFile(in: folder)
+
+    for content in [try Data(contentsOf: file).dropLast(7), Data("TransitMesh places 0\n".utf8), Data()] {
+        try content.write(to: file)
+        #expect(await PlaceStore(client: server.client, folder: folder).saved(cell) == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+    }
+    #expect(try await PlaceStore(client: server.client, folder: folder).load(cell) == places)
+    #expect(try onlyFile(in: folder) == file)
+}
+
+@Test func aFailureLeavesTheCellAsItWas() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(.failure(.notConnectedToInternet), .recorded("places-2"), .failure(.timedOut))
+    let store = PlaceStore(client: server.client, folder: folder)
+    await #expect(throws: BackendError.offline) { try await store.load(cell) }
+    #expect(await store.saved(cell) == nil)
+    let places = try await store.load(cell)
+    await #expect(throws: BackendError.unreachable) { try await store.load(cell) }
+    #expect(await store.saved(cell)?.places == places)
+}
+
+@Test(.timeLimit(.minutes(1))) func theRequestStopsWhenNobodyWaits() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let server = FakeServer(.silence, .recorded("places-2"))
+    let store = PlaceStore(client: server.client, folder: folder)
+    let first = Task { try await store.load(cell) }
+    try await server.waitForRequests(1)
+    let second = Task { try await store.load(cell) }
+    while await store.requests[cell]?.callers != 2 { await Task.yield() }
+
+    first.cancel()
+    while await store.requests[cell]?.callers != 1 { await Task.yield() }
+    #expect(server.cancelled == 0)
+    second.cancel()
+    try await server.waitForCancelled(1)
+    await #expect(throws: CancellationError.self) { try await first.value }
+    await #expect(throws: CancellationError.self) { try await second.value }
+
+    #expect(try await !store.load(cell).isEmpty)
+}
+
+@Test func aPlaceOnTheBorderBelongsToOneCell() async throws {
+    let folder = newFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    // The same answer for the cell and for its neighbours, as the bounds of a box are part of it.
+    let corner = Coordinate(latitude: cell.area.south, longitude: cell.area.east)
+    var place: Transitmesh_V1_StopPlace = (try await message(recorded: "search") as Transitmesh_V1_SearchStopsResponse).places[0]
+    place.position = corner.wire
+    let answer = FakeServer.Answer.message(Transitmesh_V1_ListPlacesInBboxResponse.with { $0.places = [place] })
+    let server = FakeServer(answer, answer, answer, answer)
+    let store = PlaceStore(client: server.client, folder: folder)
+    var found = 0
+    for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        found += try await store.load(Cell(x: cell.x + x, y: cell.y + y)).count
+    }
+    #expect(found == 1)
+    for index in 0..<4 {
+        let question: Transitmesh_V1_ListPlacesInBboxRequest = try server.question(index)
+        #expect(try Area(question.bbox).contains(corner))
+    }
+}
