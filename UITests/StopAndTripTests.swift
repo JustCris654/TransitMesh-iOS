@@ -17,7 +17,9 @@ final class StopAndTripTests: XCTestCase {
 
         departure.tap()
         // Whatever the departure, the answer is the one recorded trip: its stops may not include this one.
-        let call = app.buttons.matching(NSPredicate(format: "label CONTAINS ', alle ' AND NOT label CONTAINS ' per '")).firstMatch
+        // By night: "a mezzanotte e 27", "all'una".
+        let clock = ".*, (alle |all'una|a mezzanotte).*"
+        let call = app.buttons.matching(NSPredicate(format: "label MATCHES %@ AND NOT label CONTAINS ' per '", clock)).firstMatch
         XCTAssertTrue(call.waitForExistence(timeout: 5))
         // Its rows change with every minute, and then the check of the contrast never ends.
         try audit(app, without: .contrast)
