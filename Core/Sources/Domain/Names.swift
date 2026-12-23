@@ -1,0 +1,48 @@
+import Foundation
+
+extension String {
+    /// Whether the text of a search looks like an address, so that the addresses come before the stops: a kind of street
+    /// at the start ("p.zza duomo"), a German street ("Museumstraße") or a house number after a name ("san marco 1234").
+    /// Told by the text alone, before any answer. The web app follows the same rule.
+    public var looksLikeAddress: Bool {
+        let words = folded.words
+        return startsWithKindOfStreet || words.contains(where: \.isGermanStreet)
+            || zip(words, words.dropFirst()).contains { name, number in
+                number.first?.isNumber == true && name.count >= 3 && name.allSatisfy(\.isLetter)
+                    && !numberedByOperators.contains(name)
+            }
+    }
+
+    private var folded: String {
+        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    private var words: [String] {
+        split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    }
+
+    /// Something must follow: "via" alone can still become "Viareggio".
+    private var startsWithKindOfStreet: Bool {
+        let text = folded.drop(while: \.isWhitespace)
+        let first = text.prefix { !$0.isWhitespace && $0 != "," }
+        if first.hasPrefix("v.") { return text.count > 2 }
+        return first.endIndex < text.endIndex && kindsOfStreet.contains(first.filter { $0 != "." })
+    }
+
+    private var isGermanStreet: Bool {
+        hasSuffix("strasse") || ["str", "gasse", "platz", "weg"].contains { hasSuffix($0) && count > $0.count }
+    }
+}
+
+/// Without accents and full stops. "Borgo" and "vico" are left out: too many towns start with them.
+private let kindsOfStreet: Set<String> = [
+    "via", "viale", "vle", "vicolo", "vic", "piazza", "pza", "pzza", "piazzale", "ple", "pzle", "piazzetta", "ptta",
+    "largo", "lgo", "corso", "cso", "strada", "str", "stradone", "salita", "contrada", "cda", "localita", "loc",
+    "frazione", "fraz", "traversa", "circonvallazione", "lungomare", "lungolago", "lungotevere", "lungarno",
+    "calle", "campo", "campiello", "fondamenta", "ramo", "salizada", "sottoportego",
+]
+
+/// The number after these is not the one of a house: "Linea 2", "Fermata 243 - Duomo".
+private let numberedByOperators: Set<String> = [
+    "linea", "linee", "linie", "bus", "autobus", "tram", "metro", "treno", "binario", "fermata", "terminal",
+]
