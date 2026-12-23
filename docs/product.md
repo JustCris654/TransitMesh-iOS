@@ -76,7 +76,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - One field for everything: stops and stations, addresses and places, own position (R 10). Before typing: Casa, Lavoro, favourites, recents (R 12).
 - Rows: icon and word for the kind, name, town, distance (R 11). Near things first, large stations before small stops.
 - Results from the second letter, 200 ms after the last key. The old list stays until the new one comes, late answers are thrown away.
-- Addresses come from Apple's search, stops from our backend. The sections have a title, so that a slow one never moves the other.
+- Two sections with a title, "Fermate e stazioni" and "Indirizzi e luoghi", because they come from two servers: each one fills its own place, and a slow or silent one never moves the rows of the other. The stops come first, unless the text looks like an address: a number after a word, or a kind of street at the start (via, piazza, corso, calle, ...). At most 5 rows each, then "Mostra altri".
 - A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step.
 - From the home, a result opens the journeys from the own position. A small button on the row opens the stop page instead.
 

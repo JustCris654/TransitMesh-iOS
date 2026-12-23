@@ -9,7 +9,7 @@ The decisions, their alternatives and the reasons. The evidence is in [research/
 | 1 | SwiftUI with small `@Observable` models, no framework | TCA, MVVM everywhere | One developer; Apple's current samples do the same |
 | 2 | One Xcode project written by hand, one local package `Core` with two modules | One target; a package for each feature | Network and rules stay off the main actor and away from views, and are tested without a simulator |
 | 3 | gRPC-web over `URLSession`, messages by SwiftProtobuf | Connect-Swift, grpc-swift 2 | Smallest, the network of the system, one dependency ([measured](research/api-client.md)) |
-| 4 | MapKit through `MKMapView`, not the SwiftUI `Map` | SwiftUI `Map`, MapLibre Native | With the 7,041 stops of Rome the SwiftUI `Map` loses 230 to 630 ms of each second, `MKMapView` 0 to 5 ([measured](research/map-engine.md)). MapLibre moves as well with half the memory, but Apple's address search may be shown only on Apple's map, and we have no other |
+| 4 | MapKit through `MKMapView`, not the SwiftUI `Map` | SwiftUI `Map`, MapLibre Native | With the 7,041 stops of Rome the SwiftUI `Map` loses 230 to 630 ms of each second, `MKMapView` 0 to 5 ([measured](research/map-engine.md)). MapLibre moves as well with half the memory, but costs three times the CPU while vehicles move on a still map, needs tiles from somebody and a style to maintain, adds 3.2 MB, and gives nothing to VoiceOver |
 | 5 | A map that stays, one panel: system sheet on iPhone upright, column elsewhere | Tab bar; custom panel | Tried in a prototype: keyboard, nested pages, second sheet, rotation all work |
 | 6 | iOS 26.0 as minimum | 27.0, 18.0 | Leaves out about 7 % of users (TelemetryDeck, US and EU, end of November 2026; Apple's own figure of June was 21 % of all iPhones, 14 % of those of the last four years). In exchange one visual language instead of two. 27.0 would leave out about 39 % |
 | 7 | One JSON file for favourites and recents | SwiftData, SQLite | Fifty records, no queries |
@@ -51,7 +51,6 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
 - When the app needs something that the API does not have, we ask the backend instead of working around it. `ListPlacesInBbox`, `GetPlaces` and `ListDepartures` came this way: the stop page of Venezia Mestre was 11 calls and 206 kB, now it is one call of about 7 kB.
-- The search of the app is one function that gives stops and addresses together. Today it asks our backend and Apple; a search of addresses in the backend is under discussion and would replace Apple's behind it.
 - Errors are one enum: outside coverage, date out of range, starting, no network, bad answer, not supported by this server, and so on. A cancelled call is `CancellationError`, never an error on the screen.
 - Timeouts: 10 s for a request, 20 s for a plan. One retry, only for a lost connection, and only because every call can be repeated safely.
 - gzip is asked for on every call.
@@ -83,13 +82,13 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 
 ### Addresses
 
-Stops come from our backend, addresses from Apple's search. Its licence (quoted in the research) has consequences for the design:
+Stops come from our backend, addresses from a [Pelias](https://pelias.io) server of ours with open data for the whole of Italy, the same that the web app uses (decision of the owner, December 2026).
 
-1. An address of Apple is shown only while the map is on the screen. The map never goes away; widgets and Live Activities must not show such an address.
-2. **Coordinates found by Apple are not stored.** Recents and favourites keep a stop, a point that the traveller chose on the map, or the text of the address, which is searched again when used. "Casa" is set by confirming a point on the map.
-3. The search waits for a pause in the typing and stops when Apple answers that there are too many requests; the stops of our backend are always there.
+- It is a second server with its own address in the configuration. When it does not answer, the search of stops works as if it were not there.
+- Its data is open, so an address can be saved with its position, and shown on any map. Its credits go with the other sources of the data.
+- `reverse` gives a name to a point chosen on the map.
 
-If addresses ever come from our own backend, all three limits fall and the map engine is free again.
+**Not chosen:** Apple's search. It is free, but its licence (quoted in the research) allows the results only on Apple's map and forbids to store their coordinates, so "Casa" could not have been an address. The web app could not have used it.
 
 ## Navigation
 
@@ -101,7 +100,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 
 | What | Where | Limit |
 | --- | --- | --- |
-| Favourites, Casa, Lavoro, recents | JSON in Application Support, with a version | 50 recents, deleted by the traveller; no coordinates of Apple |
+| Favourites, Casa, Lavoro, recents | JSON in Application Support, with a version | 50 recents, deleted by the traveller |
 | Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
 | Last departures of the favourite stops, open journey | Files in Caches | Shown with their age |
 | Address of the server, options of the search | UserDefaults | |
@@ -153,7 +152,7 @@ Every row is one element with one sentence. Everything that the map shows is als
 
 ## Privacy
 
-Position only while the app is used, asked with a tap. It goes to the backend as the start of a search and nowhere else. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
+Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
 
 ## Dependencies
 

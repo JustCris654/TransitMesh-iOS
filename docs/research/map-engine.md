@@ -13,6 +13,8 @@ Each claim says where it comes from: **[measured]** by us on throwaway prototype
 3. **Addresses decide.** Our backend finds stops, not addresses. Apple's search is free, needs no key and found all five Italian addresses that we tried (from a Mac) [measured], but its results may be shown on a map only if the map is Apple's [licence]. MapLibre would need an address search of our own.
 4. MapKit needs no tile server, no style to maintain and adds nothing to the app size.
 
+**After this research** the owner chose a geocoder of our own (Pelias), so reason 3 no longer counts. The choice stands on reasons 1 and 4, on VoiceOver and on the CPU with a still map; what is said below about Apple's licence is why Apple's search was not taken.
+
 What would change the choice: an offline base map becomes a requirement; the checks on a real phone (end of this page) fail; address search comes from our own backend. To keep the way open, only one folder may import MapKit for drawing, and the rest of the app speaks in our own types (stops, vehicles, lines, camera). Address search is tied to the map: replacing one means replacing the other.
 
 ## Numbers
