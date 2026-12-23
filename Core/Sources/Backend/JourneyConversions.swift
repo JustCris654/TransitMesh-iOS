@@ -22,6 +22,7 @@ extension JourneyRequest {
             if let maxChanges = options.maxChanges { $0.maxTransfers = UInt32(clamping: maxChanges) }
             $0.walkSpeedMps = options.pace.metresPerSecond
             $0.legAlternatives = true
+            $0.walkSteps = true
         }
     }
 }
@@ -59,7 +60,7 @@ extension Leg {
             if wire.hasRental {
                 .shared(try Rental(wire.rental))
             } else if wire.mode == .walk {
-                .walk
+                .walk(wire.steps.map(WalkStep.init))
             } else {
                 .ride(try Ride(wire))
             }
@@ -76,6 +77,63 @@ extension Leg {
             departure: try time(wire.departure, scheduled: wire.scheduledDeparture),
             arrival: try time(wire.arrival, scheduled: wire.scheduledArrival), distance: Int(wire.distanceM),
             path: try [Coordinate](polyline: wire.geometry.points))
+    }
+}
+
+extension WalkStep {
+    /// The contract can get new values: an unknown one goes on along the way.
+    fileprivate init(_ wire: Transitmesh_V1_WalkStep) {
+        self.init(
+            action: Action(wire.maneuver), direction: Direction(wire.direction), way: Way(wire.way), name: wire.name.orNil,
+            isNameOfStreetAlongside: wire.nameSource == .streetAlongside, crossedStreet: wire.crossedStreet.orNil,
+            hasTrafficLights: wire.trafficLights, start: Int(wire.startIndex), distance: Int(wire.distanceM))
+    }
+}
+
+extension WalkStep.Action {
+    fileprivate init(_ wire: Transitmesh_V1_WalkStep.Maneuver) {
+        switch wire {
+        case .depart: self = .depart
+        case .turn: self = .turn
+        case .continue, .unspecified, .UNRECOGNIZED: self = .carryOn
+        case .cross: self = .cross
+        case .roundabout: self = .roundabout
+        case .stairs: self = .stairs
+        case .elevator: self = .elevator
+        case .bridge: self = .bridge
+        case .underpass: self = .underpass
+        case .arrive: self = .arrive
+        }
+    }
+}
+
+extension WalkStep.Direction {
+    fileprivate init?(_ wire: Transitmesh_V1_WalkStep.Direction) {
+        switch wire {
+        case .straight: self = .straight
+        case .slightLeft: self = .slightLeft
+        case .left: self = .left
+        case .sharpLeft: self = .sharpLeft
+        case .slightRight: self = .slightRight
+        case .right: self = .right
+        case .sharpRight: self = .sharpRight
+        case .unspecified, .UNRECOGNIZED: return nil
+        }
+    }
+}
+
+extension WalkStep.Way {
+    fileprivate init?(_ wire: Transitmesh_V1_WalkStep.WayKind) {
+        switch wire {
+        case .street: self = .street
+        case .pedestrianStreet: self = .pedestrianStreet
+        case .square: self = .square
+        case .footway: self = .footway
+        case .cycleway: self = .cycleway
+        case .path: self = .path
+        case .steps: self = .steps
+        case .unspecified, .UNRECOGNIZED: return nil
+        }
     }
 }
 

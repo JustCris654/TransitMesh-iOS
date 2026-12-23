@@ -70,10 +70,10 @@ record vehicles realtime RealtimeService ListVehiclePositions \
 
 # By shared bicycle to the station of Senigallia, then by train to Ancona.
 record journey-shared planner PlannerService Plan 'from { lat: 43.7096 lon: 13.2099 } to { lat: 43.607 lon: 13.497 }
-    sharing_modes: MODE_BICYCLE max_access_m: 800 leg_alternatives: true'
+    sharing_modes: MODE_BICYCLE max_access_m: 800 leg_alternatives: true walk_steps: true'
 # From Mestre to the Lido, with changes between bus or train and boat.
 record journeys planner PlannerService Plan 'from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
-    max_itineraries: 5 leg_alternatives: true'
+    max_itineraries: 5 leg_alternatives: true walk_steps: true'
 
 senigallia='bbox { min_lon: 13.1 min_lat: 43.6 max_lon: 13.3 max_lat: 43.8 } page_size: 5000'
 bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_size: 5000'

@@ -91,7 +91,8 @@ public struct Journey: Hashable, Codable, Sendable {
 
 public struct Leg: Hashable, Codable, Sendable {
     public enum Kind: Hashable, Codable, Sendable {
-        case walk
+        /// From the first step, the start, to the last one, the arrival. Can be empty.
+        case walk([WalkStep])
         case ride(Ride)
         case shared(Rental)
     }
@@ -125,6 +126,54 @@ public struct Leg: Hashable, Codable, Sendable {
         case .ride(let ride): ride.line.mode
         case .shared(let rental): rental.mode
         }
+    }
+}
+
+/// One instruction of a walk: there is one where a traveller could take the wrong way. The app writes the sentence.
+public struct WalkStep: Hashable, Codable, Sendable {
+    public enum Action: String, Codable, Sendable {
+        case depart, turn
+        /// Nothing to do, a street with a name starts here.
+        case carryOn
+        case cross, roundabout, stairs, elevator, bridge, underpass, arrive
+    }
+
+    public enum Direction: String, Codable, Sendable {
+        case straight, slightLeft, left, sharpLeft, slightRight, right, sharpRight
+    }
+
+    public enum Way: String, Codable, Sendable {
+        case street, pedestrianStreet, square, footway, cycleway, path, steps
+    }
+
+    public var action: Action
+    /// The turn where the step starts. At the arrival the side of the place. `nil` at the start.
+    public var direction: Direction?
+    /// What the step goes along, `nil` when it is not known.
+    public var way: Way?
+    public var name: String?
+    /// The way has no name of its own: this is the street next to it.
+    public var isNameOfStreetAlongside: Bool
+    public var crossedStreet: String?
+    public var hasTrafficLights: Bool
+    /// The point of the path of the leg where the step starts.
+    public var start: Int
+    /// Metres.
+    public var distance: Int
+
+    public init(
+        action: Action, direction: Direction?, way: Way?, name: String?, isNameOfStreetAlongside: Bool, crossedStreet: String?,
+        hasTrafficLights: Bool, start: Int, distance: Int
+    ) {
+        self.action = action
+        self.direction = direction
+        self.way = way
+        self.name = name
+        self.isNameOfStreetAlongside = isNameOfStreetAlongside
+        self.crossedStreet = crossedStreet
+        self.hasTrafficLights = hasTrafficLights
+        self.start = start
+        self.distance = distance
     }
 }
 

@@ -27,7 +27,7 @@ import Testing
     #expect(question.maxTransfers == 2)
     #expect(question.maxAccessM == 1500)
     #expect(question.walkSpeedMps == 1.7)
-    #expect(question.legAlternatives)
+    #expect(question.legAlternatives && question.walkSteps)
     #expect(server.requests[0].timeoutInterval == 20)
 
     #expect(plan.journeys.count >= 3)
@@ -48,10 +48,16 @@ import Testing
     let rides = legs.compactMap { leg in if case .ride(let ride) = leg.kind { (leg, ride) } else { nil } }
     #expect(rides.allSatisfy { $0.0.departure.scheduled != nil })
     #expect(rides.contains { $0.1.state == .live && $0.0.departure.delayMinutes == 3 })
-    #expect(rides.contains { $0.1.trainNumber != nil })
     #expect(rides.contains { !$0.1.passes.isEmpty })
     let alternative = try #require(rides.flatMap(\.1.alternatives).first)
     #expect(alternative.departure < alternative.arrival)
+    for leg in legs {
+        guard case .walk(let steps) = leg.kind else { continue }
+        #expect(steps.first?.action == .depart && steps.last?.action == .arrive)
+        #expect(steps.map(\.distance).reduce(0, +) == leg.distance)
+        #expect(steps.allSatisfy { leg.path.indices.contains($0.start) })
+    }
+    #expect(legs.contains { if case .walk(let steps) = $0.kind { steps.contains { $0.name != nil } } else { false } })
     // Complete on its own: it can be saved and read again.
     #expect(try JSONDecoder().decode(JourneyPlan.self, from: JSONEncoder().encode(plan)) == plan)
 }
@@ -78,6 +84,8 @@ import Testing
     #expect(journey.legs[index].from == journey.legs[index - 1].to)
     #expect(journey.legs[index].to == journey.legs[index + 1].from)
     #expect(journey.legs[index].departure.scheduled == nil)
+    let trains = journey.legs.compactMap { leg in if case .ride(let ride) = leg.kind { ride } else { nil } }
+    #expect(trains.contains { $0.line.mode == .rail && $0.trainNumber != nil })
 }
 
 @Test func sharedVehiclesAndStations() async throws {

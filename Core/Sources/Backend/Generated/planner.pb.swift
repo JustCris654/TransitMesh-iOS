@@ -132,6 +132,12 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
     set {_uniqueStorage()._legAlternatives = newValue}
   }
 
+  /// Also list the `steps` of every walk leg.
+  var walkSteps: Bool {
+    get {_storage._walkSteps}
+    set {_uniqueStorage()._walkSteps = newValue}
+  }
+
   /// Start on this vehicle, where the traveller is at `departure`, instead of a
   /// place. Every itinerary then begins with a leg on it, from the stop before the
   /// next one to where the traveller gets off: at a change, or to walk to `to`.
@@ -461,6 +467,13 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
     set {_uniqueStorage()._tightChange = newValue}
   }
 
+  /// Walk legs, with `walk_steps`: what to do on the way, from MANEUVER_DEPART to
+  /// MANEUVER_ARRIVE.
+  var steps: [Transitmesh_V1_WalkStep] {
+    get {_storage._steps}
+    set {_uniqueStorage()._steps = newValue}
+  }
+
   /// Transit legs: positions of `from` and `to` in the stops of the trip, from 0,
   /// as in the `stop_times` of `GetTrip`. A trip can call at the same stop twice.
   var fromIndex: UInt32 {
@@ -504,6 +517,328 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// One instruction of a walk, as data: the client writes the sentence.
+///
+/// There is a step where the traveller could take a wrong way, not at every bend
+/// or side street. A step lasts until the next one starts.
+///
+/// Maneuver and WayKind can get new values. A client that does not know one shows
+/// the `name` and goes on along the line.
+nonisolated struct Transitmesh_V1_WalkStep: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var maneuver: Transitmesh_V1_WalkStep.Maneuver = .unspecified
+
+  /// The change of direction where the step starts. For MANEUVER_ARRIVE the side
+  /// where the place is, DIRECTION_STRAIGHT when it is ahead or right there.
+  var direction: Transitmesh_V1_WalkStep.Direction = .unspecified
+
+  /// The point of the leg's `geometry` where the step starts, 0 being the first
+  /// one. Every point of the polyline counts, also one at the same place as the
+  /// one before.
+  var startIndex: UInt32 = 0
+
+  /// Length of the step. Those of all steps add up to the `distance_m` of the leg.
+  var distanceM: UInt32 = 0
+
+  /// The way that the step takes.
+  var way: Transitmesh_V1_WalkStep.WayKind = .unspecified
+
+  /// Name of that way. Not set when it is not known.
+  var name: String {
+    get {_name ?? String()}
+    set {_name = newValue}
+  }
+  /// Returns true if `name` has been explicitly set.
+  var hasName: Bool {self._name != nil}
+  /// Clears the value of `name`. Subsequent reads from it will return its default value.
+  mutating func clearName() {self._name = nil}
+
+  var nameSource: Transitmesh_V1_WalkStep.NameSource = .unspecified
+
+  /// MANEUVER_CROSS: name of the street, not set when it is not known.
+  var crossedStreet: String {
+    get {_crossedStreet ?? String()}
+    set {_crossedStreet = newValue}
+  }
+  /// Returns true if `crossedStreet` has been explicitly set.
+  var hasCrossedStreet: Bool {self._crossedStreet != nil}
+  /// Clears the value of `crossedStreet`. Subsequent reads from it will return its default value.
+  mutating func clearCrossedStreet() {self._crossedStreet = nil}
+
+  /// MANEUVER_CROSS: there are traffic lights.
+  var trafficLights: Bool = false
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum Maneuver: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+
+    /// The first step of every walk. It has no direction: take the first heading
+    /// from the line.
+    case depart // = 1
+    case turn // = 2
+
+    /// Nothing to do: a street with a name starts here. It can have a direction:
+    /// show it, without an alert.
+    case `continue` // = 3
+
+    /// Crosses `crossed_street`. The step goes on along what comes after it.
+    case cross // = 4
+
+    /// Goes over a roundabout and into the street of the step.
+    case roundabout // = 5
+    case stairs // = 6
+    case elevator // = 7
+
+    /// A bridge for pedestrians, with the stairs at its ends. When a street with a
+    /// name follows, the next step is where the bridge ends; the same holds for
+    /// stairs and underpasses.
+    case bridge // = 8
+
+    /// An underpass, with the stairs at its ends.
+    case underpass // = 9
+
+    /// The last step of every walk: from the street to the place itself.
+    case arrive // = 10
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .depart
+      case 2: self = .turn
+      case 3: self = .continue
+      case 4: self = .cross
+      case 5: self = .roundabout
+      case 6: self = .stairs
+      case 7: self = .elevator
+      case 8: self = .bridge
+      case 9: self = .underpass
+      case 10: self = .arrive
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .depart: return 1
+      case .turn: return 2
+      case .continue: return 3
+      case .cross: return 4
+      case .roundabout: return 5
+      case .stairs: return 6
+      case .elevator: return 7
+      case .bridge: return 8
+      case .underpass: return 9
+      case .arrive: return 10
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_WalkStep.Maneuver] = [
+      .unspecified,
+      .depart,
+      .turn,
+      .continue,
+      .cross,
+      .roundabout,
+      .stairs,
+      .elevator,
+      .bridge,
+      .underpass,
+      .arrive,
+    ]
+
+  }
+
+  nonisolated enum Direction: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+
+    /// For MANEUVER_DEPART.
+    case unspecified // = 0
+    case straight // = 1
+    case slightLeft // = 2
+    case left // = 3
+    case sharpLeft // = 4
+    case slightRight // = 5
+    case right // = 6
+    case sharpRight // = 7
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .straight
+      case 2: self = .slightLeft
+      case 3: self = .left
+      case 4: self = .sharpLeft
+      case 5: self = .slightRight
+      case 6: self = .right
+      case 7: self = .sharpRight
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .straight: return 1
+      case .slightLeft: return 2
+      case .left: return 3
+      case .sharpLeft: return 4
+      case .slightRight: return 5
+      case .right: return 6
+      case .sharpRight: return 7
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_WalkStep.Direction] = [
+      .unspecified,
+      .straight,
+      .slightLeft,
+      .left,
+      .sharpLeft,
+      .slightRight,
+      .right,
+      .sharpRight,
+    ]
+
+  }
+
+  nonisolated enum WayKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+
+    /// For MANEUVER_ARRIVE, which leaves the streets, and for a MANEUVER_DEPART
+    /// that only leads to where the next step starts.
+    case unspecified // = 0
+
+    /// Open to traffic. The walk may be on its sidewalk.
+    case street // = 1
+    case pedestrianStreet // = 2
+    case square // = 3
+
+    /// Sidewalks and crossings included.
+    case footway // = 4
+    case cycleway // = 5
+
+    /// Unpaved or narrow, in a park or in the country.
+    case path // = 6
+    case steps // = 7
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .street
+      case 2: self = .pedestrianStreet
+      case 3: self = .square
+      case 4: self = .footway
+      case 5: self = .cycleway
+      case 6: self = .path
+      case 7: self = .steps
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .street: return 1
+      case .pedestrianStreet: return 2
+      case .square: return 3
+      case .footway: return 4
+      case .cycleway: return 5
+      case .path: return 6
+      case .steps: return 7
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_WalkStep.WayKind] = [
+      .unspecified,
+      .street,
+      .pedestrianStreet,
+      .square,
+      .footway,
+      .cycleway,
+      .path,
+      .steps,
+    ]
+
+  }
+
+  nonisolated enum NameSource: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+
+    /// There is no `name`.
+    case unspecified // = 0
+
+    /// The way itself has the name: turn into it.
+    case way // = 1
+
+    /// The way has none, and the name is that of the street next to it, as for
+    /// most sidewalks: turn along it.
+    case streetAlongside // = 2
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .way
+      case 2: self = .streetAlongside
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .way: return 1
+      case .streetAlongside: return 2
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_WalkStep.NameSource] = [
+      .unspecified,
+      .way,
+      .streetAlongside,
+    ]
+
+  }
+
+  init() {}
+
+  fileprivate var _name: String? = nil
+  fileprivate var _crossedStreet: String? = nil
 }
 
 /// Another vehicle for a transit leg.
@@ -1352,7 +1687,7 @@ fileprivate nonisolated let _protobuf_package = "transitmesh.v1"
 
 nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PlanRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{4}\u{2}on_board\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{3}walk_steps\0\u{3}on_board\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_LatLon? = nil
@@ -1367,6 +1702,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
     var _avoidModes: [Transitmesh_V1_Mode] = []
     var _walkSpeedMps: Double? = nil
     var _legAlternatives: Bool = false
+    var _walkSteps: Bool = false
     var _onBoard: Transitmesh_V1_OnBoard? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -1390,6 +1726,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       _avoidModes = source._avoidModes
       _walkSpeedMps = source._walkSpeedMps
       _legAlternatives = source._legAlternatives
+      _walkSteps = source._walkSteps
       _onBoard = source._onBoard
     }
   }
@@ -1421,6 +1758,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         case 10: try { try decoder.decodeRepeatedEnumField(value: &_storage._avoidModes) }()
         case 11: try { try decoder.decodeSingularDoubleField(value: &_storage._walkSpeedMps) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._legAlternatives) }()
+        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._walkSteps) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._onBoard) }()
         default: break
         }
@@ -1470,6 +1808,9 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       if _storage._legAlternatives != false {
         try visitor.visitSingularBoolField(value: _storage._legAlternatives, fieldNumber: 12)
       }
+      if _storage._walkSteps != false {
+        try visitor.visitSingularBoolField(value: _storage._walkSteps, fieldNumber: 13)
+      }
       try { if let v = _storage._onBoard {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
       } }()
@@ -1494,6 +1835,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         if _storage._avoidModes != rhs_storage._avoidModes {return false}
         if _storage._walkSpeedMps != rhs_storage._walkSpeedMps {return false}
         if _storage._legAlternatives != rhs_storage._legAlternatives {return false}
+        if _storage._walkSteps != rhs_storage._walkSteps {return false}
         if _storage._onBoard != rhs_storage._onBoard {return false}
         return true
       }
@@ -1698,7 +2040,7 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Leg"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0\u{4}\u{2}from_index\0\u{3}to_index\0\u{3}geometry_follows_line\0\u{3}trip_short_name\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0\u{1}steps\0\u{3}from_index\0\u{3}to_index\0\u{3}geometry_follows_line\0\u{3}trip_short_name\0")
 
   fileprivate class _StorageClass {
     var _mode: Transitmesh_V1_Mode = .unspecified
@@ -1722,6 +2064,7 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
     var _serviceDate: String? = nil
     var _alternatives: [Transitmesh_V1_LegAlternative] = []
     var _tightChange: Bool = false
+    var _steps: [Transitmesh_V1_WalkStep] = []
     var _fromIndex: UInt32? = nil
     var _toIndex: UInt32? = nil
     var _geometryFollowsLine: Bool = false
@@ -1757,6 +2100,7 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       _serviceDate = source._serviceDate
       _alternatives = source._alternatives
       _tightChange = source._tightChange
+      _steps = source._steps
       _fromIndex = source._fromIndex
       _toIndex = source._toIndex
       _geometryFollowsLine = source._geometryFollowsLine
@@ -1800,6 +2144,7 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         case 19: try { try decoder.decodeSingularStringField(value: &_storage._serviceDate) }()
         case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._alternatives) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._tightChange) }()
+        case 22: try { try decoder.decodeRepeatedMessageField(value: &_storage._steps) }()
         case 23: try { try decoder.decodeSingularUInt32Field(value: &_storage._fromIndex) }()
         case 24: try { try decoder.decodeSingularUInt32Field(value: &_storage._toIndex) }()
         case 25: try { try decoder.decodeSingularBoolField(value: &_storage._geometryFollowsLine) }()
@@ -1879,6 +2224,9 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       if _storage._tightChange != false {
         try visitor.visitSingularBoolField(value: _storage._tightChange, fieldNumber: 21)
       }
+      if !_storage._steps.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._steps, fieldNumber: 22)
+      }
       try { if let v = _storage._fromIndex {
         try visitor.visitSingularUInt32Field(value: v, fieldNumber: 23)
       } }()
@@ -1921,6 +2269,7 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._serviceDate != rhs_storage._serviceDate {return false}
         if _storage._alternatives != rhs_storage._alternatives {return false}
         if _storage._tightChange != rhs_storage._tightChange {return false}
+        if _storage._steps != rhs_storage._steps {return false}
         if _storage._fromIndex != rhs_storage._fromIndex {return false}
         if _storage._toIndex != rhs_storage._toIndex {return false}
         if _storage._geometryFollowsLine != rhs_storage._geometryFollowsLine {return false}
@@ -1932,6 +2281,96 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
+}
+
+nonisolated extension Transitmesh_V1_WalkStep: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".WalkStep"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}maneuver\0\u{1}direction\0\u{3}start_index\0\u{3}distance_m\0\u{1}way\0\u{1}name\0\u{3}name_source\0\u{3}crossed_street\0\u{3}traffic_lights\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.maneuver) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.direction) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.startIndex) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.distanceM) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.way) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self._name) }()
+      case 7: try { try decoder.decodeSingularEnumField(value: &self.nameSource) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._crossedStreet) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.trafficLights) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.maneuver != .unspecified {
+      try visitor.visitSingularEnumField(value: self.maneuver, fieldNumber: 1)
+    }
+    if self.direction != .unspecified {
+      try visitor.visitSingularEnumField(value: self.direction, fieldNumber: 2)
+    }
+    if self.startIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.startIndex, fieldNumber: 3)
+    }
+    if self.distanceM != 0 {
+      try visitor.visitSingularUInt32Field(value: self.distanceM, fieldNumber: 4)
+    }
+    if self.way != .unspecified {
+      try visitor.visitSingularEnumField(value: self.way, fieldNumber: 5)
+    }
+    try { if let v = self._name {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+    } }()
+    if self.nameSource != .unspecified {
+      try visitor.visitSingularEnumField(value: self.nameSource, fieldNumber: 7)
+    }
+    try { if let v = self._crossedStreet {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
+    if self.trafficLights != false {
+      try visitor.visitSingularBoolField(value: self.trafficLights, fieldNumber: 9)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_WalkStep, rhs: Transitmesh_V1_WalkStep) -> Bool {
+    if lhs.maneuver != rhs.maneuver {return false}
+    if lhs.direction != rhs.direction {return false}
+    if lhs.startIndex != rhs.startIndex {return false}
+    if lhs.distanceM != rhs.distanceM {return false}
+    if lhs.way != rhs.way {return false}
+    if lhs._name != rhs._name {return false}
+    if lhs.nameSource != rhs.nameSource {return false}
+    if lhs._crossedStreet != rhs._crossedStreet {return false}
+    if lhs.trafficLights != rhs.trafficLights {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_WalkStep.Maneuver: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MANEUVER_UNSPECIFIED\0\u{1}MANEUVER_DEPART\0\u{1}MANEUVER_TURN\0\u{1}MANEUVER_CONTINUE\0\u{1}MANEUVER_CROSS\0\u{1}MANEUVER_ROUNDABOUT\0\u{1}MANEUVER_STAIRS\0\u{1}MANEUVER_ELEVATOR\0\u{1}MANEUVER_BRIDGE\0\u{1}MANEUVER_UNDERPASS\0\u{1}MANEUVER_ARRIVE\0")
+}
+
+nonisolated extension Transitmesh_V1_WalkStep.Direction: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DIRECTION_UNSPECIFIED\0\u{1}DIRECTION_STRAIGHT\0\u{1}DIRECTION_SLIGHT_LEFT\0\u{1}DIRECTION_LEFT\0\u{1}DIRECTION_SHARP_LEFT\0\u{1}DIRECTION_SLIGHT_RIGHT\0\u{1}DIRECTION_RIGHT\0\u{1}DIRECTION_SHARP_RIGHT\0")
+}
+
+nonisolated extension Transitmesh_V1_WalkStep.WayKind: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WAY_KIND_UNSPECIFIED\0\u{1}WAY_KIND_STREET\0\u{1}WAY_KIND_PEDESTRIAN_STREET\0\u{1}WAY_KIND_SQUARE\0\u{1}WAY_KIND_FOOTWAY\0\u{1}WAY_KIND_CYCLEWAY\0\u{1}WAY_KIND_PATH\0\u{1}WAY_KIND_STEPS\0")
+}
+
+nonisolated extension Transitmesh_V1_WalkStep.NameSource: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NAME_SOURCE_UNSPECIFIED\0\u{1}NAME_SOURCE_WAY\0\u{1}NAME_SOURCE_STREET_ALONGSIDE\0")
 }
 
 nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
