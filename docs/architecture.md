@@ -1,0 +1,160 @@
+# Architecture
+
+The decisions, their alternatives and the reasons. The evidence is in [research/](research/), the screens are in [product.md](product.md).
+
+## Decisions in one table
+
+| # | Decision | Alternatives | Why |
+| --- | --- | --- | --- |
+| 1 | SwiftUI with small `@Observable` models, no framework | TCA, MVVM everywhere | One developer; Apple's current samples do the same |
+| 2 | One Xcode project written by hand, one local package `Core` with two modules | One target; a package for each feature | Network and rules stay off the main actor and away from views, and are tested without a simulator |
+| 3 | gRPC-web over `URLSession`, messages by SwiftProtobuf | Connect-Swift, grpc-swift 2 | Smallest, the network of the system, one dependency ([measured](research/api-client.md)) |
+| 4 | MapKit through `MKMapView`, not the SwiftUI `Map` | SwiftUI `Map`, MapLibre Native | With the 7,041 stops of Rome the SwiftUI `Map` loses 230 to 630 ms of each second, `MKMapView` 0 to 5 ([measured](research/map-engine.md)). MapLibre moves as well with half the memory, but Apple's address search may be shown only on Apple's map, and we have no other |
+| 5 | A map that stays, one panel: system sheet on iPhone upright, column elsewhere | Tab bar; custom panel | Tried in a prototype: keyboard, nested pages, second sheet, rotation all work |
+| 6 | iOS 26.0 as minimum | 27.0, 18.0 | Leaves out about 7 % of users (TelemetryDeck, US and EU, end of November 2026; Apple's own figure of June was 21 % of all iPhones, 14 % of those of the last four years). In exchange one visual language instead of two. 27.0 would leave out about 39 % |
+| 7 | One JSON file for favourites and recents | SwiftData, SQLite | Fifty records, no queries |
+| 8 | Flow tests in the package with recorded answers, a few UI tests | Many unit tests | The rule of the owner: few tests that cover whole flows |
+
+## Structure
+
+```
+TransitMesh.xcodeproj/   one short project file, rarely touched: folders are synchronized
+App/                     screens, models, map, composition root (main actor by default)
+UITests/                 XCTest, 3 to 5 flows and the accessibility audit
+Config/App.xcconfig      committed settings; includes Config/Local.xcconfig, which git ignores
+Core/Sources/Domain/     our types and the rules, Foundation only
+Core/Sources/Backend/    transport, generated messages, conversion to Domain, caches
+Core/Tests/              flows against recorded answers
+scripts/                 generate the messages, record answers, check everything
+```
+
+Rules between the parts:
+
+- `Domain` imports only Foundation. It must stay small, because the extension of the Live Activity will import it.
+- `Backend` knows the wire format, nobody else does. The generated types are `internal` or `package`, never public.
+- `App` never sees an RFC 3339 string, an encoded polyline or a page token.
+- Texts for people live in `App`. `Domain` and `Backend` return values and error cases.
+
+## Concurrency
+
+- Swift 6 mode everywhere. `App` is on the main actor by default, `Core` is not isolated.
+- `NonisolatedNonsendingByDefault` is on: an `async` function runs where it is called. **Work on large data (decoding, building map features, sorting) must be `@concurrent`**, otherwise it runs on the main thread.
+- A search while typing is `.task(id: query)`: a new key cancels the old task, and an answer is checked for cancellation before it is shown.
+- Polling is a loop in a `.task(id:)` whose id holds what is shown and whether the scene is active. There is no global "stop when inactive" in the network layer, because a journey under guidance must go on.
+- Shared data (places by tile, lines, feeds) lives in one `actor`, which keeps the running task for each key: two views that ask for the same tile make one request.
+
+## Time
+
+The backend sends absolute times with the offset of the feed. `Domain` keeps both: the instant, for minutes left and for sorting, and the offset, to write the clock time of the place and not of the phone. Every clock time on the screen goes through one function. Service days are never computed on the phone: `service_date` comes with the data.
+
+## Backend client
+
+- One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
+- When the app needs something that the API does not have, we ask the backend instead of working around it. `ListPlacesInBbox`, `GetPlaces` and `ListDepartures` came this way: the stop page of Venezia Mestre was 11 calls and 206 kB, now it is one call of about 7 kB.
+- Errors are one enum: outside coverage, date out of range, starting, no network, bad answer, not supported by this server, and so on. A cancelled call is `CancellationError`, never an error on the screen.
+- Timeouts: 10 s for a request, 20 s for a plan. One retry, only for a lost connection, and only because every call can be repeated safely.
+- gzip is asked for on every call.
+- The address of the server comes from the developer settings, else from `Info.plist`, which takes it from the xcconfig. A change makes a new client and empties the caches. Release builds accept only `https`.
+
+### Kindness to the server
+
+The core has no limit on parallel searches. The app never plans while someone is typing, cancels what nobody waits for, waits for the map to rest before asking for an area, and never asks again for an area that it holds.
+
+## Map
+
+One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of places, vehicles, lines and camera in our own types, so that the engine can be changed.
+
+| Zoom (512 px tiles) | What we show | How |
+| --- | --- | --- |
+| under 11 | Stations and the busiest places, small dots | First page of the visible area, drawn in the overlay |
+| 11 to 13 | All places as dots of 1 to 2 pt | One overlay for all dots, drawn by MapKit off the main thread |
+| 13 to 15 | Dots of 3 to 4.5 pt with a border; a tap takes the nearest within 22 pt | The same overlay, our index finds the place |
+| from 15 | Icon by means, name, selection, VoiceOver | A view for each place in sight and 25 % around |
+
+- **Loading.** Fixed cells (tiles of zoom 11), 250 ms after the map stops, at most 4 requests at a time. A cell comes from the memory, else from the disk, else from the backend, and a cell older than 7 days is shown at once and asked again. Moving inside known cells asks nothing.
+- **Vehicles.** Only in sight, from zoom 12. The position between two answers is computed and set 10 times a second, never with one long animation: after a move of the map that one was up to 31 pt wrong. With "reduce motion" they jump.
+- **Lines of a journey.** All the casings first, then the colours; walks are dotted. The dots of the places fade while a journey is open.
+- **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
+- **Panel.** Its height goes into the margins of the map, so that logo and "Legal" stay visible, as the licence asks.
+
+### Addresses
+
+Stops come from our backend, addresses from Apple's search. Its licence (quoted in the research) has consequences for the design:
+
+1. An address of Apple is shown only while the map is on the screen. The map never goes away; widgets and Live Activities must not show such an address.
+2. **Coordinates found by Apple are not stored.** Recents and favourites keep a stop, a point that the traveller chose on the map, or the text of the address, which is searched again when used. "Casa" is set by confirming a point on the map.
+3. The search waits for a pause in the typing and stops when Apple answers that there are too many requests; the stops of our backend are always there.
+
+If addresses ever come from our own backend, all three limits fall and the map engine is free again.
+
+## Navigation
+
+`Router` (one for each scene) holds the path, the height of the panel and what the map must show. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
+
+Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region; the title style is set on every page; the panel has a solid background.
+
+## Saved on the phone
+
+| What | Where | Limit |
+| --- | --- | --- |
+| Favourites, Casa, Lavoro, recents | JSON in Application Support, with a version | 50 recents, deleted by the traveller; no coordinates of Apple |
+| Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
+| Last departures of the favourite stops, open journey | Files in Caches | Shown with their age |
+| Address of the server, options of the search | UserDefaults | |
+
+A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now.
+
+## Live guidance, later
+
+Nothing is built now. These choices keep the door open:
+
+1. A journey is `Codable` and complete on its own: it can be saved when the guidance starts and resumed after a restart.
+2. Services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI.
+3. One location service gives positions of our own type. The views never touch Core Location.
+4. The engine will be a pure function in `Domain`: state and event in, new state and actions out, no clock, no sensor, no network. The recorded tracks of the web version will be its tests.
+5. The page of a journey has a place for "Avvia".
+
+## Budgets
+
+Measured on a release build. A simulator tells whether the main thread is free, how many requests start and how much memory our data takes. Launch, frames and battery count only on a phone, which we do not have yet.
+
+| What | Budget | Fails at |
+| --- | --- | --- |
+| Launch to first frame with map and panel | 400 ms on a phone | 600 ms |
+| Saved places on the map after the first frame | 300 ms | 1 s |
+| Touch to visible reaction | 100 ms | 250 ms |
+| Tap on a stop to departures, good network | 500 ms, title at once | 1 s |
+| Search key to results, good network | 400 ms with the 200 ms of waiting | 800 ms |
+| "Vai" to journeys, good network | 1 s | 2 s |
+| Main thread blocked | never more than 50 ms by our code | 250 ms |
+| Hitches while moving the map over Rome | under 5 ms/s | 10 ms/s |
+| Memory added by our data to an empty map, all of Rome | 40 MB (an empty `MKMapView` alone was at 312 MB after a tour in the simulator) | 80 MB |
+| Requests for a stop page | 1 | |
+| Requests while the map moves inside a loaded area | 0 | |
+| Size to download | 20 MB | 40 MB |
+
+Signposts mark launch to map, query to results, tap to departures and answer to map features, so that Instruments shows them by name.
+
+## Tests
+
+- **Flows in `Core`** (Swift Testing, `swift test`, no simulator): the real client with recorded answers of the real backend, from the request to what the screen will show. One for each question: places, search, stop page, plan, trip, shared vehicles, failures.
+- **UI tests** (XCTest): from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
+- **By hand**: VoiceOver on every new page, the largest text, dark mode, a phone on its side.
+
+Recorded answers come from open feeds only, with a script that makes them again.
+
+## Accessibility
+
+Every row is one element with one sentence. Everything that the map shows is also in the panel. Text styles only, no fixed heights; at accessibility sizes the rows become vertical. The colour of a line is always next to its name, and its text colour is computed when the contrast is lower than 4.5:1. Moves of the camera follow "reduce motion". A refresh never moves the focus and announces nothing.
+
+## Privacy
+
+Position only while the app is used, asked with a tap. It goes to the backend as the start of a search and nowhere else. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
+
+## Dependencies
+
+| Package | Why | Weight |
+| --- | --- | --- |
+| `apple/swift-protobuf`, without its optional parts | Messages of the API | About 0.8 MB compressed |
+
+Anything new needs a reason in this table. More than 5 MB needs a very good one.
