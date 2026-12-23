@@ -25,14 +25,15 @@ extension JourneyPlan {
             else { return }
             labels[first.id] = label
         }
-        // In minutes, as they are written: what looks the same is the same.
-        func minutes(_ time: TimeInterval) -> Int { Int((time / 60).rounded()) }
+        // As they are written: what looks the same is the same.
         let possible = journeys.filter { $0.obstacle == nil }
         // Less than five minutes are not worth a choice, nor five in a journey of hours.
-        give(.fastest, among: possible, by: { minutes($0.duration ?? 0) }, noticed: { max(5, $0 / 20) })
+        give(.fastest, among: possible, by: { $0.minutes ?? 0 }, noticed: { max(5, $0 / 20) })
         // That a journey on foot has no changes and most walking is no news.
         give(.fewestChanges, among: possible.filter { !$0.rides.isEmpty }, by: { $0.rides.count }, noticed: { _ in 1 })
-        give(.leastWalking, among: possible.filter { !$0.id.vehicles.isEmpty }, by: { minutes($0.walking) }, noticed: { _ in 5 })
+        give(
+            .leastWalking, among: possible.filter { !$0.id.vehicles.isEmpty }, by: { Int(($0.walking / 60).rounded()) },
+            noticed: { _ in 5 })
         return labels
     }
 

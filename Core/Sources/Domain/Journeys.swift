@@ -112,8 +112,8 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     /// is the arrival of who has got on.
     public var arrival: ServiceTime? { obstacle == nil ? legs[legs.count - 1].arrival.best : nil }
 
-    /// `nil` as `arrival`.
-    public var duration: TimeInterval? { arrival.map { $0.instant.timeIntervalSince(departure.instant) } }
+    /// How long it takes, from one clock to the other. `nil` as `arrival`.
+    public var minutes: Int? { arrival.map { $0.minutes(from: departure) } }
 
     /// Time on foot.
     public var walking: TimeInterval { legs.filter { $0.mode == .walk }.map(\.duration).reduce(0, +) }

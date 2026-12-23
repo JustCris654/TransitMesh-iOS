@@ -23,6 +23,12 @@ public struct ServiceTime: Hashable, Codable, Sendable, Comparable {
         // in an order, and a sorted list could change at each refresh.
         (left.instant, left.offset) < (right.instant, right.offset)
     }
+
+    /// Whole minutes between the two times as they are written, so that from 08:12 to 08:16 it is always 4.
+    public func minutes(from earlier: ServiceTime) -> Int {
+        func minute(_ time: ServiceTime) -> Int { Int((time.instant.timeIntervalSince1970 / 60).rounded(.down)) }
+        return minute(self) - minute(earlier)
+    }
 }
 
 public enum RunState: String, Codable, Sendable {
@@ -53,11 +59,6 @@ public struct RunTime: Hashable, Codable, Sendable {
         self.scheduled = scheduled
     }
 
-    /// Whole minutes between the two times as they are written, so that 08:12 and 08:16
-    /// always differ by 4. Negative when early.
-    public var delayMinutes: Int? {
-        guard let scheduled else { return nil }
-        func minute(_ time: ServiceTime) -> Int { Int((time.instant.timeIntervalSince1970 / 60).rounded(.down)) }
-        return minute(best) - minute(scheduled)
-    }
+    /// Negative when early.
+    public var delayMinutes: Int? { scheduled.map(best.minutes) }
 }

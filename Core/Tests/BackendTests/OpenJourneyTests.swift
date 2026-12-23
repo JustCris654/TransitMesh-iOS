@@ -176,7 +176,7 @@ extension Transitmesh_V1_RideUpdate {
     for (ride, reason, change) in cases {
         let broken = try await planned.updated(at: now, change)
         #expect(broken.obstacle?.ride == ride && broken.obstacle?.reason == reason)
-        #expect(broken.arrival == nil && broken.duration == nil)
+        #expect(broken.arrival == nil && broken.minutes == nil)
         #expect(broken.changes[0].verdict == (reason == .missed ? .lost : nil))
         // A feed that does not answer does not bring a journey back to life, an answer does.
         let silent = try await broken.updated(at: now + 30) {

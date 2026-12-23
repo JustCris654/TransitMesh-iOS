@@ -47,7 +47,7 @@ import Testing
     let now = arrival - 7200
     for (journey, wire) in zip(plan.journeys, recording.itineraries) {
         #expect(journey.arrival == (try ServiceTime(rfc3339: wire.arrival)))
-        #expect(journey.duration == TimeInterval(wire.durationS) && journey.changes.count == Int(wire.transfers))
+        #expect(abs((journey.minutes ?? 0) * 60 - Int(wire.durationS)) < 60 && journey.changes.count == Int(wire.transfers))
         for change in journey.changes {
             #expect(change.spare >= 60 && change.walking == journey.legs[change.ride - 1].duration)
             let next = journey.next(insteadOfRideAt: change.ride, at: now)
