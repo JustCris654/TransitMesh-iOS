@@ -153,9 +153,11 @@ extension Transitmesh_V1_RideUpdate {
         #expect(silent.obstacle == broken.obstacle && silent.arrival == nil)
         #expect(try await broken.updated(at: now + 200).arrival == planned.arrival)
     }
-    // Instead of the ride that is lost, one that leaves after the traveller is there.
+    // Instead of the ride that is lost, one that leaves after the traveller is there, and has not left yet.
     let late = try await planned.updated(at: now) { try $0.rides[0].delay(by: tooLate) }
-    #expect(try #require(late.obstacle?.next).departure > late.legs[2].arrival.best)
+    let next = try #require(late.next(insteadOfRideAt: 3, at: now))
+    #expect(next.departure > late.legs[2].arrival.best)
+    #expect(try #require(late.next(insteadOfRideAt: 3, at: next.departure.instant)).departure > next.departure)
 
     // A first ride that moves by some seconds after the traveller has left for it is not lost.
     let left = planned.departure.instant + 10

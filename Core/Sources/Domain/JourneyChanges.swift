@@ -19,8 +19,6 @@ extension Journey {
         public var walking: TimeInterval
         /// `nil` when one of the two rides cannot be taken: see `obstacle`.
         public var verdict: Verdict?
-        /// What to take when the ride is missed. `nil` when no other is known.
-        public var next: Ride.Alternative?
 
         public var spare: TimeInterval { available - walking }
     }
@@ -40,11 +38,10 @@ extension Journey {
         /// The position in `legs` of the ride where the journey breaks.
         public var ride: Int
         public var reason: Reason
-        /// What to take instead of the ride. `nil` when no other is known.
-        public var next: Ride.Alternative?
     }
 
-    /// One less than the rides by public transport. A shared vehicle is not a change.
+    /// One less than the rides by public transport. A shared vehicle is not a change. For what to take when one is missed
+    /// see `next(insteadOfRideAt:at:)`.
     public var changes: [Change] {
         zip(rides, rides.dropFirst()).map { before, ride in
             let available = departure(of: ride).instant.timeIntervalSince(legs[before].arrival.best.instant)
@@ -52,7 +49,7 @@ extension Journey {
             let canTake = [before, ride].allSatisfy { legs[$0].ride?.refusal == nil }
             return Change(
                 ride: ride, available: available, walking: walking,
-                verdict: canTake ? verdict(on: ride, spare: available - walking) : nil, next: next(for: ride))
+                verdict: canTake ? verdict(on: ride, spare: available - walking) : nil)
         }
     }
 
@@ -60,7 +57,7 @@ extension Journey {
     public var obstacle: Obstacle? {
         for index in rides {
             guard let reason = legs[index].ride?.refusal ?? (isMissed(index) ? .missed : nil) else { continue }
-            return Obstacle(ride: index, reason: reason, next: next(for: index))
+            return Obstacle(ride: index, reason: reason)
         }
         return nil
     }
@@ -84,11 +81,14 @@ extension Journey {
         index == 0 ? departure : legs[index - 1].arrival.best
     }
 
-    /// Of what leaves after the ride, or after the traveller is there when the ride cannot be taken, the one that is
-    /// first at the next stop: a slow one can leave before it.
-    private func next(for index: Int) -> Ride.Alternative? {
+    /// What to take when the ride at `index` of `legs` is missed or cannot be taken: for an `obstacle`, and to say what a
+    /// change risks. `nil` when no other departure is known.
+    ///
+    /// Of what still leaves after the ride, or after the traveller is there when the ride cannot be taken, the one that
+    /// is first at the next stop: a slow one can leave before it.
+    public func next(insteadOfRideAt index: Int, at now: Date) -> Ride.Alternative? {
         guard let ride = legs[index].ride else { return nil }
-        return ride.alternatives.filter {
+        return ride.alternatives(at: now).filter {
             $0.departure >= readyAt(index) && (ride.refusal != nil || $0.departure > departure(of: index))
         }.min { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter }
     }

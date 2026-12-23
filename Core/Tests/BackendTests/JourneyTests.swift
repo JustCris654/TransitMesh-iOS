@@ -44,12 +44,14 @@ import Testing
     #expect(server.client.session.configuration.timeoutIntervalForResource == 30)
 
     #expect(plan.journeys.count >= 3)
+    let now = arrival - 7200
     for (journey, wire) in zip(plan.journeys, recording.itineraries) {
         #expect(journey.arrival == (try ServiceTime(rfc3339: wire.arrival)))
         #expect(journey.duration == TimeInterval(wire.durationS) && journey.changes.count == Int(wire.transfers))
         for change in journey.changes {
             #expect(change.spare >= 60 && change.walking == journey.legs[change.ride - 1].duration)
-            #expect(change.next.map { $0.departure > journey.legs[change.ride].departure.best } ?? true)
+            let next = journey.next(insteadOfRideAt: change.ride, at: now)
+            #expect(next.map { $0.departure > journey.legs[change.ride].departure.best } ?? true)
         }
         #expect(journey.legs.first?.from.kind == .requested)
         #expect(journey.legs.last?.to.kind == .requested)
@@ -59,8 +61,8 @@ import Testing
         }
     }
     let change = try #require(plan.journeys[0].changes.first)
-    #expect(
-        change.ride == boat && change.verdict == .tight && change.next == plan.journeys[0].legs[boat].ride?.alternatives.first)
+    #expect(change.ride == boat && change.verdict == .tight)
+    #expect(plan.journeys[0].next(insteadOfRideAt: boat, at: now) == plan.journeys[0].legs[boat].ride?.alternatives.first)
     #expect(plan.journeys[1].changes.map(\.verdict) == [.safe])
     let legs = plan.journeys.flatMap(\.legs)
     #expect(Set(legs.map(\.mode)).isSuperset(of: [.walk, .ferry]))
