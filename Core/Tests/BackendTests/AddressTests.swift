@@ -85,6 +85,7 @@ private let bridge = Coordinate(latitude: 45.4375, longitude: 12.3358)
     (.hotel, "Principe", 44.41615, 8.92024, "Genova Piazza Principe", "Genova", 44.41687, 8.9217, false),
     (.culture, "Colosseo", 41.89086, 12.49264, "Colosseo", "Roma", 41.89122, 12.4916, false),
     (.office, "Municipio di Marcon", 45.55449, 12.29823, "Marcon Municipio", "Marcon", 45.5542, 12.29916, false),
+    (.place, "Cimitero di Gardolo", 46.1068, 11.10497, "Gardolo \"Cimitero\"", "Trento", 46.10642, 11.10564, false),
     (.place, "FS Park Milano Centrale P1", 45.48556, 9.20296, "stazione centrale m2 m3", "Milano", 45.48625, 9.20208, false),
     (.place, "Stazione Termini", 41.9033, 12.5002, "Termini", "Roma", 41.90108, 12.50003, false),
 ])
