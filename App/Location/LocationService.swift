@@ -22,10 +22,16 @@ final class LocationService: NSObject {
     private(set) var permission = Permission.notAsked
     /// The last known one: look at its age.
     private(set) var position: Position?
+    /// Nobody listened for a while and there is no new position yet: the traveller can be somewhere else than `position`.
+    private(set) var isPositionOld = false {
+        // The first one after a start can be an old one of the system, and who stands still would get no other.
+        didSet { manager.distanceFilter = isPositionOld ? kCLDistanceFilterNone : 10 }
+    }
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var listeners = 0
     @ObservationIgnored private var isActive = false
+    @ObservationIgnored private var stoppedAt: Date?
 
     override init() {
         super.init()
@@ -49,9 +55,10 @@ final class LocationService: NSObject {
         manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Nearby")
     }
 
-    /// Metres from the traveller. `nil` also when only a rough position is allowed: it is wrong by kilometres.
+    /// Metres from the traveller. `nil` also when it could be wrong by kilometres: only a rough position is allowed, or it
+    /// is an old one.
     func distance(to point: Coordinate) -> Double? {
-        permission == .precise ? position?.coordinate.distance(to: point) : nil
+        permission == .precise && !isPositionOld ? position?.coordinate.distance(to: point) : nil
     }
 
     /// Keeps `position` up to date as long as the calling task lives: made for `.task`.
@@ -65,8 +72,14 @@ final class LocationService: NSObject {
 
     private func startOrStop() {
         if listeners > 0, isActive, permission.isGranted {
+            // Not for a rough one, which is measured a few times in an hour.
+            if position != nil, permission == .precise, let stoppedAt, stoppedAt.timeIntervalSinceNow < -60 {
+                isPositionOld = true
+            }
+            stoppedAt = nil
             manager.startUpdatingLocation()
         } else {
+            stoppedAt = stoppedAt ?? .now
             manager.stopUpdatingLocation()
         }
     }
@@ -79,7 +92,7 @@ final class LocationService: NSObject {
                 manager.accuracyAuthorization == .fullAccuracy ? .precise : .approximate
             default: .denied
             }
-        if !permission.isGranted { position = nil }
+        if !permission.isGranted { (position, isPositionOld) = (nil, false) }
     }
 
     @objc private func becameActive() {
@@ -104,5 +117,6 @@ extension LocationService: CLLocationManagerDelegate {
         position = Position(
             coordinate: Coordinate(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude),
             accuracy: last.horizontalAccuracy, measuredAt: last.timestamp)
+        if isPositionOld, last.timestamp.timeIntervalSinceNow > -60 { isPositionOld = false }
     }
 }

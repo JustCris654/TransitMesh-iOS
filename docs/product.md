@@ -48,6 +48,7 @@ A map that never goes away, and one panel with all the rest.
 - The chips are Casa, Lavoro, the favourites and, at their end, "Modifica": the page to change their order and to remove them. A tap on one that is not set opens its choice.
 - Eight places at first, with all their departures in one request, and "Mostra altre fermate" for more. A place shows the six directions that leave first, in the order of the lines, and "Tutte le partenze" opens its page: a large station has fifty, and the stop on the other side of the road would be lost under them. The nearest place stays also without departures, and says so.
 - The list follows the traveller at its refresh, every 30 s, and before it only after 250 m, at most every 10 s: a walk costs no request more, and no row moves in between.
+- Back in the app after a minute or more, the traveller can be somewhere else: the list stays without its distances, which would be a lie, and follows the first new position at once. When that takes more than a second, a row says that the stops are those of before.
 - Nothing within 1 km: the three nearest places up to 5 km. Nothing there either: the search.
 - Only the approximate position is allowed: no distances, because they would be wrong by kilometres, and a button for the exact one.
 - With the location denied or not asked yet: favourites, recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.

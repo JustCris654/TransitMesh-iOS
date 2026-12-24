@@ -66,7 +66,7 @@ private struct HomeList: View {
         }
         .remembersScroll($model.scroll, rows: model.content?.rowIDs ?? [])
         .task { await location.keepUpdating() }
-        .task(id: location.permission) { await model.waitForPosition() }
+        .task(id: model.isWaitingForPosition) { await model.waitForPosition() }
         .onChange(of: location.position) { model.travellerMoved() }
         .whileVisible { await model.tick() }
         .whileVisible(id: Trigger(query: model.query, isPanelLow: isPanelLow)) {
@@ -161,19 +161,22 @@ private struct PlaceTitle: View {
     let group: HomeContent.Group
     let model: HomeModel
 
+    @Environment(LocationService.self) private var location
+
     var body: some View {
+        // Not while the traveller can be somewhere else.
+        let distance = location.isPositionOld ? nil : group.item.distance
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.item.place.name).font(.headline)
                 if let note { Text(note).font(.footnote) }
             }
         } trailing: {
-            if let distance = group.item.distance { Text(Texts.distance(distance)).font(.subheadline).monospacedDigit() }
+            if let distance { Text(Texts.distance(distance)).font(.subheadline).monospacedDigit() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [group.item.place.name, group.item.distance.map(Texts.spokenDistance), note].compactMap(\.self).joined(
-                separator: ", ")
+            [group.item.place.name, distance.map(Texts.spokenDistance), note].compactMap(\.self).joined(separator: ", ")
         )
         .accessibilityAddTraits(.isHeader)
     }
@@ -257,7 +260,17 @@ private struct PositionRows: View {
                 .buttonStyle(.borderless)
             }
         case .precise:
-            if model.isWithoutPosition { Label("Non trovo la tua posizione", systemImage: "location.slash") }
+            if model.isWithoutPosition {
+                Label("Non trovo la tua posizione", systemImage: "location.slash")
+            } else if model.isOfBefore {
+                Label {
+                    Text("Cerco dove sei")
+                    Text("Intanto restano le fermate di prima")
+                } icon: {
+                    Image(systemName: "location")
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 }

@@ -28,7 +28,7 @@ final class HomeModel {
 
     private var count = 8
     private var attempt = 0
-    /// The position does not come: the home is useful without it.
+    /// The position does not come: the home is useful without it, or with the last one.
     private var isPositionLate = false
 
     private let backend: BackendClient
@@ -36,8 +36,8 @@ final class HomeModel {
     private let location: LocationService
     private let saved: SavedPlacesModel
     @ObservationIgnored private var known: KnownDepartures?
-    /// Of the position for which the places were found.
-    @ObservationIgnored private var accuracy = 0.0
+    /// Where the traveller was at the last question.
+    @ObservationIgnored private var askedFrom: LocationService.Position?
     @ObservationIgnored private var askedAt = Date.distantPast
     /// Counts the contents that were asked: only the last one is shown.
     @ObservationIgnored private var lastContent = 0
@@ -75,8 +75,16 @@ final class HomeModel {
     /// More places were asked and are not here yet.
     var isMoreComing: Bool { places.map { $0.hasMore && $0.items.count < count } ?? false }
 
-    /// Whether the position is allowed and does not come.
-    var isWithoutPosition: Bool { location.permission.isGranted && location.position == nil && isPositionLate }
+    /// Whether a position is allowed and on its way.
+    var isWaitingForPosition: Bool {
+        location.permission.isGranted && (location.position == nil || location.isPositionOld)
+    }
+
+    /// Whether it does not come.
+    var isWithoutPosition: Bool { isPositionLate && isWaitingForPosition && location.position == nil }
+
+    /// Whether the places are those of where the traveller was before.
+    var isOfBefore: Bool { isPositionLate && isWaitingForPosition && subject == .around }
 
     // MARK: What the traveller asks
 
@@ -107,17 +115,21 @@ final class HomeModel {
 
     /// To be called with each new position. A walk moves the list at its next refresh, a jump at once.
     func travellerMoved() {
-        guard subject == .around, let position = location.position, let center = places?.center,
-            position.coordinate.distance(to: center) > 250,
+        guard subject == .around, let position = location.position, let last = askedFrom else { return }
+        // A walk with the phone in a pocket: the nearest stop is another one, and nobody has read the list yet.
+        let wasOld = askedAt.timeIntervalSince(last.measuredAt) > 30
+        guard position.coordinate.distance(to: last.coordinate) > (wasOld ? max(50, position.accuracy) : 250),
             // The first position is often rough, and the next one good. Else a train would ask all the time.
-            position.accuracy < accuracy / 2 || askedAt.timeIntervalSinceNow < -10
+            wasOld || position.accuracy < last.accuracy / 2 || askedAt.timeIntervalSinceNow < -10
         else { return }
         attempt += 1
     }
 
+    /// To be called for each value of `isWaitingForPosition`.
     func waitForPosition() async {
-        guard location.permission.isGranted, location.position == nil else { return }
-        try? await Task.sleep(for: .seconds(8))
+        guard isWaitingForPosition else { return isPositionLate = false }
+        // With a list of before on the screen it is said sooner.
+        try? await Task.sleep(for: .seconds(location.position == nil ? 8 : 1))
         if !Task.isCancelled { isPositionLate = true }
     }
 
@@ -187,7 +199,7 @@ final class HomeModel {
         case .around:
             guard let position = location.position else { throw CancellationError() }
             let point = position.coordinate
-            accuracy = position.accuracy
+            askedFrom = position
             found.center = point
             nearest = try await store.places(in: Area(around: point, reach: 1000))
             if nearest.isEmpty {
@@ -206,9 +218,9 @@ final class HomeModel {
         }
         found.hasMore = nearest.count > count
         // An area has its places from its middle: their distances from the traveller would look out of order.
-        let isAround = subject == .around
+        let point = subject == .around && location.permission == .precise ? found.center : nil
         found.items = nearest.prefix(count).map { place in
-            HomePlaces.Item(place: place, distance: isAround ? location.distance(to: place.coordinate) : nil)
+            HomePlaces.Item(place: place, distance: point.map(place.coordinate.distance))
         }
         return found
     }
