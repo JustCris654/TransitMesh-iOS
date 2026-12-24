@@ -2,51 +2,25 @@ import Domain
 import SwiftUI
 
 struct JourneysScreen: View {
-    @Bindable var model: JourneysModel
+    let model: JourneysModel
     @Environment(Router.self) private var router
     @State private var id = UUID()
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
-        PanelList {
-            Section {
-                EndsRow(route: model.route, positionDetail: positionDetail)
-                ChoicesRow(model: model, wheels: sheet.only { $0 != .options && hasRoom }, chooseTime: show)
-                if let vehicle = model.awayVehicle {
-                    AwayVehicleRow(mode: vehicle.mode, text: vehicle.text, isBack: hasVehicle).labelStyle(.aligned)
+        // The page goes with the clock, and a sheet of the view that does so is made again each time: a finger that is on an
+        // open menu of it at that moment loses its tap.
+        JourneysPage(model: model, wheels: sheet.only { $0 != .options && hasRoom }, show: show)
+            .onAppear { model.views.append(id) }
+            .onDisappear { model.views.removeAll { $0 == id } }
+            .sheet(item: sheet.only { $0 == .options || !hasRoom }) { sheet in
+                if sheet == .options {
+                    OptionsSheet(preferences: model.preferences, feedNames: model.feedNames)
+                } else {
+                    TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
                 }
             }
-            results
-        }
-        .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
-        .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
-        .toolbar {
-            if model.plan != nil, model.isSearching {
-                ProgressView()
-            } else if model.isOld {
-                Button("Aggiorna", action: model.searchAgain)
-            }
-        }
-        .onAppear { model.views.append(id) }
-        .onDisappear { model.views.removeAll { $0 == id } }
-        .sheet(item: sheet.only { $0 == .options || !hasRoom }) { sheet in
-            if sheet == .options {
-                OptionsSheet(preferences: model.preferences, feedNames: model.feedNames)
-            } else {
-                TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
-            }
-        }
-        .whileVisible { model.tick() }
-        .whileVisible(id: model.query) { await model.search() }
-        .whileVisible(id: model.earlier) { await load(.earlier) }
-        .whileVisible(id: model.later) { await load(.later) }
-        // The one that the traveller opens is on the map also after coming back.
-        .onChange(of: router.path.last) { _, page in
-            if case .journey(let open) = page { model.showOnMap(open.journey.id) }
-            // Command-F opens the search also over an open sheet.
-            if page != .journeys(model.route) { model.sheet = nil }
-        }
     }
 
     /// For the wheels next to their button. Elsewhere they are a sheet, and of the page: with large text a phone on its side
@@ -67,6 +41,46 @@ struct JourneysScreen: View {
         var route = model.route
         route.time = time
         router.show(route)
+    }
+}
+
+private struct JourneysPage: View {
+    @Bindable var model: JourneysModel
+    /// Open next to the button of the time.
+    let wheels: Binding<JourneysModel.Sheet?>
+    let show: (JourneyRequest.Time) -> Void
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        PanelList {
+            Section {
+                EndsRow(route: model.route, positionDetail: positionDetail)
+                ChoicesRow(model: model, wheels: wheels, chooseTime: show)
+                if let vehicle = model.awayVehicle {
+                    AwayVehicleRow(mode: vehicle.mode, text: vehicle.text, isBack: hasVehicle).labelStyle(.aligned)
+                }
+            }
+            results
+        }
+        .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
+        .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
+        .toolbar {
+            if model.plan != nil, model.isSearching {
+                ProgressView()
+            } else if model.isOld {
+                Button("Aggiorna", action: model.searchAgain)
+            }
+        }
+        .whileVisible { model.tick() }
+        .whileVisible(id: model.query) { await model.search() }
+        .whileVisible(id: model.earlier) { await load(.earlier) }
+        .whileVisible(id: model.later) { await load(.later) }
+        // The one that the traveller opens is on the map also after coming back.
+        .onChange(of: router.path.last) { _, page in
+            if case .journey(let open) = page { model.showOnMap(open.journey.id) }
+            // Command-F opens the search also over an open sheet.
+            if page != .journeys(model.route) { model.sheet = nil }
+        }
     }
 
     private func hasVehicle() {
