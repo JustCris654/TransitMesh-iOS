@@ -44,10 +44,10 @@ final class TripModel {
             let stops = trip.calls.map(\.stop)
             if trip.path != self.trip?.path || stops != self.trip?.calls.map(\.stop) {
                 track = await Track.made(of: trip.path, stops: stops)
-                motion = motion.map { VehicleMotion($0.vehicle, track: track) }
+                motion = motion.map { VehicleMotion($0.vehicle, of: trip, track: track) }
             }
             let isFirst = self.trip == nil
-            if isFirst, let vehicle = reference.vehicle { motion = VehicleMotion(vehicle, track: track) }
+            if isFirst, let vehicle = reference.vehicle { motion = VehicleMotion(vehicle, of: trip, track: track) }
             self.trip = trip
             failure = nil
             let path = MapPath(id: 0, points: trip.path, style: .ride(trip.line.color), stops: trip.calls.map(\.stop.coordinate))
@@ -89,7 +89,11 @@ final class TripModel {
         // A feed can give two vehicles to one run: the first that was seen stays, as long as it has new positions.
         let known = ofRun.first { $0.id == motion?.vehicle.id && $0.measuredAt > .now - Vehicle.doubtAge }
         if let vehicle = known ?? ofRun.max(by: { $0.measuredAt < $1.measuredAt }) {
-            if motion == nil { motion = VehicleMotion(vehicle, track: track) } else { motion?.take(vehicle, at: .now) }
+            if motion == nil {
+                motion = VehicleMotion(vehicle, of: trip, track: track)
+            } else {
+                motion?.take(vehicle, at: .now)
+            }
             show()
         }
         // The feeds have a new position every 30 to 60 seconds: so it is known soon after.

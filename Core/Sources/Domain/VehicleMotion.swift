@@ -23,15 +23,26 @@ public struct VehicleMotion: Hashable, Sendable {
     /// As the last answer had it.
     public private(set) var vehicle: Vehicle
     private let track: Track?
+    /// The stop where it goes, or went when it was last on the track: its position in those of the track.
+    private var stop: Int
     private var start: Place
     private var end: Place
     private var startedAt = Date.distantPast
 
-    /// `track` `nil`: it goes straight from one position to the next.
-    public init(_ vehicle: Vehicle, track: Track? = nil) {
+    /// One that goes straight from one position to the next.
+    public init(_ vehicle: Vehicle) { self.init(vehicle, track: nil) }
+
+    /// `track`: of `trip`. The times of the trip tell where on it the vehicle is, when the line comes to one stop twice.
+    public init(_ vehicle: Vehicle, of trip: Trip, track: Track?) {
+        let next = trip.calls.firstIndex { $0.departure.best.instant > vehicle.measuredAt } ?? trip.calls.count - 1
+        self.init(vehicle, track: track, next: next)
+    }
+
+    fileprivate init(_ vehicle: Vehicle, track: Track?, next stop: Int = 0) {
         self.vehicle = vehicle
         self.track = track
-        end = Place(vehicle, on: track)
+        self.stop = stop
+        end = Place(vehicle, on: track, near: track?.length(of: vehicle.stop, near: stop))
         start = end
     }
 
@@ -41,7 +52,7 @@ public struct VehicleMotion: Hashable, Sendable {
     public mutating func take(_ new: Vehicle, at now: Date) {
         guard new.measuredAt > vehicle.measuredAt else { return }
         let here = place(at: now)
-        var next = Place(new, on: track, after: here.length)
+        var next = Place(new, on: track, near: here.length ?? track?.length(of: new.stop, near: stop))
         if let (last, length) = both(here.length, next.length) {
             // The position is not exact: a vehicle that stands seems to go back and forth.
             if length < last, length > last - 50 {
@@ -57,6 +68,7 @@ public struct VehicleMotion: Hashable, Sendable {
             new.id != vehicle.id || next.measuredAt.timeIntervalSince(here.measuredAt) > 120
             || both(here.length, next.length).map { $1 < $0 } == true
         (vehicle, start, end, startedAt) = (new, isJump ? next : here, next, now)
+        stop = next.length.flatMap { track?.stop(after: $0) } ?? stop
     }
 
     /// `jumps`: where it was last measured, for who does not want moving things.
@@ -86,11 +98,10 @@ private func both(_ one: Double?, _ two: Double?) -> (Double, Double)? {
 }
 
 extension VehicleMotion.Place {
-    /// `after`: where on the track it was before.
-    fileprivate init(_ vehicle: Vehicle, on track: Track?, after last: Double? = nil) {
+    /// `expected`: where on the track it should be, about.
+    fileprivate init(_ vehicle: Vehicle, on track: Track?, near expected: Double?) {
         self.init(coordinate: vehicle.coordinate, heading: vehicle.bearing, measuredAt: vehicle.measuredAt)
-        guard let track, let length = track.length(at: vehicle.coordinate, near: last ?? vehicle.stop.flatMap(track.length))
-        else { return }
+        guard let track, let length = track.length(at: vehicle.coordinate, near: expected ?? 0) else { return }
         self = track.place(at: length, measuredAt: vehicle.measuredAt)
     }
 }
@@ -125,16 +136,19 @@ public struct Track: Hashable, Sendable {
     /// backend joins the stops. Of 40 vehicles 37 were less than 15 metres away, the others more than 100.
     ///
     /// `near`: a line can pass twice at one place, or go back along the same road.
-    fileprivate func length(at position: Coordinate, near expected: Double?) -> Double? {
+    fileprivate func length(at position: Coordinate, near expected: Double) -> Double? {
         let found = path.indices.dropLast().map { position.nearest(from: path[$0], to: path[$0 + 1], startingAt: lengths[$0]) }
         guard let least = found.map(\.away).min(), least < 60 else { return nil }
-        let expected = expected ?? 0
         let passages = found.filter { $0.away < least + 30 }.map(\.length)
         guard let passage = passages.min(by: { abs($0 - expected) < abs($1 - expected) }) else { return nil }
         return found.filter { abs($0.length - passage) < 60 }.min { $0.away < $1.away }?.length
     }
 
-    fileprivate func length(of stop: StopID) -> Double? { stops.firstIndex(of: stop).map { stopLengths[$0] } }
+    /// The one nearest to the stop at `index`: a circular line ends where it starts. That one when the stop is not known.
+    fileprivate func length(of stop: StopID?, near index: Int) -> Double? {
+        let nearest = stops.indices.filter { stops[$0] == stop }.min { abs($0 - index) < abs($1 - index) } ?? index
+        return stopLengths.indices.contains(nearest) ? stopLengths[nearest] : nil
+    }
 
     fileprivate func stop(after length: Double) -> Int? {
         // The length of a bus: one that stands at a stop is not past it.

@@ -18,7 +18,7 @@ import Testing
     let stops = trip.calls.map(\.stop)
     let next = try #require(stops.firstIndex { $0.name == "S. Marcuola-Casino' \"A\"" })
     let track = try #require(await Track.made(of: trip.path, stops: stops))
-    var motion = VehicleMotion(first, track: track)
+    var motion = VehicleMotion(first, of: trip, track: track)
     let now = first.measuredAt + 40
     #expect(motion.place(at: now).coordinate.distance(to: first.coordinate) < 60)
     #expect(motion.place(at: now).measuredAt == first.measuredAt)
@@ -54,4 +54,21 @@ import Testing
     motion.take(second, at: now + 300)
     #expect(motion.place(at: now + 300).coordinate == second.coordinate)
     #expect(motion.nextStop(at: now + 300) == nil)
+
+    // A line that comes back to all of its stops, along the same canal: the times tell on which way the boat is.
+    var circle = trip
+    circle.path += trip.path.reversed()
+    let turn = trip.calls[trip.calls.count - 1].departure.best.instant
+    circle.calls += trip.calls.reversed().dropFirst().map { call in
+        var call = call
+        call.departure.best.instant = turn + turn.timeIntervalSince(call.departure.best.instant)
+        return call
+    }
+    let whole = try #require(await Track.made(of: circle.path, stops: circle.calls.map(\.stop)))
+    for index in [0, next, circle.calls.count - 1 - next, circle.calls.count - 1] {
+        var boat = first
+        (boat.coordinate, boat.stop) = (circle.calls[index].stop.coordinate, circle.calls[index].stop.id)
+        boat.measuredAt = circle.calls[index].departure.best.instant - 20
+        #expect(VehicleMotion(boat, of: circle, track: whole).nextStop(at: boat.measuredAt) == index)
+    }
 }
