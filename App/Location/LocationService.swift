@@ -72,13 +72,14 @@ final class LocationService: NSObject {
 
     /// Where the traveller is now, for a search. When nothing new comes in five seconds, the last one of ten minutes:
     /// indoors it is better than none, but say its age. `nil`: not found in ten seconds, or not allowed.
+    ///
+    /// An approximate one is measured a few times in an hour, so the last one serves for longer, and without the wait.
     func current() async -> Position? {
         let start = Date.now
         func known(for age: TimeInterval) -> Position? {
             position.flatMap { start.timeIntervalSince($0.measuredAt) < age ? $0 : nil }
         }
         if let fresh = known(for: 30) { return fresh }
-        let last = known(for: 600)
         // For someone who listens already and stands still nothing new comes: a new start measures again.
         manager.stopUpdatingLocation()
         listeners += 1
@@ -87,16 +88,16 @@ final class LocationService: NSObject {
             listeners -= 1
             startOrStop()
         }
-        while !Task.isCancelled, permission.isGranted, start.timeIntervalSinceNow > (last == nil ? -10 : -5) {
-            // The first position can be a rough one. An approximate permission gives no better.
-            if let fresh = known(for: 30),
-                fresh.accuracy <= 100 || permission == .approximate || start.timeIntervalSinceNow < -2
-            {
-                return fresh
-            }
+        while !Task.isCancelled, permission.isGranted {
+            let (waited, isApproximate) = (-start.timeIntervalSinceNow, permission == .approximate)
+            // The first position can be a rough one.
+            if let fresh = known(for: 30), fresh.accuracy <= 100 || isApproximate || waited > 2 { return fresh }
+            // Looked at only now: after a launch it is the one that the system has just given.
+            if waited > (isApproximate ? 1 : 5), let last = known(for: isApproximate ? 1800 : 600) { return last }
+            if waited > 10 { return nil }
             try? await Task.sleep(for: .milliseconds(50))
         }
-        return permission.isGranted ? last : nil
+        return nil
     }
 
     private func startOrStop() {
