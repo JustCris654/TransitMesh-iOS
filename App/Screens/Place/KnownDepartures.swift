@@ -35,7 +35,11 @@ nonisolated struct KnownDepartures: Codable {
         _ last: KnownDepartures?, _ board: DepartureBoard, from stops: [StopID], query: PlaceModel.Query, backend: BackendClient
     ) async throws -> KnownDepartures {
         var board = board
-        board.departures += try await lookUp(last?.runs ?? [], missingIn: board, from: stops, backend: backend)
+        do {
+            board.departures += try await lookUp(last?.runs ?? [], missingIn: board, from: stops, backend: backend)
+        } catch is BackendError {
+            // The answer that is here counts all the same, and the next one asks again.
+        }
         return KnownDepartures(last, board, query: query)
     }
 

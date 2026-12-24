@@ -50,7 +50,7 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 
 The backend lists a departure until the vehicle leaves. When an answer does not have a live run any more that should still come, `KnownDepartures` asks for the minutes before now at its stop, where the last prediction of a passed stop is kept: a time in the past says that the vehicle is gone. In 22 minutes of a December morning 72 runs went missing at 18 stops of Rome, Venice, Bolzano and Milan. 66 had left, and the second question found them all. The others had lost their real-time data or their place in the answer, and only such a run keeps its last prediction for a while.
 
-A canceled run is listed until the time of the timetable. When it was late, `KnownDepartures` keeps its row at the last predicted time, as canceled: people still wait for it.
+A canceled run is listed until the time of the timetable. When it was late, `KnownDepartures` keeps its row at the last predicted time, as canceled: people still wait for it. The second question only adds to an answer: when it fails, the answer counts without it.
 
 ### Vehicles that have left
 
