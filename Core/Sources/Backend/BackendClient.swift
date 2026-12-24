@@ -186,19 +186,12 @@ public struct BackendClient: Sendable {
     ) async throws -> JourneyNews? {
         let left = journey.ridesLeft(at: now)
         guard !left.isEmpty else { return nil }
-        // The backend looks for other departures from the arrival of the ride before, and only for the first ride of a question
-        // from now. It gives three that fit, also when they have all left since. So a ride that should have ended, but can
-        // still be late, is a question of its own, and who waits after it gets what leaves now.
-        let ended = alternatives ? left.prefix { journey.shouldHaveEnded($0, at: now) }.count : 0
+        let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
+            "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
+        guard answer.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
         var news = JourneyNews(rides: [:], askedAt: now)
-        for part in [left.prefix(ended), left.dropFirst(ended)] where !part.isEmpty {
-            let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
-                "PlannerService/RefreshItinerary",
-                journey.question(of: Array(part), from: request, alternatives: alternatives, at: now))
-            guard answer.rides.count == part.count else { throw BackendError.broken("other rides than those asked") }
-            for (index, wire) in zip(part, answer.rides) {
-                if let ride = journey.legs[index].ride { news.rides[ride.run] = JourneyNews.Answer(wire, of: ride, at: now) }
-            }
+        for (index, wire) in zip(left, answer.rides) {
+            if let ride = journey.legs[index].ride { news.rides[ride.run] = JourneyNews.Answer(wire, of: ride, at: now) }
         }
         return news
     }

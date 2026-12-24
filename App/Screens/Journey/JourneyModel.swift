@@ -115,9 +115,11 @@ final class JourneyModel {
             || journey.legs.indices.contains(where: showsOthers(of:))
     }
 
-    /// The button that closes the list goes away with the ride.
+    /// The button that closes the list goes away with the ride. So it does after a ride that cannot be taken: what leaves then
+    /// depends on what the traveller takes instead of that one, and the backend gives none, which does not mean that there is
+    /// none.
     private func showsOthers(of ride: Int) -> Bool {
-        details.contains(.departures(ride)) && !journey.isBehind(ride, at: now)
+        details.contains(.departures(ride)) && !journey.isBehindOrLost(ride, at: now)
     }
 
     /// Where no other departure is shown there is none: the server has said so, and not long ago.

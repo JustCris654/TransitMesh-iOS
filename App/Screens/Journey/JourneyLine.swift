@@ -254,7 +254,7 @@ private struct RideRow: View {
                     spoken: String(localized: "\(ride.passes.count) fermate, \(spokenDuration)"), detail: .stops(index),
                     model: model)
             }
-            if !journey.isBehind(index, at: model.now) {
+            if !journey.isBehindOrLost(index, at: model.now) {
                 DetailButton(
                     title: String(localized: "Altre partenze"),
                     spoken: String(localized: "Altre partenze, \(ride.line.spokenName)"),

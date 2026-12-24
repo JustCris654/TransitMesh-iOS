@@ -74,12 +74,6 @@ extension Journey {
         rides.filter { legs[$0].ride?.isOver == false && now < legs[$0].arrival.best.instant + 6 * 3600 }
     }
 
-    /// Its last known arrival was two minutes ago. It can still be late: it is asked for until it `isOver`. One that nobody can
-    /// take has no end: it is asked for with the ride before, to know what else leaves.
-    package func shouldHaveEnded(_ ride: Int, at now: Date) -> Bool {
-        legs[ride].ride?.refusal == nil && legs[ride].arrival.best.instant + RunState.liveLimit <= now
-    }
-
     /// When the traveller can be at the stop where a ride starts: for the first one, by leaving at `earliest`.
     package func canBeAtStop(of index: Int, leaving earliest: Date) -> Date {
         let way = readyAt(index).instant
@@ -101,12 +95,10 @@ extension Journey {
         journey.fitWalks(leaving: hasLeft(at: now) && !startsAtStop ? start : max(start, journey.latestDeparture))
         for (before, change) in zip(rides, journey.changes) {
             guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run] else { continue }
-            // Then the ride before can have been a question of its own: this one knew only when that should have arrived.
-            let isAlone = shouldHaveEnded(before, at: now)
             // Else it was said of other times: those of the timetable, when the last live ones are kept.
-            if !isAlone, let said = update.change, abs(said.spare - change.spare) < 1 { ride.isTightChange = said.isTight }
+            if let said = update.change, abs(said.spare - change.spare) < 1 { ride.isTightChange = said.isTight }
             if !update.alternatives.isEmpty {
-                let arrival = isAlone ? nil : legs[before].ride.flatMap { news.arrival(of: $0.run) }
+                let arrival = legs[before].ride.flatMap { news.arrival(of: $0.run) }
                 ride.alternativesAfter = arrival ?? legs[before].arrival.best.instant
             }
             journey.legs[change.ride].kind = .ride(ride)
