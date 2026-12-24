@@ -61,7 +61,9 @@ struct Rail: View {
 extension View {
     /// A row of the line: its text goes at the right of `rail`.
     func on(_ rail: Rail) -> some View {
-        padding(.leading, Rail.column)
+        // A stack that gets just the height it needs shares it out badly, and cuts the end of a text of two lines.
+        fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, Rail.column)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(alignment: .topLeading) { rail }
             .alignmentGuide(.listRowSeparatorLeading) { _ in Rail.column }
