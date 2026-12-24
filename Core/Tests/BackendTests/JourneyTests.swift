@@ -118,7 +118,7 @@ import Testing
 
 @Test @MainActor func sharedVehiclesAndStations() async throws {
     let everywhere = Area(south: 43, west: 9, north: 46, east: 14)
-    let server = FakeServer(.recorded("shared-vehicles"), .recorded("sharing-stations"))
+    let server = FakeServer(.recorded("shared-vehicles"), .recorded("sharing-stations"), .recorded("sharing-stations"))
     let vehicles = try await server.client.sharedVehicles(in: everywhere, modes: [.bicycle, .bus])
     let question: Transitmesh_V1_ListSharingVehiclesRequest = try server.question(0)
     #expect(question.modes == [.bicycle])
@@ -128,7 +128,9 @@ import Testing
     let stations = try await server.client.sharingStations(in: everywhere, modes: [.bicycle])
     #expect(stations.contains { $0.available[.bicycle, default: 0] > 0 && $0.isRenting && $0.freeDocks != nil })
 
+    #expect(try await server.client.sharingStation(stations[1].id, at: stations[1].coordinate) == stations[1])
+
     // No kind of vehicle is none, not all as an empty filter says to the backend.
     #expect(try await server.client.sharedVehicles(in: everywhere, modes: []).isEmpty)
-    #expect(server.methods.count == 2)
+    #expect(server.methods.count == 3)
 }

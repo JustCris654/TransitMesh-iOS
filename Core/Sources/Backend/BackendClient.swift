@@ -270,6 +270,12 @@ public struct BackendClient: Sendable {
         return try answered(stations, SharingStation.init)
     }
 
+    /// What a station holds now. `nil`: the server does not have it any more.
+    @concurrent
+    public func sharingStation(_ id: SharingStation.ID, at point: Coordinate) async throws -> SharingStation? {
+        try await sharingStations(in: Area(around: point, reach: 100), modes: Set(Mode.shared)).first { $0.id == id }
+    }
+
     /// All the items of a list, page after page.
     private func pages<Item>(
         limit: Int = .max, _ page: (_ token: String) async throws -> (items: [Item], next: String)
