@@ -1,0 +1,316 @@
+import Domain
+import Foundation
+
+/// What stands on the screen: one instruction, and what helps to follow it. The app writes the texts.
+public struct Screen: Hashable, Sendable {
+    public var instruction: Instruction
+    /// The traveller has to act now.
+    public var isAlert = false
+    /// The corrections to offer.
+    public var answers: [Answer] = []
+}
+
+/// The one thing to do now.
+public enum Instruction: Hashable, Sendable {
+    /// After a pause, until a position or some seconds tell where the traveller is.
+    case locating
+    case leave(Leaving)
+    case walk(Walking)
+    /// Back to the stop that they went away from: there is no path. `by`: when to be there again, `nil` when it is late.
+    case goBack(LegEnd, NamedRide, metres: Int, by: ServiceTime?)
+    case wait(Waiting)
+    /// Past the stop but not on the move yet, or long after the departure without a position: only the traveller knows.
+    case askAboard(NamedRide)
+    case ride(Riding)
+    case getOff(GettingOff)
+    case lost(Loss, OtherWays?)
+    case arrived
+
+    public struct Leaving: Hashable, Sendable {
+        /// Of the journey.
+        public var arrival: ServiceTime
+        /// `nil`: it is time.
+        public var minutes: Int?
+        public var ride: NamedRide
+        /// On foot to the stop. `nil`: the journey starts there.
+        public var walking: Int?
+        /// Who leaves now is there just in time.
+        public var isTight: Bool
+        /// The first corner, once it is time.
+        public var turn: Turns?
+    }
+
+    public struct Walking: Hashable, Sendable {
+        public enum Goal: Hashable, Sendable {
+            case destination(arrival: ServiceTime)
+            /// The ride leaves from there in so many minutes.
+            case stop(LegEnd, NamedRide, minutes: Int, Spare)
+        }
+
+        /// How the traveller will be at the stop.
+        public enum Spare: Hashable, Sendable {
+            case early(minutes: Int)
+            case justInTime, tooLate
+        }
+
+        public enum Way: Hashable, Sendable {
+            /// The walk begins behind the traveller.
+            case back
+            case turns(Turns)
+            /// No corner is left, or none is known. The side of the goal, when the backend knows it.
+            case ahead(Side?)
+        }
+
+        public var goal: Goal
+        public var metres: Int
+        public var way: Way
+        public var street: Street?
+        /// From one ride to the next one: minutes until that leaves.
+        public var change: Int?
+        /// The guide does not speak any more: see `Settings.quietAfter`.
+        public var isQuiet: Bool
+    }
+
+    public struct Waiting: Hashable, Sendable {
+        /// Where the vehicle is, by stops.
+        public struct Approach: Hashable, Sendable {
+            /// Before the stop of the traveller. 0: it is at the last one before it.
+            public var stops: Int
+            public var measuredAt: Date
+        }
+
+        public struct Later: Hashable, Sendable {
+            public var departure: ServiceTime
+            /// `nil`: the same.
+            public var otherLine: Line?
+        }
+
+        public var stop: LegEnd
+        public var ride: NamedRide
+        /// `nil`: it is about to come.
+        public var minutes: Int?
+        public var vehicle: Approach?
+        public var later: [Later]
+    }
+
+    public struct Riding: Hashable, Sendable {
+        public var ride: NamedRide
+        public var exit: Exit
+        /// At the stop to get off at, by where the vehicle is.
+        public var arrival: ServiceTime
+        public var change: ChangeWarning?
+    }
+
+    public struct GettingOff: Hashable, Sendable {
+        public enum Moment: Hashable, Sendable {
+            /// After so many stops, with that one. `isSure`: the position says it, not the clock.
+            case after(stops: Int, isSure: Bool)
+            case now
+            /// The signal comes back after the stop, or nobody got off.
+            case passed
+        }
+
+        /// What follows. All `nil`: the destination.
+        public struct Next: Hashable, Sendable {
+            /// Metres on foot.
+            public var walk: Int?
+            public var ride: NamedRide?
+            public var turns: Turns?
+        }
+
+        public var ride: NamedRide
+        public var stop: LegEnd
+        public var moment: Moment
+        /// `nil` when it is not sure any more.
+        public var next: Next?
+        public var change: ChangeWarning?
+    }
+
+    /// What is wrong with the next change. When its ride is lost, what to do instead.
+    public enum ChangeWarning: Hashable, Sendable {
+        case tight(ChangeTime)
+        case canceled(NamedRide, OtherWays?)
+        case lost(NamedRide, OtherWays?)
+    }
+
+    /// How the search of another way stands.
+    public enum OtherWays: Hashable, Sendable {
+        case searching, nothingFound
+        /// See `Guide.proposals`.
+        case found
+    }
+}
+
+/// A correction, as the traveller would say it now.
+public enum Answer: String, Hashable, Sendable {
+    case alreadyAboard, aboard, stillAboard
+    case atStop, stillAtStop
+    /// Not on the ride that has left.
+    case waitingForNext
+    case gotOff
+    case search
+
+    public var tap: Tap {
+        switch self {
+        case .alreadyAboard, .aboard, .stillAboard: .boarded
+        case .atStop, .stillAtStop, .waitingForNext: .atStop
+        case .gotOff: .gotOff
+        case .search: .search
+        }
+    }
+}
+
+extension Guide {
+    public var screen: Screen {
+        if placingSince != nil { return Screen(instruction: .locating) }
+        if let loss { return screen(of: loss) }
+        if phase == .done { return Screen(instruction: .arrived) }
+        if phase == .board, marks.contains(.toldBeforeBoarding) {
+            return Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.aboard, .stillAtStop])
+        }
+        guard let index = rideIndex else { return walking(to: nil) }
+        let isPastStop = phase == .board && isOnLine && (progress.along ?? 0) - track.boardAlong >= Settings.boarded
+        if isRideUnknown || isPastStop {
+            return Screen(instruction: .askAboard(named(index)), answers: [.aboard, .waitingForNext])
+        }
+        return switch phase {
+        case .ready: Screen(instruction: .leave(leaving(for: index)), answers: [.alreadyAboard, .atStop])
+        case .wait: Screen(instruction: .wait(waiting), answers: [.aboard])
+        case .board: Screen(instruction: .wait(waiting), answers: [.aboard, .stillAtStop])
+        case .ride:
+            Screen(
+                instruction: .ride(riding),
+                answers: isChangeLost && proposals?.isEmpty == true ? [.gotOff, .search] : [.gotOff])
+        case .off: Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.gotOff])
+        case .walk, .done: walking(to: index)
+        }
+    }
+
+    private func screen(of loss: Loss) -> Screen {
+        let instruction = Instruction.lost(loss, otherWays)
+        return switch loss {
+        case .passed: Screen(instruction: instruction, isAlert: true, answers: [.gotOff])
+        case .early: Screen(instruction: instruction, answers: [.search, .stillAboard])
+        case .offRoute: Screen(instruction: instruction, answers: [.search, .gotOff, .aboard])
+        case .missed: Screen(instruction: instruction, answers: [.search, .aboard])
+        }
+    }
+
+    private func leaving(for index: Int) -> Instruction.Leaving {
+        let left = seconds(until: leaveAt(for: index))
+        let walk = journey.legs[..<index].map(\.duration).reduce(0, +)
+        let corner = left > 0 ? nil : nextCorners.first { $0.step.action != .arrive }
+        return Instruction.Leaving(
+            arrival: arrivalOnClock, minutes: left > 0 ? minutes(left) : nil, ride: named(index),
+            walking: walk > 0 ? minutes(walk) : nil,
+            isTight: seconds(until: departure(of: index)) - walk < Settings.lateRisk, turn: corner.flatMap { turns([$0]) })
+    }
+
+    /// `index`: the ride to walk to, `nil` on the last walk.
+    private func walking(to index: Int?) -> Screen {
+        let metres = tens(walkLeft)
+        guard let index else {
+            let goal = Instruction.Walking.Goal.destination(arrival: arrivalOnClock)
+            return Screen(
+                instruction: .walk(walking(to: goal, metres: metres, change: nil)), answers: leg > 0 ? [.stillAboard] : [])
+        }
+        let ride = journey.legs[index]
+        let left = seconds(until: departure(of: index))
+        if currentLeg.mode != .walk {
+            let back = left > Settings.busMargin ? ride.departure.best.moved(by: -Settings.busMargin) : nil
+            return Screen(
+                instruction: .goBack(ride.from, named(index), metres: metres, by: back), answers: [.atStop, .aboard])
+        }
+        let margin = progress.shownMargin ?? margin(before: index)
+        let spare: Instruction.Walking.Spare =
+            margin >= Settings.lateRisk ? .early(minutes: minutes(margin)) : margin >= 0 ? .justInTime : .tooLate
+        let goal = Instruction.Walking.Goal.stop(ride.from, named(index), minutes: minutes(left), spare)
+        let isChange = self.ride(before: leg) != nil
+        return Screen(
+            instruction: .walk(walking(to: goal, metres: metres, change: isChange ? minutes(left) : nil)),
+            answers: [.atStop, .aboard])
+    }
+
+    private func walking(to goal: Instruction.Walking.Goal, metres: Int, change: Int?) -> Instruction.Walking {
+        // Off the path and without the steps only the goal is known.
+        let corners = isOnLine ? nextCorners : []
+        let way: Instruction.Walking.Way =
+            if isTurningBack {
+                .back
+            } else if let turns = turns(corners), corners[0].step.action != .arrive {
+                .turns(turns)
+            } else {
+                .ahead(corners.first?.step.direction?.side)
+            }
+        return Instruction.Walking(
+            goal: goal, metres: metres, way: way, street: street, change: change, isQuiet: isQuiet)
+    }
+
+    private var waiting: Instruction.Waiting {
+        let leg = currentLeg
+        let left = seconds(until: leg.departure.best.instant)
+        let later = (leg.ride?.alternatives ?? []).filter { $0.departure.best > leg.departure.best }.prefix(3)
+        return Instruction.Waiting(
+            stop: leg.from, ride: named(self.leg), minutes: left >= Settings.comingNow ? minutes(left) : nil,
+            vehicle: approach,
+            later: later.map {
+                .init(departure: $0.departure.best, otherLine: $0.line.label == leg.ride?.line.label ? nil : $0.line)
+            })
+    }
+
+    /// `nil` once the vehicle is there, or unknown.
+    private var approach: Instruction.Waiting.Approach? {
+        guard let vehicle, vehicle.along < track.boardAlong - Settings.passedStop else { return nil }
+        let between = track.stops[..<track.board].count { $0.along > vehicle.along + Settings.passedStop }
+        return .init(stops: between, measuredAt: vehicle.measuredAt)
+    }
+
+    private var riding: Instruction.Riding {
+        Instruction.Riding(ride: named(leg), exit: exit, arrival: arrivalOnClock(of: exitLeg), change: changeWarning)
+    }
+
+    private var gettingOff: Instruction.GettingOff {
+        let isReached = marks.contains(.reachedExit)
+        let isHere = isReached && isAtExit
+        let isPassed = isReached && !isHere
+        return Instruction.GettingOff(
+            ride: named(leg), stop: currentLeg.to,
+            moment: isPassed ? .passed : isHere ? .now : .after(stops: stopsLeft, isSure: isOnLine),
+            next: isPassed || isChangeLost ? nil : afterRide, change: isPassed ? nil : changeWarning)
+    }
+
+    private var afterRide: Instruction.GettingOff.Next {
+        let next = leg + 1 < journey.legs.count ? journey.legs[leg + 1] : nil
+        let walk = next.flatMap { $0.mode == .walk && Double($0.distance) > Settings.sameStop ? $0.distance : nil }
+        return .init(walk: walk, ride: ride(after: leg).map(named), turns: firstTurns)
+    }
+
+    private var isChangeLost: Bool { change.map { $0.kind != .tight && $0.isSure } ?? false }
+
+    private var changeWarning: Instruction.ChangeWarning? {
+        guard let change, change.isSure else { return nil }
+        return switch change.kind {
+        case .tight: changeTime(before: change.ride).map { .tight($0) }
+        case .canceled: .canceled(named(change.ride), otherWays)
+        case .lost: .lost(named(change.ride), otherWays)
+        }
+    }
+
+    private var otherWays: Instruction.OtherWays? {
+        if search != nil { return .searching }
+        return proposals.map { $0.isEmpty ? .nothingFound : .found }
+    }
+
+    /// The arrival of the journey, on the clock of its end.
+    private var arrivalOnClock: ServiceTime {
+        ServiceTime(instant: journeyArrival, offset: journey.legs[journey.legs.count - 1].arrival.best.offset)
+    }
+
+    func arrivalOnClock(of index: Int) -> ServiceTime {
+        ServiceTime(instant: arrival(of: index), offset: journey.legs[index].arrival.best.offset)
+    }
+}
+
+extension ServiceTime {
+    func moved(by seconds: TimeInterval) -> ServiceTime { ServiceTime(instant: instant + seconds, offset: offset) }
+}
