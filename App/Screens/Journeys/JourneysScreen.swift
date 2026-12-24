@@ -18,12 +18,10 @@ struct JourneysScreen: View {
         .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
         .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
         .toolbar {
-            if model.isOld {
-                if model.isSearching {
-                    ProgressView()
-                } else {
-                    Button("Aggiorna", action: model.searchAgain)
-                }
+            if model.plan != nil, model.isSearching {
+                ProgressView()
+            } else if model.isOld {
+                Button("Aggiorna", action: model.searchAgain)
             }
         }
         .sheet(item: $model.sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in

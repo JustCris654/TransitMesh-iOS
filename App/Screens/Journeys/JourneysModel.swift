@@ -74,6 +74,8 @@ final class JourneysModel {
     @ObservationIgnored private var added: [JourneyPlan.Side] = []
     /// The question that needs no other search: it has an answer, or can have none.
     private var settled: Query?
+    /// The question that got a failure. It is asked again by itself, and nobody waits for that.
+    private var failed: Query?
 
     init(route: Route, services: AppServices) {
         self.route = route
@@ -92,7 +94,8 @@ final class JourneysModel {
         return Query(options: options, isPositionAllowed: !usesPosition || location.permission.isGranted, attempt: attempt)
     }
 
-    var isSearching: Bool { settled != query }
+    /// The traveller waits for an answer.
+    var isSearching: Bool { query.isPositionAllowed && query != settled && query != failed }
 
     /// Too old to choose from. A failure says so in its own way.
     var isOld: Bool {
@@ -131,8 +134,9 @@ final class JourneysModel {
         } catch is CancellationError {
             return nil
         } catch {
+            guard query == self.query else { return nil }
             let failure = error as? BackendError ?? .broken("\(error)")
-            problem = .failed(failure)
+            (problem, failed) = (.failed(failure), query)
             let pause = Refresh.pause(after: failure)
             if pause == nil { settled = query }
             return pause
@@ -161,6 +165,8 @@ final class JourneysModel {
 
     /// After a tap, so the page shows that it searches. An old list stays until the new one is here.
     func searchAgain() {
+        // A tap more would only start it again.
+        guard !isSearching else { return }
         if plan == nil { problem = nil }
         attempt += 1
     }
@@ -187,7 +193,7 @@ final class JourneysModel {
 
     /// An answer for other options is not an answer. Who takes the old ones back asks again.
     private func forget() {
-        (plan, request, problem, shown, settled) = (nil, nil, nil, nil, nil)
+        (plan, request, problem, shown, settled, failed) = (nil, nil, nil, nil, nil, nil)
         added = []
     }
 
