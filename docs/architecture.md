@@ -135,7 +135,7 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 ## Navigation
 
-`Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. An open journey is saved as it stands, with the departures that the traveller has chosen since. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
+`Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. With an open journey it is restored until an hour after the last arrival, because iOS stops the app in the middle of a long ride too. The journey is saved as it stands, with the departures that the traveller has chosen since. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
 
 **One window.** Two stops side by side on an iPad would be natural, but the open pages, the area of the map and the height of the journeys are one key each in UserDefaults: two windows would overwrite each other. So there is one `Router`, which `App` keeps because Command-F needs it.
 

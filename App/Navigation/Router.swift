@@ -153,6 +153,14 @@ final class Router {
         var path: [Page]
         var height: PanelHeight
         var heightsBefore: [PanelHeight]
+
+        /// Who has a journey open makes it, or will: it is needed until an hour after its end, however long it takes.
+        var isOver: Bool {
+            let ends = path.compactMap { page in
+                if case .journey(let open) = page { open.journey.legs.last?.arrival.best.instant } else { nil }
+            }
+            return Date.now.timeIntervalSince(ends.reduce(date, max)) >= Router.savedLimit
+        }
     }
 
     var saved: Data? {
@@ -167,9 +175,7 @@ final class Router {
             return try? JSONEncoder().encode(saved)
         }
         set {
-            guard let newValue, let saved = try? JSONDecoder().decode(Saved.self, from: newValue),
-                Date.now.timeIntervalSince(saved.date) < Self.savedLimit
-            else { return }
+            guard let newValue, let saved = try? JSONDecoder().decode(Saved.self, from: newValue), !saved.isOver else { return }
             path = saved.path
             (height, heightsBefore) = (saved.height, saved.heightsBefore)
         }
