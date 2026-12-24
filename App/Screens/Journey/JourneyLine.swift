@@ -86,7 +86,7 @@ private struct TerminusRow: View {
 /// The name of a stop and its time.
 private struct StopText: View {
     let name: String
-    /// Only when the journey starts on another one.
+    /// Only when what comes before it is of another one.
     var day: String?
     var note: Text?
     let clock: String
@@ -248,7 +248,7 @@ private struct RideRow: View {
     private var arrival: some View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenArrival) {
             StopText(
-                name: leg.to.name,
+                name: leg.to.name, day: leg.arrival.best.day(from: model.now, after: leg.departure.best),
                 note: ride.refusal == .endSkipped
                     ? Text("Non ferma qui").foregroundStyle(.canceled) : newPlatform(of: leg.to),
                 clock: leg.arrival.best.clock, delay: ride.delay(of: leg.arrival, now: model.now),
@@ -300,7 +300,8 @@ private struct RideRow: View {
             case .endSkipped: [leg.to.name, String(localized: "non ferma qui")]
             case .startSkipped, .missed, nil:
                 [
-                    String(localized: "Scendi a \(leg.to.name)"), leg.arrival.best.spokenClock, delay,
+                    String(localized: "Scendi a \(leg.to.name)"),
+                    leg.arrival.best.moment(from: model.now, after: leg.departure.best, isSpoken: true), delay,
                     leg.to.newPlatform?.text(of: ride.line),
                 ]
             }
