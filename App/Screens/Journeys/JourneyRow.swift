@@ -222,14 +222,22 @@ struct JourneyRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            PairLayout(alignment: .firstTextBaseline) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) { times }
-                    VStack(alignment: .leading, spacing: 2) { times }
+            // Never wider than the row: a list cuts both sides of what is, and "11 h" reads as "1 h".
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    times.fixedSize()
+                    Spacer(minLength: 12)
+                    duration.fixedSize()
                 }
-                .layoutPriority(1)
-            } trailing: {
-                if let duration = journey.duration { Text(duration).fontWeight(.medium).fixedSize() }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) { times }.fixedSize()
+                    Spacer(minLength: 12)
+                    duration.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    times
+                    duration
+                }
             }
             FlowLayout {
                 ForEach(journey.steps.indices, id: \.self) { StepView(step: journey.steps[$0]) }
@@ -244,7 +252,7 @@ struct JourneyRow: View {
                     if let label = journey.label { Text(label).fontWeight(.semibold) }
                     if isMarked { Image(systemName: "map.fill") }
                 }
-                .fixedSize()
+                .layoutPriority(1)
             }
             .font(.footnote)
         }
@@ -267,13 +275,20 @@ struct JourneyRow: View {
         }
     }
 
+    @ViewBuilder private var duration: some View {
+        if let duration = journey.duration { Text(duration).fontWeight(.medium) }
+    }
+
+    /// The day goes over its clock when they do not fit side by side.
     private func clock(_ end: JourneySummary.End) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
+        let parts = Group {
             if let day = end.day { Text(day).font(.footnote) }
             Text(end.clock).font(.title3.weight(.semibold)).strikethrough(journey.arrival == nil)
         }
-        .lineLimit(1)
-        .fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) { parts }
+            VStack(alignment: .leading, spacing: 0) { parts }
+        }
     }
 }
 

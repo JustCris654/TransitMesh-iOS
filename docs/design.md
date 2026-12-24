@@ -51,6 +51,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - **Times are always `.primary`.** Small and large tell them apart, not grey: the secondary style of iOS has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)).
 - `.secondary` is for what can be skipped: town, operator, stops already passed.
 - At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides.
+- Nothing is wider than its row: a list puts it in the middle and cuts both sides without a sign, so that "11 h 14 min" reads as "1 h 14 min". `fixedSize` only for what is always short, or inside a `ViewThatFits` that ends with a form that can break.
 - An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.
 
 ## Colour
