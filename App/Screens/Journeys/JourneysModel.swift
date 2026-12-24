@@ -74,7 +74,7 @@ final class JourneysModel {
     let preferences: Preferences
     let location: LocationService
     let feedNames: FeedNames
-    private let saved: SavedPlacesModel
+    let saved: SavedPlacesModel
     private let backend: BackendClient
     /// Those of `plan` and of the search that is running. They can be changed on a page above this one too.
     private var options: JourneyOptions

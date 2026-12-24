@@ -554,11 +554,8 @@ private struct SharedRow: View {
         switch row {
         case .leg: departure.accessibilityAddTraits(.isHeader).on(Rail(above: .walk, ring: ring, below: .shared))
         case .more:
-            let site = model.sites[rental.systemID]
-            if rental.link != nil || site != nil {
-                OperatorButton(name: rental.systemName, link: rental.link, site: site).labelStyle(.titleOnly)
-                    .on(Rail(below: .shared))
-            }
+            OperatorButton(name: rental.systemName, link: rental.link, site: model.sites[rental.systemID])
+                .labelStyle(.titleOnly).on(Rail(below: .shared))
         default: arrival.on(Rail(above: .shared, ring: ring, below: .walk))
         }
     }

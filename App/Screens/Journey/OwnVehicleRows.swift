@@ -130,35 +130,37 @@ struct OwnVehicleRow: View {
 
     // MARK: What the app remembers
 
-    /// On at the place where the vehicle is, as far as the app knows. One vehicle at a time: another place takes its place.
-    private var isHere: Bool {
-        guard let parked = saved.places.parked, parked.mode == ride.mode,
-            parked.coordinate.distance(to: place.coordinate) < 5
-        else { return false }
-        // One of another day, that nobody has taken back in the app: this journey leaves it there again.
-        return isTaken || abs(parked.since.instant.distance(to: time.instant)) < 12 * 3600
-    }
-
     @ViewBuilder private var memory: some View {
         if isTaken {
-            if isHere {
-                Button {
-                    saved.change { $0.parked = nil }
-                } label: {
-                    Text("Ho ripreso \(ride.mode.ownShortName)").frame(minHeight: 44).contentShape(.rect)
-                }
-                .buttonStyle(.borderless)
+            Button {
+                saved.change { $0.parked = nil }
+            } label: {
+                Text("Ho ripreso \(ride.mode.ownShortName)").frame(minHeight: 44).contentShape(.rect)
             }
+            .buttonStyle(.borderless)
         } else {
+            // One vehicle at a time: another place takes the place of this one.
             Toggle(
                 "Ricorda che \(ride.mode.ownShortName) è qui",
                 isOn: Binding {
-                    isHere
+                    journey.vehiclePlace(at: index, is: saved.places.parked)
                 } set: { isHere in
                     let parked = isHere ? journey.parked(at: index) : nil
                     saved.change { $0.parked = parked }
                 }
             )
         }
+    }
+}
+
+nonisolated extension Journey {
+    /// Whether the app remembers the own vehicle at the parking place of the leg at `index`.
+    func vehiclePlace(at index: Int, is parked: ParkedVehicle?) -> Bool {
+        let leg = legs[index]
+        guard let parked, parked.mode == leg.mode else { return false }
+        if leg.from.isVehiclePlace { return parked.coordinate.distance(to: leg.from.coordinate) < 5 }
+        // One of another day, that nobody has taken back in the app: this journey leaves it there again.
+        return parked.coordinate.distance(to: leg.to.coordinate) < 5
+            && abs(parked.since.instant.distance(to: leg.arrival.best.instant)) < 12 * 3600
     }
 }

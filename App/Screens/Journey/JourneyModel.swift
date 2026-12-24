@@ -23,7 +23,7 @@ final class JourneyModel {
         /// Between two rides without a walk. The number is that of the second one.
         case change(Int)
         case leg(Int)
-        /// What a leg has more, after a tap.
+        /// What else there is to do with a leg. Only where there is something: a row without content is a black line.
         case more(Int)
         case pass(Int, Int), direction(Int, Int, WalkDirection), other(Int, RunID), noOther(Int), allOperators(Int)
         case arrival(Int)
@@ -196,13 +196,17 @@ final class JourneyModel {
                     rows.append(.allOperators(index))
                 }
                 rows.append(.arrival(index))
-            case .shared:
-                rows += [.leg(index), .more(index)]
+            case .shared(let rental):
+                rows.append(.leg(index))
+                if rental.link != nil || sites[rental.systemID] != nil { rows.append(.more(index)) }
                 if !leg.endsAtDestination { rows.append(.arrival(index)) }
             case .own:
                 if let change = journey.change(at: index) { rows.append(.change(change.ride)) }
                 // What the app remembers is under the place where the vehicle is.
-                if leg.from.isVehiclePlace { rows += [.parking(index), .more(index)] }
+                if leg.from.isVehiclePlace {
+                    rows.append(.parking(index))
+                    if journey.vehiclePlace(at: index, is: list.saved.places.parked) { rows.append(.more(index)) }
+                }
                 rows.append(.leg(index))
                 if details.contains(.directions(index)) {
                     rows += leg.directions.enumerated().map { .direction(index, $0, $1) }
