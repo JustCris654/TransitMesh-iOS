@@ -13,7 +13,7 @@ Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [Trans
 | Texts of the code into the String Catalog | `scripts/strings.sh` |
 | Messages of the API, after a change of the contract | `scripts/generate.sh <checkout of the backend>` |
 | Recorded answers of the tests, by day | `scripts/record.sh <address of a backend>` |
-| Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Tests` |
+| Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Sources/Guidance Core/Tests` |
 
 The build goes to `build/`, which git ignores. Measure only with `-configuration Release`.
 
@@ -25,8 +25,9 @@ The build goes to `build/`, which git ignores. Measure only with `-configuration
 | --- | --- | --- |
 | `Core/Sources/Domain` | Our types and the rules | Foundation |
 | `Core/Sources/Backend` | Calls, wire format, places on disk | Domain, SwiftProtobuf |
+| `Core/Sources/Guidance` | Where a traveller is on a journey, and what to tell them | Domain |
 | `Core/Proto`, `Core/Sources/Backend/Generated` | Copy of the contract and its messages: written by the script, never by hand | |
-| `Core/Tests` | Whole flows against recorded answers | |
+| `Core/Tests` | Whole flows against recorded answers, whole journeys with simulated travellers | |
 | `App/Map` | The only folder that draws with MapKit | |
 | `App/Navigation` | Router, pages, panel | |
 | `App/Design` | Rows, badges, texts for times and distances | |

@@ -7,7 +7,7 @@ The decisions, their alternatives and the reasons. The evidence is in [research/
 | # | Decision | Alternatives | Why |
 | --- | --- | --- | --- |
 | 1 | SwiftUI with small `@Observable` models, no framework | TCA, MVVM everywhere | One developer; Apple's current samples do the same |
-| 2 | One Xcode project written by hand, one local package `Core` with two modules | One target; a package for each feature | Network and rules stay off the main actor and away from views, and are tested without a simulator |
+| 2 | One Xcode project written by hand, one local package `Core` with three modules | One target; a package for each feature | Network, rules and guidance stay off the main actor and away from views, and are tested without a simulator |
 | 3 | gRPC-web over `URLSession`, messages by SwiftProtobuf | Connect-Swift, grpc-swift 2 | Smallest, the network of the system, one dependency ([measured](research/api-client.md)) |
 | 4 | MapKit through `MKMapView`, not the SwiftUI `Map` | SwiftUI `Map`, MapLibre Native | With the 7,041 stops of Rome the SwiftUI `Map` loses 230 to 630 ms of each second, `MKMapView` 0 to 5 ([measured](research/map-engine.md)). MapLibre moves as well with half the memory, but costs three times the CPU while vehicles move on a still map, needs tiles from somebody and a style to maintain, adds 3.2 MB, and gives nothing to VoiceOver |
 | 5 | A map that stays, one panel: system sheet on iPhone upright, column elsewhere | Tab bar; custom panel | Tried in a prototype: keyboard, nested pages, second sheet, rotation all work |
@@ -24,16 +24,18 @@ UITests/                 XCTest, 3 to 5 flows and the accessibility audit
 Config/App.xcconfig      committed settings; includes Config/Local.xcconfig, which git ignores
 Core/Sources/Domain/     our types and the rules, Foundation only
 Core/Sources/Backend/    transport, generated messages, conversion to Domain, caches
-Core/Tests/              flows against recorded answers
+Core/Sources/Guidance/   where a traveller is on a journey, and what to tell them
+Core/Tests/              flows against recorded answers, journeys with simulated travellers
 scripts/                 generate the messages, record answers, check everything
 ```
 
 Rules between the parts:
 
 - `Domain` imports only Foundation. It must stay small, because the extension of the Live Activity will import it.
+- `Guidance` imports only `Domain`. It knows no clock, no sensor and no network.
 - `Backend` knows the wire format, nobody else does. The generated types are `internal` or `package`, never public.
 - `App` never sees an RFC 3339 string, an encoded polyline or a page token.
-- Texts for people live in `App`. `Domain` and `Backend` return values and error cases.
+- Texts for people live in `App`. The modules of `Core` return values and error cases.
 
 ## Concurrency
 
@@ -156,15 +158,32 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 
 A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now: once an hour, and at each refresh while the server runs without the feed of the stop. The page of a stop asks it too before it says that nothing leaves: its place can come from the phone, a week old.
 
-## Live guidance, later
+## Live guidance
 
-Nothing is built now. These choices keep the door open:
+The engine is there, in `Guidance`. What feeds it (positions, notifications, a Live Activity) and its screen are not built yet.
 
-1. A journey is `Codable` and complete on its own: it can be saved when the guidance starts and resumed after a restart.
-2. Services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI.
-3. One location service gives positions of our own type. The views never touch Core Location.
-4. The engine will be a pure function in `Domain`: state and event in, new state and actions out, no clock, no sensor, no network. The recorded tracks of the web version will be its tests.
-5. The page of a journey has a place for "Avvia".
+`Guide` is a value: the journey and where the traveller is on it. `take(event, at: time)` changes it and returns the messages to give, so the same events make the same guidance, also those of a recorded journey. It is a port of the engine of the web app (`web/src/guidance`, December 2026), with its thresholds and the order of its decisions. Every threshold is in `Settings.swift` with its reason.
+
+- **What goes in:** a position, the clock every second, the news of the rides, the line of a trip, the journeys that a search found, a tap.
+- **What comes out:** `messages` once, `screen` with one instruction at each moment, `notes`, the traveller on the map, and `needs`: which rides to ask the backend for, how often, and what to search. All of them are values, and the app writes the sentences.
+- **One truth about the rides.** Times, states and the ways to change them are those of `Journey.updated(with:)`, the same as on the page of an open journey. The guide adds what only it knows: how late the vehicle is on which the traveller sits, by the positions.
+- **The app sleeps.** After 20 seconds without an event the guide takes nothing for granted. It first finds the traveller again, with the delay that the vehicle had before, and asks when two places are as likely. So the events must go on while a guidance runs, also when nobody moves.
+- **Saved** as JSON with a version, at any moment. A guidance of more than 12 hours ago is not taken up again.
+- **A journey with a shared vehicle** has no guidance.
+
+Its tests are the travellers of the web app, with the same errors of their positions, on the same five plans. The two engines were also compared second by second on 1,048 simulated journeys, with pauses, lost signals, delays, cancellations and wrong taps: 918 are equal in every message and in every value on the screen. The others differ by rounding, where a distance or a moment falls on the other side of a limit, and for these reasons:
+
+| Where | Web | Here | Why |
+| --- | --- | --- | --- |
+| A path that goes back over itself, as at a pier | The place on it comes from rounding, and the second corner is often not told | The first place that is not behind the traveller | Nobody turns back |
+| Another journey is chosen on a late vehicle | Its delay counts twice until the next answer | Once | The backend finds it with the delay in it |
+| A tap that comes a moment too late | "Sono sceso" can leave out the walk that has just begun | No effect | The screen does not offer it any more |
+| A ride whose real-time data ends after its departure | The timetable, after two minutes | The last times that were known | As on the page of the journey |
+| The clock of the phone jumps ahead | Goes on | As after a pause | The events are the only clock that the guide has |
+
+Nothing of it was tried in the street. Known limits, of both: no alert for the next stop on a crossing of one or two minutes; "Perdi il..." can be wrong for who walks faster than the plan; who waits 80 to 150 m from the point of a station can be taken as on board after a pause.
+
+For the parts to come: services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI. One location service gives positions of our own type. The page of a journey has a place for "Avvia".
 
 ## Budgets
 
@@ -191,6 +210,7 @@ Signposts mark launch to map, query to results, tap to departures and answer to 
 ## Tests
 
 - **Flows in `Core`** (Swift Testing, `swift test`, no simulator): the real client with recorded answers of the real backend, from the request to what the screen will show. One for each question: places, search, stop page, plan, trip, shared vehicles, failures.
+- **Journeys in `Core`**: a simulated traveller makes a real plan second by second, and the test compares what the guidance said. Each one is a whole journey.
 - **UI tests** (XCTest), with the recorded answers in their own bundle, because an app in the simulator may not read the folders of the Mac, and with settings and files of their own (`TestHooks`), so that they neither find nor leave anything in the app: from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
 - **By hand**: VoiceOver on every new page, the largest text, dark mode, a phone on its side.
 

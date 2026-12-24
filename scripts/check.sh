@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift format lint --strict --recursive --parallel App UITests Core/Package.swift Core/Tests \
-    Core/Sources/Domain $(find Core/Sources/Backend -name '*.swift' -not -path '*/Generated/*')
+    Core/Sources/Domain Core/Sources/Guidance $(find Core/Sources/Backend -name '*.swift' -not -path '*/Generated/*')
 if LC_ALL=C git grep -nI --untracked $'\xe2\x80\x94' -- . ; then echo "em dash found"; exit 1; fi
 
 swift test --package-path Core --quiet
