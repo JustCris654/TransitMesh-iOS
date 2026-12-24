@@ -42,10 +42,13 @@ nonisolated enum LayerNotice: Hashable {
     case failed(Layer, BackendError)
     case tooFar(Layer)
     case empty(Layer)
+    /// There are only vehicles of means that the traveller has hidden.
+    case hidden
 
     var layer: Layer {
         switch self {
         case .loading(let layer), .failed(let layer, _), .tooFar(let layer), .empty(let layer): layer
+        case .hidden: .vehicles
         }
     }
 }

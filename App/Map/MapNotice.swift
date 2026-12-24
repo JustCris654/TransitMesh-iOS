@@ -32,6 +32,7 @@ struct MapNotice: View {
                         failure, failure == .offline ? "Sei offline: mancano i \(layer.name)" : "Mancano i \(layer.name)"))
             case .layer(.tooFar(let layer)): card(Text(Self.tooFar(layer)))
             case .layer(.empty(let layer)): card(Text(Self.empty(layer)))
+            case .layer(.hidden): card(Text(Self.hidden))
             }
         }
         .animation(.default, value: shown)
@@ -42,6 +43,7 @@ struct MapNotice: View {
                 if !Task.isCancelled { shown = content }
             case .layer(.tooFar(let layer)): await tell(.tooFar(layer), Self.tooFar(layer))
             case .layer(.empty(let layer)): await tell(.empty(layer), Self.empty(layer))
+            case .layer(.hidden): await tell(.hidden, Self.hidden)
             case .failed, .layer(.failed), nil: shown = content
             }
         }
@@ -71,6 +73,8 @@ struct MapNotice: View {
     }
 
     private static func empty(_ layer: LayerNotice.Layer) -> String { String(localized: "Qui non ci sono \(layer.name)") }
+
+    private static var hidden: String { String(localized: "Qui ci sono solo mezzi che hai nascosto") }
 
     private func loading(_ text: LocalizedStringKey) -> some View {
         HStack {

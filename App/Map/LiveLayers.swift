@@ -157,8 +157,10 @@ final class LiveLayers {
     /// Why a layer shows nothing there, first of one that has failed.
     var notices: [LayerNotice] {
         let shared = sharedLoader.content?.parts.contains { reach.contains($0.point) } == true
+        let vehicles =
+            areVehiclesHidden ? .hidden : notice(.vehicles, isNear: showsVehicles, vehicleLoader, isEmpty: vehicleCount == 0)
         let all = [
-            layers.showsVehicles ? notice(.vehicles, isNear: showsVehicles, vehicleLoader, isEmpty: vehicleCount == 0) : nil,
+            layers.showsVehicles ? vehicles : nil,
             layers.showsSharing ? notice(.sharing, isNear: showsShared, sharedLoader, isEmpty: !shared) : nil,
         ].compactMap(\.self)
         let failed = all.filter { if case .failed = $0 { true } else { false } }
@@ -174,15 +176,20 @@ final class LiveLayers {
         return loader.isHeld && !isEmpty ? nil : loader.isFresh ? .empty(layer) : .loading(layer)
     }
 
-    private var vehicleCount: Int {
+    private var vehicleCount: Int { count(vehicles.others) }
+
+    /// There are some, and all of them are of means that the traveller has hidden.
+    private var areVehiclesHidden: Bool { vehicleLoader.isHeld && vehicleCount == 0 && count(vehicleLoader.content ?? []) > 0 }
+
+    private func count(_ vehicles: [MapVehicle]) -> Int {
         let now = Date.now
-        return vehicles.others.count { !$0.motion.isLost(at: now) && reach.contains($0.point) }
+        return vehicles.count { !$0.motion.isLost(at: now) && reach.contains($0.point) }
     }
 
     /// What is there, for VoiceOver. That there is nothing only when it is sure.
     var summary: [String] {
         let (vehicles, shared) = (vehicleCount, shared.count(in: reach))
-        let areVehiclesKnown = showsVehicles && (vehicles > 0 || vehicleLoader.isFresh)
+        let areVehiclesKnown = showsVehicles && (vehicles > 0 || vehicleLoader.isFresh && !areVehiclesHidden)
         let areSharedKnown = showsShared && (shared > 0 || sharedLoader.isFresh)
         return (areVehiclesKnown ? [String(localized: "\(vehicles) mezzi in tempo reale")] : [])
             + (areSharedKnown ? [String(localized: "\(shared) mezzi condivisi")] : [])
