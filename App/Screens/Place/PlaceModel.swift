@@ -55,7 +55,7 @@ final class PlaceModel {
 
     /// Remembered apart for large stations and for the other stops.
     func choose(_ order: DepartureOrder) {
-        UserDefaults.standard.set(order.rawValue, forKey: orderKey)
+        AppServices.settings.set(order.rawValue, forKey: orderKey)
         setOrder(order)
         Task { await show() }
     }
@@ -149,7 +149,7 @@ final class PlaceModel {
 
     private func found(_ place: Place) {
         self.place = place
-        setOrder(UserDefaults.standard.string(forKey: orderKey).flatMap(DepartureOrder.init) ?? (isLarge ? .time : .line))
+        setOrder(AppServices.settings.string(forKey: orderKey).flatMap(DepartureOrder.init) ?? (isLarge ? .time : .line))
     }
 
     private func setOrder(_ order: DepartureOrder) {

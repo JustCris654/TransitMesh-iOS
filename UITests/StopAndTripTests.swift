@@ -52,7 +52,7 @@ final class StopAndTripTests: XCTestCase {
     }
 
     func testDeparturesStayWhenTheServerStops() throws {
-        let app = launch(page: Self.piazzaleRoma, order: "line", arguments: ["-answersOnce"])
+        let app = launch(page: Self.piazzaleRoma, arguments: ["-answersOnce", "-departures.order.large", "line"])
         let departures = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '"))
         XCTAssertTrue(departures.firstMatch.waitForExistence(timeout: 10))
 

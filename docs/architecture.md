@@ -156,7 +156,7 @@ Signposts mark launch to map, query to results, tap to departures and answer to 
 ## Tests
 
 - **Flows in `Core`** (Swift Testing, `swift test`, no simulator): the real client with recorded answers of the real backend, from the request to what the screen will show. One for each question: places, search, stop page, plan, trip, shared vehicles, failures.
-- **UI tests** (XCTest), with the recorded answers in their own bundle, because an app in the simulator may not read the folders of the Mac: from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
+- **UI tests** (XCTest), with the recorded answers in their own bundle, because an app in the simulator may not read the folders of the Mac, and with settings and files of their own (`TestHooks`), so that they neither find nor leave anything in the app: from the home to a stop, from a search to a journey detail and back, without a network. Each one ends with the accessibility audit of the page.
 - **By hand**: VoiceOver on every new page, the largest text, dark mode, a phone on its side.
 
 Recorded answers come from open feeds only, with a script that makes them again.

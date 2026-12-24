@@ -8,7 +8,7 @@ final class JourneyTests: XCTestCase {
     }
 
     func testJourneysOptionsAndBack() throws {
-        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", ""])
+        let app = launch(page: Self.mestreToLido)
         let journeys = journeys(in: app)
         XCTAssertTrue(journeys.firstMatch.waitForExistence(timeout: 10))
         try audit(app)
@@ -45,7 +45,7 @@ final class JourneyTests: XCTestCase {
     }
 
     func testAFailureIsNotAnEmptyList() throws {
-        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", "", "-answersOnce"])
+        let app = launch(page: Self.mestreToLido, arguments: ["-answersOnce"])
         let journeys = journeys(in: app)
         XCTAssertTrue(journeys.firstMatch.waitForExistence(timeout: 10))
         let first = journeys.firstMatch.label

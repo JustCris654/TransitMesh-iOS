@@ -20,13 +20,25 @@
         /// `-noStops`: the timetables of the server have nothing any more.
         nonisolated static let noStops = ProcessInfo.processInfo.arguments.contains("-noStops")
 
-        /// Where the app writes instead of `folder`. With recorded answers each launch starts empty, and leaves nothing: the
-        /// one recorded place would stay as all the places of its cell, also for the real server.
+        /// Where the app keeps its settings and writes instead of `folder`. With recorded answers each launch starts empty, and
+        /// touches nothing of the real ones: the one recorded place would stay as all the places of its cell, and the next
+        /// launch would open the last page of a test.
         static func folder(for folder: URL) -> URL {
             answers == nil ? folder : temporaryFolder.appending(path: folder.lastPathComponent)
         }
 
-        private static let temporaryFolder = URL.temporaryDirectory.appending(path: "test-\(UUID())")
+        private static let temporaryFolder = {
+            let folder = URL.temporaryDirectory.appending(path: "test")
+            try? FileManager.default.removeItem(at: folder)
+            return folder
+        }()
+
+        /// `nil`: those of the app.
+        static let settings: UserDefaults? = {
+            guard answers != nil else { return nil }
+            UserDefaults.standard.removePersistentDomain(forName: "test")
+            return UserDefaults(suiteName: "test")
+        }()
 
         /// `nil`: the one of the app.
         static let session: URLSession? = {

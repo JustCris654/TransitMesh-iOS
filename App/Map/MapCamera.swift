@@ -32,7 +32,7 @@ final class MapCamera {
 
     init(map: ContainedMap) {
         self.map = map
-        let saved = UserDefaults.standard.data(forKey: Self.savedKey).flatMap { try? JSONDecoder().decode(Area.self, from: $0) }
+        let saved = AppServices.settings.data(forKey: Self.savedKey).flatMap { try? JSONDecoder().decode(Area.self, from: $0) }
         isRestored = saved != nil
         target = .area((saved ?? Self.italy).mapRect)
     }
@@ -145,7 +145,7 @@ final class MapCamera {
 
     /// For the next launch.
     func save(_ rect: MKMapRect) {
-        if let area = try? JSONEncoder().encode(Area(rect)) { UserDefaults.standard.set(area, forKey: Self.savedKey) }
+        if let area = try? JSONEncoder().encode(Area(rect)) { AppServices.settings.set(area, forKey: Self.savedKey) }
     }
 
     private func moveToTarget(animated: Bool) {

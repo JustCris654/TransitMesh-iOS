@@ -7,9 +7,8 @@ final class MapTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.resetAuthorizationStatus(for: .location)
-        // No recorded answer: every request fails. No saved area: the map shows the whole of Italy.
+        // No recorded answer: every request fails.
         app.launchEnvironment = ["recordedAnswers": "{}"]
-        app.launchArguments = ["-open pages", "", "-mapArea", ""]
         app.launch()
         XCTAssertTrue(app.staticTexts["Mancano delle fermate"].waitForExistence(timeout: 10))
 

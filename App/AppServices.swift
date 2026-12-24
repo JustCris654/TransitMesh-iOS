@@ -17,6 +17,12 @@ struct AppServices {
     private static let location = LocationService()
     private static let saved = SavedPlacesModel(folder: folder(.applicationSupportDirectory))
     static let placesFolder = folder(.cachesDirectory.appending(path: "places"))
+    /// All that the app keeps in UserDefaults.
+    #if DEBUG
+        static let settings = TestHooks.settings ?? .standard
+    #else
+        static let settings = UserDefaults.standard
+    #endif
 
     init(server: URL = ServerAddress.current) {
         let addressServer = ServerAddress.built("AddressServerURL")
@@ -47,7 +53,7 @@ enum ServerAddress {
 
     /// The one of the developer settings, else the one of the build.
     static var current: URL {
-        UserDefaults.standard.string(forKey: settingsKey).flatMap { URL(string: $0) } ?? built("ServerURL")
+        AppServices.settings.string(forKey: settingsKey).flatMap { URL(string: $0) } ?? built("ServerURL")
     }
 
     /// From Config/Local.xcconfig, through a key of Info.plist.
@@ -57,11 +63,11 @@ enum ServerAddress {
         return address
     }
 
-    static var isChosen: Bool { UserDefaults.standard.string(forKey: settingsKey) != nil }
+    static var isChosen: Bool { AppServices.settings.string(forKey: settingsKey) != nil }
 
     /// `nil`: back to the one of the build. The saved places belong to the old server.
     static func choose(_ address: URL?) {
-        UserDefaults.standard.set(address?.absoluteString, forKey: settingsKey)
+        AppServices.settings.set(address?.absoluteString, forKey: settingsKey)
         try? FileManager.default.removeItem(at: AppServices.placesFolder)
     }
 }

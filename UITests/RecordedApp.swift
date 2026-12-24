@@ -20,11 +20,10 @@ extension XCTestCase {
         XCTAssertEqual(issues, [])
     }
 
-    func launch(page: String? = nil, order: String = "time", arguments: [String] = []) -> XCUIApplication {
+    func launch(page: String? = nil, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = ["recordedAnswers": Self.recordedAnswers]
-        // Nothing is left of the test before.
-        app.launchArguments = ["-open pages", "", "-departures.order.large", order] + arguments
+        app.launchArguments = arguments
         app.resetAuthorizationStatus(for: .location)
         if let page { app.launchArguments += ["-openPage", page] }
         // A flow that stopped before can have left the phone on its side.

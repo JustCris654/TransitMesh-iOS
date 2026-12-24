@@ -17,7 +17,7 @@ struct RootView: View {
     /// The right edge of the column.
     @State private var columnEdge: CGFloat = 0
     /// Not `SceneStorage`, which is lost with the process: the app has one scene.
-    @AppStorage("open pages") private var saved: Data?
+    @AppStorage("open pages", store: AppServices.settings) private var saved: Data?
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.scenePhase) private var phase
