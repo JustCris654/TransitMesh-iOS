@@ -41,6 +41,8 @@ struct JourneysScreen: View {
         // The one that the traveller opens is on the map also after coming back.
         .onChange(of: router.path.last) { _, page in
             if case .journey(let open) = page { model.showOnMap(open.journey.id) }
+            // Command-F opens the search also over an open sheet.
+            if page != .journeys(model.route) { model.sheet = nil }
         }
     }
 

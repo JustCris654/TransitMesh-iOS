@@ -8,7 +8,7 @@ struct SearchField: ToolbarContent {
     /// Whether the traveller searches, also when the keyboard is closed to read the results.
     @Binding var isActive: Bool
     /// A new one opens the keyboard again.
-    var number = 0
+    let number: Int
     /// Whether the keyboard opens with the field.
     var opensKeyboard = false
 
@@ -54,8 +54,9 @@ private struct SystemField: UIViewRepresentable {
         if field.text != text { field.text = text }
         guard isActive != context.coordinator.isActive || isNew else { return }
         context.coordinator.isActive = isActive
-        // Not while SwiftUI updates: the keyboard changes the layout.
-        Task { if isActive { (field as? Field)?.openKeyboard() } else { field.resignFirstResponder() } }
+        // Not while SwiftUI updates: the keyboard changes the layout. A field under an open page has no window, and must not
+        // open it when the traveller comes back.
+        Task { if !isActive { field.resignFirstResponder() } else if field.window != nil { field.becomeFirstResponder() } }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView field: UISearchTextField, context: Context) -> CGSize? {
@@ -90,15 +91,11 @@ private struct SystemField: UIViewRepresentable {
     private final class Field: UISearchTextField {
         var opensKeyboard = false
 
-        /// When a page is still over the field, as soon as it is gone.
-        func openKeyboard() {
-            opensKeyboard = window == nil
-            if window != nil { becomeFirstResponder() }
-        }
-
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if window != nil, opensKeyboard { openKeyboard() }
+            guard window != nil, opensKeyboard else { return }
+            opensKeyboard = false
+            becomeFirstResponder()
         }
     }
 }

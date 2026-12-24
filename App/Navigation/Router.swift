@@ -22,14 +22,26 @@ final class Router {
     }
     private var heightBeforeSearch: PanelHeight?
 
-    /// A new number puts the cursor into the field, also when the search is open and the keyboard was closed.
+    /// A new number puts the cursor into the field in sight, also when the keyboard was closed.
     private(set) var searchNumber = 0
 
-    /// From any page.
+    /// From any page. It opens over it, and "back" finds it as it was: a journey, or the choice of its start. A page with a
+    /// search field only gets the cursor there.
     func openSearch() {
-        path = []
-        isSearching = true
+        switch path.last {
+        case nil: isSearching = true
+        case .search: break
+        // In the place of the map under the pin, for the same choice.
+        case .pointPicker(let goal): openPage(of: goal)
+        default: openPage(of: .destination)
+        }
         searchNumber += 1
+
+        func openPage(of goal: SearchGoal) {
+            // One that is already open further down has a text, and with a text the keyboard stays closed.
+            models[.search(goal)] = nil
+            path.append(.search(goal))
+        }
     }
 
     private var homeHeight: PanelHeight {

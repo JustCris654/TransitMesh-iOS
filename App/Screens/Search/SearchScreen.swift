@@ -5,12 +5,17 @@ struct SearchScreen: View {
     let goal: SearchGoal
     @Bindable var model: SearchModel
 
+    @Environment(Router.self) private var router
     @State private var isActive = true
 
     var body: some View {
         SearchList(goal: goal, model: model)
             .navigationTitle(title)
-            .toolbar { SearchField(text: $model.text, prompt: prompt, isActive: $isActive, opensKeyboard: model.text.isEmpty) }
+            .toolbar {
+                SearchField(
+                    text: $model.text, prompt: prompt, isActive: $isActive, number: router.searchNumber,
+                    opensKeyboard: model.text.isEmpty)
+            }
     }
 
     private var title: LocalizedStringKey {
