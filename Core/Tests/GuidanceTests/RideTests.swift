@@ -166,6 +166,82 @@ extension Plan {
     #expect(alerts.count == named.count && alerts.allSatisfy { $0.id == "passed" })
 }
 
+/// As told: off at the next stop, and on foot from there.
+@Test func theWayBackFromAStopTooFar() throws {
+    let plan = try Plan(named: "rovereto-marco-1")
+    let track = plan.track(1)
+    let end = plan.journey.legs[2].to.coordinate
+    var play = Play(plan, from: at("16:28:00")) { $0.stay(80).walk(0).ride(1, stopsMore: 2).walk(to: end).stay(60) }
+    let missed = longHop[1..<longHop.count - 1] + ["passed"]
+    let played = play.run()
+    #expect(played.ids == missed + ["arrived"])
+    // Only what is much faster than on foot is worth a proposal.
+    let passed = try #require(played.first("passed")).at
+    let walk = try #require(played.phases.last { $0.phase == .walk }).at
+    let onFoot = play.run(until: walk + 5).guide
+    #expect(walk > passed && onFoot.loss == nil && onFoot.alert == nil && !onFoot.isWayNeeded)
+    #expect(onFoot.screen.answers == [.stillAboard])
+
+    // On foot to the stop, and back with a bus on the same road.
+    var back = Traveller(plan, from: play.start).stay(80).walk(0).ride(1, stopsMore: 2)
+        .walk(to: track.stops[track.alight + 1].coordinate).stay(60)
+    let from = track.path.nearest(to: back.position(at: back.now)).along
+    for along in stride(from: from, to: track.alightAlong, by: -40) {
+        back = back.walk(to: track.path.point(at: along)!, speed: 9)
+    }
+    play.traveller = back
+    #expect(play.run().ids == missed + ["arrived"])
+
+    // Still on board, in a jam that looks like a walk: once the bus goes on, the alert is there again with the next stop.
+    play.traveller = Traveller(plan, from: play.start).stay(80).walk(0)
+        .ride(1, stopsMore: 3, jam: (hop: track.alight - track.board + 1, metres: 90))
+    let jam = play.run()
+    #expect(jam.ids == missed + ["passed"] && jam.guide.loss?.isPassed == true)
+}
+
+/// The bus is told not to go as far as the stop of the traveller, while they are on it.
+@Test func aSkippedExit() throws {
+    let plan = try Plan(named: "mestre-venezia-4l")
+    let (calls, alight) = (plan.trips[0].calls, try #require(plan.journey.legs[1].ride).alight)
+    var play = try busPlay(plan) {
+        $0.stay(80).walk(0).ride(1).leaving(at: at("17:11:55")).walk(to: plan.journey.legs[2].to.coordinate).stay(60)
+    }
+    func answer(until end: Date) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
+        { now in
+            var bus = plan.trips[0].predicted(late: 0)
+            if (at("17:01:00")..<end).contains(now) { bus.calls[alight].state = .canceled }
+            return ([bus] + plan.trips.dropFirst(), [])
+        }
+    }
+    // One answer can be wrong.
+    play.answer = answer(until: at("17:01:30"))
+    #expect(!play.run(until: at("17:09:00")).ids.contains("exit_skipped"))
+
+    play.answer = answer(until: .distantFuture)
+    let played = play.run()
+    #expect(played.ids.drop { $0 != "boarded" } == ["boarded", "exit_skipped", "next_off", "off_here", "arrived"])
+    let told = try #require(played.first("exit_skipped"))
+    let last = calls[alight - 1].stop.name
+    #expect(told.text == "La fermata VENEZIA è soppressa. Scendi a \(last)" && told.at < at("17:02:00"))
+    #expect(played.first("next_off")!.text == "Scendi alla prossima: \(last)")
+    #expect(played.searches.first?.onBoard?.run == plan.trips[0].run)
+    let guide = play.run(until: told.at + 60).guide
+    #expect(guide.isWayNeeded && guide.alert?.id == "exit_skipped" && guide.stopsAhead?.stops.last?.name == last)
+    #expect(guide.words.title == "Scendi a \(last)" && guide.words.details.contains("La fermata VENEZIA è soppressa."))
+
+    // Nothing is left where the train stands: only another way helps.
+    let further = calls.indices.filter { $0 > 3 }
+    play.traveller = Traveller(plan, from: play.start).stay(80).walk(0).ride(1).leaving(at: at("17:00:40")).stay(300)
+    play.answer = { now in
+        var bus = plan.trips[0].predicted(late: 0)
+        if now > at("17:01:00") { for index in further { bus.calls[index].state = .canceled } }
+        return ([bus], [])
+    }
+    let stands = play.run()
+    #expect(stands.ids.suffix(2) == ["boarded", "exit_skipped"])
+    #expect(stands.guide.loss == .missed && stands.guide.alert?.id == "exit_skipped")
+}
+
 @Test func offTheRoute() throws {
     // For two minutes on a road beside the line: it is said, and forgotten when the bus comes back.
     var play = try busPlay()

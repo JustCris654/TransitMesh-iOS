@@ -72,6 +72,8 @@ public struct Guide: Codable, Equatable, Sendable {
     /// The journey may not go on as planned without one of the `proposals`. Else they are only better.
     public internal(set) var isWayNeeded = false
     var change: ChangeProblem?
+    /// Where the vehicle under way does not call any more: the ride goes to another stop now.
+    var skippedExit: LegEnd?
     /// When a new walk took the place of the one before.
     var reroutes: [Date] = []
 
@@ -213,7 +215,7 @@ struct GivenUpRide: Codable, Equatable, Sendable {
 }
 
 public enum Loss: Hashable, Codable, Sendable {
-    /// Nothing else leaves in time.
+    /// The journey does not go on from here: nothing else leaves in time, or it is too far to walk.
     case missed
     /// Past the stop to get off at. `next`: where there is still time to press the button.
     case passed(next: NextStop?)
@@ -246,7 +248,11 @@ struct Search: Codable, Equatable, Sendable {
 
 /// A ride after the next change that cannot be taken as planned, or only just.
 struct ChangeProblem: Codable, Equatable, Sendable {
-    enum Kind: String, Codable, Sendable { case tight, lost, canceled }
+    enum Kind: String, Codable, Sendable {
+        case tight, lost, canceled
+        /// Of the ride under way: the stop to get off at is skipped.
+        case exitSkipped
+    }
 
     /// In the legs.
     var ride: Int

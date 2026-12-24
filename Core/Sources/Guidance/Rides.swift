@@ -121,18 +121,16 @@ extension Guide {
     // MARK: The next change
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
-    /// late the vehicle is that the traveller is on.
+    /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
     private mutating func checkChange() {
-        let current = rideIndex
-        // Past the change, the way to the stop says whether the ride is missed.
-        if let ride = change?.ride, let current, ride <= current { change = nil }
-        guard let current, var problem = changeProblem(after: current) else {
+        guard let current = rideIndex, var problem = changeProblem(after: current) else {
             change = nil
             return
         }
         if let change, change.ride == problem.ride, change.kind == problem.kind { problem.seen = change.seen + 1 }
         change = problem
         if !problem.isSure || loss != nil { return }
+        if problem.kind == .exitSkipped { return replaceExit() }
         let index = problem.ride
         if problem.kind == .tight {
             if isAlmostThere, let time = changeTime(before: index) { say(.changeRisk(time), once: .changeRisk(rideKey(index))) }
@@ -147,7 +145,27 @@ extension Guide {
         searchJourney(before: hasNext ? journeyArrival - Settings.better : nil)
     }
 
+    /// The vehicle under way does not call at the stop to get off at any more: a train that ends before it, or a road that is
+    /// closed. The last stop before it takes its place, else the first one after it. From there another way is needed.
+    private mutating func replaceExit() {
+        let (track, skipped, stops) = (track, currentLeg.to, stopsToCome)
+        let stop = stops.last { $0 < track.alight } ?? stops.first { $0 > track.alight }
+        say(.exitSkipped(skipped, instead: stop.map { track.stops[$0].name }))
+        guard let stop else { return lose(.missed) }
+        walkOn(from: track.stops[stop].coordinate)
+        journey.legs[leg] = currentLeg.cut(at: stop, of: track)
+        tracks[leg].alight = stop
+        (skippedExit, change) = (skipped, nil)
+        if phase == .off { enter(.ride) }
+        searchJourney(before: nil)
+    }
+
     private func changeProblem(after current: Int) -> ChangeProblem? {
+        if isAboard, currentLeg.ride?.skipsEnd == true, !goesOn(after: leg) {
+            return ChangeProblem(ride: leg, kind: .exitSkipped)
+        }
+        // What follows is open until another way is chosen.
+        if skippedExit != nil { return nil }
         for index in journey.rides where index > current {
             if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled) }
             if goesOn(after: index - 1) { continue }

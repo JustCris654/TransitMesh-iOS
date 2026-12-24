@@ -45,6 +45,27 @@ extension Guide {
         if isWanted { searchJourney(before: isNeeded ? nil : journeyArrival - Settings.better) }
     }
 
+    /// Off at another stop than that of the plan: on foot from there to where the walk after the ride goes. The way is asked
+    /// for once they are on it.
+    mutating func walkOn(from place: Coordinate) {
+        let (ride, next) = (currentLeg, leg + 1)
+        if next == journey.legs.count {
+            // The stop was the destination.
+            journey.legs.append(
+                Leg(
+                    kind: .walk([]), from: ride.to, to: ride.to, departure: ride.arrival, arrival: ride.arrival, distance: 0,
+                    path: []))
+            tracks.append(LegTrack(journey.legs[next]))
+        }
+        var walk = journey.legs[next]
+        // Where the next ride leaves from the same stop, the guide leads back to it.
+        guard walk.mode == .walk else { return }
+        let metres = place.distance(to: walk.to.coordinate) * Settings.detour
+        (walk.kind, walk.distance, walk.path) = (.walk([]), Int(metres.rounded()), [])
+        walk.arrival.best.instant = walk.departure.best.instant + metres / request.options.pace.metresPerSecond
+        (journey.legs[next], tracks[next]) = (walk, LegTrack(walk))
+    }
+
     /// A search that nobody could answer for a while starts again from here and now: the first one offers vehicles that have
     /// left, or a walk from where the traveller was.
     mutating func renewSearch() {
@@ -177,11 +198,12 @@ extension Guide {
 }
 
 extension Leg {
-    /// The part of a ride up to another stop of its line.
-    fileprivate func cut(at alight: Int, of track: LegTrack) -> Leg {
+    /// The ride as far as another stop of its line.
+    func cut(at alight: Int, of track: LegTrack) -> Leg {
         guard var ride else { return self }
         let end = track.stops[alight]
         ride.alight = ride.board + alight - track.board
+        ride.skipsEnd = end.isSkipped
         ride.passes = track.stops[(track.board + 1)..<alight].map {
             Ride.Pass(
                 stop: Stop(id: $0.id, name: $0.name, coordinate: $0.coordinate), arrival: $0.arrival,

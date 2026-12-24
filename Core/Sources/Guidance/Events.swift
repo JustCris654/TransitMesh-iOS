@@ -128,7 +128,7 @@ extension Guide {
     mutating func enter(_ phase: Phase, leg: Int? = nil) {
         if let leg, leg != self.leg {
             self.leg = leg
-            progress = Progress()
+            (progress, skippedExit) = (Progress(), nil)
         }
         (self.phase, phaseSince) = (phase, now)
         progress.entry = nil

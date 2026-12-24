@@ -38,6 +38,8 @@ extension Message {
             }
         case .offHere(let stop, let turns): "Scendi qui: \(stop.name)" + (turns.map { ". Poi \($0.afterRide)" } ?? "")
         case .passed(let next): "Hai passato la tua fermata. Scendi \(next.map { "a \($0)" } ?? "alla prossima")"
+        case .exitSkipped(let stop, let instead):
+            "La \(stop.named) è soppressa. \(instead.map { "Scendi a \($0)" } ?? "Cerco un altro percorso")"
         case .offRoute: "Non sei più sul percorso previsto"
         case .arrived: "Sei arrivato"
         }
@@ -63,6 +65,7 @@ extension Message {
         case .lastStop: "last_stop"
         case .offHere: "off_here"
         case .passed: "passed"
+        case .exitSkipped: "exit_skipped"
         case .offRoute: "off_route"
         case .arrived: "arrived"
         }
@@ -193,6 +196,7 @@ extension Instruction.OtherWays? {
 extension Instruction.ChangeWarning {
     fileprivate var details: [String] {
         switch self {
+        case .exitSkipped(let stop, let others): ["La \(stop.named) è soppressa."] + others.details
         case .tight(let time): ["\(time.sentence)."]
         case .canceled(let ride, let others): ["Il \(ride.vehicle) delle \(ride.clock) è soppresso."] + others.details
         case .lost(let ride, let others): ["Perdi il \(ride.vehicle) delle \(ride.clock)."] + others.details

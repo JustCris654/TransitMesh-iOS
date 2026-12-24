@@ -8,6 +8,7 @@ extension Guide {
         if isPastJoint { return stayOn(isPast: true) }
         if checkOffRoute() { return }
         if hasLeftEarly() { return lose(.early) }
+        if loss == .early, isAtDestination { return finish() }
         if loss != nil || !isTimeToGetOff { return }
         if goesOn(after: leg) { return stayOn() }
         let along = rideAlong
@@ -144,7 +145,20 @@ extension Guide {
         let isOnNextWalk =
             leg + 1 < journey.legs.count && journey.legs[leg + 1].mode == .walk
             && tracks[leg + 1].path.nearest(to: fix.coordinate).beside <= Settings.offPath
-        if isOnNextWalk { getOff() } else { correctGotOff() }
+        if isOnNextWalk { getOff() } else { getOffElsewhere() }
+    }
+
+    /// After a stop that was passed: on foot from here, if that is not too far, unless something else is much faster.
+    mutating func getOffElsewhere() {
+        if let fix { walkOn(from: fix.coordinate) }
+        getOff()
+        if loss == nil, currentLeg.mode == .walk { searchJourney(before: journeyArrival - Settings.better) }
+    }
+
+    /// Of who got off somewhere else: they can walk to the end all the same.
+    private var isAtDestination: Bool {
+        guard let fix, hasSignal, !isFast() else { return false }
+        return fix.coordinate.distance(to: journey.legs[journey.legs.count - 1].to.coordinate) <= Settings.arrived
     }
 
     private mutating func hasGotOff(_ fix: Fix, distance: Double) -> Bool {
@@ -175,6 +189,8 @@ extension Guide {
         toldDeparture = nil
         (progress.waitingAt, atStopSince) = (next.from.coordinate, now)
         startHere()
+        // From another stop than that of the plan the walk can be too long for anybody.
+        if next.mode == .walk, next.path.isEmpty, walkLeft > Settings.startMax { lose(.missed) }
     }
 
     /// Still on the vehicle past the stop to get off at. On foot too: getting off can be seen where it did not happen.
@@ -187,7 +203,10 @@ extension Guide {
         let alight = track.alightAlong
         // Where the line comes to the stop and leaves it by the same road, the progress so far tells the two apart.
         let isBefore = phase == .off && isOnLine && progress.along ?? 0 < alight
-        let found = track.path.nearest(to: fix.coordinate, from: alight, to: alight + Settings.passedReach)
+        func place(_ fix: Fix) -> Projection {
+            track.path.nearest(to: fix.coordinate, from: alight, to: alight + Settings.passedReach)
+        }
+        let found = place(fix)
         // Where the line ends at this stop, whoever was there and is still on the vehicle is past it.
         let isLineOver = track.alight == track.stops.count - 1
         let isPast =
@@ -197,6 +216,8 @@ extension Guide {
         let isUnderWay =
             isPast && !isBefore && isOnTheMove && isSurelyRiding(index)
             && fix.coordinate.distance(to: journey.legs[index].to.coordinate) >= Settings.passed
+            // Who got off after their stop can take a vehicle back on the same road.
+            && (phase == .off || stretch(Settings.speedWindow).map { place($0.first).along <= found.along } ?? false)
         guard holds(.passed, isUnderWay, for: isBoat(index) ? Settings.boatPassedTime : Settings.passedTime),
             // One coarse position is not enough.
             let start = since[.passed], fix.accuracy <= Settings.goodAccuracy || fix.at > start

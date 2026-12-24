@@ -145,6 +145,8 @@ public enum Instruction: Hashable, Sendable {
 
     /// What is wrong with the next change. When its ride is lost, what to do instead.
     public enum ChangeWarning: Hashable, Sendable {
+        /// The vehicle does not call at this stop any more. The exit of the instruction is another one.
+        case exitSkipped(LegEnd, OtherWays?)
         case tight(ChangeTime)
         case canceled(NamedRide, OtherWays?)
         case lost(NamedRide, OtherWays?)
@@ -199,7 +201,7 @@ extension Guide {
             Screen(
                 instruction: .ride(riding),
                 answers: [.gotOff] + (isNearStart ? [.stillAtStop] : [])
-                    + (isChangeLost && proposals?.isEmpty == true ? [.search] : []))
+                    + (isRestLost && proposals?.isEmpty == true ? [.search] : []))
         case .off: Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.gotOff])
         case .walk, .done: walking(to: index)
         }
@@ -307,7 +309,7 @@ extension Guide {
         return Instruction.GettingOff(
             ride: named(leg), stop: currentLeg.to,
             moment: isPassed ? .passed : isHere ? .now : .after(stops: stopsLeft, isSure: isOnLine),
-            next: isPassed || isChangeLost ? nil : afterRide, change: isPassed ? nil : changeWarning)
+            next: isPassed || isRestLost ? nil : afterRide, change: isPassed ? nil : changeWarning)
     }
 
     private var afterRide: Instruction.GettingOff.Next {
@@ -318,9 +320,14 @@ extension Guide {
 
     var isChangeLost: Bool { change.map { $0.kind != .tight && $0.isSure } ?? false }
 
+    /// What comes after the ride under way is not that of the plan.
+    var isRestLost: Bool { isChangeLost || skippedExit != nil }
+
     private var changeWarning: Instruction.ChangeWarning? {
+        if let skippedExit { return .exitSkipped(skippedExit, otherWays) }
         guard let change, change.isSure else { return nil }
         return switch change.kind {
+        case .exitSkipped: nil
         case .tight: changeTime(before: change.ride).map { .tight($0) }
         case .canceled: .canceled(named(change.ride), otherWays)
         case .lost: .lost(named(change.ride), otherWays)

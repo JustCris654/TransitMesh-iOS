@@ -98,7 +98,8 @@ extension Guide {
             let (candidate, track) = (journey.legs[index], tracks[index])
             let start = ride(before: index).map { arrival(of: $0) } ?? .distantPast
             guard candidate.ride != nil else {
-                let beside = position.map { track.path.nearest(to: $0).beside } ?? 0
+                // The way of a walk can still be unknown.
+                let beside = track.path.points.isEmpty ? 0 : position.map { track.path.nearest(to: $0).beside } ?? 0
                 add(
                     .walk, index, distance: beside, from: start,
                     until: ride(after: index).map { departure(of: $0) } ?? .distantFuture)
@@ -154,14 +155,15 @@ extension Guide {
         }
     }
 
-    mutating func correctGotOff() {
+    private mutating func correctGotOff() {
+        if loss?.isPassed == true { return getOffElsewhere() }
         let isBefore = phase == .ride || (phase == .off && !marks.contains(.reachedExit))
         let isFar =
             isBefore && hasSignal
             && fix.map { $0.coordinate.distance(to: currentLeg.to.coordinate) > Settings.leftEarlyStop } ?? false
-        guard loss?.isPassed == true || isFar else { return getOff() }
+        guard isFar else { return getOff() }
         // Tapped by mistake on the alert, the ride goes on once the vehicle does.
-        if isBefore { enter(.ride) }
+        enter(.ride)
         lose(.early)
         searchJourney(before: nil)
     }

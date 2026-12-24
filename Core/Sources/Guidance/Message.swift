@@ -32,6 +32,9 @@ public enum Message: Hashable, Codable, Sendable {
     case offHere(LegEnd, turns: Turns?)
     /// The traveller has passed their stop. `next`: where to get off, `nil` when it is only the next one.
     case passed(next: String?)
+    /// The vehicle under way does not call at the stop to get off at any more. `instead`: where to get off, `nil` when nobody
+    /// knows it.
+    case exitSkipped(LegEnd, instead: String?)
     case offRoute
     case arrived
 
@@ -98,7 +101,7 @@ extension Message {
 
     public var level: Level {
         switch self {
-        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .offRoute, .givenUp(_, .canceled, _),
+        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .exitSkipped, .offRoute, .givenUp(_, .canceled, _),
             .givenUp(_, .changeLost, _), .givenUp(_, _, next: nil):
             .alert
         case .turn, .boarded, .offHere, .rerouted: .touch
@@ -110,7 +113,7 @@ extension Message {
     /// The instruction on the screen does not say it.
     public var isNews: Bool {
         switch self {
-        case .givenUp, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
+        case .givenUp, .exitSkipped, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
         case .leaveNow, .turn, .atStop, .arriving, .boarded, .nextOff, .lastStop, .offHere, .passed, .offRoute, .arrived: false
         }
     }
@@ -200,6 +203,7 @@ extension Guide {
         case .nextOff(let exit, _), .lastStop(let exit, _):
             return (phase == .board || isAboard) && loss == nil && exit.stop.stop == currentLeg.to.stop
         case .passed: return loss?.isPassed == true
+        case .exitSkipped: return isAboard && (skippedExit != nil || loss == .missed)
         case .offRoute: return loss == .offRoute
         case .givenUp(let ride, let reason, let next):
             if isAboard, leg >= ride.leg { return false }

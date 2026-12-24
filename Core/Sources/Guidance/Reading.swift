@@ -76,19 +76,20 @@ extension Guide {
         return max(progress.along ?? track.boardAlong, min(track.alightAlong, track.along(at: now - progress.lag)))
     }
 
-    /// The next stop of the vehicle under way where there is time to press the button, in the stops of its track. `nil` when
-    /// there is none.
-    var nextStop: Int? {
+    /// The stops of the vehicle under way where there is time to press the button, in the stops of its track.
+    var stopsToCome: [Int] {
         let (track, along) = (track, rideAlong)
-        return track.stops.indices.first {
+        return track.stops.indices.filter {
             $0 > track.board && !track.stops[$0].isSkipped && track.stops[$0].along > along + Settings.button
         }
     }
 
+    var nextStop: Int? { stopsToCome.first }
+
     /// Stops still to come up to the one to get off at, that one included.
     var stopsLeft: Int {
         let (track, along) = (track, rideAlong)
-        return max(1, track.ridden.count { !$0.isSkipped && $0.along + Settings.passedStop > along })
+        return max(1, track.calls.count { $0.along + Settings.passedStop > along })
     }
 
     /// The leg on which the traveller gets off the vehicle under way: a train can go on as other rides.
@@ -109,8 +110,7 @@ extension Guide {
     /// Of a ride to come, with all its stops.
     func exit(of index: Int) -> Exit {
         let last = exitLeg(of: index)
-        let stops = tracks[index...last].map { $0.ridden.count { !$0.isSkipped } }
-        return Exit(stop: journey.legs[last].to, stopsLeft: stops.reduce(0, +))
+        return Exit(stop: journey.legs[last].to, stopsLeft: tracks[index...last].map(\.calls.count).reduce(0, +))
     }
 
     /// Near enough to the stop to get off at to say "here": some feeds have its point far from the line.
@@ -254,6 +254,9 @@ extension Guide {
 extension LegTrack {
     /// The stops of the ride after the first one.
     var ridden: ArraySlice<Stop> { stops.isEmpty ? [] : stops[(board + 1)..<(alight + 1)] }
+
+    /// Those to count for the traveller. That the last one is skipped takes two answers to believe.
+    var calls: [Stop] { ridden.dropLast().filter { !$0.isSkipped } + ridden.suffix(1) }
 }
 
 extension Leg {

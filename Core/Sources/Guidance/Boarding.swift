@@ -163,7 +163,7 @@ extension Guide {
         enter(.ride)
         vehicle = nil
         // The last ride has come after all.
-        if isWayNeeded, !isChangeLost { forgetOtherWays() }
+        if isWayNeeded, !isRestLost { forgetOtherWays() }
         startHere()
         if isTold { say(.boarded(named(leg), exit), once: .boarded(rideKey(leg))) }
     }
