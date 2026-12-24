@@ -71,4 +71,20 @@ import Testing
         boat.measuredAt = circle.calls[index].departure.best.instant - 20
         #expect(VehicleMotion(boat, of: circle, track: whole).nextStop(at: boat.measuredAt) == index)
     }
+
+    // Who follows it through the turn never sees it go back, also when the feed does not say its next stop. Before it leaves
+    // it moves about at its first stop, and is not at the end of the line for that.
+    let away = try #require(circle.path.first { $0.distance(to: circle.path[0]) > 60 })
+    for namesStop in [true, false] {
+        var boat = first
+        (boat.coordinate, boat.stop) = (away, namesStop ? circle.calls[0].stop.id : nil)
+        boat.measuredAt = circle.calls[0].departure.best.instant - 60
+        var followed = VehicleMotion(boat, of: circle, track: whole)
+        for (index, call) in circle.calls.enumerated() {
+            (boat.coordinate, boat.stop) = (call.stop.coordinate, namesStop ? call.stop.id : nil)
+            boat.measuredAt = call.departure.best.instant - 20
+            followed.take(boat, at: boat.measuredAt)
+            #expect(followed.nextStop(at: boat.measuredAt, jumps: true) == index)
+        }
+    }
 }

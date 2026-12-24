@@ -23,26 +23,26 @@ public struct VehicleMotion: Hashable, Sendable {
     /// As the last answer had it.
     public private(set) var vehicle: Vehicle
     private var track: Track?
-    /// The stop where it goes, or went when it was last on the track: its position in those of the track.
-    private var stop: Int
+    /// When it leaves the stops of the track, as was known when it was first seen: to tell on which of two ways through one
+    /// place it is.
+    private let times: [Date]
     private var start: Place
     private var end: Place
     private var startedAt = Date.distantPast
 
     /// One that goes straight from one position to the next.
-    public init(_ vehicle: Vehicle) { self.init(vehicle, track: nil) }
+    public init(_ vehicle: Vehicle) { self.init(vehicle, track: nil, times: []) }
 
-    /// `track`: of `trip`. The times of the trip tell where on it the vehicle is, when the line comes to one stop twice.
+    /// `track`: of `trip`.
     public init(_ vehicle: Vehicle, of trip: Trip, track: Track?) {
-        let next = trip.calls.firstIndex { $0.departure.best.instant > vehicle.measuredAt } ?? trip.calls.count - 1
-        self.init(vehicle, track: track, next: next)
+        self.init(vehicle, track: track, times: trip.calls.map(\.departure.best.instant))
     }
 
-    fileprivate init(_ vehicle: Vehicle, track: Track?, next stop: Int = 0) {
+    fileprivate init(_ vehicle: Vehicle, track: Track?, times: [Date]) {
         self.vehicle = vehicle
         self.track = track
-        self.stop = stop
-        end = Place(vehicle, on: track, near: track?.length(of: vehicle.stop, near: stop))
+        self.times = times
+        end = Place(vehicle, on: track, after: nil, times: times)
         start = end
     }
 
@@ -50,14 +50,14 @@ public struct VehicleMotion: Hashable, Sendable {
 
     /// From its next position on: the last one was measured before the track.
     fileprivate mutating func follow(_ new: Track?) {
-        (track, stop, start.length, end.length) = (new, 0, nil, nil)
+        (track, start.length, end.length) = (new, nil, nil)
     }
 
     /// What a new answer says of the same vehicle, or of another one that runs the trip now.
     public mutating func take(_ new: Vehicle, at now: Date) {
         guard new.measuredAt > vehicle.measuredAt else { return }
         let here = place(at: now)
-        var next = Place(new, on: track, near: here.length ?? track?.length(of: new.stop, near: stop))
+        var next = Place(new, on: track, after: end.length, times: times)
         if let (last, length) = both(here.length, next.length) {
             // The position is not exact: a vehicle that stands seems to go back and forth.
             if length < last, length > last - 50 {
@@ -73,7 +73,6 @@ public struct VehicleMotion: Hashable, Sendable {
             new.id != vehicle.id || next.measuredAt.timeIntervalSince(here.measuredAt) > 120
             || both(here.length, next.length).map { $1 < $0 } == true
         (vehicle, start, end, startedAt) = (new, isJump ? next : here, next, now)
-        stop = next.length.flatMap { track?.stop(after: $0) } ?? stop
     }
 
     /// `jumps`: where it was last measured, for who does not want moving things.
@@ -103,10 +102,9 @@ private func both(_ one: Double?, _ two: Double?) -> (Double, Double)? {
 }
 
 extension VehicleMotion.Place {
-    /// `expected`: where on the track it should be, about.
-    fileprivate init(_ vehicle: Vehicle, on track: Track?, near expected: Double?) {
+    fileprivate init(_ vehicle: Vehicle, on track: Track?, after last: Double?, times: [Date]) {
         self.init(coordinate: vehicle.coordinate, heading: vehicle.bearing, measuredAt: vehicle.measuredAt)
-        guard let track, let length = track.length(at: vehicle.coordinate, near: expected ?? 0) else { return }
+        guard let track, let length = track.length(of: vehicle, after: last, times: times) else { return }
         self = track.place(at: length, measuredAt: vehicle.measuredAt)
     }
 }
@@ -137,22 +135,46 @@ public struct Track: Hashable, Sendable {
         }
     }
 
-    /// `nil` when the position is not on the line: a detour, the way to the depot, or a feed that has no lines, where the
-    /// backend joins the stops. Of 40 vehicles 37 were less than 15 metres away, the others more than 100.
+    /// `last`: where the vehicle was measured before. `times`: when it leaves the stops. `nil` when it is not on the line.
+    fileprivate func length(of vehicle: Vehicle, after last: Double?, times: [Date]) -> Double? {
+        let passages = passages(at: vehicle.coordinate)
+        if let last {
+            // It goes on along its line, but no position is exact: it can be a little behind. The nearest place would be wrong
+            // after it has turned round on the same road, because that is on the way out, and moves back from then on. In 20
+            // minutes of three feeds 126 of 668 runs with two ways through one place were on the wrong one like that, and 166
+            // near the stop that the feed names, often far ahead: many name the last one that was served. So they are 13.
+            func way(to length: Double) -> Double { length < last ? (last - length) * 20 : length - last }
+            if let next = passages.min(by: { way(to: $0) < way(to: $1) }), next > last - 50 { return next }
+        }
+        // Seen for the first time, or on the wrong way until now: near the stop that its feed names.
+        let expected = length(of: vehicle.stop, near: times.firstIndex { $0 > vehicle.measuredAt } ?? times.count - 1)
+        return passages.min { abs($0 - expected) < abs($1 - expected) }
+    }
+
+    /// Where it comes to a position: a line can pass twice at one place, or go back along the same road.
     ///
-    /// `near`: a line can pass twice at one place, or go back along the same road.
-    fileprivate func length(at position: Coordinate, near expected: Double) -> Double? {
+    /// Empty when the position is not on it: a detour, the way to the depot, or a feed that has no lines, where the backend
+    /// joins the stops. Of 40 vehicles 37 were less than 15 metres away, the others more than 100.
+    private func passages(at position: Coordinate) -> [Double] {
         let found = path.indices.dropLast().map { position.nearest(from: path[$0], to: path[$0 + 1], startingAt: lengths[$0]) }
-        guard let least = found.map(\.away).min(), least < 60 else { return nil }
-        let passages = found.filter { $0.away < least + 30 }.map(\.length)
-        guard let passage = passages.min(by: { abs($0 - expected) < abs($1 - expected) }) else { return nil }
-        return found.filter { abs($0.length - passage) < 60 }.min { $0.away < $1.away }?.length
+        guard let least = found.map(\.away).min(), least < 60 else { return [] }
+        var passages: [(away: Double, length: Double)] = []
+        var previous = -Double.infinity
+        for place in found where place.away < least + 30 {
+            if place.length - previous >= 60 {
+                passages.append(place)
+            } else if place.away < passages[passages.count - 1].away {
+                passages[passages.count - 1] = place
+            }
+            previous = place.length
+        }
+        return passages.map(\.length)
     }
 
     /// The one nearest to the stop at `index`: a circular line ends where it starts. That one when the stop is not known.
-    fileprivate func length(of stop: StopID?, near index: Int) -> Double? {
+    private func length(of stop: StopID?, near index: Int) -> Double {
         let nearest = stops.indices.filter { stops[$0] == stop }.min { abs($0 - index) < abs($1 - index) } ?? index
-        return stopLengths.indices.contains(nearest) ? stopLengths[nearest] : nil
+        return stopLengths.indices.contains(nearest) ? stopLengths[nearest] : 0
     }
 
     fileprivate func stop(after length: Double) -> Int? {
@@ -199,7 +221,10 @@ extension Leg {
             return known
         }
         let track = ride.isGone ? await Track.made(of: path, stops: stops) : nil
-        guard var known else { return VehicleMotion(vehicle, track: track) }
+        guard var known else {
+            let times = [departure.best] + ride.passes.map(\.departure) + [arrival.best]
+            return VehicleMotion(vehicle, track: track, times: times.map(\.instant))
+        }
         known.follow(track)
         known.take(vehicle, at: now)
         return known
