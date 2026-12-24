@@ -531,12 +531,11 @@ private struct NothingFound: View {
     private var reach: String? {
         guard let request = model.request else { return nil }
         let limit = ServiceTime(chosen: plan.horizon(of: request))
-        switch (side, limit.day(from: model.now)) {
-        case (.later, nil): return String(localized: "Ho cercato partenze fino alle \(limit.clock).")
-        case (.later, let day?): return String(localized: "Ho cercato partenze fino a \(day) alle \(limit.clock).")
-        case (.earlier, nil): return String(localized: "Ho cercato partenze dalle \(limit.clock).")
-        case (.earlier, let day?): return String(localized: "Ho cercato partenze da \(day) alle \(limit.clock).")
-        }
+        // The day apart: inside the sentence "domani" and "20 ott" want other words before them.
+        let moment = limit.clock + (limit.day(from: model.now).map { " (\($0))" } ?? "")
+        return side == .later
+            ? String(localized: "Ho cercato partenze fino alle \(moment).")
+            : String(localized: "Ho cercato partenze dalle \(moment).")
     }
 
     private var further: [Notice.Action] {

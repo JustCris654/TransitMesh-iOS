@@ -413,28 +413,8 @@
     "Gli orari non rispondono" : {
 
     },
-    "Ho cercato partenze da %@ alle %@." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Ho cercato partenze da %1$@ alle %2$@."
-          }
-        }
-      }
-    },
     "Ho cercato partenze dalle %@." : {
 
-    },
-    "Ho cercato partenze fino a %@ alle %@." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Ho cercato partenze fino a %1$@ alle %2$@."
-          }
-        }
-      }
     },
     "Ho cercato partenze fino alle %@." : {
 
