@@ -39,7 +39,6 @@ private struct LineRow: View {
             if let change = journey.change(before: ride) {
                 ChangeText(change: change, journey: journey, now: model.now)
                     .padding(.vertical, Rail.padding).on(Rail(below: .walk))
-                    .accessibilityElement(children: .combine)
             }
         case .direction(_, _, let direction): DirectionRow(direction: direction)
         case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
@@ -339,7 +338,7 @@ private struct WalkRow: View {
                     if let change { ChangeText(change: change, journey: journey, now: model.now) }
                     FlowLayout {
                         Image(systemName: "figure.walk")
-                        Text(leg.minutes > 0 ? "\(leg.minutes) min a piedi" : "A piedi")
+                        Text(leg.minutes > 0 ? "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi" : "A piedi")
                         Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
                         OnMapMark(isShown: model.legOnMap == index)
                     }
@@ -360,7 +359,8 @@ private struct WalkRow: View {
             leg.minutes > 0
             ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
-        return ((change.map { $0.lines(in: journey, now: model.now) } ?? []) + [walk, distance]).joined(separator: ", ")
+        let lines = change?.lines(in: journey, now: model.now, isSpoken: true) ?? []
+        return (lines + [walk, distance]).joined(separator: ", ")
     }
 }
 
@@ -393,29 +393,41 @@ private struct ChangeText: View {
             ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.footnote) }
         }
         .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(change.lines(in: journey, now: now, isSpoken: true).joined(separator: ", "))
     }
 
     private var style: AnyShapeStyle {
         switch change.verdict {
-        case .tight, .unsure: AnyShapeStyle(.late)
+        case .tight: AnyShapeStyle(.late)
+        case .unsure where change.isInDoubt(in: journey, at: now): AnyShapeStyle(.late)
         case .lost: AnyShapeStyle(.canceled)
-        case .safe, nil: AnyShapeStyle(.foreground)
+        case .safe, .unsure, nil: AnyShapeStyle(.foreground)
         }
     }
 }
 
 nonisolated extension Journey.Change {
-    fileprivate func lines(in journey: Journey, now: Date) -> [String] {
+    /// Whether the traveller got on is still a question. After a quarter of an hour it is a change like the others.
+    fileprivate func isInDoubt(in journey: Journey, at now: Date) -> Bool { journey.doubtfulRide(at: now) == ride }
+
+    fileprivate func lines(in journey: Journey, now: Date, isSpoken: Bool = false) -> [String] {
+        func text(_ minutes: Int) -> String {
+            isSpoken ? Texts.spokenDuration(minutes: minutes) : Texts.duration(.seconds(minutes * 60))
+        }
         let minutes = journey.minutes(of: self).all
         switch verdict {
-        case .safe: return [String(localized: "Cambio: \(minutes) min")]
-        case .tight: return [String(localized: "Cambio stretto: \(minutes) min")] + next(in: journey, now: now)
+        case .tight: return [String(localized: "Cambio stretto: \(text(minutes))")] + next(in: journey, now: now)
         case .lost:
             let late = max(1, Int((-spare / 60).rounded(.up)))
-            return [String(localized: "Coincidenza persa: arrivi \(late) min dopo la partenza")]
-        case .unsure: return [String(localized: "Cambio incerto")]
+            return [String(localized: "Coincidenza persa: arrivi \(text(late)) dopo la partenza")]
+        case .unsure where isInDoubt(in: journey, at: now): return [String(localized: "Cambio incerto")]
+        // By the times that are known the vehicle of an unsure one can have left first.
+        case .safe,
+            .unsure where minutes > 0:
+            return [String(localized: "Cambio: \(text(minutes))")]
         // One of the two rides does not take place.
-        case nil: return [String(localized: "Cambio")]
+        case .unsure, nil: return [String(localized: "Cambio")]
         }
     }
 

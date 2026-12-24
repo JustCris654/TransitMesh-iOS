@@ -127,7 +127,9 @@ nonisolated extension Journey {
     fileprivate var facts: [String] {
         let walk = minutesOnFoot
         let onFoot =
-            isOnFoot ? Texts.distance(Double(legs.map(\.distance).reduce(0, +))) : String(localized: "\(walk) min a piedi")
+            isOnFoot
+            ? Texts.distance(Double(legs.map(\.distance).reduce(0, +)))
+            : String(localized: "\(Texts.duration(.seconds(walk * 60))) a piedi")
         return [changeFact, walk > 0 ? onFoot : nil].compactMap(\.self)
     }
 

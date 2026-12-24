@@ -197,9 +197,6 @@
     "%lld min" : {
 
     },
-    "%lld min a piedi" : {
-
-    },
     "%lld min fa" : {
 
     },
@@ -371,10 +368,7 @@
     "Cambio stretto: %@" : {
 
     },
-    "Cambio stretto: %lld min" : {
-
-    },
-    "Cambio: %lld min" : {
+    "Cambio: %@" : {
 
     },
     "Cammina fino a %@" : {
@@ -446,7 +440,7 @@
     "Coincidenza persa: %@" : {
 
     },
-    "Coincidenza persa: arrivi %lld min dopo la partenza" : {
+    "Coincidenza persa: arrivi %@ dopo la partenza" : {
 
     },
     "Comuni e quartieri" : {

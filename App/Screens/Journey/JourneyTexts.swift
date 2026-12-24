@@ -55,7 +55,9 @@ nonisolated extension Journey {
             let vehicle: String
             switch leg.kind {
             case .walk:
-                if leg.minutes > 0 { lines.append(String(localized: "\(leg.minutes) min a piedi")) }
+                if leg.minutes > 0 {
+                    lines.append(String(localized: "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi"))
+                }
                 continue
             case .ride(let ride): vehicle = ride.name
             case .shared(let rental): vehicle = "\(rental.mode.sharedName), \(rental.systemName)"
