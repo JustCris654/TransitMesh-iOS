@@ -28,6 +28,8 @@ final class MapPaths {
         let stops = zip(shown, looks).filter { !$0.0.stops.isEmpty }.map { PathStops($0, look: $1) }
         map.addOverlays(lines, level: .aboveRoads)
         map.addOverlays(stops, level: .aboveLabels)
+        // Without it a map that stands still goes on showing them, when no other lines take their place.
+        for overlay in old { map.renderer(for: overlay)?.alpha = 0 }
         map.removeOverlays(old)
         overlays = lines + stops
     }
