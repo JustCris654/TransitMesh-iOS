@@ -143,8 +143,8 @@ extension Journey {
 
     /// When the traveller arrives with `alternative` instead of the ride at `index` of `legs`: what a missed ride costs.
     ///
-    /// Each ride after it that leaves too early gives way to the first departure that is known for it. `nil` when there is
-    /// none: only a search can tell.
+    /// Each ride after it that leaves too early gives way to the first departure that is known for it, with a minute for the
+    /// change: with less the server offers none. `nil` when there is no departure: only a search can tell.
     public func arrival(with alternative: Ride.Alternative, insteadOfRideAt index: Int) -> ServiceTime? {
         var end = ServiceTime(
             instant: alternative.arrival.instant + alternative.walkAfter, offset: alternative.arrival.offset)
@@ -153,7 +153,7 @@ extension Journey {
             if ride.refusal == nil, departure(of: next).instant >= end.instant {
                 end = legs[(rides.first { $0 > next } ?? legs.count) - 1].arrival.best
             } else {
-                let later = ride.alternatives.filter { $0.departure.instant >= end.instant }
+                let later = ride.alternatives.filter { $0.departure.instant >= end.instant + 60 }
                 guard let first = later.min(by: { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter })
                 else { return nil }
                 end = ServiceTime(instant: first.arrival.instant + first.walkAfter, offset: first.arrival.offset)
