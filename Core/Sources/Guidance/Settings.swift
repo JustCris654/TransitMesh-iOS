@@ -272,6 +272,8 @@ enum Settings {
     static let staleNews = 90.0
     /// So long after the end of the journey, nobody needs the times and the screen any more.
     static let forgotten = 1800.0
+    /// Nobody is followed who is so much later than the best known times.
+    static let maxLag = 7200.0
     /// What another journey must save to be proposed when the next departure is taken.
     static let better = 300.0
     static let maxProposals = 3

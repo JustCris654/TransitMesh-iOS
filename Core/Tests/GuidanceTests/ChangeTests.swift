@@ -59,6 +59,30 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(!wrong.run().ids.contains("change_lost"))
 }
 
+/// The bus stands on its line until the last boat is gone for more than half an hour. The app must not end the guidance: the
+/// alert to get off is still to come.
+@Test func aVehicleThatIsLaterThanTheRest() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let track = plan.track(1)
+    var play = try busPlay(plan) {
+        let held = $0.stay(80).walk(0).ride(1).leaving(at: at("17:03:00")).stay(4200)
+        let along = track.path.nearest(to: held.position(at: held.now)).along
+        return stride(from: along, to: track.alightAlong, by: 80).reduce(held) {
+            $0.walk(to: track.path.point(at: $1)!, speed: 9)
+        }.stay(120)
+    }
+    play.every = 5
+    var over: Date?
+    let played = play.run { if $0.isOver { over = over ?? $0.now } }
+    let nextOff = try #require(played.first("next_off"))
+    #expect(nextOff.at > plan.journey.legs[4].arrival.best.instant + 1800 && over == nil)
+
+    // A phone that lies beside the line is not followed for ever.
+    play.traveller = play.traveller.leaving(at: at("17:03:00")).stay(4 * 3600)
+    _ = play.run { if $0.isOver { over = over ?? $0.now } }
+    #expect(over != nil)
+}
+
 @Test func aNewWayFromOnBoard() throws {
     let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
     // Off at the third stop, and on foot from there.

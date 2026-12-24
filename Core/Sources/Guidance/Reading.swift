@@ -242,12 +242,15 @@ extension Guide {
     public var isOver: Bool { phase == .done || isForgotten }
 
     private var isForgotten: Bool {
-        let end = journey.legs[journey.legs.count - 1]
-        // On foot one can set out later than planned.
-        let arrival =
+        let planned =
             journey.rides.last.map { arrival(of: $0) + walk(after: $0) }
-            ?? max(end.arrival.best.instant, phaseSince + end.duration)
-        return now > arrival + Settings.forgotten
+            ?? journey.legs[journey.legs.count - 1].arrival.best.instant
+        // The traveller can be much later than the last ride: on a vehicle that stands on its line, or who set out late.
+        let left = journey.legs[(leg + 1)...].map(\.duration).reduce(0, +)
+        let here = isAboard ? arrival(of: leg) : phaseSince + currentLeg.duration
+        // A phone that lies at home beside the line looks like that too.
+        let latest = currentLeg.arrival.best.instant + Settings.maxLag
+        return now > max(planned, min(here, latest) + left) + Settings.forgotten
     }
 }
 
