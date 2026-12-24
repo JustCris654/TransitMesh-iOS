@@ -53,7 +53,13 @@ struct JourneyScreen: View {
             }
             // The bar at the bottom is kept for "Avvia", the start of the live guidance.
         }
-        .onChange(of: router.height) { if $1 == .full { model.hidesMap(map) } }
+        .onChange(of: router.height) { _, height in
+            // Another page has a height of its own.
+            guard case .journey = router.path.last else { return }
+            if height == .full { model.hidesMap(map) }
+            // A leg lowers it only for a look, and nobody can read a low one.
+            if model.legOnMap == nil, height != .low { PanelHeight.ofJourneys = height }
+        }
         .whileVisible { model.tick() }
         .whileVisible(id: model.attempt) { await model.refresh() }
         .whileVisible { await model.loadSharing() }

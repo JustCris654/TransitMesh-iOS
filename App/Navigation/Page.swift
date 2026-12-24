@@ -24,7 +24,8 @@ nonisolated enum Page: Codable, Hashable {
     var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .pointPicker: .half
-        case .trip, .search, .journeys, .journey, .savedPlaces, .options, .settings, .sources: .full
+        case .journey: .ofJourneys
+        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
         }
     }
 }
@@ -61,4 +62,10 @@ nonisolated struct OpenJourney: Codable, Hashable {
 
 nonisolated enum PanelHeight: String, Codable {
     case low, half, full
+
+    /// Where the traveller pulled the panel over the last journey: the next one opens there. Full at first.
+    static var ofJourneys: PanelHeight {
+        get { UserDefaults.standard.string(forKey: "journey height").flatMap(PanelHeight.init) ?? .full }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "journey height") }
+    }
 }
