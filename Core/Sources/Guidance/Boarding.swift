@@ -86,7 +86,13 @@ extension Guide {
         {
             return getOnBoard()
         }
-        let isAtSpeed = isBoat(leg) ? isOnBoat : isOnTheMove && isFast(over: Settings.boardedWindow)
+        let isAtSpeed =
+            if isBoat(leg) {
+                isOnBoat
+            } else {
+                // Before its time, only what no error of the positions explains.
+                isOnTheMove && (hasDeparted(leg) ? isFast(over: Settings.boardedWindow) : isSurelyRiding(leg))
+            }
         if ridden >= Settings.boarded, isAtSpeed { return getOnBoard() }
         // The signal went while the vehicle was on its way: the clock goes on from there.
         if ridden >= Settings.leftStop, isOnTheMove, isDue, !hasSignal { return getOnBoard() }
@@ -112,9 +118,8 @@ extension Guide {
 
     /// Who walks along the canal is little slower than a boat. Before its time, only what no walker does counts.
     private var isOnBoat: Bool {
-        guard let stretch = stretch(Settings.boardedBoatWindow) else { return false }
-        let sure = stretch.way - (stretch.first.accuracy + stretch.last.accuracy) / 2
-        return sure / stretch.time >= (hasDeparted(leg) ? Settings.boardedBoatSpeed : Settings.maxWalkSpeed)
+        (sureSpeed(over: Settings.boardedBoatWindow) ?? 0)
+            >= (hasDeparted(leg) ? Settings.boardedBoatSpeed : Settings.maxWalkSpeed)
     }
 
     mutating func getOnBoard(isTold: Bool = true) {

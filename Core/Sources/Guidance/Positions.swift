@@ -108,6 +108,18 @@ extension Guide {
     /// Over the last seconds, straight from there to here. `nil` when the positions do not say.
     func speed(over time: TimeInterval) -> Double? { stretch(time).map { $0.way / $0.time } }
 
+    /// The same, but only what the error of the two positions cannot explain: a walker with bad ones seems to run.
+    func sureSpeed(over time: TimeInterval) -> Double? {
+        stretch(time).map { max(0, $0.way - ($0.first.accuracy + $0.last.accuracy) / 2) / $0.time }
+    }
+
+    /// At the speed of the vehicle of a ride, whatever the error of the positions. For what is said loudly.
+    func isSurelyRiding(_ index: Int) -> Bool {
+        if isBoat(index) { return (sureSpeed(over: Settings.boardedBoatWindow) ?? 0) >= Settings.boardedBoatSpeed }
+        return [Settings.speedWindow, Settings.longSpeedWindow]
+            .contains { (sureSpeed(over: $0) ?? 0) >= Settings.vehicleSpeed }
+    }
+
     func isFast(over time: TimeInterval = Settings.speedWindow) -> Bool {
         (speed(over: isBoat(leg) ? Settings.boatWindow : time) ?? 0) >= vehicleSpeed
     }

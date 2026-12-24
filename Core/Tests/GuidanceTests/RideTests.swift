@@ -196,6 +196,21 @@ extension Plan {
     #expect(refused.guide.phase == .walk && refused.guide.leg == 2)
 }
 
+/// What bad positions have made the guide say is taken back by the good ones.
+@Test func badNewsThatIsWrong() throws {
+    // Off at the right stop, and for twenty seconds the phone is 200 m further along the road.
+    var play = try busPlay { $0.stay(80).walk(0).ride(1).walk(2, speed: 0.8).stay(60) }
+    let off = play.run().first("off_here")!.at + 20
+    play.distort = { position, now in
+        var position = position
+        if (off..<off + 20).contains(now) { position.coordinate.latitude -= 0.0018 }
+        return position
+    }
+    let played = play.run()
+    #expect(played.ids == whole.dropLast() + ["passed", "arrived"])
+    #expect(played.guide.loss == nil)
+}
+
 /// The clock of the phone was twenty minutes ahead, and is set right during the ride.
 @Test func aClockThatIsSetBack() throws {
     var play = try timetablePlay()

@@ -158,7 +158,7 @@ enum Condition: String, Codable, Sendable {
     case started, notLeft, late, offPath, atStop, arrived
     case away
     case offRoute, leftEarly
-    case passed, aside, onFoot, standing
+    case passed, backAtStop, aside, onFoot, standing
 }
 
 enum Mark: String, Codable, Sendable {

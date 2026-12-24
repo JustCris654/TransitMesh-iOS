@@ -151,7 +151,7 @@ extension Guide {
         }
     }
 
-    private mutating func correctGotOff() {
+    mutating func correctGotOff() {
         let isBefore = phase == .ride || (phase == .off && !marks.contains(.reachedExit))
         let isFar =
             isBefore && hasSignal

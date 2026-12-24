@@ -50,9 +50,10 @@ extension Guide {
     mutating func checkOffRoute() -> Bool {
         let isBack = progress.along.map { progress.furthest - $0 >= Settings.backwards } ?? false
         let isOff = isOffLine || isBack
+        let isSure = isFast() && isSurelyRiding(leg)
         // Under way on the line again, also after a jam that looked like a walk.
         if loss == .offRoute || loss == .early, !isOff, isFast() { forgetOtherWays() }
-        guard holds(.offRoute, isOff && isFast(), for: Settings.offRouteTime), hasPositions(since: .offRoute) else {
+        guard holds(.offRoute, isOff && isSure, for: Settings.offRouteTime), hasPositions(since: .offRoute) else {
             return false
         }
         if loss != nil || seconds(since: phaseSince) < Settings.offRouteAfter { return false }
@@ -109,6 +110,7 @@ extension Guide {
         {
             loseStop()
         }
+        if loss?.isPassed == true { return takeBackPassed() }
         guard let fix, hasSignal, loss == nil, !checkPassed() else { return }
         // The alert came by the clock: from now on the position says when it is time.
         if marks.contains(.toldByClock), isOnLine { return enter(.ride) }
@@ -124,6 +126,22 @@ extension Guide {
         guard marks.contains(.reachedExit) else { return }
         if distance <= Settings.atDoor { marks.insert(.reachedDoor) }
         if hasGotOff(fix, distance: distance) { getOff() }
+    }
+
+    /// "Hai passato la tua fermata" was wrong when good positions are at the stop after all. And who goes like a walker for a
+    /// while is on foot: off since then, or since long before.
+    private mutating func takeBackPassed() {
+        guard let fix, hasSignal else { return }
+        let isSlow = fix.accuracy <= Settings.goodAccuracy && !isFast()
+        let isAtStop = fix.coordinate.distance(to: currentLeg.to.coordinate) < Settings.passed
+        if holds(.backAtStop, isSlow && isAtStop, for: Settings.passedTime), hasPositions(since: .backAtStop) {
+            return forgetOtherWays()
+        }
+        guard holds(.onFoot, isSlow && isWalking, for: Settings.leftEarlyTime) else { return }
+        let isOnNextWalk =
+            leg + 1 < journey.legs.count && journey.legs[leg + 1].mode == .walk
+            && tracks[leg + 1].path.nearest(to: fix.coordinate).beside <= Settings.offPath
+        if isOnNextWalk { getOff() } else { correctGotOff() }
     }
 
     private mutating func hasGotOff(_ fix: Fix, distance: Double) -> Bool {
@@ -173,12 +191,13 @@ extension Guide {
             isLineOver
             ? phase == .off && marks.contains(.reachedExit)
             : found.along - alight >= Settings.passed && (!track.isExact || found.beside <= Settings.besideLine)
-        // Bad positions can look like a vehicle: at the speed of a boat always, else for some seconds.
-        let isSure = fix.accuracy <= Settings.goodAccuracy || (!isBoat(index) && isFast(over: Settings.longSpeedWindow))
         let isUnderWay =
-            isPast && !isBefore && isSure && isOnTheMove
+            isPast && !isBefore && isOnTheMove && isSurelyRiding(index)
             && fix.coordinate.distance(to: journey.legs[index].to.coordinate) >= Settings.passed
-        guard holds(.passed, isUnderWay, for: isBoat(index) ? Settings.boatPassedTime : Settings.passedTime) else { return false }
+        guard holds(.passed, isUnderWay, for: isBoat(index) ? Settings.boatPassedTime : Settings.passedTime),
+            // One coarse position is not enough.
+            let start = since[.passed], fix.accuracy <= Settings.goodAccuracy || fix.at > start
+        else { return false }
         if phase == .walk { enter(.off, leg: index) }
         (progress.along, progress.measuredAt, progress.furthest) = (found.along, fix.at, found.along)
         loseStop()
