@@ -21,7 +21,7 @@ nonisolated enum Page: Codable, Hashable {
     case sources
 
     /// Pages to read are full, those that belong to a point of the map leave it visible.
-    var openingHeight: PanelHeight {
+    @MainActor var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .pointPicker: .half
         case .journey: .ofJourneys
@@ -64,8 +64,8 @@ nonisolated enum PanelHeight: String, Codable {
     case low, half, full
 
     /// Where the traveller pulled the panel over the last journey: the next one opens there. Full at first.
-    static var ofJourneys: PanelHeight {
-        get { UserDefaults.standard.string(forKey: "journey height").flatMap(PanelHeight.init) ?? .full }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "journey height") }
+    @MainActor static var ofJourneys: PanelHeight {
+        get { AppServices.settings.string(forKey: "journey height").flatMap(PanelHeight.init) ?? .full }
+        set { AppServices.settings.set(newValue.rawValue, forKey: "journey height") }
     }
 }

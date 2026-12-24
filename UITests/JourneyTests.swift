@@ -79,7 +79,7 @@ final class JourneyTests: XCTestCase {
 
     /// The first journey of the list is a train and a boat.
     func testAnotherDepartureInAnOpenJourney() throws {
-        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", "", "-GetTrip", "trip-other"])
+        let app = launch(page: Self.mestreToLido, arguments: ["-GetTrip", "trip-other"])
         let journey = journeys(in: app).firstMatch
         XCTAssertTrue(journey.waitForExistence(timeout: 10))
         let old = journey.label
@@ -116,7 +116,7 @@ final class JourneyTests: XCTestCase {
     }
 
     func testACanceledRideSaysWhatToDo() throws {
-        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", "", "-cancelsRide"])
+        let app = launch(page: Self.mestreToLido, arguments: ["-cancelsRide"])
         let journey = journeys(in: app).firstMatch
         XCTAssertTrue(journey.waitForExistence(timeout: 10))
         journey.tap()
