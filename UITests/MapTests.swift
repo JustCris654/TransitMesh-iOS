@@ -1,6 +1,7 @@
+import CoreLocation
 import XCTest
 
-/// The map when something is missing: the stops and the position.
+/// The map when something is missing: the stops, the position, or an exact one.
 @MainActor
 final class MapTests: XCTestCase {
     func testMissingStopsAndPositionAreExplained() throws {
@@ -26,6 +27,33 @@ final class MapTests: XCTestCase {
         // The panel, which an alert from outside of it would take away.
         XCTAssertTrue(explanation.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Vicino a te"].isHittable)
+    }
+
+    func testTheMapStaysWithARoughPosition() throws {
+        continueAfterFailure = false
+        // The one recorded place, with the accuracy of the metro.
+        XCUIDevice.shared.location = XCUILocation(
+            location: CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: 45.4384, longitude: 12.3190), altitude: 0, horizontalAccuracy: 1500,
+                verticalAccuracy: 10, timestamp: .now))
+        let app = launch()
+        tapPositionButton(of: app)
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons.element(boundBy: 1).tap()
+
+        let following = app.buttons.matching(NSPredicate(format: "value == 'La mappa ti segue'")).firstMatch
+        let map = app.otherElements["Mappa, 1 fermata visibile"]
+        for _ in 0..<3 {
+            XCTAssertTrue(following.waitForExistence(timeout: 5))
+            XCTAssertTrue(map.waitForExistence(timeout: 5))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)))
+            XCTAssertTrue(following.waitForNonExistence(timeout: 5))
+            XCTAssertFalse(app.otherElements["Mappa, 0 fermate visibili"].waitForExistence(timeout: 1))
+            XCTAssertTrue(map.exists)
+            tapPositionButton(of: app)
+        }
     }
 
     /// Just after a launch the simulator can tell places of a window three times smaller, where no tap finds its button.
