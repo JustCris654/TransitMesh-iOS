@@ -97,10 +97,13 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
         XCTAssertEqual(boat.firstMatch.frame, place)
 
+        // The other boat has fewer stops: the rows of the last ones go away while they are on the screen.
         let departure = boat.firstMatch.label
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '6 fermate'")).firstMatch.tap()
         let others = app.buttons.matching(identifier: "Altre partenze")
         others.element(boundBy: others.count - 1).tap()
         let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello ' AND label CONTAINS ' dopo'"))
+        for _ in 0..<3 where !other.firstMatch.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(other.firstMatch.waitForExistence(timeout: 5))
         other.firstMatch.tap()
         XCTAssertTrue(other.firstMatch.waitForNonExistence(timeout: 5))

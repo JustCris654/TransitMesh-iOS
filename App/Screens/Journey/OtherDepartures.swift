@@ -6,6 +6,7 @@ struct OtherDepartureRow: View {
     let other: Ride.Alternative
     /// The position of the ride in the journey.
     let ride: Int
+    let journey: Journey
     let model: JourneyModel
 
     @Environment(Router.self) private var router
@@ -15,7 +16,7 @@ struct OtherDepartureRow: View {
             if other.keepsConnections {
                 model.take(other, forRideAt: ride)
             } else {
-                model.search(fromRideAt: ride, toCatch: other, router)
+                model.search(model.route(fromRideAt: ride, of: journey, toCatch: other), router)
             }
         } label: {
             PairLayout {
@@ -51,7 +52,7 @@ struct OtherDepartureRow: View {
         .accessibilityLabel(spoken)
     }
 
-    private var leg: Leg { model.journey.legs[ride] }
+    private var leg: Leg { journey.legs[ride] }
 
     /// What is not as in the ride: another direction, another stop.
     private var place: String? {
@@ -64,7 +65,6 @@ struct OtherDepartureRow: View {
 
     /// "Perdi la coincidenza, arrivi alle 11:49, 14 min dopo".
     private func cost(isSpoken: Bool = false) -> String {
-        let journey = model.journey
         let isLast = journey.legs[(ride + 1)...].allSatisfy { $0.ride == nil }
         var parts = other.keepsConnections || isLast ? [] : [String(localized: "perdi la coincidenza")]
         if let arrival = journey.arrival(with: other, insteadOfRideAt: ride) {

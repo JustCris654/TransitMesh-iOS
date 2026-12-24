@@ -132,7 +132,7 @@ final class JourneyModel {
             switch leg.kind {
             case .walk:
                 // The step from a door to the stop in front of it is no walk.
-                if leg.minutes > 0 || leg.distance > 50 || change(at: index) != nil { rows.append(.leg(index)) }
+                if leg.minutes > 0 || leg.distance > 50 || journey.change(at: index) != nil { rows.append(.leg(index)) }
                 if details.contains(.directions(index)) {
                     rows += leg.directions.enumerated().map { .direction(index, $0, $1) }
                 }
@@ -141,7 +141,7 @@ final class JourneyModel {
                 rows += [.leg(index), .more(index)]
                 if details.contains(.stops(index)) { rows += ride.passes.indices.map { .pass(index, $0) } }
                 if details.contains(.departures(index)) {
-                    let others = others(forRideAt: index)
+                    let others = journey.others(forRideAt: index, at: now)
                     rows += others.isEmpty ? [.noOther(index)] : others.map { .other(index, $0.run) }
                 }
                 rows.append(.arrival(index))
@@ -150,19 +150,6 @@ final class JourneyModel {
             }
         }
         return rows + [.end]
-    }
-
-    /// The change that a walk is a part of: from one ride to the next, without a shared vehicle in between.
-    func change(at walk: Int) -> Journey.Change? {
-        walk > 0 && journey.legs[walk - 1].ride != nil ? change(before: walk + 1) : nil
-    }
-
-    func change(before ride: Int) -> Journey.Change? { journey.changes.first { $0.ride == ride } }
-
-    /// Those that keep the connections first.
-    func others(forRideAt index: Int) -> [Ride.Alternative] {
-        let others = journey.alternatives(forRideAt: index, at: now)
-        return others.filter(\.keepsConnections) + others.filter { !$0.keepsConnections }
     }
 
     func toggle(_ detail: Detail) {
@@ -189,12 +176,6 @@ final class JourneyModel {
         legOnMap = nil
         if let area = Area(around: paths.flatMap(\.points)) { map.show(area) }
     }
-
-    /// The ride, or the walk, is over.
-    func isBehind(_ leg: Int) -> Bool { journey.legs[leg].arrival.best.instant < now }
-
-    /// Nobody needs to read it: it is over, or the journey breaks before it.
-    func isBehindOrLost(_ leg: Int) -> Bool { isBehind(leg) || journey.obstacle.map { $0.ride < leg } == true }
 
     // MARK: Another departure
 
@@ -230,10 +211,7 @@ final class JourneyModel {
         journey.taking(other, forRideAt: index, trip: trip, at: .now)
     }
 
-    /// Looks for how to go on from the stop where a ride starts: with a departure that breaks the connections, or with
-    /// anything when it is `nil`.
-    func search(fromRideAt index: Int, toCatch other: Ride.Alternative?, _ router: Router) {
-        let route = route(fromRideAt: index, toCatch: other)
+    func search(_ route: Route, _ router: Router) {
         if route == open.route, let page = router.path.lastIndex(of: .journeys(route)) {
             // The same question again: its list is the page before this one.
             router.path.removeSubrange((page + 1)...)
@@ -243,12 +221,9 @@ final class JourneyModel {
         }
     }
 
-    /// Whether that search starts at the stop, and not where the journey does.
-    func searchesFromStop(ofRideAt index: Int) -> Bool {
-        route(fromRideAt: index, toCatch: nil).origin != open.route.origin
-    }
-
-    private func route(fromRideAt index: Int, toCatch other: Ride.Alternative?) -> Route {
+    /// How to go on from the stop where a ride of `journey` starts: with a departure that breaks the connections, or with
+    /// anything when it is `nil`. Who has not left yet starts where the journey does.
+    func route(fromRideAt index: Int, of journey: Journey, toCatch other: Ride.Alternative?) -> Route {
         let search = journey.search(fromRideAt: index, toCatch: other, of: open.request, at: .now)
         var route = open.route
         route.time = search.time
@@ -282,4 +257,25 @@ final class JourneyModel {
         }
         return .seconds(60)
     }
+}
+
+nonisolated extension Journey {
+    /// The change that a walk is a part of: from one ride to the next, without a shared vehicle in between.
+    func change(at walk: Int) -> Change? {
+        walk > 0 && legs[walk - 1].ride != nil ? change(before: walk + 1) : nil
+    }
+
+    func change(before ride: Int) -> Change? { changes.first { $0.ride == ride } }
+
+    /// Those that keep the connections first.
+    func others(forRideAt index: Int, at now: Date) -> [Ride.Alternative] {
+        let others = alternatives(forRideAt: index, at: now)
+        return others.filter(\.keepsConnections) + others.filter { !$0.keepsConnections }
+    }
+
+    /// The ride, or the walk, is over.
+    func isBehind(_ leg: Int, at now: Date) -> Bool { legs[leg].arrival.best.instant < now }
+
+    /// Nobody needs to read it: it is over, or the journey breaks before it.
+    func isBehindOrLost(_ leg: Int, at now: Date) -> Bool { isBehind(leg, at: now) || obstacle.map { $0.ride < leg } == true }
 }

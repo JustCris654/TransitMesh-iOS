@@ -9,6 +9,7 @@ struct JourneyScreen: View {
     @Environment(MapModel.self) private var map
 
     var body: some View {
+        let journey = model.journey
         ScrollViewReader { list in
             PanelList {
                 Section {
@@ -19,9 +20,11 @@ struct JourneyScreen: View {
                     if let failure = model.failure, let receivedAt = model.receivedAt {
                         FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
                     }
-                    ForEach(model.journey.warnings(at: model.now), id: \.topic) { WarningRows(warning: $0, model: model) }
-                    if let ride = model.journey.doubtfulRide(at: model.now) { DoubtRows(ride: ride, model: model) }
-                    AlertRows(alerts: model.journey.alerts)
+                    ForEach(journey.warnings(at: model.now), id: \.topic) {
+                        WarningRows(warning: $0, journey: journey, model: model)
+                    }
+                    if let ride = journey.doubtfulRide(at: model.now) { DoubtRows(ride: ride, journey: journey, model: model) }
+                    AlertRows(alerts: journey.alerts)
                 }
                 Section {
                     JourneyLine(model: model)
@@ -41,14 +44,14 @@ struct JourneyScreen: View {
         .remembersScroll($model.scroll, rows: [.summary] + model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(
-            String(localized: "Viaggio"), detail: model.journey.obstacleText() ?? destination, failure: model.failure,
+            String(localized: "Viaggio"), detail: journey.obstacleText() ?? destination, failure: model.failure,
             receivedAt: model.receivedAt
         )
         .toolbar {
             if model.legOnMap != nil {
                 Button("Tutto il viaggio", systemImage: "list.bullet") { model.showOnMap(nil, map, router) }
             }
-            ShareLink(item: model.journey.text(of: model.open.route, knownAt: model.receivedAt)) {
+            ShareLink(item: journey.text(of: model.open.route, knownAt: model.receivedAt)) {
                 Label("Condividi il viaggio", systemImage: "square.and.arrow.up")
             }
             // The bar at the bottom is kept for "Avvia", the start of the live guidance.
@@ -82,12 +85,11 @@ struct JourneyScreen: View {
     }
 }
 
-/// What nobody may miss, and what can be done.
+/// What nobody may miss, and what can be done. With the journey that it is about, as the rows of the line.
 private struct WarningRows: View {
     let warning: JourneyWarning
+    let journey: Journey
     let model: JourneyModel
-
-    @Environment(Router.self) private var router
 
     var body: some View {
         Label {
@@ -103,16 +105,31 @@ private struct WarningRows: View {
         }
         .accessibilityElement(children: .combine)
         if case .broken(let ride) = warning.kind {
-            if let next = model.journey.next(insteadOfRideAt: ride, at: model.now) {
-                OtherDepartureRow(other: next, ride: ride, model: model)
+            if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
+                OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
             }
-            Button {
-                model.search(fromRideAt: ride, toCatch: nil, router)
-            } label: {
-                Label(
-                    model.searchesFromStop(ofRideAt: ride)
-                        ? "Cerca da \(model.journey.legs[ride].from.name)" : "Cerca altri viaggi", systemImage: "magnifyingglass")
-            }
+            SearchRow(ride: ride, journey: journey, model: model)
+        }
+    }
+}
+
+/// How to go on without a ride.
+private struct SearchRow: View {
+    let ride: Int
+    let journey: Journey
+    let model: JourneyModel
+
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let route = model.route(fromRideAt: ride, of: journey, toCatch: nil)
+        Button {
+            // Its time is the one of the tap.
+            model.search(model.route(fromRideAt: ride, of: journey, toCatch: nil), router)
+        } label: {
+            Label(
+                route.origin == model.open.route.origin ? "Cerca altri viaggi" : "Cerca da \(journey.legs[ride].from.name)",
+                systemImage: "magnifyingglass")
         }
     }
 }
@@ -120,17 +137,18 @@ private struct WarningRows: View {
 /// The vehicle left about when the traveller got to the stop. Only they know whether they are on it: both answers.
 private struct DoubtRows: View {
     let ride: Int
+    let journey: Journey
     let model: JourneyModel
 
     var body: some View {
-        let leg = model.journey.legs[ride]
+        let leg = journey.legs[ride]
         if let line = leg.ride?.line {
-            let next = model.journey.next(insteadOfRideAt: ride, at: model.now)
+            let next = journey.next(insteadOfRideAt: ride, at: model.now)
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
                     Group {
-                        if let arrival = model.journey.arrival { Text("Se sì, arrivi alle \(arrival.clock).") }
+                        if let arrival = journey.arrival { Text("Se sì, arrivi alle \(arrival.clock).") }
                         if next != nil { Text("Se no, la prossima partenza è questa:") }
                     }
                     .font(.subheadline)
@@ -139,7 +157,7 @@ private struct DoubtRows: View {
                 Image(systemName: "questionmark.circle").foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
-            if let next { OtherDepartureRow(other: next, ride: ride, model: model) }
+            if let next { OtherDepartureRow(other: next, ride: ride, journey: journey, model: model) }
         }
     }
 }

@@ -6,9 +6,12 @@ struct JourneyLine: View {
     @Bindable var model: JourneyModel
 
     var body: some View {
+        // A list can draw a row once more after it is gone, and another departure can take legs and stops away: so each
+        // row keeps the journey that it was made from, and never looks into the present one.
+        let journey = model.journey
         // One view for each row: a list finds only those when it has to scroll to one.
         ForEach(model.rows, id: \.self) { row in
-            LineRow(row: row, model: model).reportsScroll(row, to: $model.scroll)
+            LineRow(row: row, journey: journey, model: model).reportsScroll(row, to: $model.scroll)
         }
         .listRowInsets(.vertical, 0)
         .listRowSeparator(.hidden)
@@ -17,10 +20,11 @@ struct JourneyLine: View {
 
 private struct LineRow: View {
     let row: JourneyModel.Row
+    let journey: Journey
     let model: JourneyModel
 
     var body: some View {
-        let legs = model.journey.legs
+        let legs = journey.legs
         switch row {
         case .start:
             TerminusRow(
@@ -29,19 +33,20 @@ private struct LineRow: View {
         case .end:
             TerminusRow(
                 end: model.open.route.destination, time: legs[legs.count - 1].arrival.best, isStart: false, now: model.now,
-                isCanceled: model.journey.obstacle != nil)
+                isCanceled: journey.obstacle != nil)
         case .change(let ride):
-            if let change = model.change(before: ride) {
-                ChangeText(change: change, model: model).padding(.vertical, Rail.padding).on(Rail(below: .walk))
+            if let change = journey.change(before: ride) {
+                ChangeText(change: change, journey: journey, now: model.now)
+                    .padding(.vertical, Rail.padding).on(Rail(below: .walk))
                     .accessibilityElement(children: .combine)
             }
         case .direction(_, _, let direction): DirectionRow(direction: direction)
         case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
             .noOther(let index):
             switch legs[index].kind {
-            case .walk: WalkRow(index: index, leg: legs[index], model: model)
-            case .ride(let ride): RideRow(row: row, index: index, leg: legs[index], ride: ride, model: model)
-            case .shared(let rental): SharedRow(row: row, index: index, leg: legs[index], rental: rental, model: model)
+            case .walk: WalkRow(index: index, journey: journey, model: model)
+            case .ride(let ride): RideRow(row: row, index: index, ride: ride, journey: journey, model: model)
+            case .shared(let rental): SharedRow(row: row, index: index, rental: rental, journey: journey, model: model)
             }
         case .summary: EmptyView()
         }
@@ -100,6 +105,7 @@ private struct StopText: View {
 /// Shows a leg on the map, and at the second tap the whole journey again.
 private struct LegButton<Content: View>: View {
     let index: Int
+    let journey: Journey
     let model: JourneyModel
     let spoken: String
     @ViewBuilder let content: Content
@@ -115,7 +121,7 @@ private struct LegButton<Content: View>: View {
             content.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(model.isBehindOrLost(index) ? .secondary : .primary)
+        .foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? .secondary : .primary)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(isOnMap ? .isSelected : [])
         .accessibilityHint(isOnMap ? "Mostra tutto il viaggio" : "Mostra sulla mappa")
@@ -163,12 +169,14 @@ private struct DetailButton: View {
 private struct RideRow: View {
     let row: JourneyModel.Row
     let index: Int
-    let leg: Leg
     let ride: Ride
+    let journey: Journey
     let model: JourneyModel
 
+    private var leg: Leg { journey.legs[index] }
+
     var body: some View {
-        let color = model.isBehind(index) ? Color(.systemGray3) : Color(ride.line.badgeColor)
+        let color = journey.isBehind(index, at: model.now) ? Color(.systemGray3) : Color(ride.line.badgeColor)
         let ring = Rail.Ring(color: color, isFilled: true)
         switch row {
         case .leg: departure.on(Rail(above: .walk, ring: ring, below: .vehicle(color)))
@@ -177,8 +185,8 @@ private struct RideRow: View {
             PassRow(pass: ride.passes[pass], now: model.now)
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
         case .other(_, let run):
-            if let other = model.others(forRideAt: index).first(where: { $0.run == run }) {
-                OtherDepartureRow(other: other, ride: index, model: model).on(Rail(below: .vehicle(color)))
+            if let other = journey.others(forRideAt: index, at: model.now).first(where: { $0.run == run }) {
+                OtherDepartureRow(other: other, ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
             }
         case .noOther: Text("Nessun'altra partenza conosciuta").font(.footnote).on(Rail(below: .vehicle(color)))
         default: more.on(Rail(below: .vehicle(color)))
@@ -186,7 +194,7 @@ private struct RideRow: View {
     }
 
     private var departure: some View {
-        LegButton(index: index, model: model, spoken: spokenDeparture) {
+        LegButton(index: index, journey: journey, model: model, spoken: spokenDeparture) {
             VStack(alignment: .leading, spacing: 6) {
                 StopText(
                     name: leg.from.name, note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
@@ -224,7 +232,7 @@ private struct RideRow: View {
     }
 
     private var arrival: some View {
-        LegButton(index: index, model: model, spoken: spokenArrival) {
+        LegButton(index: index, journey: journey, model: model, spoken: spokenArrival) {
             StopText(
                 name: leg.to.name, note: newPlatform(of: leg.to), clock: leg.arrival.best.clock,
                 delay: ride.delay(of: leg.arrival, now: model.now), isCanceled: isCanceled
@@ -243,11 +251,11 @@ private struct RideRow: View {
     private var trouble: String? {
         if ride.state == .canceled { return String(localized: "Corsa cancellata") }
         if ride.state == .unknown { return String(localized: "Corsa non più negli orari") }
-        guard let obstacle = model.journey.obstacle, obstacle.ride == index else { return nil }
+        guard let obstacle = journey.obstacle, obstacle.ride == index else { return nil }
         return switch obstacle.reason {
         case .startSkipped: String(localized: "Non ferma a \(leg.from.name)")
         case .endSkipped: String(localized: "Non ferma a \(leg.to.name)")
-        case .missed: model.change(before: index) == nil ? String(localized: "Ormai è tardi per questa corsa") : nil
+        case .missed: journey.change(before: index) == nil ? String(localized: "Ormai è tardi per questa corsa") : nil
         case .canceled, .unknown: nil
         }
     }
@@ -299,15 +307,17 @@ private struct PassRow: View {
 
 private struct WalkRow: View {
     let index: Int
-    let leg: Leg
+    let journey: Journey
     let model: JourneyModel
 
+    private var leg: Leg { journey.legs[index] }
+
     var body: some View {
-        let change = model.change(at: index)
+        let change = journey.change(at: index)
         PairLayout {
-            LegButton(index: index, model: model, spoken: spoken(change)) {
+            LegButton(index: index, journey: journey, model: model, spoken: spoken(change)) {
                 VStack(alignment: .leading, spacing: 3) {
-                    if let change { ChangeText(change: change, model: model) }
+                    if let change { ChangeText(change: change, journey: journey, now: model.now) }
                     FlowLayout {
                         Image(systemName: "figure.walk")
                         Text(leg.minutes > 0 ? "\(leg.minutes) min a piedi" : "A piedi")
@@ -331,7 +341,7 @@ private struct WalkRow: View {
             leg.minutes > 0
             ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
-        return ((change.map { $0.lines(in: model.journey, now: model.now) } ?? []) + [walk, distance]).joined(separator: ", ")
+        return ((change.map { $0.lines(in: journey, now: model.now) } ?? []) + [walk, distance]).joined(separator: ", ")
     }
 }
 
@@ -354,10 +364,11 @@ private struct DirectionRow: View {
 /// How much time a change leaves, and in words when it is little.
 private struct ChangeText: View {
     let change: Journey.Change
-    let model: JourneyModel
+    let journey: Journey
+    let now: Date
 
     var body: some View {
-        let lines = change.lines(in: model.journey, now: model.now)
+        let lines = change.lines(in: journey, now: now)
         VStack(alignment: .leading, spacing: 2) {
             Text(lines[0]).fontWeight(.medium).foregroundStyle(style)
             ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.footnote) }
@@ -406,12 +417,14 @@ nonisolated extension Journey.Change {
 private struct SharedRow: View {
     let row: JourneyModel.Row
     let index: Int
-    let leg: Leg
     let rental: Rental
+    let journey: Journey
     let model: JourneyModel
 
     @Environment(\.openURL) private var openURL
     @State private var isAppMissing = false
+
+    private var leg: Leg { journey.legs[index] }
 
     var body: some View {
         let line = Rail.Stroke.vehicle(Color(.systemGray2))
@@ -425,7 +438,7 @@ private struct SharedRow: View {
     }
 
     private var departure: some View {
-        LegButton(index: index, model: model, spoken: spoken) {
+        LegButton(index: index, journey: journey, model: model, spoken: spoken) {
             VStack(alignment: .leading, spacing: 6) {
                 StopText(name: leg.from.name, clock: leg.departure.best.clock)
                 FlowLayout {
@@ -455,7 +468,7 @@ private struct SharedRow: View {
     }
 
     private var arrival: some View {
-        LegButton(index: index, model: model, spoken: spokenEnd) {
+        LegButton(index: index, journey: journey, model: model, spoken: spokenEnd) {
             StopText(name: leg.to.name, note: docks.map(Text.init(verbatim:)), clock: leg.arrival.best.clock)
                 .padding(.vertical, Rail.padding)
         }
