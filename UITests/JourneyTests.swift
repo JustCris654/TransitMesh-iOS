@@ -47,7 +47,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Viaggio"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons[name].frame, place)
+        XCTAssertEqual(button(name, in: app).frame, place)
     }
 
     func testAFailureIsNotAnEmptyList() throws {
@@ -118,7 +118,7 @@ final class JourneyTests: XCTestCase {
         // The list behind it has the same journey.
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons[old].exists)
+        XCTAssertFalse(button(old, in: app).exists)
     }
 
     func testACanceledRideSaysWhatToDo() throws {
@@ -138,6 +138,11 @@ final class JourneyTests: XCTestCase {
 
     private func journeys(in app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
+    }
+
+    /// `buttons[label]` takes at most 128 characters, and the sentence of a journey around midnight has more.
+    private func button(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
     /// The ends of `journeys.grpc`.
