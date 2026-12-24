@@ -18,7 +18,7 @@ struct EndRow: View {
                     // The end of a long name is what tells two stops of the same street apart.
                     Text(ownPlace?.title ?? end.title).lineLimit(textSize.isAccessibilitySize ? nil : 2)
                     Text(details.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                        .font(.footnote).foregroundStyle(.quiet).lineLimit(textSize.isAccessibilitySize ? nil : 1)
                 }
                 .multilineTextAlignment(.leading)
             } icon: {

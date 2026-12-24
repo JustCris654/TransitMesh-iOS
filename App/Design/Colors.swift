@@ -1,12 +1,15 @@
 import Domain
 import SwiftUI
 
-/// Only for what has a meaning. Everything else uses the hierarchical styles of the system, which follow the material.
+/// Only for what has a meaning, and one grey. Everything else is `.primary` or the tint.
 ///
 /// Each one has at least 4.5:1 on the rows and on the grey behind them, in light and in dark, and 7:1 with "Increase contrast".
 extension ShapeStyle where Self == Color {
     static var live: Color { Color(light: 0x0B7434, dark: 0x5CD68A, strongLight: 0x07522A, strongDark: 0x7DEBA6) }
     static var late: Color { Color(light: 0xA84300, dark: 0xFFA966, strongLight: 0x7D3200, strongDark: 0xFFC08F) }
+    /// For what can be skipped, and for what is over. Not `.secondary`: that is a part of the style around it, so it has
+    /// 3.5:1 to 4:1, does not always follow "Increase contrast", is a pale blue in a link, and two of them add up.
+    static var quiet: Color { Color(light: 0x666669, dark: 0xAEAEB2, strongLight: 0x48484A, strongDark: 0xC7C7CC) }
     static var canceled: Color { Color(light: 0xBE1E16, dark: 0xFF9A91, strongLight: 0x8E140E, strongDark: 0xFFB8B2) }
 }
 

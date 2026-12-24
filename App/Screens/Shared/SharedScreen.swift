@@ -117,7 +117,7 @@ private struct PartRow: View {
                     (rental.map { [$0.systemName, $0.rangeSentence].compactMap(\.self) } ?? spot.facts).joined(
                         separator: " · ")
                 )
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
             }
         } icon: {
             Image(systemName: (rental?.mode ?? spot.available.first?.mode ?? .bicycle).sharedSymbol)

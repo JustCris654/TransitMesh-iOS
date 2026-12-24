@@ -321,7 +321,7 @@ struct JourneyRow: View {
             .font(.footnote)
         }
         .monospacedDigit()
-        .foregroundStyle(isOver ? .secondary : .primary)
+        .foregroundStyle(isOver ? Color.quiet : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(journey.spoken)
         .accessibilityValue(isMarked ? Text("Sulla mappa") : Text(verbatim: ""))

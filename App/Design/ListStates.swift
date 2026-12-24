@@ -127,6 +127,7 @@ struct AgeOfRows: View {
             Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
+        .foregroundStyle(.quiet)
     }
 }
 

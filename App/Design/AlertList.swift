@@ -31,7 +31,7 @@ private struct AlertRow: View {
         DisclosureGroup(isExpanded: $isOpen) {
             VStack(alignment: .leading, spacing: 8) {
                 if !alert.details.isEmpty { Text(alert.details).textSelection(.enabled) }
-                if let period = alert.period { Text(period).foregroundStyle(.secondary) }
+                if let period = alert.period { Text(period).foregroundStyle(.quiet) }
                 if let url = alert.url { Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44) }
             }
             .font(.subheadline)
@@ -51,7 +51,7 @@ private struct AlertLabel: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(isOpen ? nil : 1)
-                if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet).lineLimit(1) }
             }
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)

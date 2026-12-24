@@ -130,7 +130,7 @@ private struct LegButton<Content: View>: View {
             content.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? .secondary : .primary)
+        .foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? Color.quiet : .primary)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(isOnMap ? .isSelected : [])
         .accessibilityHint(isOnMap ? "Mostra tutto il viaggio" : "Mostra sulla mappa")
@@ -219,10 +219,7 @@ private struct RideRow: View {
                     OnMapMark(isShown: model.legOnMap == index)
                 }
                 Group {
-                    if let name = ride.line.operatorName {
-                        // The styles add up: a second grey could not be read.
-                        Text(name).foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? .primary : .secondary)
-                    }
+                    if let name = ride.line.operatorName { Text(name).foregroundStyle(.quiet) }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
                     if let age = age() { Text(age) }
                     if let motion = model.motions[ride.run] {
@@ -356,7 +353,7 @@ private struct PassRow: View {
             StopTime(clock: pass.departure.clock, isLive: false, isBold: false, isCanceled: pass.isSkipped)
         }
         .padding(.vertical, Rail.padding)
-        .foregroundStyle(pass.isSkipped || pass.departure.instant < now ? .secondary : .primary)
+        .foregroundStyle(pass.isSkipped || pass.departure.instant < now ? Color.quiet : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [pass.stop.name, pass.isSkipped ? String(localized: "non ferma qui") : pass.departure.spokenClock]

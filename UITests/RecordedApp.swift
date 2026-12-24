@@ -18,7 +18,7 @@ extension XCTestCase {
         var issues: [String] = []
         try app.performAccessibilityAudit(for: .all.subtracting([.dynamicType, .textClipped, skipped])) { issue in
             let label = issue.element?.label ?? "?"
-            // The link that Apple puts on its map, and the secondary grey of the system, which has 4:1 on white.
+            // The link that Apple puts on its map, and the grey of the system for the titles in a list, which has 4:1.
             let isOfSystem = label == "Avvisi legali" || issue.compactDescription == "Contrast nearly passed"
             if !isOfSystem { issues.append("\(issue.compactDescription): \(label)") }
             return true

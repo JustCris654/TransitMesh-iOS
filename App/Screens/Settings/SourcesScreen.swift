@@ -44,7 +44,7 @@ struct SourcesScreen: View {
                     Link(destination: source.url) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(source.owner).font(.body)
-                            Text(verbatim: "\(source.data). \(source.licence)").font(.footnote).foregroundStyle(.secondary)
+                            Text(verbatim: "\(source.data). \(source.licence)").font(.footnote).foregroundStyle(.quiet)
                         }
                     }
                 }
@@ -113,7 +113,7 @@ private struct SystemRow: View {
             Text(system.name)
             if let licence = system.licence {
                 Text([licence.name, licence.attribution].filter { !$0.isEmpty }.joined(separator: ". "))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
             }
         }
         .accessibilityElement(children: .combine)
@@ -131,16 +131,16 @@ private struct LicenceGroup: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(feed.name).font(.body)
                     if let attribution = feed.licence?.attribution, !attribution.isEmpty {
-                        Text(attribution).font(.footnote).foregroundStyle(.secondary)
+                        Text(attribution).font(.footnote).foregroundStyle(.quiet)
                     }
-                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.footnote).foregroundStyle(.secondary)
+                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.footnote).foregroundStyle(.quiet)
                 }
                 .accessibilityElement(children: .combine)
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.name)
-                Text("\(group.feeds.count) fonti").font(.footnote).foregroundStyle(.secondary)
+                Text("\(group.feeds.count) fonti").font(.footnote).foregroundStyle(.quiet)
             }
         }
     }

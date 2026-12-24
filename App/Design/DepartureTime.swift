@@ -87,7 +87,7 @@ struct DepartureTimeView: View {
                 Text(time.large)
                     .font(.title3.weight(.semibold))
                     .strikethrough(time.isCanceled)
-                    .foregroundStyle(time.isCanceled ? .secondary : .primary)
+                    .foregroundStyle(time.isCanceled ? Color.quiet : .primary)
             }
             // One under the other when the text is so large that they do not fit.
             ViewThatFits(in: .horizontal) {

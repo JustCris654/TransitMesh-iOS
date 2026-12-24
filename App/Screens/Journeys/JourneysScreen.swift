@@ -266,7 +266,7 @@ private struct EndLink: View {
                     VStack(alignment: .leading, spacing: 1) {
                         if let end {
                             Text(end.title)
-                            if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                            if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet) }
                         } else {
                             Text(missing).foregroundStyle(.tint)
                         }
@@ -435,7 +435,7 @@ private struct MoreRow: View {
                     Spacer()
                     ProgressView()
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             case .failed(let failure):
                 PairLayout {
                     Label {

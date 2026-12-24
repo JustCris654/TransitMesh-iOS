@@ -31,7 +31,8 @@ private struct SystemField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UISearchTextField {
         let field = Field()
-        field.placeholder = prompt
+        // The grey of the system has 1.8:1, and a low panel has no other text.
+        field.attributedPlaceholder = NSAttributedString(string: prompt, attributes: [.foregroundColor: UIColor(.quiet)])
         field.accessibilityLabel = prompt
         field.accessibilityTraits.insert(.searchField)
         field.text = text

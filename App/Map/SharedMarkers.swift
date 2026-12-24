@@ -1,5 +1,6 @@
 import Domain
 import MapKit
+import SwiftUI
 
 /// The shared vehicles and their stations, each point of the map once. None while the layer is off or the map is far.
 final class SharedMarkers {
@@ -154,7 +155,7 @@ final class SharedMarkerView: MKAnnotationView {
     private static func draw(_ look: Look, traits: UITraitCollection) -> UIImage {
         let ground = UIColor.mapBorder.resolvedColor(with: traits)
         // Grey where there is nothing to rent.
-        let ink = (look.count == 0 ? UIColor.secondaryLabel : .label).resolvedColor(with: traits)
+        let ink = (look.count == 0 ? UIColor(.quiet) : .label).resolvedColor(with: traits)
         let height = look.height
         let symbol = UIImage(
             systemName: look.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: height * 0.46, weight: .semibold))?

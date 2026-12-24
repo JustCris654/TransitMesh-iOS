@@ -160,7 +160,7 @@ private struct OwnPositionRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("La mia posizione")
                     if location.permission == .denied {
-                        Text("Non consentita: apri le Impostazioni").font(.footnote).foregroundStyle(.secondary)
+                        Text("Non consentita: apri le Impostazioni").font(.footnote).foregroundStyle(.quiet)
                     }
                 }
             } icon: {

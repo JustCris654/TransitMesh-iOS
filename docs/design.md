@@ -49,8 +49,8 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 | Clock, delay, next times, number of a train | `footnote` |
 | Badge of a line | `subheadline`, bold |
 
-- **Times are always `.primary`.** Small and large tell them apart, not grey: the secondary style of iOS has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)).
-- `.secondary` is for what can be skipped: town, operator, stops already passed.
+- **A time that is still to come is always `.primary`.** Small and large tell times apart, not grey.
+- **The only grey is `.quiet`**, for what can be skipped (town, operator, the prompt of the search) and for what is over (a stop already passed, a journey that has left, a canceled time). Never `.secondary`: it has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)), it often does not follow "Increase contrast", and it takes the blue of a link.
 - At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides.
 - Nothing is wider than its row: a list puts it in the middle and cuts both sides without a sign, so that "11 h 14 min" reads as "1 h 14 min". `fixedSize` only for what is always short, or inside a `ViewThatFits` that ends with a form that can break.
 - An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.
@@ -66,7 +66,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 | Text | Map in light | Satellite, light | Map in dark | Satellite, dark |
 | --- | --- | --- | --- | --- |
 | `live`, `late` | 5.3 | 5.4 | 8.0 | 7.7 |
-| `.secondary` on a row | 3.9 | 3.5 | 4.1 | 4.5 |
+| `.quiet` on a row | 5.3 | not measured | 6.6 | not measured |
 
 ### On the map
 

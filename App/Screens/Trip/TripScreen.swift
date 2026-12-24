@@ -76,7 +76,7 @@ private struct TripHeader: View {
             VStack(alignment: .leading) {
                 if let direction { CutTitle(title: title, text: direction) }
                 if let name = line.longName { Text(name) }
-                if let name = line.operatorName { Text(name).foregroundStyle(.secondary) }
+                if let name = line.operatorName { Text(name).foregroundStyle(.quiet) }
                 if content.isTimetable { Text("Da orario, senza dati in tempo reale") }
             }
             .font(.subheadline)
@@ -169,10 +169,7 @@ private struct CallRow: View {
                     .fontWeight(row.isOwn ? .bold : .regular)
                     .strikethrough(row.isCanceled)
                     .multilineTextAlignment(.leading)
-                if let note = row.note {
-                    // The styles add up: a second grey on a passed row could not be read.
-                    Text(note).font(.footnote).foregroundStyle(row.isPassed ? .primary : .secondary)
-                }
+                if let note = row.note { Text(note).font(.footnote).foregroundStyle(.quiet) }
                 if row.isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
             }
         } trailing: {
@@ -181,7 +178,7 @@ private struct CallRow: View {
         }
         .padding(.vertical, Rail.padding)
         .font(.body)
-        .foregroundStyle(row.isPassed || row.isCanceled ? .secondary : .primary)
+        .foregroundStyle(row.isPassed || row.isCanceled ? Color.quiet : .primary)
         .on(
             Rail(
                 above: isFirst ? nil : .vehicle(lineColor), ring: .init(color: lineColor, isFilled: row.isOwn),
