@@ -51,7 +51,7 @@ nonisolated struct KnownDepartures: Codable {
             run.departure.state.isLive && run.departure.time.best.instant > now && !answered.contains(run.departure.id)
                 && stops.contains(run.departure.stop) && !board.silentFeeds.contains(run.departure.stop.feed)
         }
-        // A late run that was canceled comes with its timetable.
+        // A late run that was canceled comes with the time of the timetable.
         guard let first = missing.map({ min($0.seenAt, $0.departure.time.scheduled?.instant ?? .distantFuture) }).min()
         else { return [] }
         // Some minutes before, because a feed can be late too, and at most a day, as the backend wants.
@@ -69,15 +69,25 @@ nonisolated struct KnownDepartures: Codable {
         func keeps(_ run: Run) -> Bool {
             run.departure.state.isLive && Refresh.keeps(run.departure.time, seenAt: run.seenAt, now: now)
         }
+        /// No answer lists a canceled run after the time of the timetable.
+        func isUnlisted(_ run: Run) -> Bool {
+            let time = run.departure.time
+            return run.departure.state == .canceled && (time.scheduled ?? time.best).instant <= now
+        }
 
         var older = Dictionary((last?.runs ?? []).map { ($0.departure.id, $0) }) { first, _ in first }
         let answered = board.departures.map { departure in
             let known = older.removeValue(forKey: departure.id)
             if departure.state == .timetable, let known, keeps(known) { return known }
+            var departure = departure
+            if departure.state == .canceled, let known, known.departure.time.best > departure.time.best {
+                // It was late, and who waits for it looks where it was.
+                departure.time = known.departure.time
+            }
             return Run(departure: departure, seenAt: now)
         }
         let missing = older.values.filter { run in
-            !run.hasLeft(by: now) && (silent.contains(run.departure.stop.feed) || keeps(run))
+            !run.hasLeft(by: now) && (silent.contains(run.departure.stop.feed) || keeps(run) || isUnlisted(run))
         }
         runs = (answered + missing).sorted { $0.departure.order < $1.departure.order }
 
