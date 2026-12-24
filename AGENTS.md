@@ -30,6 +30,7 @@ The build goes to `build/`, which git ignores. Measure only with `-configuration
 | `Core/Tests` | Whole flows against recorded answers, whole journeys with simulated travellers | |
 | `App/Map` | The only folder that draws with MapKit | |
 | `App/Navigation` | Router, pages, panel | |
+| `App/Guidance` | The journey under way: its session, its file, its words | |
 | `App/Design` | Rows, badges, texts for times and distances | |
 | `App/Screens` | One folder for each screen, with its model when it has logic | |
 | `UITests` | A few flows on a simulator | |

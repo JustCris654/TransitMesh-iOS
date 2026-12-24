@@ -174,6 +174,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 | Favourites, Casa, Lavoro, recents, the own vehicle where it was left | JSON in Application Support, with a version | 50 recents, deleted by the traveller. The vehicle until they say that they have it again |
 | Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
 | Last departures of the favourite stops, for the home and for the page of each one | Files in Caches | Shown with their age |
+| The journey under guidance and where the traveller is on it | `guidance.json` in Application Support | From "Avvia" to the end |
 | Open pages, with the journey as it stands | UserDefaults | An hour, or from an hour before the journey to an hour after it |
 | Area of the map, and whether it follows the traveller | UserDefaults | The area an hour |
 | Address of the server, options of the search | UserDefaults | |
@@ -182,7 +183,9 @@ A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of
 
 ## Live guidance
 
-The engine is there, in `Guidance`. What feeds it (positions, notifications, a Live Activity) and its screen are not built yet.
+The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works while the app is in front: the position in the background, notifications and a Live Activity are not built yet.
+
+### The engine
 
 `Guide` is a value: the journey and where the traveller is on it. `take(event, at: time)` changes it and returns the messages to give, so the same events make the same guidance, also those of a recorded journey. It is a port of the engine of the web app (`web/src/guidance`, December 2026), with its thresholds and the order of its decisions. Every threshold is in `Settings.swift` with its reason.
 
@@ -231,7 +234,24 @@ Its tests are the travellers of the web app, with the same errors of their posit
 
 Nothing of it was tried in the street. Known limits, of both: no alert for the next stop on a crossing of one or two minutes; "Perdi il..." can be wrong for who walks faster than the plan, and here the ride comes back only at the stop; who waits 80 to 150 m from the point of a station can be taken as on board after a pause. Underground without a signal the alert follows the known times. On a train that is late it comes too early, and so it does for who has just missed one and is at the stop within a minute. Who catches one that they should have missed hears it for the next train. Who takes the train before the one of the plan, as many do where one leaves every three minutes and the guide has them there four minutes before, hears it only after their stop. "Sono a bordo" corrects the last two, so the page can say that this answer helps where there is no signal.
 
-For the parts to come: services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI. One location service gives positions of our own type. The page of a journey has a place for "Avvia". Journeys with the own vehicle will not have it at first: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
+### The session
+
+| Part | What it has |
+| --- | --- |
+| `GuidanceService`, one for the app | The session, or none. Starts, ends, and takes up again what an earlier process left |
+| `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
+| `GuidancePositions`, in `App/Location` | A location manager of its own: every position, as exact as the phone can, while lists want one every ten metres |
+| `GuidanceFile` | `guidance.json` |
+| `GuidanceTexts` | All the words, from the values of the engine |
+
+- **On the main actor.** A second of the engine takes 0.02 ms on a Mac, also with 7,000 points of path, so an actor of its own would only bring an order to protect.
+- **One place changes the guide**, `take`. It compares what the page shows with what it showed before, and sets it only when it differs: a page that reads the guide would be drawn again each second. For the same reason the words are made there and not in the views. An age or a time that stops being live is then right within a second too.
+- **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place. The next second goes on from there.
+- **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
+- **Saved** at each step of the journey and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
+- **Taken up again in `App.init`**, before anything asynchronous: in the background iOS will want it so. `AppServices` needs no view.
+- **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
+- **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 
 ## Budgets
 

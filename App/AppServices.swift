@@ -9,13 +9,15 @@ struct AppServices {
     let places: PlaceStore
     let feedNames: FeedNames
     let preferences = Preferences()
-    /// These two are the same after a change of the server: one knows whether the app is in front and who listens to it,
-    /// the other one belongs to the traveller.
+    /// These are the same after a change of the server: one knows whether the app is in front and who listens to it, the
+    /// others belong to the traveller.
     let location = Self.location
     let saved = Self.saved
+    let guidance = Self.guidance
 
     private static let location = LocationService()
     private static let saved = SavedPlacesModel(folder: folder(.applicationSupportDirectory))
+    private static let guidance = GuidanceService(folder: folder(.applicationSupportDirectory))
     static let placesFolder = folder(.cachesDirectory.appending(path: "places"))
     /// All that the app keeps in UserDefaults.
     #if DEBUG

@@ -2,10 +2,13 @@ import SwiftUI
 
 @main
 struct TransitMeshApp: App {
-    @State private var services = AppServices()
+    @State private var services: AppServices
     @State private var router = Router()
 
     init() {
+        let services = AppServices()
+        services.guidance.resume(services.backend)
+        _services = State(initialValue: services)
         // Else the system keeps Command-F for "Trova", which looks into a text: no page has one.
         let menu = UIMainMenuSystem.Configuration()
         menu.findingPreference = .removed

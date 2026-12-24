@@ -1,0 +1,285 @@
+import Backend
+import Domain
+import Foundation
+import Guidance
+import Observation
+
+/// One journey with its traveller. Feeds the guide with the positions, the clock and the answers of the backend, and has the
+/// words that the page shows.
+///
+/// Its state is here and not in the page, because turning the phone makes all the views again.
+@Observable
+final class GuidanceSession {
+    nonisolated struct Source: Codable {
+        /// For the name of the destination.
+        var route: Route
+        /// As it was started: the guide can have another departure now.
+        var journey: Journey.ID
+    }
+
+    /// What the page reads. Set only when it differs: most seconds draw nothing.
+    struct Shown: Equatable {
+        struct Asked: Equatable {
+            var text: String
+            /// Empty: the guide has guessed, and only a yes is missing.
+            var options: [Option]
+        }
+
+        struct Option: Hashable {
+            var placement: Placement
+            var text: String
+        }
+
+        /// What the guide cannot do now.
+        struct Limit: Hashable {
+            var text: String
+            var symbol: String
+            /// Without the permission, that is what the page says.
+            var isAboutPosition: Bool
+        }
+
+        var words: GuidanceWords
+        /// The same for VoiceOver.
+        var spoken: GuidanceWords
+        var answers: [Answer]
+        var asked: Asked?
+        var limits: [Limit]
+        /// The journey may not go on as planned, or the traveller may want another one from here.
+        var offersSearch: Bool
+        var isBeforeLeaving: Bool
+        var isOver: Bool
+    }
+
+    /// Something for VoiceOver to say.
+    struct Told: Equatable {
+        var text: String
+        /// Before anything else.
+        var isUrgent: Bool
+        var at: Date
+    }
+
+    let source: Source
+    private(set) var isRunning = true
+    private(set) var shown: Shown
+    private(set) var paths: [MapPath]
+    private(set) var told: Told?
+    /// The guide before the last correction, for a minute: a tap can be a mistake.
+    private(set) var before: (guide: Guide, at: ContinuousClock.Instant)?
+
+    @ObservationIgnored private var guide: Guide
+    @ObservationIgnored private let backend: BackendClient
+    @ObservationIgnored private let file: GuidanceFile
+    @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
+    @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
+
+    @ObservationIgnored private var positions: GuidancePositions?
+    @ObservationIgnored private var clock: Task<Void, Never>?
+    // The running questions, never two of a kind.
+    @ObservationIgnored private var news: Task<Void, Never>?
+    @ObservationIgnored private var lines: Task<Void, Never>?
+    @ObservationIgnored private var search: (request: JourneyRequest, task: Task<Void, Never>)?
+    @ObservationIgnored private var newsAsked: (about: Subject, at: ContinuousClock.Instant)?
+    /// Of the last news of the rides, and of the search under way.
+    @ObservationIgnored private var newsFailure: BackendError?
+    @ObservationIgnored private var searchFailure: BackendError?
+    /// Runs that the server does not have any more.
+    @ObservationIgnored private var linesWithoutAnswer: Set<RunID> = []
+
+    init(_ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile) {
+        (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
+        shown = Shown(guide, news: nil, search: nil)
+        paths = guide.journey.mapPaths
+        positions = GuidancePositions { [weak self] in self?.take(.position($0)) }
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.passSecond()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    func end() {
+        guard isRunning else { return }
+        isRunning = false
+        before = nil
+        positions?.stop()
+        for task in [clock, news, lines, search?.task] { task?.cancel() }
+        file.remove()
+    }
+
+    // MARK: The traveller corrects
+
+    func tap(_ answer: Answer) { correct(.tap(answer.tap)) }
+    func confirm() { take(.tap(.confirm)) }
+    func place(_ placement: Placement) { correct(.place(placement)) }
+
+    private func correct(_ event: Event) {
+        before = (guide, .now)
+        take(event)
+        told = Told(text: shown.spoken.whole, isUrgent: true, at: .now)
+    }
+
+    /// The guide goes on from there. When that was long ago it looks for the traveller first.
+    func undo() {
+        guard let before else { return }
+        guide = before.guide
+        paths = guide.journey.mapPaths
+        self.before = nil
+        take(.tick)
+        told = Told(text: shown.spoken.whole, isUrgent: true, at: .now)
+    }
+
+    // MARK: Events
+
+    /// The only place where the guide changes.
+    private func take(_ event: Event) {
+        guard isRunning else { return }
+        let old = guide.journey
+        let messages = guide.take(event, at: .now)
+        let shown = Shown(guide, news: newsFailure, search: searchFailure)
+        if shown != self.shown { self.shown = shown }
+        if guide.journey != old {
+            let paths = guide.journey.mapPaths
+            if paths != self.paths { self.paths = paths }
+        }
+        let isAlert = messages.contains { $0.level == .alert }
+        if isAlert || messages.contains(where: { $0.level == .touch }) {
+            told = Told(text: isAlert ? shown.spoken.whole : shown.spoken.headline, isUrgent: isAlert, at: .now)
+        }
+        save()
+    }
+
+    private func passSecond() {
+        take(.tick)
+        if let before, before.at.duration(to: .now) > .seconds(60) { self.before = nil }
+        arrivedAt = guide.phase == .done ? arrivedAt ?? .now : nil
+        // For a minute after the arrival a wrong "Sono sceso" can be taken back, with the positions still on.
+        if guide.isOver, arrivedAt.map({ $0.duration(to: .now) > .seconds(60) }) ?? true { return end() }
+        ask()
+    }
+
+    // MARK: Saving
+
+    private struct Step: Equatable {
+        var phase: Guide.Phase
+        var leg: Int
+        var loss: Loss?
+        var journey: Journey.ID
+    }
+
+    /// At each step, and every ten seconds: the guide takes more than twenty without an event for a pause.
+    private func save() {
+        let step = Step(phase: guide.phase, leg: guide.leg, loss: guide.loss, journey: guide.journey.id)
+        if let saved, saved.step == step, saved.at.duration(to: .now) < .seconds(10) { return }
+        saved = (step, .now)
+        file.write(guide, from: source)
+    }
+
+    // MARK: Questions to the backend
+
+    private struct Subject: Equatable {
+        var rides: [Ride.ID]
+        var asksAlternatives: Bool
+    }
+
+    private func ask() {
+        let needs = guide.needs
+        let about = Subject(
+            rides: needs.rides.compactMap { guide.journey.legs[$0].ride?.id }, asksAlternatives: needs.asksAlternatives)
+        let isDue = news == nil && newsAsked.map { $0.at.duration(to: .now) >= .seconds(needs.interval) } ?? true
+        if !about.rides.isEmpty, isDue || about != newsAsked?.about {
+            news?.cancel()
+            newsAsked = (about, .now)
+            news = Task { [guide] in await askNews(of: guide) }
+            if lines == nil, needs.lines.contains(where: { !linesWithoutAnswer.contains($0) }) {
+                lines = Task { await askLines(needs.lines) }
+            }
+        }
+        if needs.search != search?.request {
+            search?.task.cancel()
+            searchFailure = nil
+            search = needs.search.map { request in (request, Task { await find(request) }) }
+        }
+    }
+
+    /// `guide`: as it was when the question came up. A tap can change the journey before the task starts.
+    private func askNews(of guide: Guide) async {
+        let needs = guide.needs
+        do {
+            let answer = try await backend.news(
+                of: guide.journey, rides: needs.rides, readyAt: guide.readyAt, from: guide.request,
+                alternatives: needs.asksAlternatives, at: .now)
+            try Task.checkCancellation()
+            newsFailure = nil
+            take(.news(answer))
+        } catch {
+            // Another question has taken its place.
+            if Task.isCancelled { return }
+            newsFailure = error as? BackendError ?? .broken("\(error)")
+            take(.news(nil))
+        }
+        news = nil
+    }
+
+    /// Those without an answer are asked for again with the next news.
+    private func askLines(_ runs: [RunID]) async {
+        for run in runs where !linesWithoutAnswer.contains(run) && !Task.isCancelled {
+            do {
+                take(.line(try await backend.trip(run)))
+            } catch BackendError.notFound {
+                linesWithoutAnswer.insert(run)
+            } catch {}
+        }
+        lines = nil
+    }
+
+    /// Tries until the guide wants to know something else.
+    private func find(_ request: JourneyRequest) async {
+        while !Task.isCancelled {
+            do {
+                let plan = try await backend.journeys(request)
+                try Task.checkCancellation()
+                searchFailure = nil
+                return take(.found(plan.journeys, for: request))
+            } catch {
+                if Task.isCancelled { return }
+                let failure = error as? BackendError ?? .broken("\(error)")
+                guard Refresh.pause(after: failure) != nil else { return take(.found([], for: request)) }
+                searchFailure = failure
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
+    }
+}
+
+extension GuidanceSession.Shown {
+    /// With the failures of the last questions.
+    fileprivate init(_ guide: Guide, news: BackendError?, search: BackendError?) {
+        let texts = GuidanceTexts(guide: guide, now: guide.now)
+        words = texts.words
+        spoken = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words
+        let all = guide.isOver ? [] : guide.screen.answers
+        answers = all.filter { $0 != .search }
+        offersSearch = guide.isWayNeeded || all.contains(.search)
+        asked = guide.question.map { question in
+            .init(
+                text: texts.text(question),
+                options: question.isClear ? [] : question.options.map { .init(placement: $0, text: texts.text($0)) })
+        }
+        limits = guide.notes.map { note in
+            if case .oldTimes = note {
+                return .init(
+                    text: texts.text(note, news), symbol: (news ?? .unreachable).symbol, isAboutPosition: false)
+            }
+            return .init(text: texts.text(note, news), symbol: "location.slash", isAboutPosition: true)
+        }
+        if let search {
+            limits.append(
+                .init(
+                    text: String(localized: "Non riesco a cercare un altro percorso: riprovo da solo."), symbol: search.symbol,
+                    isAboutPosition: false))
+        }
+        isBeforeLeaving = guide.phase == .ready
+        isOver = guide.isOver
+    }
+}

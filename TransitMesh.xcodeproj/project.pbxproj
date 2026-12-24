@@ -16,9 +16,9 @@
 		A00000000000000000000009 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist); target = A00000000000000000000003; };
 		A00000000000000000000041 = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Core; sourceTree = "<group>"; };
 
-		A00000000000000000000003 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000011; buildPhases = (A00000000000000000000020, A00000000000000000000021, A00000000000000000000022); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000006); name = TransitMesh; packageProductDependencies = (A00000000000000000000042, A00000000000000000000043); productName = TransitMesh; productReference = A00000000000000000000030; productType = "com.apple.product-type.application"; };
+		A00000000000000000000003 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000011; buildPhases = (A00000000000000000000020, A00000000000000000000021, A00000000000000000000022); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000006); name = TransitMesh; packageProductDependencies = (A00000000000000000000042, A00000000000000000000043, A00000000000000000000046); productName = TransitMesh; productReference = A00000000000000000000030; productType = "com.apple.product-type.application"; };
 		A00000000000000000000020 = {isa = PBXSourcesBuildPhase; files = (); };
-		A00000000000000000000021 = {isa = PBXFrameworksBuildPhase; files = (A00000000000000000000044, A00000000000000000000045); };
+		A00000000000000000000021 = {isa = PBXFrameworksBuildPhase; files = (A00000000000000000000044, A00000000000000000000045, A00000000000000000000047); };
 		A00000000000000000000022 = {isa = PBXResourcesBuildPhase; files = (); };
 		A00000000000000000000030 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TransitMesh.app; sourceTree = BUILT_PRODUCTS_DIR; };
 
@@ -32,8 +32,10 @@
 		A00000000000000000000040 = {isa = XCLocalSwiftPackageReference; relativePath = Core; };
 		A00000000000000000000042 = {isa = XCSwiftPackageProductDependency; productName = Domain; };
 		A00000000000000000000043 = {isa = XCSwiftPackageProductDependency; productName = Backend; };
+		A00000000000000000000046 = {isa = XCSwiftPackageProductDependency; productName = Guidance; };
 		A00000000000000000000044 = {isa = PBXBuildFile; productRef = A00000000000000000000042; };
 		A00000000000000000000045 = {isa = PBXBuildFile; productRef = A00000000000000000000043; };
+		A00000000000000000000047 = {isa = PBXBuildFile; productRef = A00000000000000000000046; };
 
 		/* Settings: all of them are in Config/*.xcconfig. */
 		A00000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000050, A00000000000000000000051); defaultConfigurationName = Release; };
