@@ -67,7 +67,12 @@ struct Notice: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: symbol)
+            // In a list a title without a button under it can be cut to one line.
+            Label {
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: symbol)
+            }
         } description: {
             // In a list a detail that has just come can be cut to one line.
             if let detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
