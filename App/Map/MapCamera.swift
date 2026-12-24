@@ -14,7 +14,6 @@ final class MapCamera {
     /// Close enough to tell the stops around a point apart.
     private static let streetZoom = 15.5
     private static let savedKey = "mapArea"
-    private static let savedAtKey = "mapAreaSavedAt"
     private static let italy = Area(south: 36.4, west: 6.6, north: 47.1, east: 18.6)
 
     private let map: ContainedMap
@@ -28,16 +27,15 @@ final class MapCamera {
     private var size = CGSize.zero
     private var resizedAt = ContinuousClock.now
 
-    /// Whether the map opens where the traveller left it a short time ago. After a longer one it only begins there.
-    let isRestored: Bool
+    /// Where the traveller left the map. `nil` at the first launch.
+    static var saved: Area? {
+        AppServices.settings.data(forKey: savedKey).flatMap { try? JSONDecoder().decode(Area.self, from: $0) }
+            .flatMap { hasSize($0) ? $0 : nil }
+    }
 
     init(map: ContainedMap) {
         self.map = map
-        let saved = AppServices.settings.data(forKey: Self.savedKey).flatMap { try? JSONDecoder().decode(Area.self, from: $0) }
-            .flatMap { Self.hasSize($0) ? $0 : nil }
-        let savedAt = AppServices.settings.object(forKey: Self.savedAtKey) as? Date
-        isRestored = saved != nil && savedAt.map { -$0.timeIntervalSinceNow < Router.savedLimit } ?? true
-        target = .area((saved ?? Self.italy).mapRect)
+        target = .area((Self.saved ?? Self.italy).mapRect)
     }
 
     /// The part of the map that nothing covers. `nil` when the panel leaves too little to look at.
@@ -188,7 +186,6 @@ final class MapCamera {
         let area = Area(rect)
         guard Self.hasSize(area) else { return }
         AppServices.settings.set(try? JSONEncoder().encode(area), forKey: Self.savedKey)
-        AppServices.settings.set(Date.now, forKey: Self.savedAtKey)
     }
 
     /// The area of a broken camera has none, and the next launch would open on it.

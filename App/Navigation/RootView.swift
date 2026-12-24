@@ -23,8 +23,9 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     /// When the app went to the background.
     @State private var leftAt: Date?
-    /// Whether the map follows the traveller while no page is open. A page moves it for itself, and may not end this.
-    @State private var homeFollows = false
+    /// Whether the map follows the traveller while no page is open. A page moves it for itself, and may not end this, nor
+    /// may a launch.
+    @AppStorage("map follows", store: AppServices.settings) private var homeFollows = false
 
     init(services: Binding<AppServices>, router: Router) {
         _services = services
@@ -93,8 +94,9 @@ struct RootView: View {
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
-            // The map opens on those pages, and nobody has chosen another area.
-            homeFollows = !router.path.isEmpty
+            // An area that somebody has chosen is of no use to them an hour later. At the first launch there is none.
+            if router.isBackLate || MapCamera.saved == nil { homeFollows = services.location.permission.isGranted }
+            followAtHome()
         }
         .onChange(of: services.backend.server) {
             // The ids of the open pages belong to the old server.

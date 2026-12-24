@@ -151,6 +151,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 | Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
 | Last departures of the favourite stops, for the home and for the page of each one | Files in Caches | Shown with their age |
 | Open pages, with the journey as it stands | UserDefaults | An hour, or until an hour after the end of the journey |
+| Area of the map, and whether it follows the traveller | UserDefaults | The area an hour |
 | Address of the server, options of the search | UserDefaults | |
 
 A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now: once an hour, and at each refresh while the server runs without the feed of the stop. The page of a stop asks it too before it says that nothing leaves: its place can come from the phone, a week old.

@@ -69,7 +69,6 @@ final class MapCoordinator: NSObject {
         map.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {
             [weak self] (_: ContainedMap, _) in self?.looksChanged()
         }
-        if !camera.isRestored, services.location.permission.isGranted { model.isFollowing = true }
     }
 
     /// The map is gone, and another one can have its place: nothing of this one may still ask or tell something.
