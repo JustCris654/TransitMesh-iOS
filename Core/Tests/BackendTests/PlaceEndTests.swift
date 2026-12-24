@@ -71,7 +71,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
             state: .live, scheduledDeparture: leg.departure.scheduled, scheduledArrival: leg.arrival.scheduled, stops: stops,
             vehicle: nil, alerts: [], change: nil, alternatives: [])
         return journey.updated(
-            with: JourneyNews(rides: leg.ride.map { [$0.id: .ride(news)] } ?? [:], askedAt: now))
+            with: JourneyNews(rides: leg.ride.map { [$0.id: .ride(news)] } ?? [:], askedAt: now, hasAlternatives: true))
     }
     // Late, also when its time has passed: nobody has left before it.
     var journey = updated(planned, leaving: 120, at: departure - 60)

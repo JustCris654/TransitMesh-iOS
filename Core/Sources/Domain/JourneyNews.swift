@@ -10,10 +10,13 @@ public struct JourneyNews: Hashable, Sendable {
 
     package var rides: [Ride.ID: Answer]
     public var askedAt: Date
+    /// Whether other departures were asked for: then a ride without any has none for two hours.
+    package var hasAlternatives: Bool
 
-    package init(rides: [Ride.ID: Answer], askedAt: Date) {
+    package init(rides: [Ride.ID: Answer], askedAt: Date, hasAlternatives: Bool) {
         self.rides = rides
         self.askedAt = askedAt
+        self.hasAlternatives = hasAlternatives
     }
 }
 

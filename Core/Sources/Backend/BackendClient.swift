@@ -188,7 +188,7 @@ public struct BackendClient: Sendable {
         guard !left.isEmpty else { return nil }
         let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
             "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
-        return try JourneyNews(answer, of: left, in: journey, at: now)
+        return try JourneyNews(answer, of: left, in: journey, alternatives: alternatives, at: now)
     }
 
     @concurrent

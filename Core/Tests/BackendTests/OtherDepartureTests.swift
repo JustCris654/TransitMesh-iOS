@@ -204,7 +204,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
         let minutes = (there + longer - 90).timeIntervalSince(journey.legs[index].departure.best.instant) / 60
         #expect(try await taking(index, of: journey, minutes: minutes, keeps: true, at: there).1.obstacle?.reason == .missed)
         // The next answers do not move the walk back, and the backend counts with the same time for the change.
-        let later = moved.updated(with: JourneyNews(rides: [:], askedAt: there + 60))
+        let later = moved.updated(with: JourneyNews(rides: [:], askedAt: there + 60, hasAlternatives: false))
         #expect(later.legs == moved.legs)
         if index == 3 {
             let ready = there + longer
