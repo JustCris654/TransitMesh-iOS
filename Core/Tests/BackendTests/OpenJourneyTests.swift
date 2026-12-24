@@ -269,11 +269,11 @@ extension Transitmesh_V1_RideUpdate {
     #expect(reachable.map(\.run) == others.dropFirst().map(\.run) && reachable.allSatisfy(\.keepsConnections))
     #expect(reachable.contains { $0 == waiting.next(insteadOfRideAt: 3, at: now) })
 
-    // A run that was canceled or added, and that the answer does not have any more: its feed can be silent, or have taken that
-    // back. That counts after ten minutes, but not once the run should have left.
+    // A cancellation or an added run that the answer does not have any more: its feed has taken it back. That counts after two
+    // minutes, but not once the run should have left.
     let canceled = try await planned.updated(at: now - 900) { $0.rides[0].state = .canceled }
     let added = try await planned.updated(at: now - 900) { try $0.rides[0].delay(by: 0) }
-    for (time, isTakenBack) in [(now - 870, false), (now - 310, false), (now - 290, true), (now + 600, false)] {
+    for (time, isTakenBack) in [(now - 870, false), (now - 790, false), (now - 770, true), (now + 600, false)] {
         #expect(try await canceled.updated(at: time).obstacle?.reason == (isTakenBack ? nil : .canceled))
         let gone = try await added.updated(at: time) { $0.rides[0] = .with { $0.state = .unknown } }
         #expect(gone.obstacle?.reason == (isTakenBack ? .unknown : nil))

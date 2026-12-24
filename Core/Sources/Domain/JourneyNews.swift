@@ -156,12 +156,11 @@ extension Leg {
         guard var ride else { return }
         let isOld = now > ride.knownAt + RunState.liveLimit
         // The backend itself keeps a live run for ten minutes after its feed has lost it. Then it has the timetable, which knows
-        // nothing of a delay: the last live times are better, also for who looks again only later. A canceled or an added run it
-        // does not keep, and an answer does not tell whether the feed has taken it back or is only silent. So before the run has
-        // to leave, what was known counts for ten minutes. Later the feed has only dropped it.
-        let hadNews = ride.wasLive || ride.state == .canceled
+        // nothing of a delay: the last live times are better, also for who looks again only later. A cancellation or an added
+        // run it has until the feed takes it back. That counts after two minutes, because a server that starts again has none of
+        // them for a moment, and not once the run should have left: then the feed has only dropped it.
         let isAhead = now < (departure.scheduled ?? departure.best).instant
-        let isTakenBack = isAhead && now > ride.knownAt + (hadNews ? 600 : RunState.liveLimit)
+        let isTakenBack = isAhead && isOld
         let keepsNews = ride.wasLive || (ride.state == .canceled && !isTakenBack)
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
@@ -176,8 +175,8 @@ extension Leg {
         case .unknown where isTakenBack: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
-        // For a vehicle that has still to come the backend tells no time before its last position, and that is half a minute
-        // old: a departure of just now can be one of a bus that is a kilometre away.
+        // Of a vehicle that is at the stop the backend tells the moment of its last position, and that is half a minute old: it
+        // can still stand there.
         ride.isGone = departure.best.instant + 30 <= now
         if answer != .unanswered {
             // The arrival can still move by about as much as its last prediction looked ahead. Without one nobody knows whether
