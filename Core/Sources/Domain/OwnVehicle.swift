@@ -7,12 +7,14 @@ public struct OwnVehicle: Hashable, Codable, Sendable {
         case wholeWay
         /// Left at a parking place near a stop. When it is `parked`, the other way round: from there to the destination.
         case park
+        /// Taken along on rides that take it, and used before, between and after them. Only a bicycle.
+        case onBoard
     }
 
     public var mode: Mode
     /// Never empty.
     public var uses: Set<Use>
-    /// Seconds to the first stop, or from the last one.
+    /// Seconds to the first stop, from the last one, or between two.
     public var maxRide: Int
     /// Where it stands. `nil`: the traveller has it with them.
     public var parked: ParkedVehicle?
@@ -27,6 +29,14 @@ public struct OwnVehicle: Hashable, Codable, Sendable {
             case .scooter: 900
             default: 1800
             }
+    }
+
+    /// The same vehicle where it stands: from there it goes on no ride. `nil`: nothing else was to be done with it.
+    public func left(at parked: ParkedVehicle) -> OwnVehicle? {
+        var left = self
+        left.uses.remove(.onBoard)
+        left.parked = parked
+        return left.uses.isEmpty ? nil : left
     }
 }
 
@@ -78,7 +88,7 @@ public struct Parking: Hashable, Codable, Sendable {
         case bicycles, parkAndRide
         /// A public car park next to a station, not made for its passengers.
         case carPark
-        /// None is known at this stop: the traveller has to find something to lock the vehicle to.
+        /// None is known at this stop, whose name the place has: the traveller has to find something to lock the vehicle to.
         case noneKnown
     }
 
@@ -115,12 +125,10 @@ extension Journey {
             stop: legs[index...].first { $0.ride != nil }?.from.name, coordinate: leg.to.coordinate, since: leg.arrival.best)
     }
 
-    /// The own vehicle for who is at the stop of the ride at `index`: left at the parking place behind them, or still to be
-    /// taken from where it stands. `nil` when it is not on the way: this journey does without it.
+    /// The own vehicle for who is at the stop of the ride at `index`: with them, left at the parking place behind them, or
+    /// still to be taken from where it stands. `nil` when it is not on the way: this journey does without it.
     func vehicle(atRide index: Int, of request: JourneyRequest) -> OwnVehicle? {
-        guard var own = request.options.own, own.parked == nil else { return request.options.own }
-        guard let parked = legs[..<index].indices.lazy.compactMap(parked).first else { return nil }
-        own.parked = parked
-        return own
+        guard let own = request.options.own, own.parked == nil, use != .onBoard else { return request.options.own }
+        return legs[..<index].indices.lazy.compactMap(parked).first.flatMap(own.left)
     }
 }

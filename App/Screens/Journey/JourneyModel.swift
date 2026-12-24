@@ -20,7 +20,7 @@ final class JourneyModel {
         /// What can come over the line with an answer: the first row of each.
         case warning(JourneyWarning.Topic), doubt, alerts
         case start
-        /// Between two rides without a walk.
+        /// Between two rides without a walk. The number is that of the second one.
         case change(Int)
         case leg(Int)
         /// What a leg has more, after a tap.
@@ -200,6 +200,7 @@ final class JourneyModel {
                 rows += [.leg(index), .more(index)]
                 if !leg.endsAtDestination { rows.append(.arrival(index)) }
             case .own:
+                if let change = journey.change(at: index) { rows.append(.change(change.ride)) }
                 // What the app remembers is under the place where the vehicle is.
                 if leg.from.isVehiclePlace { rows += [.parking(index), .more(index)] }
                 rows.append(.leg(index))
@@ -348,10 +349,11 @@ final class JourneyModel {
 }
 
 nonisolated extension Journey {
-    /// The change that begins with a walk: from one ride to the next, without a shared vehicle in between.
-    func change(at walk: Int) -> Change? {
-        guard walk > 0, legs[walk - 1].ride != nil else { return nil }
-        return legs[walk...].firstIndex { $0.mode != .walk }.flatMap(change(before:))
+    /// The change that begins with a walk, or with a way on the own bicycle: from one ride to the next, without a shared
+    /// vehicle in between.
+    func change(at way: Int) -> Change? {
+        guard way > 0, legs[way - 1].ride != nil else { return nil }
+        return legs[way...].firstIndex { $0.mode != .walk && !$0.isOnOwnVehicle }.flatMap(change(before:))
     }
 
     func change(before ride: Int) -> Change? { changes.first { $0.ride == ride } }

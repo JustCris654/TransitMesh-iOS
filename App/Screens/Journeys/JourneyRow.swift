@@ -82,7 +82,8 @@ nonisolated struct JourneySummary: Hashable {
         let walk = journey.minutesOnFoot
         // Not what has just been said: a shared vehicle by its name, and the minutes of who only walks.
         let details = [
-            vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 }, journey.traffic,
+            vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 },
+            journey.use == .onBoard ? journey.ownFact : nil, journey.traffic,
             walk > 0 && !vehicles.isEmpty ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
         ]
         sentences = [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")]
@@ -142,15 +143,21 @@ nonisolated extension Journey {
             isOnFoot
             ? Texts.distance(Double(legs.map(\.distance).reduce(0, +)))
             : String(localized: "\(Texts.duration(.seconds(walk * 60))) a piedi")
-        // By name: the symbol of the row is that of a shared one too.
-        let own = ownRide.map { String(localized: "con \($0.mode.ownName)") }
         let whole = use == .wholeWay ? legs.first(where: \.isOnOwnVehicle).map { Texts.distance(Double($0.distance)) } : nil
-        var facts = [changeFact, own, whole, traffic, walk > 0 ? onFoot : nil].compactMap(\.self)
+        var facts = [changeFact, ownFact, whole, traffic, walk > 0 ? onFoot : nil].compactMap(\.self)
         if let first = facts.first { facts[0] = first.asSentence }
         return facts
     }
 
     private var ownRide: OwnRide? { legs.lazy.compactMap { if case .own(let ride) = $0.kind { ride } else { nil } }.first }
+
+    /// By name, because the symbol of the row is that of a shared one too. On board it can be there without a way on it: it
+    /// is pushed to the station then.
+    fileprivate var ownFact: String? {
+        use == .onBoard
+            ? String(localized: "con \(Mode.bicycle.ownName) a bordo")
+            : ownRide.map { String(localized: "con \($0.mode.ownName)") }
+    }
 
     /// What the time of a car does not count.
     fileprivate var traffic: String? { ownRide?.mode == .car ? String(localized: "tempo senza traffico") : nil }

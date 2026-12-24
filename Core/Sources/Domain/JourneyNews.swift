@@ -130,7 +130,7 @@ extension Journey {
             legs[index].departure.best = time
             time.instant += duration
             legs[index].arrival.best = time
-            guard legs[index].mode == .walk else { continue }
+            if case .shared = legs[index].kind { continue }
             if index > 0, legs[index - 1].ride != nil { legs[index].from = legs[index - 1].to }
             if index + 1 < legs.count, legs[index + 1].ride != nil { legs[index].to = legs[index + 1].from }
         }

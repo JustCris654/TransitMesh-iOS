@@ -121,7 +121,7 @@ final class JourneysModel {
         case nil: known = saved.places.parked.flatMap { $0.since.instant <= (time == .now ? now : time.date) ? $0 : nil }
         }
         // That the bicycle is at the station says nothing of the car.
-        if let known, known.mode == options.own?.mode { options.own?.parked = known }
+        if let known, known.mode == options.own?.mode { options.own = options.own?.left(at: known) }
         return options
     }
 
@@ -408,6 +408,15 @@ extension JourneyRequest.Time {
     }
 }
 
+nonisolated extension Leg {
+    /// Where the own vehicle is left, or was. `nil` where no parking place is known: its sign would promise one.
+    fileprivate var parking: Coordinate? {
+        let place = [from, to].first(where: \.isVehiclePlace)
+        if case .parking(let parking) = place?.kind, parking.kind == .noneKnown { return nil }
+        return place?.coordinate
+    }
+}
+
 nonisolated extension Journey {
     fileprivate var isTimed: Bool { legs.contains { $0.ride != nil } }
 
@@ -419,11 +428,7 @@ nonisolated extension Journey {
             case .walk: MapPath(id: index, points: points, style: .walk)
             case .ride(let ride): MapPath(id: index, points: points, style: .ride(ride.line.color), stops: ends)
             case .shared: MapPath(id: index, points: points, style: .ride(nil), stops: ends)
-            case .own:
-                MapPath(
-                    id: index, points: points, style: .own,
-                    // Where none is known the sign would promise one.
-                    parking: [leg.from, leg.to].first { $0.isVehiclePlace && !$0.isWithoutParking }?.coordinate)
+            case .own: MapPath(id: index, points: points, style: .own, parking: leg.parking)
             }
         }
     }

@@ -257,6 +257,7 @@ extension Trip {
             path: [Coordinate](polyline: wire.geometry.points), state: RunState(wire.realtimeState),
             alerts: kept(wire.alerts, Alert.init),
             receivedAt: Date())
+        takesBicycles = wire.bicycles
     }
 }
 

@@ -97,7 +97,7 @@ public struct JourneyPlan: Hashable, Codable, Sendable {
 /// Its times are those of its legs, so a journey with new times of its rides is again a journey. See also
 /// `changes`, `obstacle` and `updated(with:)`.
 public struct Journey: Hashable, Codable, Sendable, Identifiable {
-    /// The vehicles, in their order: new times do not make another journey. Empty when it is all on foot.
+    /// The vehicles, in their order: new times do not make another journey. None when it is all on foot.
     public struct ID: Hashable, Codable, Sendable {
         enum Vehicle: Hashable, Codable, Sendable {
             case run(RunID)
@@ -106,6 +106,8 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
         }
 
         let vehicles: [Vehicle]
+        /// Who pushes a bicycle to a train and takes it along has the vehicles of who has none.
+        let use: OwnVehicle.Use?
     }
 
     /// Never empty. Each one starts where the one before ends; a gap in time is waiting.
@@ -128,7 +130,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
                 case .shared(let rental): .shared(rental.mode)
                 case .own(let ride): .own(ride.mode)
                 }
-            })
+            }, use: use)
     }
 
     public var departure: ServiceTime { legs[0].departure.best }
@@ -381,6 +383,9 @@ public struct Ride: Hashable, Codable, Sendable, Identifiable {
     /// The one that runs it, as it was last seen. `nil`: its feed does not say.
     public package(set) var vehicle: Vehicle?
     public var alerts: [Alert]
+    /// The timetable says that it takes a bicycle that is not folded. `false`: it says no, or nothing, as most do. `nil` in a
+    /// journey that an older version of the app has saved.
+    public package(set) var takesBicycles: Bool?
     /// The backend says that there is little time for the change before this ride, and that the next one arrives much
     /// later. A part of what `Journey.changes` tells.
     package var isTightChange: Bool

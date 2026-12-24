@@ -195,6 +195,7 @@ extension Ride {
             board: Int(wire.fromIndex), alight: Int(wire.toIndex),
             passes: try wire.intermediateStops.map { try Pass($0, feed: wire.feedID) }, alerts: kept(wire.alerts, Alert.init),
             isTightChange: wire.tightChange, alternatives: kept(wire.alternatives) { try Alternative($0, knownAt: receivedAt) })
+        takesBicycles = wire.bicycles
     }
 }
 

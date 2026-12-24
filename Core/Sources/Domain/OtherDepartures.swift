@@ -62,7 +62,7 @@ extension Journey {
     ///
     /// Who has not left yet starts where the journey does, because the way to the first stop has to change too. Who has is
     /// at one stop, also of a place that they chose as the origin: to its other stops they have to walk, so it is a point.
-    /// Their own vehicle is not there with them.
+    /// Their own vehicle is only there when they have taken it on board.
     public func search(
         fromRideAt index: Int, toCatch alternative: Ride.Alternative?, of request: JourneyRequest, at now: Date
     ) -> JourneyRequest {
@@ -157,6 +157,7 @@ extension Leg {
             alerts: trip.alerts, isTightChange: false, alternatives: [])
         if isLive, !first.state.isLive { ride.departureKnownAt = .distantPast }
         if isLive, !last.state.isLive { ride.arrivalKnownAt = .distantPast }
+        ride.takesBicycles = trip.takesBicycles
         ride.skipsStart = first.state == .canceled
         ride.skipsEnd = last.state == .canceled
         let path = trip.path(from: alternative.board, to: alternative.alight)

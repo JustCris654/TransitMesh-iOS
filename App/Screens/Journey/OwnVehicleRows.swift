@@ -69,9 +69,11 @@ struct OwnVehicleRow: View {
             ride.mode == .car ? String(localized: "tempo senza traffico") : nil,
             pause == 0
                 ? nil
-                : ride.leaving > 0
-                    ? String(localized: "inclusi \(pause) min per parcheggiare")
-                    : String(localized: "inclusi \(pause) min per partire"),
+                : journey.use == .onBoard
+                    ? String(localized: "inclusi \(pause) min alla fermata")
+                    : ride.leaving > 0
+                        ? String(localized: "inclusi \(pause) min per parcheggiare")
+                        : String(localized: "inclusi \(pause) min per partire"),
             leg.pushedText(leg.pushed(from: 0, to: leg.path.count - 1), of: leg.distance),
         ].compactMap(\.self)
     }
@@ -99,17 +101,23 @@ struct OwnVehicleRow: View {
     private var time: ServiceTime { (isTaken ? leg.departure : leg.arrival).best }
 
     private var name: String {
-        if let name = place.placeName { return name }
-        if !isTaken { return String(localized: "Nessun parcheggio bici noto") }
-        return model.open.request.options.own?.parked?.name ?? String(localized: "Dove hai lasciato \(ride.mode.ownShortName)")
+        place.placeName ?? model.open.request.options.own?.parked?.name
+            ?? String(localized: "Dove hai lasciato \(ride.mode.ownShortName)")
     }
 
     /// What is known of it.
     private var notes: [String] {
         guard case .parking(let parking) = place.kind else { return [] }
-        let lock = ride.mode == .scooter ? String(localized: "cerca dove legarlo") : String(localized: "cerca dove legarla")
+        if parking.kind == .noneKnown {
+            // Its name is that of the stop.
+            return [
+                ride.mode == .scooter
+                    ? String(localized: "Nessun parcheggio bici noto: cerca dove legarlo")
+                    : String(localized: "Nessun parcheggio bici noto: cerca dove legarla")
+            ]
+        }
         let isInName = place.name.isEmpty || place.name.localizedStandardContains(parking.kindText)
-        return (isInName ? [] : [parking.kindText]) + (parking.kind == .noneKnown ? [lock] : parking.facts)
+        return (isInName ? [] : [parking.kindText]) + parking.facts
     }
 
     private var spokenPlace: String {

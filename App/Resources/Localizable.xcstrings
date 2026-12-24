@@ -378,6 +378,7 @@
     },
     "+%lld min" : {},
     ", poi " : {},
+    "A bordo dei mezzi che la accettano" : {},
     "A piedi" : {},
     "A piedi e cambi" : {},
     "A piedi fino alla fermata" : {},
@@ -420,6 +421,7 @@
     "Battelli" : {},
     "Battello %@" : {},
     "Bici" : {},
+    "Bici ammessa" : {},
     "Bici condivisa" : {},
     "Bici elettrica condivisa" : {},
     "Bicicletta" : {},
@@ -598,6 +600,9 @@
     "Mezzi" : {},
     "Mezzi condivisi" : {},
     "Mezzi in tempo reale" : {},
+    "Mezzi pubblici, poi in auto" : {},
+    "Mezzi pubblici, poi in bici" : {},
+    "Mezzi pubblici, poi in monopattino" : {},
     "Mezzo" : {},
     "Modifica" : {},
     "Modifica i luoghi salvati" : {},
@@ -640,6 +645,8 @@
     "Nessun indirizzo con questo nome" : {},
     "Nessun mezzo disponibile" : {},
     "Nessun parcheggio bici noto" : {},
+    "Nessun parcheggio bici noto: cerca dove legarla" : {},
+    "Nessun parcheggio bici noto: cerca dove legarlo" : {},
     "Nessun posto libero" : {},
     "Nessun risultato" : {},
     "Nessun viaggio trovato" : {},
@@ -872,10 +879,9 @@
     "bus" : {},
     "cancellata la corsa %@" : {},
     "cancellate le corse %@" : {},
-    "cerca dove legarla" : {},
-    "cerca dove legarlo" : {},
     "chiuso" : {},
     "con %@" : {},
+    "con %@ a bordo" : {},
     "con %@ a mano" : {},
     "con %@ a mano per %@" : {
       "localizations" : {
@@ -967,6 +973,28 @@
       }
     },
     "in tempo reale" : {},
+    "inclusi %lld min alla fermata" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "incluso %lld min alla fermata"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "inclusi %lld min alla fermata"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "inclusi %lld min per parcheggiare" : {
       "localizations" : {
         "it" : {

@@ -91,7 +91,9 @@ Such a way starts where the traveller is, as far as is known: as everywhere, who
 
 ### The own vehicle
 
-A way on it is a kind of leg of its own (`Leg.Kind.own`), next to walk, ride and shared: each `switch` had to say what it means there. It never counts as walked, also where it is pushed, and it is no change. `Journey.use` is what the journey does with it, and the refresh names that one use, because the ways to the other departures take as long as with the vehicle.
+A way on it is a kind of leg of its own (`Leg.Kind.own`), next to walk, ride and shared: each `switch` had to say what it means there. It never counts as walked, also where it is pushed, and it is no change. `Journey.use` is what the journey does with it, and the refresh names that one use, because the ways to the other departures take as long as with the vehicle. It is a part of `Journey.ID`: who pushes a bicycle to a train and takes it along has the same rides as who has none.
+
+With `onBoard` a way on the bicycle can stand between two rides. It is a part of the change, as a walk is, and moves with the rides and to their platforms.
 
 Which vehicles and uses there are is in `Coverage.ownVehicles`. `FeedNames.possible` leaves out of the options what the server cannot do, and an app that is older than its server leaves out a use that it does not know. So the choice of the traveller stays saved, and is only not used while the server is without it.
 
@@ -101,7 +103,9 @@ Where the vehicle is comes from three places, and `JourneysModel.wanted` puts th
 | --- | --- |
 | Left, and remembered | `SavedPlaces.parked`, one vehicle at a time. It has the moment when it was left, and counts only for searches after it |
 | Left on this journey, or at home, and nobody has told the app | `Route.vehicle`, for the one search that starts on the way (`Journey.search`) |
-| With the traveller | Nobody has said anything else |
+| With the traveller | Nobody has said anything else, or it is on board |
+
+A vehicle that stands somewhere goes on no ride: `OwnVehicle.left` takes that use away, which the server would refuse.
 
 `Leg.Kind` had three cases in pages that an older version has saved: they are read as before, and everything new in the saved types can be missing.
 

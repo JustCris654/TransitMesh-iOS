@@ -18,8 +18,8 @@ extension Journey {
         public var ride: Int
         /// Seconds from the arrival of one ride to the departure of the other. Negative when that leaves first.
         public var available: TimeInterval
-        /// Seconds to the stop of the other ride, a part of those available: on foot, and before that at another stop where
-        /// the traveller has waited.
+        /// Seconds to the stop of the other ride, a part of those available: on foot or on the own bicycle, and before that at
+        /// another stop where the traveller has waited.
         public var walking: TimeInterval
         /// `nil` when one of the two rides cannot be taken: see `obstacle`.
         public var verdict: Verdict?

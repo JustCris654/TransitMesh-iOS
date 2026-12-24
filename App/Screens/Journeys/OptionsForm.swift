@@ -82,10 +82,14 @@ private struct OwnVehicleSection: View {
             }
             .tint(.quiet)
             if let own = preferences.options.own, let uses = vehicles[own.mode] {
+                let isParked = saved.places.parked?.mode == own.mode
                 ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
-                    Toggle(use.name(with: own.mode), isOn: $preferences.options.has(use, of: uses))
+                    // From where it stands it goes on no ride.
+                    if !isParked || use != .onBoard {
+                        Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
+                    }
                 }
-                if own.uses.contains(.park) {
+                if own.uses != [.wholeWay] {
                     Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
                         ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
                     }
@@ -102,13 +106,15 @@ nonisolated extension OwnVehicle {
 }
 
 nonisolated extension OwnVehicle.Use {
-    fileprivate func name(with mode: Mode) -> String {
-        switch self {
-        case .wholeWay: String(localized: "Per tutto il tragitto")
-        case .park:
-            mode == .car
-                ? String(localized: "Fino a un parcheggio, poi mezzi pubblici")
-                : String(localized: "Fino alla fermata, poi parcheggio")
+    fileprivate func name(with mode: Mode, isParked: Bool) -> String {
+        switch (self, mode) {
+        case (.wholeWay, _): String(localized: "Per tutto il tragitto")
+        case (.park, .bicycle) where isParked: String(localized: "Mezzi pubblici, poi in bici")
+        case (.park, .scooter) where isParked: String(localized: "Mezzi pubblici, poi in monopattino")
+        case (.park, _) where isParked: String(localized: "Mezzi pubblici, poi in auto")
+        case (.park, .car): String(localized: "Fino a un parcheggio, poi mezzi pubblici")
+        case (.park, _): String(localized: "Fino alla fermata, poi parcheggio")
+        case (.onBoard, _): String(localized: "A bordo dei mezzi che la accettano")
         }
     }
 }

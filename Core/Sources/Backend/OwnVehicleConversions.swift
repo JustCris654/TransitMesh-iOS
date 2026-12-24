@@ -6,8 +6,7 @@ extension OwnVehicle {
     func wire(for uses: Set<Use>) -> Transitmesh_V1_OwnVehicle {
         .with {
             $0.mode = mode.wire
-            // Who has left it wants to go home with it, whatever else they do with it when they have it.
-            $0.uses = Use.allCases.filter(parked == nil ? uses.contains : uses.union([.park]).contains).map(\.wire)
+            $0.uses = Use.allCases.filter(uses.contains).map(\.wire)
             $0.maxRideS = UInt32(clamping: maxRide)
             if let parked {
                 $0.parkedAt = parked.coordinate.wire
@@ -23,7 +22,8 @@ extension OwnVehicle.Use {
         switch wire {
         case .wholeWay: self = .wholeWay
         case .park: self = .park
-        case .onBoard, .unspecified, .UNRECOGNIZED: return nil
+        case .onBoard: self = .onBoard
+        case .unspecified, .UNRECOGNIZED: return nil
         }
     }
 
@@ -31,6 +31,7 @@ extension OwnVehicle.Use {
         switch self {
         case .wholeWay: .wholeWay
         case .park: .park
+        case .onBoard: .onBoard
         }
     }
 }

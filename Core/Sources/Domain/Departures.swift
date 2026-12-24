@@ -123,6 +123,8 @@ public struct Trip: Hashable, Codable, Sendable {
     public var path: [Coordinate]
     public var state: RunState
     public var alerts: [Alert]
+    /// As `Ride.takesBicycles`.
+    public package(set) var takesBicycles = false
     public var receivedAt: Date
 
     public init(

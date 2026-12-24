@@ -29,20 +29,21 @@ private struct LineRow: View {
         case .start:
             TerminusRow(
                 end: model.open.route.origin, time: legs[0].departure.best, isStart: true, now: model.now,
-                isFree: legs.allSatisfy { $0.ride == nil }, line: legs[0].isOnOwnVehicle ? .own : .walk)
+                isFree: legs.allSatisfy { $0.ride == nil }, line: legs[0].ownLine)
         case .end:
             let last = legs[legs.count - 1]
             TerminusRow(
                 end: model.open.route.destination, time: last.arrival.best, isStart: false, now: model.now,
                 isCanceled: journey.obstacle != nil,
-                line: last.isOnOwnVehicle ? .own : last.mode != .walk && last.endsAtDestination ? .shared : .walk)
+                line: last.mode != .walk && !last.isOnOwnVehicle && last.endsAtDestination
+                    ? .shared : last.ownLine)
         case .change(let ride):
             if let change = journey.change(before: ride) {
                 ChangeText(change: change, journey: journey, now: model.now)
-                    .padding(.vertical, Rail.padding).on(Rail(below: .walk))
+                    .padding(.vertical, Rail.padding).on(Rail(below: legs[ride - 1].ownLine))
             }
         case .direction(let index, _, let direction):
-            DirectionRow(direction: direction, line: legs[index].isOnOwnVehicle ? .own : .walk)
+            DirectionRow(direction: direction, line: legs[index].ownLine)
         case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
             .noOther(let index), .allOperators(let index), .parking(let index):
             switch legs[index].kind {
@@ -198,8 +199,13 @@ private struct RideRow: View {
         switch row {
         case .leg:
             departure.accessibilityAddTraits(.isHeader)
-                .on(Rail(above: isStart ? nil : .walk, ring: ring, below: .vehicle(color)))
-        case .arrival: arrival.on(Rail(above: .vehicle(color), ring: ring, below: isEnd ? nil : .walk))
+                .on(
+                    Rail(
+                        above: isStart ? nil : index == 0 ? .walk : journey.legs[index - 1].ownLine, ring: ring,
+                        below: .vehicle(color)))
+        case .arrival:
+            let next = index + 1 < journey.legs.count ? journey.legs[index + 1].ownLine : .walk
+            arrival.on(Rail(above: .vehicle(color), ring: ring, below: isEnd ? nil : next))
         case .pass(_, let pass):
             PassRow(pass: ride.passes[pass], now: model.now)
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
@@ -233,6 +239,7 @@ private struct RideRow: View {
                 }
                 Group {
                     if let name = ride.line.operatorName { Text(name).foregroundStyle(.quiet) }
+                    if takesBicycle { Text("Bici ammessa") }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
                     if let age = age() { Text(age) }
                     if let motion = model.motions[ride.id] {
@@ -301,6 +308,9 @@ private struct RideRow: View {
         }
     }
 
+    /// Only for who has a bicycle: nobody else needs a line more.
+    private var takesBicycle: Bool { ride.takesBicycles == true && model.open.request.options.own?.mode == .bicycle }
+
     /// Only when this ride is older than the rest of the page.
     private func age(isSpoken: Bool = false) -> String? {
         guard case .unanswered = ride.state else { return nil }
@@ -328,7 +338,8 @@ private struct RideRow: View {
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
         let motion = model.motions[ride.id]
         return [
-            ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age(isSpoken: true),
+            ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName,
+            takesBicycle ? String(localized: "Bici ammessa") : nil, age(isSpoken: true),
             motion.map(whereabouts), motion?.age(at: model.now, isSpoken: true),
         ]
         .compactMap(\.self).joined(separator: ", ")
@@ -396,6 +407,7 @@ private struct WalkRow: View {
                             Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
                             OnMapMark(isShown: model.legOnMap == index)
                             if let start = journey.start(ofWalk: index) { Text(start) }
+                            if let pushed { Text(pushed) }
                         }
                         .font(change == nil ? .body : .footnote)
                     }
@@ -420,8 +432,13 @@ private struct WalkRow: View {
             ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
         let lines = change?.lines(in: journey, now: model.now, isSpoken: true) ?? []
-        let way = leg.isNoWalk ? [] : [walk, distance, journey.start(ofWalk: index)].compactMap(\.self)
+        let way = leg.isNoWalk ? [] : [walk, distance, journey.start(ofWalk: index), pushed].compactMap(\.self)
         return (lines + way).joined(separator: ", ")
+    }
+
+    /// Who takes a bicycle on board and walks has it in hand.
+    private var pushed: String? {
+        journey.use == .onBoard ? String(localized: "con \(Mode.bicycle.ownShortName) a mano") : nil
     }
 }
 
@@ -513,6 +530,11 @@ nonisolated extension Journey.Change {
 }
 
 // MARK: Shared vehicles
+
+extension Leg {
+    /// Of what the traveller does by themselves: the dots of a walk, or the dashes of their vehicle.
+    fileprivate var ownLine: Rail.Stroke { isOnOwnVehicle ? .own : .walk }
+}
 
 extension Rail.Stroke {
     fileprivate static let shared = Self.vehicle(Color(.systemGray2))

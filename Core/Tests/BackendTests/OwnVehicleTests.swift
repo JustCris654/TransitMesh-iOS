@@ -15,25 +15,26 @@ private let home = Coordinate(latitude: 45.4915, longitude: 12.243)
     // A part that is not on the path, a walk that says to be one by bicycle, a use of a later contract.
     damaged.itineraries[1].legs[0].ownVehicle.pushed[1].endIndex = 9999
     damaged.itineraries[2].legs[0].mode = .walk
-    damaged.itineraries[3].vehicleUse = .onBoard
+    damaged.itineraries[3].vehicleUse = .UNRECOGNIZED(4)
     let server = FakeServer(
         .recorded("info-own-vehicle"), .recorded("journeys-own-vehicle"), .recorded("refresh"), .message(damaged))
     #expect(
         try await server.client.coverage().ownVehicles
-            == [.bicycle: [.wholeWay, .park], .scooter: [.wholeWay, .park], .car: [.park]])
+            == [.bicycle: [.wholeWay, .park, .onBoard], .scooter: [.wholeWay, .park], .car: [.park]])
 
     var request = JourneyRequest(origin: home, destination: Coordinate(latitude: 45.417, longitude: 12.369))
-    request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park])
+    request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park, .onBoard])
     let plan = try await server.client.journeys(request)
     let question: Transitmesh_V1_PlanRequest = try server.question(1)
-    #expect(question.ownVehicle.mode == .bicycle && question.ownVehicle.uses == [.wholeWay, .park])
+    #expect(question.ownVehicle.mode == .bicycle && question.ownVehicle.uses == [.wholeWay, .park, .onBoard])
     #expect(question.ownVehicle.maxRideS == 1200 && !question.ownVehicle.hasParkedAt)
 
     let whole = try #require(plan.journeys.first { $0.use == .wholeWay })
     let parks = plan.journeys.filter { $0.use == .park }
     let others = plan.journeys.filter { $0.use == nil }
-    #expect(plan.journeys.count == 5 && parks.count == 3 && others.count == 1)
-    #expect(Set(plan.journeys.map(\.id)).count == 5)
+    #expect(plan.journeys.count == 8 && parks.count == 3 && others.count == 2)
+    // One has the vehicles of a journey without the bicycle, which is pushed to them.
+    #expect(Set(plan.journeys.map(\.id)).count == 8)
     #expect(whole.legs.count == 1 && whole.walking == 0 && whole.moved(to: whole.departure.instant + 600) != nil)
     #expect(plan.labels(for: request)[whole.id] != .leastWalking)
 
@@ -62,13 +63,51 @@ private let home = Coordinate(latitude: 45.4915, longitude: 12.243)
     #expect(parked.since == journey.legs[0].arrival.best)
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: now).options.own == request.options.own)
     let later = journey.legs[2].departure.best.instant
-    #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own?.parked == parked)
+    let left = journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own
+    // From there it goes on no train.
+    #expect(left?.parked == parked && left?.uses == [.wholeWay, .park])
+    #expect(OwnVehicle(mode: .bicycle, uses: [.onBoard]).left(at: parked) == nil)
+    // Where no place is known the vehicle is at the stop itself, by its name.
+    let atStop = try #require(parks[2].parked(at: 0))
+    #expect(atStop.parkingID == nil && atStop.name == atStop.stop)
     // With a journey that does without it, it has stayed at home.
     #expect(others[0].search(fromRideAt: 1, toCatch: nil, of: request, at: later + 3600).options.own == nil)
 
     let kept = try await server.client.journeys(request).journeys.filter { $0.use == .park }
     guard kept.count == 1, case .own(let good) = kept[0].legs[0].kind else { throw BackendError.notFound }
     #expect(good.pushed == [33...37])
+}
+
+/// Taken along: on it to the train, and from the train to the boat.
+@Test func bicycleOnBoard() async throws {
+    let server = FakeServer(.recorded("journeys-own-vehicle"), .recorded("refresh"))
+    var request = JourneyRequest(origin: home, destination: Coordinate(latitude: 45.417, longitude: 12.369))
+    request.options.own = OwnVehicle(mode: .bicycle, uses: [.onBoard])
+    let journeys = try await server.client.journeys(request).journeys.filter { $0.use == .onBoard }
+    let journey = try #require(journeys.first { $0.legs[0].mode == .bicycle })
+    #expect(journeys.count == 2 && journey.legs.map(\.mode) == [.bicycle, .rail, .bicycle, .ferry, .walk])
+    #expect(journey.legs.compactMap { $0.ride?.takesBicycles } == [true, true] && journey.parked(at: 0) == nil)
+    // The way between the two rides is the time that the change needs.
+    let change = try #require(journey.changes.first)
+    #expect(change.walking == journey.legs[2].duration && change.verdict == .safe)
+    #expect(journey.walking == journey.legs[4].duration)
+
+    // It is with the traveller, wherever they are, and moves with a train that comes later.
+    let now = journey.departure.instant - 300
+    var news = try #require(try await server.client.news(of: journey, from: request, alternatives: false, at: now))
+    let refresh: Transitmesh_V1_RefreshItineraryRequest = try server.question(1)
+    #expect(refresh.ownVehicle.uses == [.onBoard])
+    let train = try #require(journey.legs[1].ride)
+    guard case .ride(var late) = news.rides[train.id] else { throw BackendError.notFound }
+    late.state = .live
+    late.stops[late.stops.count - 1].arrival.instant += 120
+    late.stops[0].newPlatform = .init(stop: StopID(feed: "trenitalia", stop: "7"), name: "Mestre", code: "7")
+    news.rides[train.id] = .ride(late)
+    let updated = journey.updated(with: news)
+    #expect(updated.legs[2].departure.best == updated.legs[1].arrival.best)
+    #expect(updated.legs[0].to.newPlatform?.code == "7")
+    let later = journey.legs[3].departure.best.instant
+    #expect(journey.search(fromRideAt: 3, toCatch: nil, of: request, at: later).options.own == request.options.own)
 }
 
 /// In the evening: by public transport to where it was left, then with it.
@@ -81,9 +120,7 @@ private let home = Coordinate(latitude: 45.4915, longitude: 12.243)
         since: ServiceTime(instant: Date(timeIntervalSince1970: 1_798_000_000), offset: 3600))
     var request = JourneyRequest(
         origin: Coordinate(latitude: 45.4822, longitude: 12.2318), destination: Coordinate(latitude: 45.4085, longitude: 12.3655))
-    // Who wanted only the whole way has left it all the same.
-    request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay])
-    request.options.own?.parked = parked
+    request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park, .onBoard]).left(at: parked)
     let journey = try #require(try await server.client.journeys(request).journeys.first { $0.use == .park })
     let question: Transitmesh_V1_PlanRequest = try server.question(0)
     #expect(question.ownVehicle.uses == [.wholeWay, .park] && question.ownVehicle.parkingID == "node/5512")

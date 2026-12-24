@@ -102,18 +102,14 @@ nonisolated extension Leg {
 }
 
 nonisolated extension LegEnd {
-    /// `nil` in the street, where a shared vehicle is taken or left: only the vehicle is there. And where an own one is left
-    /// without a parking place.
+    /// `nil` in the street, where a shared vehicle is taken or left: only the vehicle is there.
     var placeName: String? {
         switch kind {
         case .street: nil
-        case .parking(let parking): name.isEmpty ? isWithoutParking ? nil : parking.kindText : name
+        case .parking(let parking): name.isEmpty ? parking.kindText : name
         case .requested, .stop, .station: name
         }
     }
-
-    /// Of an own vehicle at a stop where no parking place is known.
-    var isWithoutParking: Bool { if case .parking(let parking) = kind { parking.kind == .noneKnown } else { false } }
 
     /// Where the own vehicle stands, or is left.
     var isVehiclePlace: Bool {
