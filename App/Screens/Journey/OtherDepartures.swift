@@ -10,6 +10,7 @@ struct OtherDepartureRow: View {
     let model: JourneyModel
 
     @Environment(Router.self) private var router
+    @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
 
     var body: some View {
         Button {
@@ -48,7 +49,8 @@ struct OtherDepartureRow: View {
                 if case .coming(let coming, _) = model.choice, coming.run == other.run {
                     ProgressView()
                 } else {
-                    Text(other.keepsConnections ? "Prendi" : "Cerca").foregroundStyle(.tint)
+                    // The whole row is the button, and the system does not know that only this looks like one.
+                    Text(other.keepsConnections ? "Prendi" : "Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
                 }
             }
             .padding(.vertical, 8)

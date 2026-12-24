@@ -43,6 +43,7 @@ private struct Chip: View {
     let action: () -> Void
 
     @Environment(\.isOnGlass) private var isOnGlass
+    @Environment(\.accessibilityReduceTransparency) private var isPanelOpaque
 
     var body: some View {
         Button(action: action) {
@@ -58,6 +59,9 @@ private struct Chip: View {
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .background(
-            isOnGlass ? AnyShapeStyle(.thickMaterial) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule)
+            isOnGlass ? AnyShapeStyle(.thickMaterial) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule
+        )
+        // There the system draws the button as white as the panel, or as black, and gives its own bar such an edge.
+        .overlay { if isPanelOpaque { Capsule().strokeBorder(Color(.separator)) } }
     }
 }
