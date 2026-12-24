@@ -74,19 +74,46 @@ extension JourneyPlan {
     /// The most journeys of one kind in an answer: those without the own vehicle, and those of each of its uses.
     package static let most = 5
 
-    /// How far an answer is complete on a side: the last departure, or the first arrival, of the kind that ends first. The
-    /// backend fills each kind by itself, so the metros of the next half hour come with trains for the bicycle that leave
-    /// hours later. `nil`: no timetable says where the list ends.
-    static func limit(of journeys: [Journey], on side: Side, hasLooked: Bool) -> Date? {
-        let kinds = Dictionary(grouping: journeys, by: \.use).values
-        // One that has room for more has no others, as far as the search has looked.
-        let full = kinds.filter { $0.count >= most }
-        let limits = (hasLooked && !full.isEmpty ? full : Array(kinds)).compactMap { kind in
+    /// Where a list ends on a side. The backend fills each kind by itself, so the metros of the next half hour come with
+    /// trains for the bicycle that leave hours later: it ends with the kind that ends first.
+    struct End: Hashable, Codable {
+        /// Where the next question goes on: from the last departure, or on the earlier side from the first arrival. `nil`: no
+        /// timetable says where the list ends.
+        var next: Date?
+        /// The last departure, or the first one, of what the list shows.
+        var shown: Date?
+
+        init(of journeys: [Journey], on side: Side, hasLooked: Bool) {
             // A walk, a shared or an own vehicle leaves at any time: it says nothing about where the list ends.
-            let timed = kind.filter { !$0.rides.isEmpty }
-            return side == .earlier ? timed.map(\.lastArrival).min() : timed.map(\.departure.instant).max()
+            let kinds = Dictionary(grouping: journeys, by: \.use).values
+                .map { (isFull: $0.count >= most, timed: $0.filter { !$0.rides.isEmpty }) }
+                .filter { !$0.timed.isEmpty }
+            // One that has room for more has no others, as far as the search has looked.
+            let full = hasLooked ? kinds.filter(\.isFull) : []
+            let ending = (full.isEmpty ? kinds : full).map(\.timed)
+            if side == .earlier {
+                next = ending.compactMap { $0.map(\.lastArrival).min() }.max()
+                let starts = ending.compactMap { $0.map(\.departure.instant).min() }
+                shown = full.isEmpty ? starts.min() : starts.max()
+            } else {
+                let ends = ending.compactMap { $0.map(\.departure.instant).max() }
+                next = ends.min()
+                shown = full.isEmpty ? ends.max() : next
+            }
         }
-        return side == .earlier ? limits.max() : limits.min()
+    }
+
+    /// Puts into the list what is between its ends, and keeps the rest for when it gets there. Nothing leaves the list.
+    mutating func take(_ others: [Journey]) {
+        var known = Set((journeys + beyond).map(\.id))
+        beyond += others.filter { known.insert($0.id).inserted }
+        let isShown = { [start, end] (journey: Journey) in
+            let departure = journey.departure.instant
+            return journey.rides.isEmpty
+                || (start.shown ?? .distantPast) <= departure && departure <= (end.shown ?? .distantFuture)
+        }
+        journeys = (journeys + beyond.filter(isShown)).sorted(by: Self.timetableOrder)
+        beyond.removeAll(where: isShown)
     }
 
     /// The question whose answer continues this list on one side, for `adding(_:)`. `nil` when there is nothing to
@@ -99,7 +126,7 @@ extension JourneyPlan {
         next.window = 43200
         switch side {
         case .earlier:
-            if let first = start ?? journeys.map(\.lastArrival).min() {
+            if let first = start.next ?? journeys.map(\.lastArrival).min() {
                 next.time = .arrival(first - 1)
             } else if case .arrival = request.time {
                 next.time = .arrival(horizon(of: request))
@@ -107,7 +134,7 @@ extension JourneyPlan {
                 return nil
             }
         case .later:
-            if let last = end ?? journeys.map(\.departure.instant).max() {
+            if let last = end.next ?? journeys.map(\.departure.instant).max() {
                 next.time = .departure(last + 1)
             } else if case .arrival = request.time {
                 return nil
@@ -130,27 +157,31 @@ extension JourneyPlan {
         }
     }
 
-    /// The list with the journeys of `more`, the answer to `request(for:of:)`, that it does not have yet. When there are none
-    /// it can still have moved on, over those of the kind that reached farther. When the next question is the same as before,
-    /// there are no others within twelve hours.
+    /// The list with the journeys of `more`, the answer to `request(for:of:)`, that it does not have yet, as far as it is
+    /// complete now. When there are none it can still have moved on. When the next question is the same as before, there are
+    /// no others within twelve hours.
     public func adding(_ more: JourneyPlan, on side: Side) -> JourneyPlan {
         var longer = self
-        var known = Set(journeys.map(\.id))
-        longer.journeys += more.journeys.filter { known.insert($0.id).inserted }
-        longer.journeys.sort(by: Self.timetableOrder)
         longer.silentFeeds += more.silentFeeds.filter { !silentFeeds.contains($0) }
         longer.expiredFeeds += more.expiredFeeds.filter { !expiredFeeds.contains($0) }
         longer.receivedAt = min(receivedAt, more.receivedAt)
         switch side {
-        case .earlier: longer.start = [start, more.start].compactMap(\.self).min()
-        case .later: longer.end = [end, more.end].compactMap(\.self).max()
+        case .earlier:
+            longer.start.next = [start.next, more.start.next].compactMap(\.self).min()
+            // Where nobody leaves any more, there is nothing to wait for.
+            longer.start.shown = more.start.shown.map { min($0, start.shown ?? $0) } ?? .distantPast
+        case .later:
+            longer.end.next = [end.next, more.end.next].compactMap(\.self).max()
+            longer.end.shown = more.end.shown.map { max($0, end.shown ?? $0) } ?? .distantFuture
         }
+        longer.take(more.journeys + more.beyond)
         return longer
     }
 
     /// Puts `journey` in the place of the one with `id`.
     public mutating func replace(_ id: Journey.ID, with journey: Journey) {
         journeys.removeAll { $0.id == id || $0.id == journey.id }
+        beyond.removeAll { $0.id == journey.id }
         journeys.append(journey)
         journeys.sort(by: Self.timetableOrder)
     }

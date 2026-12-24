@@ -227,17 +227,19 @@ final class JourneysModel {
         var index = 0
         // One more can come while this waits.
         while index < added.count {
-            if let next = plan.request(for: added[index], of: request), let more = try await more(for: next) {
-                plan = plan.adding(more, on: added[index])
+            if let next = plan.request(for: added[index], of: request) {
+                plan = plan.adding(try await more(for: next), on: added[index])
             }
             index += 1
         }
         return plan
     }
 
-    /// What goes on a list. `nil` after the last day of the timetables, or before the first one: there is nothing more.
-    private func more(for request: JourneyRequest) async throws -> JourneyPlan? {
-        do { return try await backend.journeys(request) } catch BackendError.dateOutOfRange { return nil }
+    /// What goes on a list. Nothing after the last day of the timetables, or before the first one.
+    private func more(for request: JourneyRequest) async throws -> JourneyPlan {
+        do { return try await backend.journeys(request) } catch BackendError.dateOutOfRange {
+            return JourneyPlan(journeys: [], silentFeeds: [], expiredFeeds: [], receivedAt: .now)
+        }
     }
 
     /// After each wait: nobody may want the answer any more. The options can change before the task is cancelled.
@@ -362,9 +364,11 @@ final class JourneysModel {
                 try Task.checkCancellation()
                 // After an update in the meantime the list can end somewhere else.
                 guard let plan, self.request == request, plan.request(for: side, of: request) == next else { continue }
-                let longer = answer.map { plan.adding($0, on: side) } ?? plan
-                let isLonger = longer.journeys.count > plan.journeys.count
-                // It can have moved on without a new one: then it goes on by itself.
+                let longer = plan.adding(answer, on: side)
+                let isLonger =
+                    side == .earlier
+                    ? longer.journeys.first?.id != plan.journeys.first?.id : longer.journeys.last?.id != plan.journeys.last?.id
+                // It can have moved on without a new row on this side: then it goes on by itself.
                 let isEnded = !isLonger && longer.request(for: side, of: request) == next
                 if !isEnded { added.append(side) }
                 // The list stays at its top when nothing comes over its first row.

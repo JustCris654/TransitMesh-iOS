@@ -89,8 +89,8 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     let plan = try await server.client.journeys(request)
     let journeys = plan.journeys.filter { $0.use == .onBoard }
     let journey = try #require(journeys.first)
-    // The same trains go without it.
-    #expect(journeys.count == 5 && plan.journeys.count == 11 && Set(plan.journeys.map(\.id)).count == 11)
+    // The same trains go without it. The last one with it waits for what else leaves then.
+    #expect(journeys.count == 4 && plan.journeys.count == 10 && Set(plan.journeys.map(\.id)).count == 10)
     #expect(journey.legs.map(\.mode) == [.bicycle, .rail, .bicycle, .rail, .bicycle])
     #expect(journey.legs.compactMap { $0.ride?.takesBicycles } == [true, true] && journey.parked(at: 0) == nil)
     // The way between the two rides is the time that the change needs.

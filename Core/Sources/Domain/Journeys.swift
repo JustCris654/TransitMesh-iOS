@@ -80,25 +80,27 @@ public struct JourneyOptions: Hashable, Codable, Sendable {
 }
 
 public struct JourneyPlan: Hashable, Codable, Sendable {
-    /// In the order of a timetable: see `timetableOrder`.
+    /// In the order of a timetable: see `timetableOrder`. Between two of them none is missing.
     public var journeys: [Journey]
+    /// Found already, but others that leave before them are not, or after them on the earlier side: see `End`.
+    var beyond: [Journey] = []
     public var silentFeeds: [String]
     public var expiredFeeds: [String]
     public var receivedAt: Date
-    /// Between them nothing is missing: `start` is an arrival, `end` a departure. See `limit(of:on:hasLooked:)`.
-    var start: Date?
-    var end: Date?
+    var start: End
+    var end: End
 
     /// - Parameter side: where the search has looked, from its time on.
     public init(
         journeys: [Journey], silentFeeds: [String], expiredFeeds: [String], receivedAt: Date, side: Side = .later
     ) {
-        self.journeys = journeys.sorted(by: Self.timetableOrder)
-        start = Self.limit(of: journeys, on: .earlier, hasLooked: side == .earlier)
-        end = Self.limit(of: journeys, on: .later, hasLooked: side == .later)
+        start = End(of: journeys, on: .earlier, hasLooked: side == .earlier)
+        end = End(of: journeys, on: .later, hasLooked: side == .later)
+        self.journeys = []
         self.silentFeeds = silentFeeds
         self.expiredFeeds = expiredFeeds
         self.receivedAt = receivedAt
+        take(journeys)
     }
 }
 

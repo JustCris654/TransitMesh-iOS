@@ -90,27 +90,35 @@ import Testing
             journeys: found(buses) + found(trains), silentFeeds: [], expiredFeeds: [], receivedAt: noon,
             side: request.time.isArrival ? .earlier : .later)
     }
-    func list(_ time: JourneyRequest.Time, longer side: JourneyPlan.Side) throws -> [Journey] {
+    let all = (buses + trains).sorted { $0.departure < $1.departure }
+    /// After each answer.
+    func lists(_ time: JourneyRequest.Time, longer side: JourneyPlan.Side) throws -> [[Journey]] {
         let request = JourneyRequest(
             origin: Coordinate(latitude: 45, longitude: 12), destination: Coordinate(latitude: 46, longitude: 12), time: time)
         var plan = answer(to: request)
-        #expect(plan.journeys.count == 8)
+        var lists = [plan.journeys]
         for _ in 0..<14 {
             plan = plan.adding(answer(to: try #require(plan.request(for: side, of: request))), on: side)
+            lists.append(plan.journeys)
         }
-        return plan.journeys
+        return lists
     }
 
-    // Nothing is missing before the last bus, also where only trains leave.
-    let later = try list(.departure(noon), longer: .later)
-    let last = try #require(later.last { $0.use == nil }).departure
-    #expect(last.instant > noon + 20 * 3600)
-    let all = (buses + trains).sorted { $0.departure < $1.departure }
-    #expect(later.filter { $0.departure <= last }.map(\.id) == all.filter { $0.departure <= last }.map(\.id))
+    // The trains of the next hours come with the first buses, but nothing is ever missing between two rows.
+    let later = try lists(.departure(noon), longer: .later)
+    #expect(later[0].count == 6)
+    for list in later { #expect(list.map(\.id) == all.prefix(list.count).map(\.id)) }
+    #expect(try #require(later.last?.last).departure.instant > noon + 20 * 3600)
 
     let evening = noon + 470 * 60
-    let earlier = try list(.arrival(evening), longer: .earlier)
-    #expect(earlier.map(\.id) == all.filter { $0.legs[0].arrival.best.instant <= evening }.map(\.id))
+    let before = all.filter { $0.legs[0].arrival.best.instant <= evening }
+    let earlier = try lists(.arrival(evening), longer: .earlier)
+    #expect(earlier[0].count == 6 && earlier.last?.count == before.count)
+    for list in earlier { #expect(list.map(\.id) == before.suffix(list.count).map(\.id)) }
+
+    // On the side where the first search has not looked everything of its answer is shown.
+    let back = try lists(.departure(noon + 300 * 60), longer: .earlier)
+    #expect(try #require(back.last?.first).id == all[0].id)
 }
 
 private let noon = Date(timeIntervalSince1970: 1_798_110_000)
