@@ -181,8 +181,17 @@ extension Journey {
                 isConnectionLost = true
             }
         }
-        let planned = legs[legs.count - 1].arrival.best.instant
-        return isConnectionLost && end.instant.timeIntervalSince(planned) > 1800 ? nil : end
+        return isConnectionLost && isMuchLater(end) ? nil : end
+    }
+
+    /// Whether the traveller comes more than half an hour late with `alternative` instead of the ride at `index` of `legs`, or
+    /// nobody knows by how much. Then the search over all the operators is the better answer.
+    public func isMuchLater(with alternative: Ride.Alternative, insteadOfRideAt index: Int) -> Bool {
+        arrival(with: alternative, insteadOfRideAt: index).map(isMuchLater) ?? true
+    }
+
+    private func isMuchLater(_ end: ServiceTime) -> Bool {
+        end.instant.timeIntervalSince(legs[legs.count - 1].arrival.best.instant) > 1800
     }
 }
 

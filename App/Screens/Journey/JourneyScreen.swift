@@ -119,15 +119,31 @@ private struct WarningRows: View {
                     Label("Sei a bordo? Cerca da dove sei", systemImage: "location.magnifyingglass")
                 }
             }
-            if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
-                OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
-            }
-            SearchRow(ride: ride, journey: journey, model: model)
+            InsteadRows(ride: ride, journey: journey, model: model)
         }
     }
 }
 
-/// How to go on without a ride.
+/// How to go on without a ride: the next departure of the same operator, and the search over all of them. The one that
+/// can take the traveller there first is over the other: after the last train of an operator there can be one of another.
+private struct InsteadRows: View {
+    let ride: Int
+    let journey: Journey
+    let model: JourneyModel
+
+    var body: some View {
+        let next = journey.next(insteadOfRideAt: ride, at: model.now)
+        let isLate = next.map { journey.isMuchLater(with: $0, insteadOfRideAt: ride) } == true
+        if isLate { SearchRow(ride: ride, journey: journey, model: model) }
+        if let next {
+            OtherDepartureRow(
+                other: next, ride: ride, journey: journey, model: model,
+                title: String(localized: "La prossima dello stesso operatore"))
+        }
+        if !isLate { SearchRow(ride: ride, journey: journey, model: model) }
+    }
+}
+
 private struct SearchRow: View {
     let ride: Int
     let journey: Journey
@@ -162,7 +178,7 @@ private struct DoubtRows: View {
                     Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
                     Group {
                         if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
-                        Text("Se no, la prossima con lo stesso operatore:")
+                        Text("Se no, puoi continuare così:")
                     }
                     .font(.subheadline)
                 }
@@ -171,12 +187,8 @@ private struct DoubtRows: View {
             }
             .accessibilityElement(children: .combine)
             .reportsScroll(JourneyModel.Row.doubt, to: $model.scroll)
-            if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
-                OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
-            } else {
-                NoOtherDeparture(model: model)
-            }
-            SearchRow(ride: ride, journey: journey, model: model)
+            if journey.next(insteadOfRideAt: ride, at: model.now) == nil { NoOtherDeparture(model: model) }
+            InsteadRows(ride: ride, journey: journey, model: model)
         }
     }
 }

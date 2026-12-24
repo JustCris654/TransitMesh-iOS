@@ -8,6 +8,8 @@ struct OtherDepartureRow: View {
     let ride: Int
     let journey: Journey
     let model: JourneyModel
+    /// Over it, where nothing else says of whom it is.
+    var title: String?
 
     @Environment(Router.self) private var router
     @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
@@ -22,6 +24,7 @@ struct OtherDepartureRow: View {
         } label: {
             PairLayout {
                 VStack(alignment: .leading, spacing: 3) {
+                    if let title { Text(title).font(.footnote) }
                     FlowLayout(spacing: 8) {
                         LineBadge(line: other.line)
                         if let day = other.departure.best.day(from: model.now) { Text(day).font(.footnote) }
@@ -90,7 +93,7 @@ struct OtherDepartureRow: View {
         var failure: String?
         if case .failed(other.run, let reason) = model.choice { failure = reason.title }
         return [
-            other.name, other.departure.best.moment(from: model.now, isSpoken: true),
+            title, other.name, other.departure.best.moment(from: model.now, isSpoken: true),
             delay?.spoken ?? String(localized: "da orario"), other.start(insteadOf: leg), cost(isSpoken: true), failure,
         ].compactMap(\.self).joined(separator: ", ")
     }

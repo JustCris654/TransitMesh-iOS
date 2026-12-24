@@ -35,6 +35,9 @@ private let request = JourneyRequest(
     rareRide.alternatives[0].arrival.best.instant += 3600
     rare.legs[3].kind = .ride(rareRide)
     #expect(rare.arrival(with: late, insteadOfRideAt: 1) == nil)
+    // So is a direct one of the next morning: it does arrive, but the search comes first.
+    #expect(!journey.isMuchLater(with: next, insteadOfRideAt: 3) && rare.isMuchLater(with: late, insteadOfRideAt: 1))
+    #expect(journey.isMuchLater(with: rareRide.alternatives[0], insteadOfRideAt: 3))
     late.arrival.best.instant += 86400
     #expect(journey.arrival(with: late, insteadOfRideAt: 1) == nil)
 
