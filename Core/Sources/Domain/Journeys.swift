@@ -317,8 +317,8 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
-    /// The same for the two ends. The data of a live run can leave a stop out: this is then when it was last predicted,
-    /// `.distantPast` for never.
+    /// The same for the two ends. The data of a live run can leave a stop out: this is then when it was last predicted, or
+    /// ahead by the timetable. `.distantPast`: never.
     public package(set) var departureKnownAt: Date
     public package(set) var arrivalKnownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.

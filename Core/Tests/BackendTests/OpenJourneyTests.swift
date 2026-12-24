@@ -31,7 +31,8 @@ extension Journey {
         var answer: Answer = try await message(recorded: "refresh")
         try change(&answer)
         if ridesLeft(at: now).count == 1 { answer.rides.removeFirst() }
-        let news = try await FakeServer(.message(answer)).client.news(of: self, from: request, alternatives: true, at: now)
+        // One question for all the rides. The answer has the other departures in any case.
+        let news = try await FakeServer(.message(answer)).client.news(of: self, from: request, alternatives: false, at: now)
         return updated(with: try #require(news))
     }
 }
@@ -103,6 +104,41 @@ extension Transitmesh_V1_RideUpdate {
     #expect(try await server.client.news(of: seen, from: request, alternatives: false, at: end + 140) == nil)
 }
 
+/// The backend looks for the other departures of a ride from the arrival of the one before, and only for the first ride of a
+/// question from now. It gives three, also when they have all left since.
+@Test func otherDeparturesForWhoStillWaits() async throws {
+    var both: Answer = try await message(recorded: "refresh")
+    both.rides[1].change.verdict = .tight
+    var (first, second) = (both, both)
+    first.rides.removeLast()
+    second.rides.removeFirst()
+    // Counted without the ride before.
+    second.rides[0].change.verdict = .safe
+    var late = first
+    try late.rides[0].delay(by: 600)
+    let server = FakeServer(
+        .message(both), .message(both), .message(first), .message(second), .message(late), .message(second))
+    func updated(_ journey: Journey, alternatives: Bool, at now: Date) async throws -> Journey {
+        let news = try await server.client.news(of: journey, from: request, alternatives: alternatives, at: now)
+        return journey.updated(with: try #require(news))
+    }
+    let planned = try await openJourney()
+    let arrival = planned.legs[1].arrival.best.instant
+    let arriving = try await updated(planned, alternatives: true, at: arrival + 110)
+    let arrived = try await updated(arriving, alternatives: false, at: arrival + 140)
+    // The first ride should have ended by now. Whether it has is asked too, but alone.
+    let waiting = try await updated(arrived, alternatives: true, at: arrival + 170)
+    #expect(waiting.legs[3].ride?.alternativesAfter == arrival && waiting.changes[0].verdict == .tight)
+    // It has not. The other departures are still those for the arrival that was known.
+    let onBoard = try await updated(waiting, alternatives: true, at: arrival + 200)
+    #expect(onBoard.legs[1].arrival.best.instant == arrival + 600 && onBoard.legs[3].ride?.alternativesAfter == arrival)
+
+    let questions: [Transitmesh_V1_RefreshItineraryRequest] = try (0..<6).map { try server.question($0) }
+    let trips = both.rides.indices.map { planned.legs[planned.rides[$0]].ride?.run.trip }
+    #expect(questions.map { $0.rides.map(\.tripID) } == [trips, trips, [trips[0]], [trips[1]], [trips[0]], [trips[1]]])
+    #expect(try ServiceTime(rfc3339: questions[3].readyAt).instant == planned.legs[2].arrival.best.instant)
+}
+
 @Test func liveTimesOfAnOpenJourney() async throws {
     let planned = try await openJourney()
     let spare = planned.changes[0].spare
@@ -162,6 +198,9 @@ extension Transitmesh_V1_RideUpdate {
     #expect(try await wrong.updated(at: start - 1200).legs[1].departure == wrong.legs[1].departure)
     let right = try await wrong.updated(at: start - 1190)
     #expect(right.legs[1].departure == planned.legs[1].departure && right.legs[1].ride?.state == .timetable)
+    // The same for who looks again only later, when no other time is known.
+    let pocket = try await wrong.updated(at: planned.legs[1].departure.best.instant + 60)
+    #expect(pocket.legs[1].departure == planned.legs[1].departure)
 
     // On the way: who has left waits at the stop.
     let left = try await planned.updated(at: planned.departure.instant) { try $0.rides[0].delay(by: 60) }
@@ -330,6 +369,17 @@ extension Transitmesh_V1_RideUpdate {
     let old = try await planned.updated(at: first - 900) { try $0.rides[0].delay(by: 0) }
     let gone = try await old.updated(at: first + 30) { try $0.rides[0].delay(by: 0, butNotAt: 0) }
     #expect(gone.legs[1].departure == old.legs[1].departure && gone.maybeMissedRide == 1)
+
+    // Until the timetable has gone by it is the best time that there is: the vehicle has not left, and is on time at the next
+    // stops. After that the stop was no more in doubt than others.
+    for delay in [360.0, -600] {
+        var coming = try await planned.updated(at: departure - 1000) { try $0.rides[1].delay(by: delay) }
+        for time in [departure - 970, departure - 10, departure + 30] {
+            coming = try await coming.updated(at: time) { try $0.rides[1].delay(by: 0, butNotAt: 0) }
+            #expect(coming.legs[3].departure.best == planned.legs[3].departure.best)
+            #expect(coming.changes[0].spare == spare && coming.changes[0].verdict == .safe)
+        }
+    }
 }
 
 /// Planned at home, then opened again on the way: what was known of the rides is older than what has happened.
@@ -373,6 +423,10 @@ extension Transitmesh_V1_RideUpdate {
     let ended = try await seen.updated(at: arrival - 60) { try $0.rides[0].delay(by: 0) }
         .updated(at: arrival + 90) { $0.rides[0] = .with { $0.state = .unknown } }
     #expect(ended.obstacle == nil && ended.arrival == planned.arrival)
+    // So does one that is late, and had to leave already.
+    let coming = try await planned.updated(at: departure - 60) { try $0.rides[1].delay(by: 600) }
+        .updated(at: departure + 100) { $0.rides[1] = .with { $0.state = .unknown } }
+    #expect(coming.obstacle == nil && coming.arrival?.instant == planned.arrival.map { $0.instant + 600 })
     // One that was canceled before it left did not, however late the traveller hears of it.
     var canceled = try await seen.updated(at: arrival + 30) { $0.rides[0].state = .unavailable }
     for time in [arrival + 90, arrival + 230] {

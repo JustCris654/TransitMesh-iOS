@@ -97,7 +97,7 @@ extension Journey {
     /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because 1,209 of 1,256
     /// arrivals and departures were less than that before or after the time that is known here. And a third of the time that
     /// a prediction looked ahead, when its feed has lost the run or the stop since: 19 predictions of 20 were better. So it
-    /// is endless for a stop that nobody has predicted, although the run is live.
+    /// is endless for a stop that has never been predicted, and that was behind the vehicle when the app first saw it live.
     private func doubt(on index: Int) -> TimeInterval {
         func foresight(_ time: RunTime, _ knownAt: Date?) -> TimeInterval {
             knownAt.map { max(0, time.best.instant.timeIntervalSince($0)) } ?? 0
