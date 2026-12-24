@@ -15,16 +15,24 @@ final class LayerLoader<Content: Sendable> {
     private var visible: MKMapRect?
     private var held: (rect: MKMapRect, receivedAt: ContinuousClock.Instant)?
     private var asked: (rect: MKMapRect, task: Task<Void, Never>)?
-    private var next: Task<Void, Never>?
-    private var isWaiting = false
+    /// The map has just moved: nothing new is asked until this ends.
+    private var rest: Task<Void, Never>?
+    /// Until what is known is old, or can be asked again after a failure.
+    private var renewal: Task<Void, Never>?
 
     init(lifetime: Duration, load: @escaping (Area) async throws -> Content) {
         self.lifetime = lifetime
         self.load = load
     }
 
-    /// Whether what is in sight is known.
+    /// Whether something is known of what is in sight.
     var isHeld: Bool { visible.flatMap { held?.rect.contains($0) } == true }
+
+    /// Until what is known of it is old.
+    private var timeLeft: Duration? {
+        guard let held, isHeld, case let left = lifetime - held.receivedAt.duration(to: .now), left > .zero else { return nil }
+        return left
+    }
 
     /// To be called at each step of a move, and when the layer comes or goes. A map that follows the traveller never rests,
     /// and asks on its way.
@@ -36,9 +44,14 @@ final class LayerLoader<Content: Sendable> {
             return
         }
         if isNew { return ask() }
-        guard !isHeld, !(isFollowing && isWaiting) else { return }
-        isWaiting = true
-        ask(after: .milliseconds(250))
+        guard !isHeld, !(isFollowing && rest != nil) else { return }
+        rest?.cancel()
+        rest = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            rest = nil
+            ask()
+        }
     }
 
     func retry() {
@@ -46,26 +59,21 @@ final class LayerLoader<Content: Sendable> {
     }
 
     func stop() {
-        (visible, isWaiting) = (nil, false)
-        next?.cancel()
-        asked?.task.cancel()
-        asked = nil
+        for task in [rest, renewal, asked?.task] { task?.cancel() }
+        (visible, rest, asked) = (nil, nil, nil)
     }
 
     private func ask(after pause: Duration) {
-        next?.cancel()
-        next = Task {
+        renewal?.cancel()
+        renewal = Task {
             try? await Task.sleep(for: pause)
             if !Task.isCancelled { ask() }
         }
     }
 
     private func ask() {
-        isWaiting = false
-        guard let visible else { return }
-        if let held, isHeld, failure == nil, case let age = held.receivedAt.duration(to: .now), age < lifetime {
-            return ask(after: lifetime - age)
-        }
+        guard let visible, rest == nil else { return }
+        if failure == nil, let timeLeft { return ask(after: timeLeft) }
         if let asked, asked.rect.contains(visible) { return }
         asked?.task.cancel()
         let rect = visible.grown(by: 0.5).intersection(.world)
@@ -73,15 +81,15 @@ final class LayerLoader<Content: Sendable> {
             do {
                 let new = try await load(Area(rect))
                 try Task.checkCancellation()
-                (content, held, failure) = (new, (rect, .now), nil)
-                ask(after: lifetime)
+                (content, held, failure, asked) = (new, (rect, .now), nil, nil)
+                // The map can have moved out of it since the question.
+                ask()
             } catch let error as BackendError where !Task.isCancelled {
-                failure = error
+                (failure, asked) = (error, nil)
                 if let pause = Refresh.pause(after: error) { ask(after: pause) }
             } catch {
                 return  // nobody waits for it
             }
-            asked = nil
             onChange?()
         }
         asked = (rect, task)
