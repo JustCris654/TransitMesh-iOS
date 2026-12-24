@@ -92,6 +92,8 @@ private struct WarningRows: View {
     let journey: Journey
     let model: JourneyModel
 
+    @Environment(Router.self) private var router
+
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
@@ -106,6 +108,14 @@ private struct WarningRows: View {
         }
         .accessibilityElement(children: .combine)
         if case .broken(let ride) = warning.kind {
+            if journey.obstacle?.reason == .endSkipped, journey.legs[ride].departure.best.instant < model.now {
+                // The news can have come after the traveller got on, and what follows starts from a stop behind them.
+                Button {
+                    model.search(Route(destination: model.open.route.destination), router)
+                } label: {
+                    Label("Sei a bordo? Cerca da dove sei", systemImage: "location.magnifyingglass")
+                }
+            }
             if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
                 OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
             }
