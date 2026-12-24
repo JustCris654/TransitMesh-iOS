@@ -1,0 +1,208 @@
+import Domain
+import Foundation
+
+// How the rides stand, and what takes the place of one that cannot be taken. The times and the states are those of
+// `Journey.updated(with:)`. What the guide adds is what only it knows: where the traveller is, and how late their vehicle.
+
+extension Guide {
+    mutating func take(_ news: JourneyNews?) {
+        if let news { renewRides(with: news) }
+        if let vehicle, seconds(since: vehicle.measuredAt) > Settings.maxVehicleAge { self.vehicle = nil }
+        // A feed that is down does not fail the call: with no ride known, nothing is new.
+        guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
+        newsAt = now
+        checkChange()
+    }
+
+    private mutating func renewRides(with news: JourneyNews) {
+        journey = journey.updated(with: news)
+        for index in journey.rides {
+            forgetAlternatives(of: index, after: news)
+            renewTimes(of: index)
+        }
+        if !isAboard, let index = rideIndex, let seen = journey.legs[index].ride?.vehicle {
+            vehicle = ApproachingVehicle(seen, on: tracks[index])
+        }
+    }
+
+    /// The part of the delay that the new times have already is not counted twice.
+    mutating func renewTimes(of index: Int) {
+        let before = tracks[index].stops[tracks[index].alight].arrival.instant
+        tracks[index].takeTimes(of: journey.legs[index])
+        guard index == leg, progress.along != nil else { return }
+        let later = tracks[index].stops[tracks[index].alight].arrival.instant.timeIntervalSince(before)
+        let known = min(abs(later), abs(progress.lag))
+        if later * progress.lag > 0 { progress.lag -= later > 0 ? known : -known }
+    }
+
+    /// The journey keeps the other departures of the plan when the answer has none, because the plan can know one of later
+    /// than two hours. Who stands at the stop of a line that is suspended would hear of each of them, one after the other.
+    private mutating func forgetAlternatives(of index: Int, after news: JourneyNews) {
+        guard news.hasAlternatives, case .ride(var ride) = journey.legs[index].kind,
+            case .ride(let answer) = news.rides[ride.id], answer.alternatives.isEmpty
+        else { return }
+        ride.alternatives = []
+        journey.legs[index].kind = .ride(ride)
+    }
+
+    /// The whole line of a ride. The progress on it stays where it was: the journey knows the line from the traveller's stop,
+    /// the trip from its first one.
+    mutating func take(_ trip: Trip) {
+        for index in journey.rides where journey.legs[index].ride?.run == trip.run {
+            let ride = journey.legs[index].withStops(of: trip)
+            guard let track = LegTrack(ride, on: trip) else {
+                otherVersions.insert(trip.run)
+                continue
+            }
+            let shift = track.boardAlong - tracks[index].boardAlong
+            (journey.legs[index], tracks[index]) = (ride, track)
+            guard index == leg, let along = progress.along else { continue }
+            progress.along = along + shift
+            progress.furthest += shift
+            progress.entry?.along += shift
+        }
+    }
+
+    // MARK: Another departure
+
+    /// The next departure of the same line takes the place of a ride, when it is in time for the rest of the journey. A
+    /// better way is looked for and proposed.
+    mutating func replaceRide(_ index: Int, _ reason: Message.GivingUp) {
+        if loss != nil { return }
+        let ready = phase == .wait ? now : now + walkLeft / Settings.hurrySpeed
+        guard takeNext(index, reason, ready: ready) else { return lose(.missed) }
+        (vehicle, toldDeparture) = (nil, departure(of: index))
+        searchJourney(before: journeyArrival - Settings.better)
+    }
+
+    /// The same line from the same stop, for who is there at `ready`. `false` when it does not leave again in time.
+    ///
+    /// Not `Journey.alternatives(forRideAt:at:)`: that one does not know where the traveller is, and drops all of them when
+    /// the ride before has another arrival than the one that they were asked for.
+    private mutating func takeNext(_ index: Int, _ reason: Message.GivingUp, ready: Date) -> Bool {
+        let leg = journey.legs[index]
+        guard let ride = leg.ride else { return false }
+        let earliest = max(ready, leg.departure.best.instant)
+        let next = ride.alternatives.first {
+            $0.keepsConnections && $0.state != .canceled && $0.from.kind == leg.from.kind
+                && $0.line.label == ride.line.label && $0.departure.best.instant > earliest
+        }
+        // Once for a ride, also when it was taken back for a moment.
+        say(.givenUp(named(index), reason, next: next?.departure.best), once: .givenUp(rideKey(index)))
+        guard let next else { return false }
+        if reason != .canceled { givenUp = GivenUpRide(leg: leg, track: tracks[index]) }
+        journey.legs[index] = leg.taking(next)
+        tracks[index] = LegTrack(journey.legs[index])
+        if index == self.leg {
+            // What was measured on the line of the other trip says nothing on this one.
+            let waitingAt = progress.waitingAt
+            progress = Progress()
+            progress.waitingAt = waitingAt
+        }
+        return true
+    }
+
+    // MARK: The next change
+
+    /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
+    /// late the vehicle is that the traveller is on.
+    private mutating func checkChange() {
+        let current = rideIndex
+        // Past the change, the way to the stop says whether the ride is missed.
+        if let ride = change?.ride, let current, ride <= current { change = nil }
+        guard let current, var problem = changeProblem(after: current) else {
+            change = nil
+            return
+        }
+        if let change, change.ride == problem.ride, change.kind == problem.kind { problem.seen = change.seen + 1 }
+        change = problem
+        if !problem.isSure || loss != nil { return }
+        let index = problem.ride
+        if problem.kind == .tight {
+            if isAlmostThere, let time = changeTime(before: index) { say(.changeRisk(time), once: .changeRisk(rideKey(index))) }
+            return
+        }
+        if said.contains(.givenUp(rideKey(index))) {
+            if search == nil, proposals == nil { searchJourney(before: nil) }
+            return
+        }
+        let hasNext = takeNext(index, problem.kind == .canceled ? .canceled : .changeLost, ready: readyAt(index))
+        if hasNext { change = nil }
+        searchJourney(before: hasNext ? journeyArrival - Settings.better : nil)
+    }
+
+    private func changeProblem(after current: Int) -> ChangeProblem? {
+        for index in journey.rides where index > current {
+            if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled) }
+            if goesOn(after: index - 1) { continue }
+            let spare = departure(of: index).timeIntervalSince(readyAt(index))
+            // What was told stays so on board, where the times waver: whether they are in time after all shows at the stop.
+            let isLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
+            if isLost || spare < (isAlmostThere ? 0 : -Settings.lostFar) { return ChangeProblem(ride: index, kind: .lost) }
+            // Of a ride that seldom leaves, the backend calls tight also a little more.
+            let isTight = journey.changes.first { $0.ride == index }?.verdict == .tight
+            if spare < Settings.tight || isTight { return ChangeProblem(ride: index, kind: .tight) }
+        }
+        return nil
+    }
+
+    /// Soon at the change: the times are good now, and there is still something to do.
+    private var isAlmostThere: Bool { isAboard && seconds(until: arrival(of: leg)) <= Settings.changeSoon }
+
+    /// When the traveller is at the stop of a ride after a change.
+    private func readyAt(_ index: Int) -> Date {
+        guard let before = ride(before: index) else { return now }
+        return arrival(of: before) + walk(after: before)
+    }
+}
+
+extension ApproachingVehicle {
+    /// On its line, near where it is due. `nil` when it is somewhere else.
+    fileprivate init?(_ vehicle: Vehicle, on track: LegTrack) {
+        let time = vehicle.measuredAt
+        let from = track.along(at: time - Settings.vehicleLate)
+        let to = track.along(at: time + Settings.vehicleEarly) + Settings.follow
+        let place = track.path.pass(of: vehicle.coordinate, from: from, to: to, around: track.along(at: time))
+        guard let first = track.path.passes(of: vehicle.coordinate, from: from, to: to).first,
+            !track.isExact || place.beside <= Settings.vehicleBeside
+        else { return nil }
+        self.init(coordinate: vehicle.coordinate, measuredAt: time, along: place.along, least: first.along)
+    }
+}
+
+extension Leg {
+    /// The leg with another departure in its place, until its own trip is known: the same stops, later.
+    fileprivate func taking(_ next: Ride.Alternative) -> Leg {
+        guard let old = ride else { return self }
+        let later = next.departure.best.instant.timeIntervalSince(departure.best.instant)
+        var passes = old.passes
+        for index in passes.indices {
+            passes[index].arrival.instant += later
+            passes[index].departure.instant += later
+        }
+        let ride = Ride(
+            run: next.run, line: next.line, headsign: next.headsign, trainNumber: next.trainNumber, state: next.state,
+            knownAt: next.knownAt, board: next.board, alight: next.alight, passes: passes, alerts: [], isTightChange: false,
+            alternatives: old.alternatives.filter { $0.departure.best > next.departure.best })
+        return Leg(
+            kind: .ride(ride), from: next.from, to: next.to, departure: next.departure, arrival: next.arrival,
+            distance: distance, path: path)
+    }
+
+    /// With the stops between the two ends, when they are others than those known, and with where the vehicle goes: trains
+    /// have no headsign, and their boards show where they end.
+    fileprivate func withStops(of trip: Trip) -> Leg {
+        guard var ride, 0 <= ride.board, ride.board < ride.alight, ride.alight < trip.calls.count else { return self }
+        let calls = trip.calls[(ride.board + 1)..<ride.alight]
+        if ride.passes.map(\.stop.id) != calls.map(\.stop.id) {
+            ride.passes = calls.map {
+                Ride.Pass(
+                    stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: $0.state == .canceled)
+            }
+        }
+        ride.headsign = ride.headsign ?? trip.headsign ?? trip.calls.last?.stop.name
+        var leg = self
+        leg.kind = .ride(ride)
+        return leg
+    }
+}

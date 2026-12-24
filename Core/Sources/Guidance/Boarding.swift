@@ -1,0 +1,127 @@
+import Domain
+import Foundation
+
+// From the stop, or from the way to it, onto the vehicle.
+
+extension Guide {
+    /// At the speed of a vehicle, or past the stop and on along the line. On the way to the stop, only on that line.
+    mutating func checkBoarding(_ index: Int) -> Bool {
+        guard let fix, hasSignal, !isOnPlatform(index) else { return false }
+        let place = place(of: fix, onRide: index)
+        let isMoving = phase == .wait ? isOnTheMove : !place.isBeside && place.ridden > 0 && isRiding(index)
+        let stop = progress.waitingAt ?? tracks[index].stops[tracks[index].board].coordinate
+        let isAway = place.ridden >= Settings.leftStop && fix.coordinate.distance(to: stop) >= Settings.leftStop
+        guard isMoving || (phase != .ready && isAway && isGoingAlong(index, fix)) else { return false }
+        let waitingAt = progress.waitingAt
+        enter(.board, leg: index)
+        takeLateOne()
+        progress.waitingAt = waitingAt
+        follow(fix)
+        return true
+    }
+
+    /// A platform goes on for hundreds of metres along the line: before the departure only the speed of a train, for some
+    /// seconds, is one.
+    private func isOnPlatform(_ index: Int) -> Bool {
+        journey.legs[index].mode == .rail && !hasDeparted(index)
+            && (speed(over: Settings.footWindow) ?? 0) < Settings.trainSpeed
+    }
+
+    /// Where a position is on a ride to come: metres after its stop, and whether it is beside the line.
+    private func place(of fix: Fix, onRide index: Int) -> (ridden: Double, isBeside: Bool) {
+        let track = tracks[index]
+        let board = track.boardAlong
+        // After the departure the vehicle can be anywhere on its way.
+        let to = hasDeparted(index) ? track.alightAlong : board + Settings.boardingReach
+        let found = track.path.pass(of: fix.coordinate, from: board - Settings.follow, to: to, around: board)
+        return (found.along - board, track.isExact && found.beside > Settings.besideLine)
+    }
+
+    /// Metres a second along the line of a ride to come, below zero towards the stop.
+    private func lineSpeed(_ index: Int, over time: TimeInterval) -> Double? {
+        stretch(time).map {
+            (place(of: $0.last, onRide: index).ridden - place(of: $0.first, onRide: index).ridden) / $0.time
+        }
+    }
+
+    /// Whether somebody goes on along the line after the departure, also in a jam. The first positions after a pause do not
+    /// say it yet: maybe.
+    func isGoingAlong(_ index: Int, _ fix: Fix) -> Bool {
+        guard hasDeparted(index), !place(of: fix, onRide: index).isBeside else { return false }
+        return lineSpeed(index, over: Settings.footWindow).map { $0 >= Settings.minWalkSpeed } ?? (question == nil)
+    }
+
+    /// Whether somebody who was not seen at the stop goes along the line as its vehicle does.
+    private func isRiding(_ index: Int) -> Bool {
+        if isBoat(index) {
+            return hasDeparted(index) && (lineSpeed(index, over: Settings.boatWindow) ?? 0) >= Settings.boatSpeed
+        }
+        return isOnTheMove && (lineSpeed(index, over: Settings.speedWindow) ?? 0) >= Settings.vehicleSpeed
+    }
+
+    /// By the best known time, with some margin. A ride given up can still come at any moment.
+    private func hasDeparted(_ index: Int) -> Bool { isGivenUpAtStop(of: index) || isDue(index) }
+
+    private func isDue(_ index: Int) -> Bool { now >= departure(of: index) - Settings.earlyDeparture }
+
+    private func isGivenUpAtStop(of index: Int) -> Bool {
+        givenUp.map { $0.leg.from.stop == journey.legs[index].from.stop } ?? false
+    }
+
+    /// Well before the departure that took its place, the vehicle that comes is the one given up.
+    private mutating func takeLateOne() {
+        guard let late = givenUp, isGivenUpAtStop(of: leg), !isDue(leg) else { return }
+        (journey.legs[leg], tracks[leg]) = (late.leg, late.track)
+        progress = Progress()
+        (givenUp, vehicle) = (nil, nil)
+    }
+
+    mutating func advanceBoard() {
+        let (track, isDue) = (track, isDue(leg))
+        let ridden = isOffLine ? 0 : progress.along.map { $0 - track.boardAlong } ?? 0
+        // A boat is across the canal before anything else tells it from a walker: who is at the stop to get off at came with
+        // it.
+        if let fix, isDue, ridden >= Settings.leftStop,
+            fix.coordinate.distance(to: track.stops[track.alight].coordinate) <= Settings.offHere
+        {
+            return getOnBoard()
+        }
+        let isAtSpeed = isBoat(leg) ? isOnBoat : isOnTheMove && isFast(over: Settings.boardedWindow)
+        if ridden >= Settings.boarded, isAtSpeed { return getOnBoard() }
+        // The signal went while the vehicle was on its way: the clock goes on from there.
+        if ridden >= Settings.leftStop, isOnTheMove, isDue, !hasSignal { return getOnBoard() }
+        if checkOffRoute() { return }
+        // A ride of one short stop is over before it is sure that the traveller is on board. Nobody walks this fast for so
+        // long.
+        let isRidden =
+            ridden >= Settings.leftStop && (speed(over: Settings.footWindow) ?? 0) >= Settings.vehicleSpeed
+        if isRidden, isDue, isTimeToGetOff, !goesOn(after: leg) {
+            marks.insert(.toldBeforeBoarding)
+            tellNextOff()
+        }
+        if fastCount == 0 {
+            followRide(leg)
+            tellArrival(leg)
+        }
+        let patience = ridden >= Settings.boarded ? Settings.boardingFarTime : Settings.boardingTime
+        if seconds(since: phaseSince) < patience || !hasSignal || isFast() { return }
+        // Not on the move for a while: it was a bad position, or a walk.
+        enter(.wait)
+        progress.waitingAt = progress.waitingAt ?? track.stops[track.board].coordinate
+    }
+
+    /// Who walks along the canal is little slower than a boat. Before its time, only what no walker does counts.
+    private var isOnBoat: Bool {
+        guard let stretch = stretch(Settings.boardedBoatWindow) else { return false }
+        let sure = stretch.way - (stretch.first.accuracy + stretch.last.accuracy) / 2
+        return sure / stretch.time >= (hasDeparted(leg) ? Settings.boardedBoatSpeed : Settings.maxWalkSpeed)
+    }
+
+    mutating func getOnBoard(isTold: Bool = true) {
+        takeLateOne()
+        enter(.ride)
+        vehicle = nil
+        startHere()
+        if isTold { say(.boarded(named(leg), exit), once: .boarded(rideKey(leg))) }
+    }
+}

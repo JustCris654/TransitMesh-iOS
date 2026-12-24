@@ -1,0 +1,139 @@
+import Domain
+import Foundation
+
+// Finding the traveller from nothing: only the journey, one position and the time. And their own corrections.
+
+extension Guide {
+    mutating func place(since start: Date) {
+        if !hasSignal, seconds(since: start) < Settings.placeWithoutPosition { return }
+        let candidates = candidates
+        let best = candidates.map(\.score).min() ?? 0
+        let likely = candidates.filter { $0.score - best < Settings.placeClear }
+        // The earlier one leads to the later by itself. Only that they got off shows late: a ride must be about as likely as
+        // what follows it.
+        let chosen = likely.firstIndex { $0.placement.phase != .ride || $0.score - best < Settings.placeSame }
+        guard let chosen else { return }
+        // Phases that follow each other sort themselves out. Whether they got off a ride only the traveller knows.
+        let isClear = chosen == 0 && likely.enumerated().allSatisfy { $1.order == likely[0].order + $0 }
+        let before = Guess(phase: phase, leg: leg, progress: progress)
+        let placement = likely[chosen].placement
+        settle(placement, waitingAt: nil)
+        if !hasSignal { guess = guess ?? before }
+        // Still where the journey starts: there is nothing to ask.
+        if placement.phase == .ready, isClear { return }
+        question = Question(askedAt: now, options: likely.map(\.placement), isClear: isClear)
+    }
+
+    /// Nobody corrected a likely guess, or the way since then has answered.
+    func isAnswered(_ question: Question) -> Bool {
+        if let along = progress.along, let entry = progress.entry, along - entry.along >= Settings.boarded { return true }
+        return question.isClear && seconds(since: question.askedAt) > Settings.question
+    }
+
+    mutating func settle(_ placement: Placement, waitingAt: Coordinate?) {
+        let before = (progress, loss, search, proposals)
+        // Still on the same vehicle: how far it was and how late tell two passes on the same road apart.
+        let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg && progress.along != nil
+        enter(placement.phase, leg: placement.leg)
+        (progress, placingSince) = (Progress(), nil)
+        if isSameRide {
+            (progress.along, progress.measuredAt, progress.furthest) = (before.0.along, before.0.measuredAt, before.0.furthest)
+            progress.lag = before.0.lag
+        }
+        if placement.phase == .wait {
+            (progress.waitingAt, atStopSince) = (waitingAt ?? currentLeg.from.coordinate, now)
+        }
+        if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
+        if isSameRide, before.1 == nil { (search, proposals) = (before.2, before.3) }
+    }
+
+    private struct Candidate {
+        var placement: Placement
+        var score: Double
+        var order: Int
+    }
+
+    /// Every phase of every leg to come, in order. One point for each `placePoint` from its line and `placePointTime` from its
+    /// time.
+    private var candidates: [Candidate] {
+        let position = hasSignal ? fix?.coordinate : nil
+        var candidates: [Candidate] = []
+        func add(_ phase: Phase, _ index: Int, distance: Double, from: Date = .distantPast, until: Date = .distantFuture) {
+            let gap = max(0, seconds(until: from), seconds(since: until))
+            candidates.append(
+                Candidate(
+                    placement: Placement(phase: phase, leg: index),
+                    score: distance / Settings.placePoint + gap / Settings.placePointTime, order: candidates.count))
+        }
+        func distance(to other: Coordinate) -> Double { position.map { $0.distance(to: other) } ?? 0 }
+        if phase == .ready, let first = rideIndex {
+            add(.ready, 0, distance: distance(to: currentLeg.from.coordinate), until: leaveAt(for: first))
+        }
+        for index in leg..<journey.legs.count {
+            let (candidate, track) = (journey.legs[index], tracks[index])
+            let start = ride(before: index).map { arrival(of: $0) } ?? .distantPast
+            guard candidate.ride != nil else {
+                let beside = position.map { track.path.nearest(to: $0).beside } ?? 0
+                add(
+                    .walk, index, distance: beside, from: start,
+                    until: ride(after: index).map { departure(of: $0) } ?? .distantFuture)
+                continue
+            }
+            if index > leg || !isAboard, !goesOn(after: index - 1) {
+                add(.wait, index, distance: distance(to: candidate.from.coordinate), from: start, until: departure(of: index))
+            }
+            guard let position else {
+                add(.ride, index, distance: 0, from: departure(of: index), until: arrival(of: index))
+                continue
+            }
+            let found = track.path.pass(
+                of: position, from: track.boardAlong, to: track.alightAlong, around: track.along(at: now))
+            // How late the vehicle under way is was measured before the pause.
+            let due = track.time(at: found.along) + (isAboard && index == leg ? progress.lag : 0)
+            add(.ride, index, distance: track.isExact ? found.beside : 0, from: due, until: due)
+        }
+        return candidates
+    }
+
+    // MARK: The traveller corrects the guide
+
+    /// What the screen does not offer any more has no effect.
+    mutating func correct(_ tap: Tap) {
+        question = nil
+        if tap == .confirm || phase == .done { return }
+        placingSince = nil
+        switch tap {
+        case .confirm: break
+        case .search: searchJourney(before: nil)
+        case .gotOff: if isAboard || phase == .board { correctGotOff() }
+        case .atStop:
+            guard !isAboard, let index = rideIndex else { return }
+            let isGone = isRideUnknown
+            arriveAtStop(index, at: fix?.coordinate ?? journey.legs[index].from.coordinate)
+            if isGone { replaceRide(index, .gone) }
+        case .boarded:
+            // On the last walk, they are still on the ride before it.
+            guard let index = phase == .ready ? likeliestRide : rideIndex ?? ride(before: leg) else { return }
+            if index != leg { enter(.board, leg: index) }
+            progress.along = nil
+            getOnBoard()
+        }
+    }
+
+    private mutating func correctGotOff() {
+        let isBefore = phase == .ride || (phase == .off && !marks.contains(.reachedExit))
+        let isFar =
+            isBefore && hasSignal
+            && fix.map { $0.coordinate.distance(to: currentLeg.to.coordinate) > Settings.leftEarlyStop } ?? false
+        guard loss?.isPassed == true || isFar else { return getOff() }
+        // Tapped by mistake on the alert, the ride goes on once the vehicle does.
+        if isBefore { enter(.ride) }
+        lose(.early)
+        searchJourney(before: nil)
+    }
+
+    /// Of the rides to come, the one that fits best with where the traveller is.
+    private var likeliestRide: Int? {
+        candidates.filter { $0.placement.phase == .ride }.min { $0.score < $1.score }?.placement.leg
+    }
+}
