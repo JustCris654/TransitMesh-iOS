@@ -167,18 +167,20 @@ The engine is there, in `Guidance`. What feeds it (positions, notifications, a L
 - **What goes in:** a position, the clock every second, the news of the rides, the line of a trip, the journeys that a search found, a tap.
 - **What comes out:** `messages` once, `screen` with one instruction at each moment, `notes`, the traveller on the map, and `needs`: which rides to ask the backend for, how often, and what to search. All of them are values, and the app writes the sentences.
 - **One truth about the rides.** Times, states and the ways to change them are those of `Journey.updated(with:)`, the same as on the page of an open journey. The guide adds what only it knows: how late the vehicle is on which the traveller sits, by the positions.
-- **The app sleeps.** After 20 seconds without an event the guide takes nothing for granted. It first finds the traveller again, with the delay that the vehicle had before, and asks when two places are as likely. So the events must go on while a guidance runs, also when nobody moves.
+- **The app sleeps.** After 20 seconds without an event the guide takes nothing for granted. It first finds the traveller again, with the delay that the vehicle had before, and asks when two places are as likely. So the events must go on while a guidance runs, also when nobody moves. An app that stays awake in the underground gets no position either: the first one after 30 seconds is looked at in the same way, when it fits only a place after the ride.
 - **Saved** as JSON with a version, at any moment. A guidance of more than 12 hours ago is not taken up again.
 - **A journey with a shared vehicle** has no guidance.
 
-Its tests are the travellers of the web app, with the same errors of their positions, on the same five plans. The two engines were also compared second by second on 1,048 simulated journeys, with pauses, lost signals, delays, cancellations and wrong taps: 918 are equal in every message and in every value on the screen. The others differ by rounding, where a distance or a moment falls on the other side of a limit, and for these reasons:
+Its tests are the travellers of the web app, with the same errors of their positions, on the same five plans. The two engines were also compared second by second on 1,048 simulated journeys, with pauses, lost signals, delays, cancellations and wrong taps: 5.2 million events. 908 are equal in every message, on the screen and on the map, and 37 of the others have another message. The reasons are those of the table, and distances that Domain measures on a plane. With these put into a copy of the web engine, 1,039 are equal to the millimetre. In the other nine a moment falls exactly on a limit, Domain ties the ends of a walk to those of the rides, or the answers are those of an older backend.
 
 | Where | Web | Here | Why |
 | --- | --- | --- | --- |
 | A path that goes back over itself, as at a pier | The place on it comes from rounding, and the second corner is often not told | The first place that is not behind the traveller | Nobody turns back |
 | Another journey is chosen on a late vehicle | Its delay counts twice until the next answer | Once | The backend finds it with the delay in it |
-| A tap that comes a moment too late | "Sono sceso" can leave out the walk that has just begun | No effect | The screen does not offer it any more |
+| "Sono sceso" comes a moment after the guide has seen it | The walk that has just begun is left out | No effect | It is already so |
 | A ride whose real-time data ends after its departure | The timetable, after two minutes | The last times that were known | As on the page of the journey |
+| No position for a while, and the app is awake | Not looked at: "Non prendi il..." to who comes out of the underground | As after a pause, when the ride seems to be over | A page in a pocket sleeps and is then looked at anew, this app is to stay awake |
+| A railway that its feed draws with a few points | Nobody is ever far from it: after a pause, who waits for a late bus can be on the train to come | Half of the way to its nearest stop does not count, the rest does | The real line is not farther away than that |
 | The clock of the phone jumps ahead | Goes on | As after a pause | The events are the only clock that the guide has |
 
 Nothing of it was tried in the street. Known limits, of both: no alert for the next stop on a crossing of one or two minutes; "Perdi il..." can be wrong for who walks faster than the plan; who waits 80 to 150 m from the point of a station can be taken as on board after a pause.
