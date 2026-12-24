@@ -32,6 +32,9 @@ extension String {
     /// A field that is not set reads as an empty text.
     var orNil: String? { isEmpty ? nil : self }
 
+    /// Where a vehicle goes. The app puts its own "per" or "verso" before it, and Alilaguna has one in its data.
+    var destination: String? { (prefix(4).lowercased() == "per " ? String(dropFirst(4)) : self).orNil }
+
     /// Some operators write a sentence in the field of a link, which `URL` would take as a path.
     var link: URL? { URL(string: self).flatMap { $0.scheme == nil ? nil : $0 } }
 }
@@ -171,7 +174,7 @@ extension Departure {
         self.init(
             run: RunID(feed: stop.feed, trip: wire.tripID, serviceDate: try required(wire.serviceDate.orNil, "service date")),
             stop: stop, line: try required(lines[LineID(feed: stop.feed, route: wire.routeID)], "route \(wire.routeID)"),
-            headsign: wire.headsign.orNil, trainNumber: wire.tripShortName.orNil,
+            headsign: wire.headsign.destination, trainNumber: wire.tripShortName.orNil,
             time: RunTime(
                 best: try ServiceTime(rfc3339: wire.departure),
                 scheduled: try wire.scheduledDeparture.orNil.map(ServiceTime.init(rfc3339:))),
@@ -240,7 +243,7 @@ extension Trip {
     init(_ wire: Transitmesh_V1_GetTripResponse, run: RunID) throws {
         guard wire.hasRoute, !wire.stopTimes.isEmpty else { throw BackendError.broken("trip without route or stops") }
         self.init(
-            run: run, line: try Line(wire.route), headsign: wire.trip.headsign.orNil,
+            run: run, line: try Line(wire.route), headsign: wire.trip.headsign.destination,
             calls: try wire.stopTimes.map { call in
                 func time(_ best: String, scheduled: String) throws -> RunTime {
                     RunTime(
