@@ -33,14 +33,17 @@ final class MapCamera {
     init(map: ContainedMap) {
         self.map = map
         let saved = AppServices.settings.data(forKey: Self.savedKey).flatMap { try? JSONDecoder().decode(Area.self, from: $0) }
+            .flatMap { Self.hasSize($0) ? $0 : nil }
         isRestored = saved != nil
         target = .area((saved ?? Self.italy).mapRect)
     }
 
     /// The part of the map that nothing covers. `nil` when the panel leaves too little to look at.
-    var freeRect: MKMapRect? {
+    var freeRect: MKMapRect? { free.map(map.mapRect) }
+
+    private var free: CGRect? {
         let free = map.bounds.inset(by: map.layoutMargins)
-        return free.width >= 120 && free.height >= 120 ? map.mapRect(of: free) : nil
+        return free.width >= 120 && free.height >= 120 ? free : nil
     }
 
     func show(_ request: MapModel.Target) {
@@ -55,25 +58,45 @@ final class MapCamera {
         }
     }
 
-    /// Brings the map to the traveller, close enough to read the names around, and lets it follow. From far away the
-    /// first call only comes near: to be called again at the end of that move.
-    func follow(_ position: Coordinate) {
-        guard map.zoom > Self.streetZoom - 0.01 else {
-            show(.point(position))
+    /// Brings the map to the traveller, close enough to read the names around, and lets it follow. From far away a call
+    /// only comes near: to be called again at the end of that move, and then with each new position while `isLimited`.
+    ///
+    /// MapKit follows at a zoom of its own, about 14, until two fingers choose another one, and a limit keeps it from
+    /// moving away. The circle of a rough position must fit into it: MapKit shows all of the circle also from beyond the
+    /// limit, and a camera that is there breaks at the next touch. The map goes black, or to a pole.
+    func follow(_ position: CLLocation) {
+        guard let free else { return }
+        // The closest zoom at which the circle fits. MapKit leaves a border of a third around it.
+        let circle = 2 * position.horizontalAccuracy * MKMapPointsPerMeterAtLatitude(position.coordinate.latitude)
+        let whole = MapZoom.zoom(of: 1.4 * circle / min(free.width, free.height))
+        let near = min(Self.streetZoom, whole)
+        // MapKit stays far away also when a rough position becomes a good one.
+        guard map.zoom > near - 0.5 else {
+            map.userTrackingMode = .none
+            move(to: .point(MKMapPoint(position.coordinate), zoom: near), isComing: true)
             return
         }
-        farthest = map.camera.centerCoordinateDistance
-        map.setUserTrackingMode(.follow, animated: !UIAccessibility.isReduceMotionEnabled)
+        isComing = false
+        farthest = max(farthest ?? 0, map.camera.centerCoordinateDistance * exp2(max(0, map.zoom - whole)))
+        if map.userTrackingMode == .none {
+            map.setUserTrackingMode(.follow, animated: !UIAccessibility.isReduceMotionEnabled)
+        }
     }
 
-    /// MapKit follows at a zoom of its own, about 14, until two fingers choose another one. This keeps it from moving away.
+    /// Whether the map moves to the traveller, to follow them from there.
+    private(set) var isComing = false
+    var isLimited: Bool { farthest != nil }
+
     private var farthest: CLLocationDistance? {
-        didSet { map.cameraZoomRange = farthest.flatMap { MKMapView.CameraZoomRange(maxCenterCoordinateDistance: $0) } }
+        didSet {
+            guard farthest != oldValue else { return }
+            map.cameraZoomRange = farthest.flatMap { MKMapView.CameraZoomRange(maxCenterCoordinateDistance: $0) }
+        }
     }
 
     /// The traveller chooses the zoom, or the map no longer follows.
     func freeZoom() {
-        if farthest != nil { farthest = nil }
+        farthest = nil
     }
 
     /// Moves the map, at the same zoom, when the point is covered. This ends the following of the traveller.
@@ -87,7 +110,8 @@ final class MapCamera {
         return free.width > 0 && free.height > 0 && map.mapRect(of: free).contains(point)
     }
 
-    private func move(to new: Target) {
+    private func move(to new: Target, isComing: Bool = false) {
+        self.isComing = isComing
         target = new
         isAsked = true
         isTargetOld = false
@@ -126,6 +150,7 @@ final class MapCamera {
         guard !isMoving, !isResizing else { return false }
         isTargetOld = true
         isAsked = false
+        isComing = false
         return true
     }
 
@@ -145,12 +170,18 @@ final class MapCamera {
 
     /// For the next launch.
     func save(_ rect: MKMapRect) {
-        if let area = try? JSONEncoder().encode(Area(rect)) { AppServices.settings.set(area, forKey: Self.savedKey) }
+        let area = Area(rect)
+        guard Self.hasSize(area) else { return }
+        AppServices.settings.set(try? JSONEncoder().encode(area), forKey: Self.savedKey)
+    }
+
+    /// The area of a broken camera has none, and the next launch would open on it.
+    private static func hasSize(_ area: Area) -> Bool {
+        area.south < area.north && area.west < area.east
     }
 
     private func moveToTarget(animated: Bool) {
-        let free = map.bounds.inset(by: map.layoutMargins)
-        guard free.width >= 120, free.height >= 120 else { return }
+        guard let free else { return }
         isMoving = true
         defer { isMoving = false }
         switch target {

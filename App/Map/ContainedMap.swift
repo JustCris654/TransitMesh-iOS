@@ -34,6 +34,6 @@ final class ContainedMap: MKMapView {
 
     /// Of 512 px tiles.
     var zoom: Double {
-        bounds.isEmpty ? 0 : log2(MKMapSize.world.width / (512 * pointsOfMapPerScreenPoint))
+        bounds.isEmpty ? 0 : MapZoom.zoom(of: pointsOfMapPerScreenPoint)
     }
 }

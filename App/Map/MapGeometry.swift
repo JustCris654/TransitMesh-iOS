@@ -13,6 +13,10 @@ nonisolated enum MapZoom {
     static func pointsOfMap(perScreenPoint zoom: Double) -> Double {
         MKMapSize.world.width / (512 * exp2(zoom))
     }
+
+    static func zoom(of pointsOfMapPerScreenPoint: Double) -> Double {
+        log2(MKMapSize.world.width / (512 * pointsOfMapPerScreenPoint))
+    }
 }
 
 extension Coordinate {

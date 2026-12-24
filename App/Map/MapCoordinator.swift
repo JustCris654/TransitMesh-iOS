@@ -125,10 +125,10 @@ final class MapCoordinator: NSObject {
     /// Not `model.isFollowing`, which also waits for a position.
     private var isFollowing: Bool { map.userTrackingMode != .none }
 
-    /// To be called when the map can start: with the first position, and at the end of a move.
+    /// To be called when the map can start, with the first position and at the end of a move, and with each new position.
     private func follow() {
-        guard model.isFollowing, !isFollowing, let position = map.userLocation.location else { return }
-        camera.follow(Coordinate(position.coordinate))
+        guard model.isFollowing, !isFollowing || camera.isLimited, let position = map.userLocation.location else { return }
+        camera.follow(position)
     }
 
     // MARK: What happens on the map
@@ -308,13 +308,15 @@ extension MapCoordinator: MKMapViewDelegate {
 
     func mapView(_ map: MKMapView, didUpdate userLocation: MKUserLocation) {
         // Else the end of the move comes to the same.
-        if isStill { follow() }
+        if isFollowing || isStill { follow() }
     }
 
     func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
         guard mode == .none else { return }
         camera.freeZoom()
-        Task { if map.userTrackingMode == .none, model.isFollowing { model.isFollowing = false } }
+        Task {
+            if map.userTrackingMode == .none, !camera.isComing, model.isFollowing { model.isFollowing = false }
+        }
     }
 
     func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
