@@ -26,10 +26,8 @@ struct MapNotice: View {
             case .failed(let failure):
                 card(failed(failure, failure == .offline ? "Sei offline: mancano delle fermate" : "Mancano delle fermate"))
             case .layer(.loading(let layer)): card(loading("Carico i \(layer.name)"))
-            case .layer(.failed(let layer, let failure)):
-                card(
-                    failed(
-                        failure, failure == .offline ? "Sei offline: mancano i \(layer.name)" : "Mancano i \(layer.name)"))
+            case .layer(.failed(let layer, let failure, let showsOld)):
+                card(failed(failure, Self.failed(layer, isOffline: failure == .offline, showsOld: showsOld)))
             case .layer(.tooFar(let layer)): card(Text(Self.tooFar(layer)))
             case .layer(.empty(let layer)): card(Text(Self.empty(layer)))
             case .layer(.hidden): card(Text(Self.hidden))
@@ -66,6 +64,15 @@ struct MapNotice: View {
         if told.insert(notice).inserted { AccessibilityNotification.Announcement(text).post() }
         try? await Task.sleep(for: .seconds(6))
         if !Task.isCancelled { shown = nil }
+    }
+
+    private static func failed(_ layer: LayerNotice.Layer, isOffline: Bool, showsOld: Bool) -> LocalizedStringKey {
+        switch (isOffline, showsOld) {
+        case (true, true): "Sei offline: i \(layer.name) non si aggiornano"
+        case (true, false): "Sei offline: mancano i \(layer.name)"
+        case (false, true): "I \(layer.name) non si aggiornano"
+        case (false, false): "Mancano i \(layer.name)"
+        }
     }
 
     private static func tooFar(_ layer: LayerNotice.Layer) -> String {

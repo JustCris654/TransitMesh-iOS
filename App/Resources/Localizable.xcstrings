@@ -651,6 +651,9 @@
     "Hotel" : {
 
     },
+    "I %@ non si aggiornano" : {
+
+    },
     "I luoghi salvati sono di una versione più nuova dell'app. Aggiornala per usarli." : {
 
     },
@@ -1199,6 +1202,9 @@
 
     },
     "Sei offline" : {
+
+    },
+    "Sei offline: i %@ non si aggiornano" : {
 
     },
     "Sei offline: mancano delle fermate" : {

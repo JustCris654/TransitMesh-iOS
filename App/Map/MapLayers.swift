@@ -24,7 +24,7 @@ nonisolated struct MapLayers: Codable, Hashable {
     }
 }
 
-/// Why a layer that is on shows nothing.
+/// Why a layer that is on shows nothing, or nothing new.
 nonisolated enum LayerNotice: Hashable {
     enum Layer: Hashable {
         case vehicles, sharing
@@ -39,7 +39,8 @@ nonisolated enum LayerNotice: Hashable {
     }
 
     case loading(Layer)
-    case failed(Layer, BackendError)
+    /// `showsOld`: what it had before is still on the map.
+    case failed(Layer, BackendError, showsOld: Bool)
     case tooFar(Layer)
     case empty(Layer)
     /// There are only vehicles of means that the traveller has hidden.
@@ -47,7 +48,7 @@ nonisolated enum LayerNotice: Hashable {
 
     var layer: Layer {
         switch self {
-        case .loading(let layer), .failed(let layer, _), .tooFar(let layer), .empty(let layer): layer
+        case .loading(let layer), .failed(let layer, _, _), .tooFar(let layer), .empty(let layer): layer
         case .hidden: .vehicles
         }
     }

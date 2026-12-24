@@ -154,7 +154,7 @@ final class LiveLayers {
         didSet { (vehicles.reach, shared.reach) = (reach, reach) }
     }
 
-    /// Why a layer shows nothing there, first of one that has failed.
+    /// Why a layer shows nothing there, or nothing new, first of one that has failed.
     var notices: [LayerNotice] {
         let shared = sharedLoader.content?.parts.contains { reach.contains($0.point) } == true
         let vehicles =
@@ -172,8 +172,9 @@ final class LiveLayers {
     ) -> LayerNotice? {
         // A trip moves the map away by itself, and nobody looks for the layer there, unless they have just switched it on.
         guard isNear else { return isFaded && wanted != layer ? nil : .tooFar(layer) }
-        if let failure = loader.failure { return .failed(layer, failure) }
-        return loader.isHeld && !isEmpty ? nil : loader.isFresh ? .empty(layer) : .loading(layer)
+        let showsAll = loader.isHeld && !isEmpty
+        if let failure = loader.failure { return .failed(layer, failure, showsOld: showsAll) }
+        return showsAll ? nil : loader.isFresh ? .empty(layer) : .loading(layer)
     }
 
     private var vehicleCount: Int { count(vehicles.others) }
