@@ -162,7 +162,7 @@ nonisolated extension Journey {
             let text =
                 walk == 0
                 ? String(localized: "\(minutes) min")
-                : walk < minutes
+                : walk != minutes
                     ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min, tutti a piedi")
             states.append(.tightChange(String(localized: "Cambio stretto: \(text)")))
         }
