@@ -20,6 +20,7 @@ private func openJourney() async throws -> Journey {
     for index in journey.legs.indices {
         guard case .ride(var ride) = journey.legs[index].kind else { continue }
         ride.knownAt = journey.departure.instant - 3600
+        (ride.departureKnownAt, ride.arrivalKnownAt) = (ride.knownAt, ride.knownAt)
         journey.legs[index].kind = .ride(ride)
     }
     return journey
@@ -60,6 +61,10 @@ extension Transitmesh_V1_RideUpdate {
         let ends = (stops[0], stops[stops.count - 1])
         try delay(by: seconds)
         (stops[0], stops[stops.count - 1]) = ends
+    }
+
+    fileprivate mutating func vehicle(at stop: String, _ time: Date) {
+        (vehicle.stopID, vehicle.measuredAt) = (stop, time.formatted(.iso8601))
     }
 }
 
@@ -118,7 +123,8 @@ extension Transitmesh_V1_RideUpdate {
         }
     }
     #expect(live.legs[1].ride?.isLive(at: start) == true && live.legs[1].departure.delayMinutes == 1)
-    #expect(live.legs[1].ride?.passes.allSatisfy(\.isSkipped) == true)
+    let (pass, planPass) = (try #require(live.legs[1].ride?.passes.first), try #require(planned.legs[1].ride?.passes.first))
+    #expect(pass.isSkipped && pass.arrival.instant == planPass.arrival.instant + 60)
     // The walks go with the ride, and to its new platform. The second vehicle waits for nobody.
     #expect(live.departure.instant == planned.departure.instant + 60 && live.arrival == planned.arrival)
     #expect(live.legs[0].to.newPlatform?.code == "4" && live.legs[1].from.newPlatform?.code == "4")
@@ -257,10 +263,11 @@ extension Transitmesh_V1_RideUpdate {
             #expect(gone.arrival?.instant == (after == .lost ? nil : planned.arrival.map { $0.instant + 300 }))
         }
     }
-    // The first ride is no change, but it can be missed too. What comes after a ride that is lost does not matter.
+    // The first ride is no change, but it can be missed too, also when it was by the timetable until now. What comes after a
+    // ride that is lost does not matter.
     let first = planned.legs[1].departure.best.instant
     for (delay, maybeMissed, obstacle) in [(0.0, nil, nil), (-30, 1, nil), (-90, nil, 1)] as [(TimeInterval, Int?, Int?)] {
-        let opened = try await planned.updated(at: first + 60) { try $0.rides[0].delay(by: delay) }
+        let opened = try await planned.updated(at: first + 30).updated(at: first + 60) { try $0.rides[0].delay(by: delay) }
         #expect(opened.maybeMissedRide == maybeMissed && opened.obstacle?.ride == obstacle)
         let later = try await opened.updated(at: departure + 60) {
             try $0.rides[0].delay(by: delay, 0)
@@ -288,6 +295,50 @@ extension Transitmesh_V1_RideUpdate {
     var early = try await planned.updated(at: first - 700) { try $0.rides[0].delay(by: -600) }
     early = try await early.updated(at: first - 400)
     #expect(early.legs[1].departure.best.instant == first - 600)
+}
+
+/// The answers can know less of a stop than the app has seen, once the time predicted for it has gone by.
+@Test func answersThatLosePredictions() async throws {
+    let planned = try await openJourney()
+    let (spare, departure) = (planned.changes[0].spare, planned.legs[3].departure.best.instant)
+    // The change is lost by 90 seconds, then by 70. Afterwards the first vehicle has an earlier arrival, then both have only
+    // the timetable, and at the end the second one has a time of minutes later.
+    var lost = try await planned.updated(at: departure + 10) {
+        try $0.rides[0].delay(by: 0, spare + 90)
+        try $0.rides[1].delay(by: 0)
+    }
+    #expect(lost.changes[0].spare == -90)
+    let answers: [(TimeInterval, (inout Answer) throws -> Void)] = [
+        (
+            40,
+            {
+                try $0.rides[0].delay(by: 60); try $0.rides[1].delay(by: 20)
+            }
+        ),
+        (70, { for index in [0, 1] { try $0.rides[index].delayBetweenEnds(by: 60) } }),
+        (150, { try $0.rides[1].delay(by: 20) }),
+        (600, { try $0.rides[1].delay(by: 480, 500) }),
+    ]
+    for (seconds, answer) in answers {
+        lost = try await lost.updated(at: departure + seconds, answer)
+        #expect(lost.changes[0].spare == -70 && lost.obstacle?.reason == .missed)
+    }
+
+    // It is gone, although it was predicted for later.
+    var gone = try await planned.updated(at: departure - 780) { try $0.rides[1].delay(by: 240) }
+    gone = try await gone.updated(at: departure + 60) { try $0.rides[1].delayBetweenEnds(by: 60) }
+    #expect(gone.changes[0].spare == spare + 60 && gone.maybeMissedRide == 3)
+    // Nobody knows when the first one arrived: long before it was on time, or there was only the timetable until now.
+    let onTime = try await planned.updated(at: departure - 1200) { try $0.rides[0].delay(by: 0) }
+    for seen in [onTime, try await planned.updated(at: departure - 600)] {
+        for isLive in [true, false] {
+            let late = try await seen.updated(at: departure + 60) {
+                if isLive { try $0.rides[0].delayBetweenEnds(by: 400) } else { $0.rides[0].vehicle(at: "Behind", departure) }
+                try $0.rides[1].delay(by: 0)
+            }
+            #expect(late.changes[0].spare == spare && late.maybeMissedRide == 3)
+        }
+    }
 }
 
 /// Planned at home, then opened again on the way: what was known of the rides is older than what has happened.

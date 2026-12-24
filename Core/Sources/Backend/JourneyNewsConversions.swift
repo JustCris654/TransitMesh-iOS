@@ -63,8 +63,8 @@ extension RideNews {
         }
         self.init(
             // The backend looks at the two ends only. In Rome the last stop never has a prediction, and the first one is
-            // often on time to the second.
-            state: state == .timetable && stops.contains { $0.state.isLive } ? .live : state,
+            // often on time to the second. Behind the vehicle all the predictions of a ride can be gone.
+            state: state == .timetable && (wire.hasVehicle || stops.contains { $0.state.isLive }) ? .live : state,
             scheduledDeparture: try scheduled(wire.scheduledDeparture, same: stops[0].departure),
             scheduledArrival: try scheduled(wire.scheduledArrival, same: stops[stops.count - 1].arrival), stops: stops,
             alerts: kept(wire.alerts, Alert.init),

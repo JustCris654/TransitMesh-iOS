@@ -9,8 +9,8 @@ extension Journey {
             case tight
             /// The vehicle leaves before the traveller is there.
             case lost
-            /// The vehicle has left about when the traveller was there, also when it looked lost before: see
-            /// `maybeMissedRide`.
+            /// The vehicle is gone, and may have left before the traveller was there, also when the change looked safe or
+            /// lost before: see `maybeMissedRide`.
             case unsure
         }
 
@@ -65,8 +65,8 @@ extension Journey {
     }
 
     /// The position in `legs` of a ride that the traveller may have missed: its vehicle is gone, and left about when they
-    /// got to the stop. Only they know whether they are on it, so say so with both answers: `arrival` is the one of who is,
-    /// `next(insteadOfRideAt:at:)` is for who is not.
+    /// got to the stop, or nobody knows when one of the two was there. Only they know whether they are on it, so say so with
+    /// both answers: `arrival` is the one of who is, `next(insteadOfRideAt:at:)` is for who is not.
     ///
     /// For every ride, the first one too, which no change tells of. Of several the last one, before an `obstacle`.
     public var maybeMissedRide: Int? {
@@ -94,7 +94,8 @@ extension Journey {
 
     /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because of 227 stops in Rome
     /// and Venice 217 were passed less than that before or after the time that is known here. And a third of the time that a
-    /// prediction looked ahead, when no answer has confirmed it since: 19 predictions of 20 were better.
+    /// prediction looked ahead, when no answer has confirmed it since: 19 predictions of 20 were better. So it is endless
+    /// for a stop that nobody has ever predicted.
     private func doubt(on index: Int) -> TimeInterval {
         func foresight(_ time: RunTime, knownAt: Date?) -> TimeInterval {
             knownAt.map { max(0, time.best.instant.timeIntervalSince($0)) } ?? 0

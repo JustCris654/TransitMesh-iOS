@@ -313,7 +313,8 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
-    /// The same for its two ends alone, because an answer can leave one of them out.
+    /// When an answer last had a prediction for its two ends, or had them still to come. `.distantPast`: never, although the
+    /// run is live.
     package var departureKnownAt: Date
     package var arrivalKnownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.

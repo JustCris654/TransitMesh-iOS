@@ -187,19 +187,32 @@ extension Leg {
 
     private mutating func take(_ news: RideNews, for ride: inout Ride, at now: Date) {
         guard let first = news.stops.first, let last = news.stops.last else { return }
-        // Of a stop that was passed the answer can have only the timetable: in Venice for two of three, after a bus. What was
-        // predicted before says more.
-        func best(_ time: ServiceTime, of stop: RideNews.Stop, known: ServiceTime) -> ServiceTime {
-            stop.state == .timetable && time.instant <= now ? known : time
+        let (wasLive, askedAt) = (ride.wasLive, ride.knownAt)
+        /// `confirmedAt` is when an answer last predicted `best`, or had the stop still to come.
+        func update(_ best: inout ServiceTime, _ confirmedAt: inout Date, to time: ServiceTime, of stop: RideNews.Stop) {
+            // The timetable, which counted until now, says nothing of when a run that is live has passed a stop.
+            if !wasLive { (best, confirmedAt) = (time, .distantPast) }
+            let hadPassed = best.instant <= confirmedAt
+            let isPredicted = stop.state.isLive || news.state != .live
+            if time.instant > now {
+                (best, confirmedAt) = (time, now)
+            } else if isPredicted, !hadPassed || (best < time && askedAt < best.instant + RunState.liveLimit) {
+                // A later time than the known one is better only at first: a run that was dropped can come back with later
+                // times for all its stops.
+                (best, confirmedAt) = (time, now)
+            } else {
+                // The answer has lost the last prediction, and gives the timetable or an earlier time.
+                best.instant = min(best.instant, now)
+            }
         }
-        departure = RunTime(
-            best: best(first.departure, of: first, known: departure.best), scheduled: news.scheduledDeparture)
-        arrival = RunTime(best: best(last.arrival, of: last, known: arrival.best), scheduled: news.scheduledArrival)
-        if departure.best == first.departure { ride.departureKnownAt = now }
-        if arrival.best == last.arrival { ride.arrivalKnownAt = now }
+        update(&departure.best, &ride.departureKnownAt, to: first.departure, of: first)
+        update(&arrival.best, &ride.arrivalKnownAt, to: last.arrival, of: last)
+        (departure.scheduled, arrival.scheduled) = (news.scheduledDeparture, news.scheduledArrival)
         for (index, stop) in zip(ride.passes.indices, news.stops.dropFirst()) {
-            ride.passes[index].arrival = best(stop.arrival, of: stop, known: ride.passes[index].arrival)
-            ride.passes[index].departure = best(stop.departure, of: stop, known: ride.passes[index].departure)
+            for (time, new) in [(\Ride.Pass.arrival, stop.arrival), (\.departure, stop.departure)] {
+                var confirmedAt = askedAt
+                update(&ride.passes[index][keyPath: time], &confirmedAt, to: new, of: stop)
+            }
             ride.passes[index].isSkipped = stop.state == .canceled
         }
         ride.skipsStart = first.state == .canceled
