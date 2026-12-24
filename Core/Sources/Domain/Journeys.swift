@@ -108,8 +108,8 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
 
     public var departure: ServiceTime { legs[0].departure.best }
 
-    /// `nil` when the journey cannot be made any more: `obstacle` says where it breaks. With a change that is `.unsure` it
-    /// is the arrival of who has got on.
+    /// `nil` when the journey cannot be made any more: `obstacle` says where it breaks. With a `maybeMissedRide`
+    /// it is the arrival of who has got on.
     public var arrival: ServiceTime? { obstacle == nil ? legs[legs.count - 1].arrival.best : nil }
 
     /// How long it takes, from one clock to the other. `nil` as `arrival`.

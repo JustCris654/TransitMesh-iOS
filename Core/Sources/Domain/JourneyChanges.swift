@@ -9,8 +9,8 @@ extension Journey {
             case tight
             /// The vehicle leaves before the traveller is there.
             case lost
-            /// The vehicle has left about when the traveller was there. They know whether they are on it: say what to do in
-            /// both cases, with `next(insteadOfRideAt:at:)`.
+            /// The vehicle has left about when the traveller was there, also when it looked lost before: see
+            /// `maybeMissedRide`.
             case unsure
         }
 
@@ -62,6 +62,16 @@ extension Journey {
             if let reason = problem(ofRideAt: index) { return Obstacle(ride: index, reason: reason) }
         }
         return nil
+    }
+
+    /// The position in `legs` of a ride that the traveller may have missed: its vehicle is gone, and left about when they
+    /// got to the stop. Only they know whether they are on it, so say so with both answers: `arrival` is the one of who is,
+    /// `next(insteadOfRideAt:at:)` is for who is not.
+    ///
+    /// For every ride, the first one too, which no change tells of. Of several the last one, before an `obstacle`.
+    public var maybeMissedRide: Int? {
+        let end = obstacle?.ride ?? legs.count
+        return rides.last { $0 < end && verdict(on: $0) == .unsure }
     }
 
     func problem(ofRideAt index: Int) -> Obstacle.Reason? {
