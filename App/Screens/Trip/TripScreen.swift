@@ -12,17 +12,26 @@ struct TripScreen: View {
                     if let failure = model.failure {
                         FailureRow(failure: failure, receivedAt: trip.receivedAt, retry: model.retry)
                     }
+                    // A detour, or a feed without the lines of its runs.
+                    if let motion = model.motion, content.next == nil { VehicleRow(line: trip.line, motion: motion) }
                     AlertRows(alerts: trip.alerts)
                 }
                 Section {
-                    ForEach(content.rows) { row in
-                        NavigationLink(value: Page.stop(row.stop)) {
-                            CallRow(
-                                row: row, color: trip.line.badgeColor, isFirst: row.id == 0,
-                                isLast: row.id == content.rows.count - 1)
+                    ForEach(model.rows, id: \.self) { index in
+                        Group {
+                            if content.rows.indices.contains(index) {
+                                let row = content.rows[index]
+                                NavigationLink(value: Page.stop(row.stop)) {
+                                    CallRow(
+                                        row: row, color: trip.line.badgeColor, isFirst: row.id == 0,
+                                        isLast: row.id == content.rows.count - 1)
+                                }
+                                .navigationLinkIndicatorVisibility(.hidden)
+                            } else if let motion = model.motion {
+                                VehicleRow(line: trip.line, motion: motion, next: content.next.map { content.rows[$0] })
+                            }
                         }
-                        .navigationLinkIndicatorVisibility(.hidden)
-                        .reportsScroll(row.id, to: $model.scroll)
+                        .reportsScroll(index, to: $model.scroll)
                         .listRowInsets(.vertical, 0)
                     }
                 } footer: {
@@ -34,11 +43,12 @@ struct TripScreen: View {
                 LoadingRows(text: "Carico le fermate")
             }
         }
-        .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
+        .remembersScroll($model.scroll, rows: model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(title, failure: model.failure, receivedAt: model.trip?.receivedAt)
         .whileVisible { model.tick() }
         .whileVisible(id: model.attempt) { await model.refresh() }
+        .whileVisible(id: model.trip == nil) { await model.follow() }
     }
 
     private var title: String {
@@ -46,7 +56,8 @@ struct TripScreen: View {
     }
 
     private var direction: String? {
-        model.reference.headsign.map { String(localized: "per \($0)") }
+        // Who opens a vehicle of the map does not know it yet.
+        (model.reference.headsign ?? model.trip?.headsign).map { String(localized: "per \($0)") }
     }
 }
 
@@ -74,6 +85,63 @@ private struct TripHeader: View {
                 .font(.headline)
                 .foregroundStyle(.canceled)
         }
+    }
+}
+
+/// The vehicle, before the stop where it goes. A tap shows it on the map.
+private struct VehicleRow: View {
+    let line: Line
+    let motion: VehicleMotion
+    /// `nil`: it is not on the line.
+    var next: TripContent.Row?
+
+    @Environment(Router.self) private var router
+    @Environment(MapModel.self) private var map
+
+    var body: some View {
+        Button {
+            map.show(motion.place.coordinate)
+            if router.height == .full { router.height = .half }
+        } label: {
+            if let next {
+                let color = Color(line.badgeColor)
+                VehicleAge(motion: motion)
+                    .font(.subheadline)
+                    .padding(.vertical, 6)
+                    .on(Rail(above: next.id == 0 ? nil : .vehicle(Color(.systemGray3)), below: .vehicle(color)))
+                    .overlay(alignment: .leading) {
+                        // As the rail it does not grow with the text.
+                        Image(systemName: line.symbol)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(6)
+                            .foregroundStyle(Color(line.readableTextColor))
+                            .frame(width: 26, height: 26)
+                            .background(color, in: .circle)
+                            .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
+                            .frame(width: Rail.width)
+                    }
+            } else {
+                Label {
+                    VehicleAge(motion: motion)
+                } icon: {
+                    Image(systemName: line.symbol)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Mostra sulla mappa")
+    }
+
+    private var spoken: String {
+        [
+            String(localized: "Il mezzo è qui"), next.map { String(localized: "Prossima fermata: \($0.stop.name)") },
+            motion.age(at: .now),
+        ]
+        .compactMap(\.self).joined(separator: ", ")
     }
 }
 

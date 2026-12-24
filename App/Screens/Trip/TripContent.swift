@@ -22,15 +22,21 @@ nonisolated struct TripContent: Hashable {
     }
 
     var rows: [Row]
+    /// The row that the vehicle comes to, or stands at. `nil`: it is not on the line of its run, or not known.
+    var next: Int?
+    /// The id of its row, among those of the stops.
+    var vehicleRow: Int { rows.count }
     var isCanceled: Bool
     /// Nobody follows this run: all its times are of the timetable.
     var isTimetable: Bool
-    /// The row to open the page at: one stop before the own one, or before the next one. `nil` for the top.
+    /// The row to open the page at: one stop before the own one, else the vehicle, else one stop before the next one. `nil`
+    /// for the top.
     var opening: Int?
 
     /// `predictedAt`: when the answer with these times arrived.
-    init(_ trip: Trip, predictedAt: Date, boarding: TripReference.Boarding?, now: Date) {
+    init(_ trip: Trip, predictedAt: Date, boarding: TripReference.Boarding?, next: Int?, now: Date) {
         let own = trip.passage(boarding)
+        self.next = next.flatMap { trip.calls.indices.contains($0) ? $0 : nil }
         isCanceled = trip.state == .canceled
         isTimetable = trip.state == .timetable
         var lastDelay: Delay?
@@ -61,7 +67,8 @@ nonisolated struct TripContent: Hashable {
                 note: index == own ? [String(localized: "La tua fermata"), day].compactMap(\.self).joined(separator: ", ") : nil,
                 spoken: spoken.joined(separator: ", "))
         }
-        opening = (own ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
+        opening = (own ?? self.next ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
+        if own == nil, self.next != nil, opening != nil { opening = rows.count }
     }
 }
 

@@ -217,7 +217,7 @@ private struct OldData: View {
 }
 
 /// Makes `content` again while a time goes by, and nothing else of the page.
-private struct Ticking<Content: View>: View {
+struct Ticking<Content: View>: View {
     @ViewBuilder let content: (Date) -> Content
 
     var body: some View {

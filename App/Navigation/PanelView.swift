@@ -44,7 +44,7 @@ struct PanelView: View {
         case .trip(let trip):
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
-                .showsOnMap(MapContent(paths: model.paths), page: page)
+                .showsOnMap(MapContent(paths: model.paths, vehicles: model.vehicles), page: page)
         case .point(let end):
             let name = router.model(for: page) { PointName(addresses: services.addresses) }
             PointScreen(end: end, name: name)

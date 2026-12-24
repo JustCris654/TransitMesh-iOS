@@ -657,6 +657,9 @@
     "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
 
     },
+    "Il mezzo è qui" : {
+
+    },
     "Il server non risponde" : {
 
     },
@@ -1103,6 +1106,9 @@
 
     },
     "Prima" : {
+
+    },
+    "Prossima fermata: %@" : {
 
     },
     "Prova un giorno più vicino." : {

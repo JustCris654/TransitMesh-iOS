@@ -43,13 +43,16 @@ nonisolated struct TripReference: Codable, Hashable {
     let headsign: String?
     let trainNumber: String?
     let boarding: Boarding?
+    /// As the map had it when it was tapped: the page opens where it is.
+    var vehicle: Vehicle?
 }
 
 nonisolated extension TripReference {
     /// From the map: the rest comes with the trip.
     init?(_ vehicle: MapVehicle) {
-        guard let run = vehicle.motion.vehicle.run else { return nil }
-        self.init(run: run, line: vehicle.line, headsign: nil, trainNumber: nil, boarding: nil)
+        let seen = vehicle.motion.vehicle
+        guard let run = seen.run else { return nil }
+        self.init(run: run, line: vehicle.line, headsign: nil, trainNumber: nil, boarding: nil, vehicle: seen)
     }
 }
 

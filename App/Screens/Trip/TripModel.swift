@@ -9,6 +9,8 @@ final class TripModel {
     private(set) var trip: Trip?
     private(set) var content: TripContent?
     private(set) var paths: [MapPath] = []
+    /// Of the vehicle that runs the trip. `nil`: its feed does not say where it is, or has not for minutes.
+    private(set) var motion: VehicleMotion?
     private(set) var failure: BackendError?
     private(set) var attempt = 0
     var scroll = ScrollMemory<Int>()
@@ -16,6 +18,7 @@ final class TripModel {
     private let backend: BackendClient
     /// When the times of `trip` arrived: they can be older than the rest of it.
     @ObservationIgnored private var predictedAt = Date.distantPast
+    @ObservationIgnored private var track: Track?
 
     init(trip: TripReference, backend: BackendClient) {
         reference = trip
@@ -38,7 +41,13 @@ final class TripModel {
             } else {
                 predictedAt = trip.receivedAt
             }
+            let stops = trip.calls.map(\.stop)
+            if trip.path != self.trip?.path || stops != self.trip?.calls.map(\.stop) {
+                track = await Track.made(of: trip.path, stops: stops)
+                motion = motion.map { VehicleMotion($0.vehicle, track: track) }
+            }
             let isFirst = self.trip == nil
+            if isFirst, let vehicle = reference.vehicle { motion = VehicleMotion(vehicle, track: track) }
             self.trip = trip
             failure = nil
             let path = MapPath(id: 0, points: trip.path, style: .ride(trip.line.color), stops: trip.calls.map(\.stop.coordinate))
@@ -58,9 +67,46 @@ final class TripModel {
         return .seconds(5)
     }
 
+    /// The stops by their position, and the vehicle between two of them.
+    var rows: [Int] {
+        guard let content else { return [] }
+        var rows = Array(content.rows.indices)
+        if let next = content.next { rows.insert(content.vehicleRow, at: next) }
+        return rows
+    }
+
+    // MARK: The vehicle
+
+    var vehicles: [MapVehicle] {
+        if let trip, let motion { [MapVehicle(line: trip.line, motion: motion)] } else { [] }
+    }
+
+    /// The trip does not wait for it, and shows by itself when nothing answers.
+    func follow() async -> Duration? {
+        guard let trip, isUnderWay(trip) else { return .seconds(15) }
+        let ofRun = (try? await backend.vehicles(of: trip.line.id))?.filter { $0.run == trip.run } ?? []
+        guard !Task.isCancelled else { return nil }
+        // A feed can give two vehicles to one run: the first that was seen stays, as long as it has new positions.
+        let known = ofRun.first { $0.id == motion?.vehicle.id && $0.measuredAt > .now - Vehicle.doubtAge }
+        if let vehicle = known ?? ofRun.max(by: { $0.measuredAt < $1.measuredAt }) {
+            if motion == nil { motion = VehicleMotion(vehicle, track: track) } else { motion?.take(vehicle, at: .now) }
+            show()
+        }
+        // The feeds have a new position every 30 to 60 seconds: so it is known soon after.
+        return .seconds(15)
+    }
+
+    /// Or about to leave, or late.
+    private func isUnderWay(_ trip: Trip) -> Bool {
+        let (start, end) = (trip.calls[0].departure.best.instant, trip.calls[trip.calls.count - 1].arrival.best.instant)
+        return trip.state != .canceled && (start - 900...max(start, end) + 1800).contains(.now)
+    }
+
     private func show() {
+        if motion?.isLost(at: .now) == true { motion = nil }
         guard let trip else { return }
-        let new = TripContent(trip, predictedAt: predictedAt, boarding: reference.boarding, now: .now)
+        let new = TripContent(
+            trip, predictedAt: predictedAt, boarding: reference.boarding, next: motion?.nextStop(at: .now), now: .now)
         if new != content { content = new }
     }
 }

@@ -16,6 +16,7 @@ struct Rail: View {
     }
 
     fileprivate nonisolated static let column: CGFloat = 28
+    static let width: CGFloat = 14
     /// Over the first line of the text, which the ring stands next to.
     static let padding: CGFloat = 11
 
@@ -41,7 +42,7 @@ struct Rail: View {
             }
             line(below)
         }
-        .frame(width: 14)
+        .frame(width: Self.width)
         .accessibilityHidden(true)
     }
 
