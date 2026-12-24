@@ -237,7 +237,8 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
   mutating func clearParkingID() {self._parkingID = nil}
 
   /// 300 to 3600. Longest way on the vehicle to a stop, from one or between two, in
-  /// seconds. Default: 1200 for a bicycle, 900 for a kick scooter, 1800 for a car.
+  /// seconds. Default: 1200 for a bicycle, 900 for a kick scooter, 1800 for a car,
+  /// and 3600 with `parked_at`: from there it goes home, however far that is.
   /// `max_access_m` stays the limit of what is walked, and the whole way has a limit
   /// of the server.
   var maxRideS: UInt32 {
