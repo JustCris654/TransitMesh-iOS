@@ -1,9 +1,15 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
-    "%@ a piedi" : {},
-    "%@ cancellata" : {},
-    "%@ cancellate" : {},
+    "%@ a piedi" : {
+
+    },
+    "%@ cancellata" : {
+
+    },
+    "%@ cancellate" : {
+
+    },
     "%@ e %lld" : {
       "localizations" : {
         "it" : {
@@ -24,13 +30,27 @@
         }
       }
     },
-    "%@, cancellata" : {},
-    "%@, da impostare" : {},
-    "%@, fermata preferita" : {},
-    "%@: corsa cancellata" : {},
-    "%@: corsa non più negli orari" : {},
-    "%@: salta la fermata" : {},
-    "%@: troppo tardi per prenderlo" : {},
+    "%@, cancellata" : {
+
+    },
+    "%@, da impostare" : {
+
+    },
+    "%@, fermata preferita" : {
+
+    },
+    "%@: corsa cancellata" : {
+
+    },
+    "%@: corsa non più negli orari" : {
+
+    },
+    "%@: salta la fermata" : {
+
+    },
+    "%@: troppo tardi per prenderlo" : {
+
+    },
     "%lld avvisi" : {
       "localizations" : {
         "it" : {
@@ -107,7 +127,9 @@
         }
       }
     },
-    "%lld h" : {},
+    "%lld h" : {
+
+    },
     "%lld h %lld min" : {
       "localizations" : {
         "it" : {
@@ -118,25 +140,63 @@
         }
       }
     },
-    "%lld h fa" : {},
-    "%lld min" : {},
-    "%lld min a piedi" : {},
-    "%lld min fa" : {},
-    "%lld operatori" : {},
-    "%lld s fa" : {},
-    "+%lld min" : {},
-    ", poi " : {},
-    "A piedi e cambi" : {},
-    "A piedi fino alla fermata" : {},
-    "Aeroporto" : {},
-    "Aggiorna" : {},
-    "Aggiornato %@" : {},
-    "Aggiungi ai preferiti" : {},
-    "Al chiuso o sotto terra può succedere." : {},
-    "Alcuni orari non rispondono" : {},
-    "Annulla" : {},
-    "Approssimativa, entro %@" : {},
-    "Apri la fermata" : {},
+    "%lld h fa" : {
+
+    },
+    "%lld min" : {
+
+    },
+    "%lld min a piedi" : {
+
+    },
+    "%lld min fa" : {
+
+    },
+    "%lld operatori" : {
+
+    },
+    "%lld s fa" : {
+
+    },
+    "+%lld min" : {
+
+    },
+    ", poi " : {
+
+    },
+    "A piedi e cambi" : {
+
+    },
+    "A piedi fino alla fermata" : {
+
+    },
+    "Aeroporto" : {
+
+    },
+    "Aggiorna" : {
+
+    },
+    "Aggiornato %@" : {
+
+    },
+    "Aggiungi ai preferiti" : {
+
+    },
+    "Al chiuso o sotto terra può succedere." : {
+
+    },
+    "Alcuni orari non rispondono" : {
+
+    },
+    "Annulla" : {
+
+    },
+    "Approssimativa, entro %@" : {
+
+    },
+    "Apri la fermata" : {
+
+    },
     "Arriva %@ entro le %@" : {
       "localizations" : {
         "it" : {
@@ -147,61 +207,181 @@
         }
       }
     },
-    "Arriva entro" : {},
-    "Arriva entro le %@" : {},
-    "Arriva entro…" : {},
-    "Arrivo" : {},
-    "Auto" : {},
-    "Auto condivisa" : {},
-    "Avvicina la mappa per scegliere un punto" : {},
-    "Avviso dell'operatore" : {},
-    "Avviso: %@" : {},
-    "Battelli" : {},
-    "Battello %@" : {},
-    "Bici" : {},
-    "Bici condivisa" : {},
-    "Bus" : {},
-    "Cambi" : {},
-    "Cambia la destinazione" : {},
-    "Cambia la partenza" : {},
-    "Cambio incerto" : {},
-    "Cambio stretto: %lld min" : {},
-    "Cammina fino a %@" : {},
-    "Cancella i recenti" : {},
-    "Cancellare i luoghi usati di recente?" : {},
-    "Cancellata" : {},
-    "Carico le fermate" : {},
-    "Carico le fonti" : {},
-    "Carico le partenze" : {},
-    "Casa" : {},
-    "Cerca in questa zona" : {},
-    "Cerca più avanti" : {},
-    "Cerca più tardi" : {},
-    "Cerca prima" : {},
-    "Cerca un luogo" : {},
-    "Cerco dove sei" : {},
-    "Cerco i viaggi" : {},
-    "Cerco le fermate" : {},
-    "Chiudi" : {},
-    "Coincidenza persa: %@" : {},
-    "Comuni e quartieri" : {},
-    "Con più cambi" : {},
-    "Controlla come è scritto, o cerca il nome della via." : {},
-    "Corsa cancellata" : {},
-    "Corse in più" : {},
-    "Cultura e studio" : {},
-    "Da dove parti?" : {},
-    "Da orario" : {},
-    "Da orario, senza dati in tempo reale" : {},
-    "Da qui mancano delle partenze" : {},
-    "Di solito bastano pochi secondi." : {},
-    "Dopo" : {},
-    "Dove abiti?" : {},
-    "Dove lavori?" : {},
-    "Dove vuoi andare?" : {},
-    "Fermata" : {},
-    "Fermata spostata" : {},
-    "Fermate e stazioni" : {},
+    "Arriva entro" : {
+
+    },
+    "Arriva entro le %@" : {
+
+    },
+    "Arriva entro…" : {
+
+    },
+    "Arrivo" : {
+
+    },
+    "Auto" : {
+
+    },
+    "Auto condivisa" : {
+
+    },
+    "Avvicina la mappa per scegliere un punto" : {
+
+    },
+    "Avviso dell'operatore" : {
+
+    },
+    "Avviso: %@" : {
+
+    },
+    "Battelli" : {
+
+    },
+    "Battello %@" : {
+
+    },
+    "Bici" : {
+
+    },
+    "Bici condivisa" : {
+
+    },
+    "Bus" : {
+
+    },
+    "Cambi" : {
+
+    },
+    "Cambia la destinazione" : {
+
+    },
+    "Cambia la partenza" : {
+
+    },
+    "Cambio incerto" : {
+
+    },
+    "Cambio stretto: %lld min" : {
+
+    },
+    "Cambio stretto: %lld min, %lld a piedi" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cambio stretto: %1$lld min, %2$lld a piedi"
+          }
+        }
+      }
+    },
+    "Cammina fino a %@" : {
+
+    },
+    "Cancella i recenti" : {
+
+    },
+    "Cancellare i luoghi usati di recente?" : {
+
+    },
+    "Cancellata" : {
+
+    },
+    "Carico le fermate" : {
+
+    },
+    "Carico le fonti" : {
+
+    },
+    "Carico le partenze" : {
+
+    },
+    "Casa" : {
+
+    },
+    "Cerca in questa zona" : {
+
+    },
+    "Cerca più avanti" : {
+
+    },
+    "Cerca più tardi" : {
+
+    },
+    "Cerca prima" : {
+
+    },
+    "Cerca un luogo" : {
+
+    },
+    "Cerco dove sei" : {
+
+    },
+    "Cerco i viaggi" : {
+
+    },
+    "Cerco le fermate" : {
+
+    },
+    "Chiudi" : {
+
+    },
+    "Coincidenza persa: %@" : {
+
+    },
+    "Comuni e quartieri" : {
+
+    },
+    "Con più cambi" : {
+
+    },
+    "Controlla come è scritto, o cerca il nome della via." : {
+
+    },
+    "Corsa cancellata" : {
+
+    },
+    "Corse in più" : {
+
+    },
+    "Cultura e studio" : {
+
+    },
+    "Da dove parti?" : {
+
+    },
+    "Da orario" : {
+
+    },
+    "Da orario, senza dati in tempo reale" : {
+
+    },
+    "Da qui mancano delle partenze" : {
+
+    },
+    "Di solito bastano pochi secondi." : {
+
+    },
+    "Dopo" : {
+
+    },
+    "Dove abiti?" : {
+
+    },
+    "Dove lavori?" : {
+
+    },
+    "Dove vuoi andare?" : {
+
+    },
+    "Fermata" : {
+
+    },
+    "Fermata spostata" : {
+
+    },
+    "Fermate e stazioni" : {
+
+    },
     "Fine: %@, %@" : {
       "localizations" : {
         "it" : {
@@ -212,13 +392,27 @@
         }
       }
     },
-    "Fino a %lld" : {},
-    "Fonti dei dati" : {},
-    "Forti ritardi" : {},
-    "Funivia %@" : {},
-    "Gli indirizzi non rispondono" : {},
-    "Gli orari di %@ non rispondono" : {},
-    "Gli orari non rispondono" : {},
+    "Fino a %lld" : {
+
+    },
+    "Fonti dei dati" : {
+
+    },
+    "Forti ritardi" : {
+
+    },
+    "Funivia %@" : {
+
+    },
+    "Gli indirizzi non rispondono" : {
+
+    },
+    "Gli orari di %@ non rispondono" : {
+
+    },
+    "Gli orari non rispondono" : {
+
+    },
     "Ho cercato partenze da %@ alle %@." : {
       "localizations" : {
         "it" : {
@@ -229,7 +423,9 @@
         }
       }
     },
-    "Ho cercato partenze dalle %@." : {},
+    "Ho cercato partenze dalle %@." : {
+
+    },
     "Ho cercato partenze fino a %@ alle %@." : {
       "localizations" : {
         "it" : {
@@ -240,44 +436,120 @@
         }
       }
     },
-    "Ho cercato partenze fino alle %@." : {},
-    "Hotel" : {},
-    "I luoghi salvati sono di una versione più nuova dell'app. Aggiornala per usarli." : {},
-    "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {},
-    "Il server non risponde" : {},
-    "Il server si sta avviando" : {},
-    "Il viaggio arriva presto" : {},
-    "Impossibile aggiornare" : {},
-    "Imposta %@" : {},
-    "Impostazioni" : {},
-    "In questa zona" : {},
-    "In tempo reale" : {},
-    "Indirizzi e luoghi" : {},
-    "Indirizzo" : {},
-    "Indirizzo del server" : {},
-    "Intanto restano le fermate di prima" : {},
-    "L'arrivo è fuori dalla zona coperta" : {},
-    "La mappa ti segue" : {},
-    "La mia posizione" : {},
-    "La partenza è fuori dalla zona coperta" : {},
-    "La posizione serve a trovare le fermate intorno a te, solo mentre usi l'app." : {},
-    "La tua fermata" : {},
-    "Lavoro" : {},
-    "Le fermate non rispondono" : {},
-    "Leggi sul sito dell'operatore" : {},
-    "Lento" : {},
-    "Linea %@" : {},
-    "Località" : {},
-    "Luoghi salvati" : {},
-    "Luogo" : {},
-    "Luogo di culto" : {},
-    "Mancano alcuni orari di oggi" : {},
-    "Mancano alcuni orari per questo giorno" : {},
-    "Mancano delle fermate" : {},
-    "Mancano gli orari di %@ per questo giorno" : {},
-    "Mancano gli orari di oggi di %@" : {},
-    "Mappa di sfondo: Apple Maps" : {},
-    "Mappa e strade" : {},
+    "Ho cercato partenze fino alle %@." : {
+
+    },
+    "Hotel" : {
+
+    },
+    "I luoghi salvati sono di una versione più nuova dell'app. Aggiornala per usarli." : {
+
+    },
+    "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
+
+    },
+    "Il server non risponde" : {
+
+    },
+    "Il server si sta avviando" : {
+
+    },
+    "Il viaggio arriva presto" : {
+
+    },
+    "Impossibile aggiornare" : {
+
+    },
+    "Imposta %@" : {
+
+    },
+    "Impostazioni" : {
+
+    },
+    "In questa zona" : {
+
+    },
+    "In tempo reale" : {
+
+    },
+    "Indirizzi e luoghi" : {
+
+    },
+    "Indirizzo" : {
+
+    },
+    "Indirizzo del server" : {
+
+    },
+    "Intanto restano le fermate di prima" : {
+
+    },
+    "L'arrivo è fuori dalla zona coperta" : {
+
+    },
+    "La mappa ti segue" : {
+
+    },
+    "La mia posizione" : {
+
+    },
+    "La partenza è fuori dalla zona coperta" : {
+
+    },
+    "La posizione serve a trovare le fermate intorno a te, solo mentre usi l'app." : {
+
+    },
+    "La tua fermata" : {
+
+    },
+    "Lavoro" : {
+
+    },
+    "Le fermate non rispondono" : {
+
+    },
+    "Leggi sul sito dell'operatore" : {
+
+    },
+    "Lento" : {
+
+    },
+    "Linea %@" : {
+
+    },
+    "Località" : {
+
+    },
+    "Luoghi salvati" : {
+
+    },
+    "Luogo" : {
+
+    },
+    "Luogo di culto" : {
+
+    },
+    "Mancano alcuni orari di oggi" : {
+
+    },
+    "Mancano alcuni orari per questo giorno" : {
+
+    },
+    "Mancano delle fermate" : {
+
+    },
+    "Mancano gli orari di %@ per questo giorno" : {
+
+    },
+    "Mancano gli orari di oggi di %@" : {
+
+    },
+    "Mappa di sfondo: Apple Maps" : {
+
+    },
+    "Mappa e strade" : {
+
+    },
     "Mappa, %lld fermate visibili" : {
       "localizations" : {
         "it" : {
@@ -300,15 +572,33 @@
         }
       }
     },
-    "Mappa, caricamento delle fermate" : {},
-    "Mappa, fermate non disponibili" : {},
-    "Metro %@" : {},
-    "Mezzi" : {},
-    "Mezzi condivisi" : {},
-    "Modifica" : {},
-    "Modifica i luoghi salvati" : {},
-    "Monopattini" : {},
-    "Monopattino condiviso" : {},
+    "Mappa, caricamento delle fermate" : {
+
+    },
+    "Mappa, fermate non disponibili" : {
+
+    },
+    "Metro %@" : {
+
+    },
+    "Mezzi" : {
+
+    },
+    "Mezzi condivisi" : {
+
+    },
+    "Modifica" : {
+
+    },
+    "Modifica i luoghi salvati" : {
+
+    },
+    "Monopattini" : {
+
+    },
+    "Monopattino condiviso" : {
+
+    },
     "Mostra %lld risultati" : {
       "localizations" : {
         "it" : {
@@ -331,46 +621,126 @@
         }
       }
     },
-    "Mostra altre fermate" : {},
-    "Mostra altre partenze" : {},
-    "Mostra altri" : {},
-    "Mostra le partenze vicino a te" : {},
-    "Mostra solo" : {},
-    "Mostra sulla mappa" : {},
-    "Mostra tutte" : {},
-    "Negozio o locale" : {},
-    "Nessun altro viaggio nelle 12 ore dopo" : {},
-    "Nessun altro viaggio nelle 12 ore prima" : {},
-    "Nessun indirizzo con questo nome" : {},
-    "Nessun risultato" : {},
-    "Nessun viaggio trovato" : {},
-    "Nessuna fermata a meno di 1 km. Le più vicine:" : {},
-    "Nessuna fermata con questo nome" : {},
-    "Nessuna fermata in questa zona" : {},
-    "Nessuna partenza nelle prossime %lld ore" : {},
-    "Nessuna partenza nelle prossime 2 ore" : {},
-    "Nessuno" : {},
-    "Non c'è più negli orari di oggi" : {},
-    "Non ci sono orari per questo giorno" : {},
-    "Non consentita" : {},
-    "Non consentita: apri le Impostazioni" : {},
-    "Non ferma qui" : {},
-    "Non riesco a leggere i luoghi salvati." : {},
-    "Non riesco a salvare. Forse lo spazio sul telefono è finito." : {},
-    "Non salvato" : {},
-    "Non trovo la tua posizione" : {},
-    "Non vuol dire che non ci siano corse." : {},
-    "Normale" : {},
-    "Numeri civici" : {},
-    "Offline, aggiornato %@" : {},
-    "Opzioni" : {},
-    "Opzioni dei viaggi" : {},
-    "Opzioni: %@" : {},
-    "Ora la posizione non è consentita: puoi cambiarlo nelle Impostazioni." : {},
-    "Ora mancano le fermate di %@" : {},
-    "Ora mancano le fermate di alcuni operatori" : {},
-    "Ora non è negli orari" : {},
-    "Orari" : {},
+    "Mostra altre fermate" : {
+
+    },
+    "Mostra altre partenze" : {
+
+    },
+    "Mostra altri" : {
+
+    },
+    "Mostra le partenze vicino a te" : {
+
+    },
+    "Mostra solo" : {
+
+    },
+    "Mostra sulla mappa" : {
+
+    },
+    "Mostra tutte" : {
+
+    },
+    "Negozio o locale" : {
+
+    },
+    "Nessun altro viaggio nelle 12 ore dopo" : {
+
+    },
+    "Nessun altro viaggio nelle 12 ore prima" : {
+
+    },
+    "Nessun indirizzo con questo nome" : {
+
+    },
+    "Nessun risultato" : {
+
+    },
+    "Nessun viaggio trovato" : {
+
+    },
+    "Nessuna fermata a meno di 1 km. Le più vicine:" : {
+
+    },
+    "Nessuna fermata con questo nome" : {
+
+    },
+    "Nessuna fermata in questa zona" : {
+
+    },
+    "Nessuna partenza nelle prossime %lld ore" : {
+
+    },
+    "Nessuna partenza nelle prossime 2 ore" : {
+
+    },
+    "Nessuno" : {
+
+    },
+    "Non c'è più negli orari di oggi" : {
+
+    },
+    "Non ci sono orari per questo giorno" : {
+
+    },
+    "Non consentita" : {
+
+    },
+    "Non consentita: apri le Impostazioni" : {
+
+    },
+    "Non ferma qui" : {
+
+    },
+    "Non riesco a leggere i luoghi salvati." : {
+
+    },
+    "Non riesco a salvare. Forse lo spazio sul telefono è finito." : {
+
+    },
+    "Non salvato" : {
+
+    },
+    "Non trovo la tua posizione" : {
+
+    },
+    "Non vuol dire che non ci siano corse." : {
+
+    },
+    "Normale" : {
+
+    },
+    "Numeri civici" : {
+
+    },
+    "Offline, aggiornato %@" : {
+
+    },
+    "Opzioni" : {
+
+    },
+    "Opzioni dei viaggi" : {
+
+    },
+    "Opzioni: %@" : {
+
+    },
+    "Ora la posizione non è consentita: puoi cambiarlo nelle Impostazioni." : {
+
+    },
+    "Ora mancano le fermate di %@" : {
+
+    },
+    "Ora mancano le fermate di alcuni operatori" : {
+
+    },
+    "Ora non è negli orari" : {
+
+    },
+    "Orari" : {
+
+    },
     "Orari: %@ - %@" : {
       "localizations" : {
         "it" : {
@@ -381,12 +751,24 @@
         }
       }
     },
-    "Ordine" : {},
-    "Ordine e linee" : {},
-    "Ormai è tardi per queste corse" : {},
-    "Partenza" : {},
-    "Partenza e arrivo sono quasi lo stesso punto" : {},
-    "Parti %@" : {},
+    "Ordine" : {
+
+    },
+    "Ordine e linee" : {
+
+    },
+    "Ormai è tardi per queste corse" : {
+
+    },
+    "Partenza" : {
+
+    },
+    "Partenza e arrivo sono quasi lo stesso punto" : {
+
+    },
+    "Parti %@" : {
+
+    },
     "Parti %@ alle %@" : {
       "localizations" : {
         "it" : {
@@ -397,94 +779,270 @@
         }
       }
     },
-    "Parti alle" : {},
-    "Parti alle %@" : {},
-    "Parti alle…" : {},
-    "Parti da qui" : {},
-    "Parti ora" : {},
-    "Passo" : {},
-    "Per linea" : {},
-    "Per ora c'è solo l'Italia." : {},
-    "Per orario" : {},
-    "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {},
-    "Percorso deviato" : {},
-    "Posizione approssimativa" : {},
-    "Posizione non consentita" : {},
-    "Preferiti" : {},
-    "Prima" : {},
-    "Prova un giorno più vicino." : {},
-    "Punto sulla mappa" : {},
-    "Qualcosa non ha funzionato" : {},
-    "Questo server non lo sa fare" : {},
-    "Qui intorno non abbiamo fermate" : {},
-    "Qui non abbiamo ancora orari" : {},
-    "Recenti" : {},
-    "Rimuovi" : {},
-    "Riprova" : {},
-    "Riprovo da solo quando torna la rete." : {},
-    "Salute" : {},
-    "Scambia partenza e arrivo" : {},
-    "Scegli la destinazione" : {},
-    "Scegli la partenza" : {},
-    "Scegli sulla mappa" : {},
-    "Scegli un altro punto" : {},
-    "Scegli un altro punto, o consentila a TransitMesh nelle Impostazioni." : {},
-    "Scooter" : {},
-    "Scooter condiviso" : {},
-    "Sei offline" : {},
-    "Sei offline: mancano delle fermate" : {},
-    "Senza cambi" : {},
-    "Senza licenza dichiarata" : {},
-    "Senza numero civico" : {},
-    "Serve la tua posizione" : {},
-    "Servizio modificato" : {},
-    "Servizio ridotto" : {},
-    "Servizio sospeso" : {},
-    "Solo %@" : {},
-    "Solo per cercare questo viaggio." : {},
-    "Sposta la mappa e cerca di nuovo." : {},
-    "Sposta la mappa sotto lo spillo" : {},
-    "Stazione" : {},
-    "Sulla mappa" : {},
-    "Sviluppo" : {},
-    "Testo della licenza" : {},
-    "Tocca la stella nella pagina di una fermata" : {},
-    "Togli dai preferiti" : {},
-    "Torna a quello predefinito" : {},
-    "Torna alle opzioni normali" : {},
-    "Torna vicino a te" : {},
-    "Tra i due ci sono meno di 50 metri." : {},
-    "Tram" : {},
-    "Tram %@" : {},
-    "Treni e metro" : {},
-    "Treno %@" : {},
-    "Troppo tardi" : {},
-    "Trovata %@" : {},
-    "Tutte le partenze" : {},
-    "Tutti" : {},
-    "Tutto a piedi" : {},
-    "Ufficio pubblico" : {},
-    "Ultimo aggiornamento: %@" : {},
-    "Usa la mia posizione" : {},
-    "Usa quella esatta" : {},
-    "Usa questo punto" : {},
-    "Usa questo server" : {},
-    "Usa tutti i mezzi" : {},
-    "Vai qui" : {},
-    "Veloce" : {},
-    "Versione" : {},
-    "Via" : {},
-    "Viaggi" : {},
-    "Viaggi dopo" : {},
-    "Viaggi prima" : {},
-    "Viaggio" : {},
-    "Vicino a %@" : {},
-    "Vicino a te" : {},
-    "Vie, luoghi e numeri civici" : {},
-    "a %@" : {},
-    "a mezzanotte" : {},
-    "a piedi fino a %@" : {},
-    "adesso" : {},
+    "Parti alle" : {
+
+    },
+    "Parti alle %@" : {
+
+    },
+    "Parti alle…" : {
+
+    },
+    "Parti da qui" : {
+
+    },
+    "Parti ora" : {
+
+    },
+    "Passo" : {
+
+    },
+    "Per linea" : {
+
+    },
+    "Per ora c'è solo l'Italia." : {
+
+    },
+    "Per orario" : {
+
+    },
+    "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {
+
+    },
+    "Percorso deviato" : {
+
+    },
+    "Posizione approssimativa" : {
+
+    },
+    "Posizione non consentita" : {
+
+    },
+    "Preferiti" : {
+
+    },
+    "Prima" : {
+
+    },
+    "Prova un giorno più vicino." : {
+
+    },
+    "Punto sulla mappa" : {
+
+    },
+    "Qualcosa non ha funzionato" : {
+
+    },
+    "Questo server non lo sa fare" : {
+
+    },
+    "Qui intorno non abbiamo fermate" : {
+
+    },
+    "Qui non abbiamo ancora orari" : {
+
+    },
+    "Recenti" : {
+
+    },
+    "Rimuovi" : {
+
+    },
+    "Riprova" : {
+
+    },
+    "Riprovo da solo quando torna la rete." : {
+
+    },
+    "Salute" : {
+
+    },
+    "Scambia partenza e arrivo" : {
+
+    },
+    "Scegli la destinazione" : {
+
+    },
+    "Scegli la partenza" : {
+
+    },
+    "Scegli sulla mappa" : {
+
+    },
+    "Scegli un altro punto" : {
+
+    },
+    "Scegli un altro punto, o consentila a TransitMesh nelle Impostazioni." : {
+
+    },
+    "Scooter" : {
+
+    },
+    "Scooter condiviso" : {
+
+    },
+    "Sei offline" : {
+
+    },
+    "Sei offline: mancano delle fermate" : {
+
+    },
+    "Senza cambi" : {
+
+    },
+    "Senza licenza dichiarata" : {
+
+    },
+    "Senza numero civico" : {
+
+    },
+    "Serve la tua posizione" : {
+
+    },
+    "Servizio modificato" : {
+
+    },
+    "Servizio ridotto" : {
+
+    },
+    "Servizio sospeso" : {
+
+    },
+    "Solo %@" : {
+
+    },
+    "Solo per cercare questo viaggio." : {
+
+    },
+    "Sposta la mappa e cerca di nuovo." : {
+
+    },
+    "Sposta la mappa sotto lo spillo" : {
+
+    },
+    "Stazione" : {
+
+    },
+    "Sulla mappa" : {
+
+    },
+    "Sviluppo" : {
+
+    },
+    "Testo della licenza" : {
+
+    },
+    "Tocca la stella nella pagina di una fermata" : {
+
+    },
+    "Togli dai preferiti" : {
+
+    },
+    "Torna a quello predefinito" : {
+
+    },
+    "Torna alle opzioni normali" : {
+
+    },
+    "Torna vicino a te" : {
+
+    },
+    "Tra i due ci sono meno di 50 metri." : {
+
+    },
+    "Tram" : {
+
+    },
+    "Tram %@" : {
+
+    },
+    "Treni e metro" : {
+
+    },
+    "Treno %@" : {
+
+    },
+    "Troppo tardi" : {
+
+    },
+    "Trovata %@" : {
+
+    },
+    "Tutte le partenze" : {
+
+    },
+    "Tutti" : {
+
+    },
+    "Tutto a piedi" : {
+
+    },
+    "Ufficio pubblico" : {
+
+    },
+    "Ultimo aggiornamento: %@" : {
+
+    },
+    "Usa la mia posizione" : {
+
+    },
+    "Usa quella esatta" : {
+
+    },
+    "Usa questo punto" : {
+
+    },
+    "Usa questo server" : {
+
+    },
+    "Usa tutti i mezzi" : {
+
+    },
+    "Vai qui" : {
+
+    },
+    "Veloce" : {
+
+    },
+    "Versione" : {
+
+    },
+    "Via" : {
+
+    },
+    "Viaggi" : {
+
+    },
+    "Viaggi dopo" : {
+
+    },
+    "Viaggi prima" : {
+
+    },
+    "Viaggio" : {
+
+    },
+    "Vicino a %@" : {
+
+    },
+    "Vicino a te" : {
+
+    },
+    "Vie, luoghi e numeri civici" : {
+
+    },
+    "a %@" : {
+
+    },
+    "a mezzanotte" : {
+
+    },
+    "a piedi fino a %@" : {
+
+    },
+    "adesso" : {
+
+    },
     "al massimo %lld cambi" : {
       "localizations" : {
         "it" : {
@@ -507,19 +1065,45 @@
         }
       }
     },
-    "all'una" : {},
-    "alle %lld" : {},
-    "arrivi %@" : {},
-    "battello" : {},
-    "bus" : {},
-    "cancellata la corsa %@" : {},
-    "cancellate le corse %@" : {},
-    "con %@" : {},
-    "da orario" : {},
-    "da scegliere" : {},
-    "domani" : {},
-    "era %@" : {},
-    "già passata" : {},
+    "all'una" : {
+
+    },
+    "alle %lld" : {
+
+    },
+    "arrivi %@" : {
+
+    },
+    "battello" : {
+
+    },
+    "bus" : {
+
+    },
+    "cancellata la corsa %@" : {
+
+    },
+    "cancellate le corse %@" : {
+
+    },
+    "con %@" : {
+
+    },
+    "da orario" : {
+
+    },
+    "da scegliere" : {
+
+    },
+    "domani" : {
+
+    },
+    "era %@" : {
+
+    },
+    "già passata" : {
+
+    },
     "in anticipo di %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -542,8 +1126,12 @@
         }
       }
     },
-    "in orario" : {},
-    "in orario, in tempo reale" : {},
+    "in orario" : {
+
+    },
+    "in orario, in tempo reale" : {
+
+    },
     "in ritardo di %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -566,19 +1154,45 @@
         }
       }
     },
-    "in tempo reale" : {},
-    "la tua fermata" : {},
-    "meno a piedi" : {},
-    "meno cambi" : {},
-    "non ferma qui" : {},
-    "ora" : {},
-    "passo lento" : {},
-    "passo veloce" : {},
-    "per %@" : {},
-    "più veloce" : {},
-    "poi %@" : {},
-    "senza %@" : {},
-    "senza cambi" : {},
+    "in tempo reale" : {
+
+    },
+    "la tua fermata" : {
+
+    },
+    "meno a piedi" : {
+
+    },
+    "meno cambi" : {
+
+    },
+    "non ferma qui" : {
+
+    },
+    "ora" : {
+
+    },
+    "passo lento" : {
+
+    },
+    "passo veloce" : {
+
+    },
+    "per %@" : {
+
+    },
+    "più veloce" : {
+
+    },
+    "poi %@" : {
+
+    },
+    "senza %@" : {
+
+    },
+    "senza cambi" : {
+
+    },
     "tra %lld minuti" : {
       "localizations" : {
         "it" : {
@@ -601,9 +1215,15 @@
         }
       }
     },
-    "tram" : {},
-    "treno o metro" : {},
-    "−%lld min" : {}
+    "tram" : {
+
+    },
+    "treno o metro" : {
+
+    },
+    "−%lld min" : {
+
+    }
   },
   "version" : "1.0"
 }

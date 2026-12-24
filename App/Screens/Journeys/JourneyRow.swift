@@ -142,10 +142,14 @@ nonisolated extension Journey {
         if let obstacle, let ride = legs[obstacle.ride].ride {
             states.append(.broken(obstacle.text(line: ride.line.name, isFirst: rides.first?.run == ride.run)))
         }
-        let tight = changes.filter { $0.verdict == .tight }.map(\.available).min()
-        if let tight {
-            let minutes = Int((tight / 60).rounded(.down))
-            states.append(.tightChange(String(localized: "Cambio stretto: \(minutes) min")))
+        if let tight = changes.filter({ $0.verdict == .tight }).min(by: { $0.spare < $1.spare }) {
+            // Eight minutes do not look tight to who does not know that five of them are on foot.
+            let (minutes, walk) = (Int((tight.available / 60).rounded(.down)), Int((tight.walking / 60).rounded(.up)))
+            states.append(
+                .tightChange(
+                    walk > 0
+                        ? String(localized: "Cambio stretto: \(minutes) min, \(walk) a piedi")
+                        : String(localized: "Cambio stretto: \(minutes) min")))
         }
         if changes.contains(where: { $0.verdict == .unsure }) { states.append(.tightChange(String(localized: "Cambio incerto"))) }
         // The one that is late the most: the times of the row count them all.
