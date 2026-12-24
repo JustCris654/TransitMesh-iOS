@@ -13,7 +13,9 @@ struct TripScreen: View {
                         FailureRow(failure: failure, receivedAt: trip.receivedAt, retry: model.retry)
                     }
                     // A detour, or a feed without the lines of its runs.
-                    if let motion = model.motion, content.next == nil { VehicleRow(line: trip.line, motion: motion) }
+                    if let motion = model.motion, content.next == nil {
+                        VehicleRow(line: trip.line, motion: motion).listRowInsets(.vertical, 0)
+                    }
                     AlertRows(alerts: trip.alerts)
                 }
                 Section {
@@ -121,12 +123,15 @@ private struct VehicleRow: View {
                             .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
                             .frame(width: Rail.width)
                     }
+                    .contentShape(.rect)
             } else {
                 Label {
                     VehicleAge(motion: motion)
                 } icon: {
                     Image(systemName: line.symbol)
                 }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
             }
         }
         .buttonStyle(.plain)
