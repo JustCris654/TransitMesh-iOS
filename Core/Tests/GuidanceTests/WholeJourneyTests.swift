@@ -150,6 +150,10 @@ private func betweenStops() throws -> Plan {
     let play = try busPlay { $0.stay(900) }
     let start = play.plan.journey.legs[0].departure.best.instant
     #expect(Guide.opens(play.plan.journey) == start - 3600)
+    // The same legs, but they are not those of who pushes a bicycle.
+    var withBicycle = play.plan.journey
+    withBicycle.use = .onBoard
+    #expect(Guide.opens(withBicycle) == nil)
     func spare(at time: String) throws -> Instruction.Spare? {
         guard case .leave(let leaving) = play.run(until: at(time)).guide.screen.instruction else { return nil }
         return leaving.spare

@@ -22,7 +22,8 @@ extension Guide {
         var request = request
         request.window = nil
         request.time = .departure(now)
-        request.options.shared = []
+        // Only what the guidance can follow.
+        (request.options.shared, request.options.own) = ([], nil)
         // Not any stop of the place where they started. That of the destination stays.
         request.originPlace = nil
         request.origin =

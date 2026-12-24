@@ -92,7 +92,7 @@ public struct Guide: Codable, Equatable, Sendable {
     /// What the event under way says. Empty between two events.
     var outbox: [Message] = []
 
-    /// `nil` for a journey with a shared vehicle, which the guidance does not know how to follow.
+    /// `nil` for a journey with a shared vehicle or with the traveller's own, which the guidance does not know how to follow.
     ///
     /// `request` is the search that the journey comes from.
     public init?(_ journey: Journey, from request: JourneyRequest, at now: Date) {
@@ -116,7 +116,8 @@ public struct Guide: Codable, Equatable, Sendable {
     }
 
     private static func canFollow(_ journey: Journey) -> Bool {
-        journey.legs.allSatisfy { if case .shared = $0.kind { false } else { true } }
+        // One with the own bicycle on board can have only walks and rides, but not those of who is without it.
+        journey.use == nil && journey.legs.allSatisfy { if case .shared = $0.kind { false } else { true } }
     }
 }
 
