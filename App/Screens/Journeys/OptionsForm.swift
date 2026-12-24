@@ -40,9 +40,10 @@ struct OptionsForm: View {
                 ForEach(JourneyOptions.walks, id: \.self) { Text(Texts.distance(Double($0))).tag($0) }
             }
             Picker("Cambi", selection: $preferences.options.maxChanges) {
-                Text("Quanti servono").tag(Int?.none)
+                // Short, because a picker cuts what does not fit in large text.
+                Text("Tutti").tag(Int?.none)
                 Text("Nessuno").tag(Int?.some(0))
-                ForEach(1..<4) { Text("Al massimo \($0)").tag(Int?.some($0)) }
+                ForEach(1..<4) { Text("Fino a \($0)").tag(Int?.some($0)) }
             }
         }
         Section("Mezzi condivisi") {

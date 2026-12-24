@@ -190,7 +190,7 @@ private struct EndsRow: View {
     @ScaledMetric private var column = 24
 
     var body: some View {
-        HStack(spacing: 8) {
+        PairLayout {
             VStack(alignment: .leading, spacing: 0) {
                 EndLink(
                     end: route.origin, positionDetail: positionDetail, symbol: "smallcircle.filled.circle", role: "Partenza",
@@ -200,6 +200,8 @@ private struct EndsRow: View {
                     end: route.destination, positionDetail: positionDetail, symbol: "mappin.circle", role: "Arrivo",
                     missing: "Scegli la destinazione", goal: .newDestination(of: route))
             }
+            .layoutPriority(1)
+        } trailing: {
             Button {
                 router.show(Route(origin: route.destination, destination: route.origin, time: route.time))
             } label: {
@@ -229,7 +231,7 @@ private struct EndLink: View {
                 Label {
                     VStack(alignment: .leading, spacing: 1) {
                         if let end {
-                            Text(end.title).lineLimit(2)
+                            Text(end.title)
                             if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
                         } else {
                             Text(missing).foregroundStyle(.tint)
