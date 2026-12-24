@@ -289,8 +289,12 @@ private struct RideRow: View {
     }
 
     private func whereabouts(of motion: VehicleMotion) -> String {
-        guard ride.isGone else { return String(localized: "Non è ancora passato da \(leg.from.name)") }
+        // After its time only a new answer tells that it has still to come.
+        if !ride.isGone, leg.departure.best.instant > model.now || model.isCurrent {
+            return String(localized: "Non è ancora passato da \(leg.from.name)")
+        }
         let stops = leg.stops
+        // Until an answer says that it has left, it is not on its line.
         guard let next = motion.nextStop(at: model.now), stops.indices.contains(next) else {
             return String(localized: "Il mezzo è sulla mappa")
         }

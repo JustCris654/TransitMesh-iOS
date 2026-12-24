@@ -132,7 +132,7 @@ The vehicle is on the map, on the path of the run, and in the list between the t
 - **A clock of another day has its day next to it** ("domani 09:05"): the last departures of an evening are followed by those of the next morning. The same holds for a ride after midnight, for what comes after a tight change, and for the shared text.
 - Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site. In the street there is no stop to name: where it stands is the vehicle ("Monopattino condiviso"), where it is left "Lascia il mezzo".
 - Alerts of the legs on top, once each. Sharing as text, without the position of the traveller: only the hour of the times, because it is read later.
-- The vehicles of the rides that are still to end are on the map, also the one that comes to the stop of the traveller. Each ride says its next stop and the age of its position. Until the vehicle has left the stop of the traveller it says only that it has not passed there yet: a circular line ends where it starts, and a stop after the one of the traveller would mean that the bus is gone.
+- The vehicles of the rides that are still to end are on the map, also the one that comes to the stop of the traveller. Each ride says its next stop and the age of its position. Until the vehicle has left the stop of the traveller it says only that it has not passed there yet: a circular line ends where it starts, and a stop after the one of the traveller would mean that the bus is gone. When its time has passed and no new answer comes, nobody knows whether it has, and the ride says only that the vehicle is on the map.
 - Refreshes while open. The place for "Avvia" is kept free for live guidance.
 
 ### 8. Shared vehicles

@@ -123,6 +123,9 @@ final class JourneyModel {
     /// Where no other departure is shown there is none: the server has said so, and not long ago.
     var knowsOthers: Bool { othersKnownAt.map { now.timeIntervalSince($0) < Refresh.liveLimit } == true }
 
+    /// Whether the last answer tells of now: another one comes every 30 seconds.
+    var isCurrent: Bool { failure == nil && receivedAt.map { now.timeIntervalSince($0) < 60 } == true }
+
     func tick() -> Duration {
         now = .now
         if let moved = journey.moved(to: now) { show(moved) }
