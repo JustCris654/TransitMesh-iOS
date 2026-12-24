@@ -29,7 +29,8 @@ final class JourneyModel {
 
     /// A departure that takes the place of a ride.
     enum Choice: Hashable {
-        case coming(RunID)
+        /// `ride`: the position of the one that goes away.
+        case coming(Ride.Alternative, ride: Int)
         case failed(RunID, BackendError)
     }
 
@@ -182,27 +183,34 @@ final class JourneyModel {
 
     // MARK: Another departure
 
-    /// Puts it in the place of the ride at `index`.
+    /// Puts it in the place of the ride at `index`, with `takeChoice()`.
     func take(_ other: Ride.Alternative, forRideAt index: Int) {
         if case .coming = choice { return }
-        choice = .coming(other.run)
-        Task {
-            do {
-                let trip = try await backend.trip(other.run)
-                guard let new = await Self.journey(journey, taking: other, forRideAt: index, trip: trip) else {
-                    throw BackendError.notFound
-                }
-                (choice, details, legOnMap, knowsOthers) = (nil, [], nil, false)
-                show(new)
-                // The row that was tapped is gone.
-                if let arrival = new.arrival { announce(String(localized: "Viaggio cambiato, arrivi \(arrival.spokenClock)")) }
-                // The other rides, as they stand with it.
-                attempt += 1
-            } catch {
-                let failure = error as? BackendError ?? .broken("\(error)")
-                choice = .failed(other.run, failure)
-                announce(failure.title)
+        choice = .coming(other, ride: index)
+    }
+
+    /// A task of the page: who goes back before the answer does not want it any more.
+    func takeChoice() async {
+        let asked = choice
+        guard case .coming(let other, let index) = asked else { return }
+        do {
+            let trip = try await backend.trip(other.run)
+            // Turning the phone makes a second page, which can have been faster.
+            guard !Task.isCancelled, choice == asked else { return }
+            guard let new = await Self.journey(journey, taking: other, forRideAt: index, trip: trip) else {
+                throw BackendError.notFound
             }
+            (choice, details, legOnMap, knowsOthers) = (nil, [], nil, false)
+            show(new)
+            // The row that was tapped is gone.
+            if let arrival = new.arrival { announce(String(localized: "Viaggio cambiato, arrivi \(arrival.spokenClock)")) }
+            // The other rides, as they stand with it.
+            attempt += 1
+        } catch is CancellationError {
+        } catch {
+            let failure = error as? BackendError ?? .broken("\(error)")
+            choice = .failed(other.run, failure)
+            announce(failure.title)
         }
     }
 

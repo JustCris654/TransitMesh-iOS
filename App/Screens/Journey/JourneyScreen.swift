@@ -63,6 +63,7 @@ struct JourneyScreen: View {
             // A leg lowers it only for a look, and nobody can read a low one.
             if model.legOnMap == nil, height != .low { PanelHeight.ofJourneys = height }
         }
+        .task(id: model.choice) { await model.takeChoice() }
         .whileVisible { model.tick() }
         .whileVisible(id: model.attempt) { await model.refresh() }
         .whileVisible { await model.loadSharing() }

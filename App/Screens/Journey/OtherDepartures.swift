@@ -38,7 +38,7 @@ struct OtherDepartureRow: View {
                 .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.leading)
             } trailing: {
-                if model.choice == .coming(other.run) {
+                if case .coming(let coming, _) = model.choice, coming.run == other.run {
                     ProgressView()
                 } else {
                     Text(other.keepsConnections ? "Prendi" : "Cerca").foregroundStyle(.tint)
