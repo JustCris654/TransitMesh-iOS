@@ -23,6 +23,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     /// When the app went to the background.
     @State private var leftAt: Date?
+    /// Whether the map follows the traveller while no page is open. A page moves it for itself, and may not end this.
+    @State private var homeFollows = false
 
     init(services: Binding<AppServices>, router: Router) {
         _services = services
@@ -91,6 +93,8 @@ struct RootView: View {
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
+            // The map opens on those pages, and nobody has chosen another area.
+            homeFollows = !router.path.isEmpty
         }
         .onChange(of: services.backend.server) {
             // The ids of the open pages belong to the old server.
@@ -99,18 +103,27 @@ struct RootView: View {
         }
         // After the first frame.
         .task { services.saved.load() }
-        .onChange(of: router.path) { saved = router.saved }
+        .onChange(of: map.isFollowing) { if router.path.isEmpty { homeFollows = map.isFollowing } }
+        .onChange(of: router.path) {
+            saved = router.saved
+            followAtHome()
+        }
         .onChange(of: phase) {
             if phase == .background { (saved, leftAt) = (router.saved, .now) }
             // Such as before the first unlock of the phone.
             if phase == .active, services.saved.failure != nil { services.saved.load() }
             if phase == .active, let leftAt {
                 // As at a launch: the list of what is near has gone with the traveller, and the map with it.
-                let isElsewhere = -leftAt.timeIntervalSinceNow > Router.savedLimit && router.path.isEmpty
-                if isElsewhere, services.location.permission.isGranted { map.isFollowing = true }
+                if -leftAt.timeIntervalSinceNow > Router.savedLimit { homeFollows = true }
+                followAtHome()
                 self.leftAt = nil
             }
         }
+    }
+
+    /// The list of the home says what is near: a journey that was open leaves the map over half of Italy.
+    private func followAtHome() {
+        if homeFollows, router.path.isEmpty, services.location.permission.isGranted { map.isFollowing = true }
     }
 
     private func pick(_ place: Place) {
