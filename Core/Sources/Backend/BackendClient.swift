@@ -185,10 +185,27 @@ public struct BackendClient: Sendable {
         of journey: Journey, from request: JourneyRequest, alternatives: Bool, at now: Date
     ) async throws -> JourneyNews? {
         let left = journey.ridesLeft(at: now)
-        guard !left.isEmpty else { return nil }
+        guard let first = left.first else { return nil }
+        // Always a time: without one the traveller would be on board, which the app does not know, and somebody who waits for
+        // a late vehicle needs the other departures. What leaves more than an hour before the journey is no choice, and the
+        // server would look at all of it.
+        var earliest = max(now, journey.departure.instant - 3600)
+        if case .departure(let asked) = request.time { earliest = max(earliest, asked) }
+        return try await news(
+            of: journey, rides: left, readyAt: journey.canBeAtStop(of: first, leaving: earliest), from: request,
+            alternatives: alternatives, at: now)
+    }
+
+    /// The same for who knows where the traveller is, as a guidance does. `rides`: their positions in the legs, at least one.
+    /// `readyAt`: when they can be at the stop of the first one, `nil` on board of it.
+    @concurrent
+    public func news(
+        of journey: Journey, rides: [Int], readyAt: Date?, from request: JourneyRequest, alternatives: Bool, at now: Date
+    ) async throws -> JourneyNews {
         let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
-            "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
-        return try JourneyNews(answer, of: left, in: journey, alternatives: alternatives, at: now)
+            "PlannerService/RefreshItinerary",
+            journey.question(of: rides, readyAt: readyAt, from: request, alternatives: alternatives))
+        return try JourneyNews(answer, of: rides, in: journey, alternatives: alternatives, at: now)
     }
 
     @concurrent

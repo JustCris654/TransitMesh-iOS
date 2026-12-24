@@ -105,6 +105,25 @@ extension Transitmesh_V1_RideUpdate {
     #expect(try await server.client.news(of: seen, from: request, alternatives: false, at: end + 140) == nil)
 }
 
+/// A guidance knows better than the clock which rides are left, and whether the traveller is on board.
+@Test func newsForAGuidance() async throws {
+    let recording: Answer = try await message(recorded: "refresh")
+    let journey = try await openJourney()
+    let server = FakeServer(.recorded("refresh"), .message(Answer.with { $0.rides = [recording.rides[1]] }))
+    let now = journey.legs[1].arrival.best.instant + 8 * 3600
+    let aboard = try await server.client.news(
+        of: journey, rides: [1, 3], readyAt: nil, from: request, alternatives: false, at: now)
+    var question: Transitmesh_V1_RefreshItineraryRequest = try server.question(0)
+    #expect(question.rides.count == 2 && question.readyAt.isEmpty && !question.alternatives)
+    #expect(aboard.askedAt == now && journey.updated(with: aboard).legs[1].ride?.knownAt == now)
+
+    _ = try await server.client.news(
+        of: journey, rides: [3], readyAt: now - 60, from: request, alternatives: true, at: now)
+    question = try server.question(1)
+    #expect(question.rides.map(\.tripID) == [journey.legs[3].ride?.run.trip] && question.alternatives)
+    #expect(try ServiceTime(rfc3339: question.readyAt).instant == now - 60)
+}
+
 /// By the timetable the first ride ended long ago, but it can be late: it is asked for with the other one. The backend knows
 /// what leaves now for who waits after it.
 @Test func newsOfARideThatShouldHaveEnded() async throws {

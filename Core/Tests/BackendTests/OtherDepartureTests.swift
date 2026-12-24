@@ -209,7 +209,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
         if index == 3 {
             let ready = there + longer
             #expect(moved.changes[0].spare == other.departure.best.instant.timeIntervalSince(ready))
-            let question = moved.question(of: moved.rides, from: request, alternatives: true, at: there)
+            let question = moved.question(of: moved.rides, readyAt: there, from: request, alternatives: true)
             #expect(TimeInterval(question.rides[0].walkAfterS) == ready.timeIntervalSince(moved.legs[1].arrival.best.instant))
         }
         // Who changes their mind at once has not moved, but from the other stop it is a walk.

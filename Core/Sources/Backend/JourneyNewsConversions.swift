@@ -5,10 +5,10 @@ import os
 
 extension Journey {
     func question(
-        of left: [Int], from request: JourneyRequest, alternatives: Bool, at now: Date
+        of rides: [Int], readyAt: Date?, from request: JourneyRequest, alternatives: Bool
     ) -> Transitmesh_V1_RefreshItineraryRequest {
         .with {
-            $0.rides = left.compactMap { index in
+            $0.rides = rides.compactMap { index in
                 guard let ride = legs[index].ride else { return nil }
                 // Before the next ride, or the end.
                 let last = (legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count) - 1
@@ -24,12 +24,8 @@ extension Journey {
                     if case .stop(let stop) = legs[index].to.kind { $0.toStopID = stop.stop }
                 }
             }
-            // Never empty, which would say that the traveller is on board: the app does not know it, and somebody who
-            // waits for a late vehicle needs the other departures. What leaves more than an hour before the journey is
-            // no choice, and the server would look at all of it.
-            var earliest = max(now, departure.instant - 3600)
-            if case .departure(let asked) = request.time { earliest = max(earliest, asked) }
-            $0.readyAt = canBeAtStop(of: left[0], leaving: earliest).formatted(.iso8601)
+            // Empty for who is on board of the first ride.
+            $0.readyAt = readyAt?.formatted(.iso8601) ?? ""
             $0.to = request.destination.wire
             if let place = request.destinationPlace { $0.toPlace = place.wire }
             $0.alternatives = alternatives

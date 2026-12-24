@@ -50,7 +50,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     #expect(plan.journeys.contains { !$0.startsAtStop && $0.endsAtStop })
 
     // So does a refresh know that nobody has to walk from another pier of San Marco.
-    let refresh = journey.question(of: journey.rides, from: request, alternatives: true, at: journey.departure.instant - 60)
+    let refresh = journey.question(of: journey.rides, readyAt: journey.departure.instant, from: request, alternatives: true)
     #expect(refresh.toPlace == question.toPlace && refresh.to == question.to && refresh.rides.last?.walkAfterS == 0)
 }
 
