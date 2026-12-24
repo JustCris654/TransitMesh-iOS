@@ -72,9 +72,10 @@ extension Journey {
         rides.filter { legs[$0].ride?.isOver == false && now < legs[$0].arrival.best.instant + 6 * 3600 }
     }
 
-    /// Its last known arrival was two minutes ago. It can still be late: it is asked for until it `isOver`.
+    /// Its last known arrival was two minutes ago. It can still be late: it is asked for until it `isOver`. One that nobody can
+    /// take has no end: it is asked for with the ride before, to know what else leaves.
     package func shouldHaveEnded(_ ride: Int, at now: Date) -> Bool {
-        legs[ride].arrival.best.instant + RunState.liveLimit <= now
+        legs[ride].ride?.refusal == nil && legs[ride].arrival.best.instant + RunState.liveLimit <= now
     }
 
     /// When the traveller can be at the stop where a ride starts: for the first one, by leaving at `earliest`.
