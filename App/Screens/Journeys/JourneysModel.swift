@@ -138,7 +138,9 @@ final class JourneysModel {
             let plan = try await list(for: request)
             try check(query)
             (problem, settled) = (nil, query)
-            (earlier, later) = (.offered, .offered)
+            // What the traveller waits for goes on, from the new list.
+            if earlier != .loading { earlier = .offered }
+            if later != .loading { later = .offered }
             show(plan, for: request)
             if shown.flatMap(journey) == nil { shown = remaining.shownFirst(for: request)?.id }
         } catch is CancellationError {
@@ -191,7 +193,7 @@ final class JourneysModel {
     /// An answer for other options is not an answer. Who takes the old ones back asks again.
     private func forget() {
         (plan, request, problem, shown, settled, failed) = (nil, nil, nil, nil, nil, nil)
-        added = []
+        (added, earlier, later) = ([], .offered, .offered)
     }
 
     private func coordinate(of end: Route.End) async -> Coordinate? {
@@ -264,18 +266,21 @@ final class JourneysModel {
     func askMore(on side: JourneyPlan.Side) { set(.loading, on: side) }
 
     func loadMore(on side: JourneyPlan.Side) async {
-        guard more(on: side) == .loading, let request, let next = plan?.request(for: side, of: request) else { return }
         do {
-            let answer = try await backend.journeys(next)
-            try Task.checkCancellation()
-            guard let plan, self.request == request else { return }
-            let longer = plan.adding(answer)
-            let isLonger = longer.journeys.count > plan.journeys.count
-            if isLonger { added.append(side) }
-            // The list stays at its top when nothing comes over its first row.
-            if let first = plan.journeys.first?.id, longer.journeys.first?.id != first { scroll.addsRows(above: first) }
-            set(isLonger ? .offered : .ended, on: side)
-            show(longer, for: request)
+            while more(on: side) == .loading {
+                guard let request, let next = plan?.request(for: side, of: request) else { return set(.offered, on: side) }
+                let answer = try await backend.journeys(next)
+                try Task.checkCancellation()
+                // After an update in the meantime the list can end somewhere else.
+                guard let plan, self.request == request, plan.request(for: side, of: request) == next else { continue }
+                let longer = plan.adding(answer)
+                let isLonger = longer.journeys.count > plan.journeys.count
+                if isLonger { added.append(side) }
+                // The list stays at its top when nothing comes over its first row.
+                if let first = plan.journeys.first?.id, longer.journeys.first?.id != first { scroll.addsRows(above: first) }
+                set(isLonger ? .offered : .ended, on: side)
+                show(longer, for: request)
+            }
         } catch is CancellationError {
         } catch {
             set(.failed(error as? BackendError ?? .broken("\(error)")), on: side)
