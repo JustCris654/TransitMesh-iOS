@@ -21,6 +21,11 @@ import Testing
     play.pauses = [at("17:10:00")..<at("17:13:00")]
     #expect(play.run().ids.dropFirst(5) == ["at_stop", "arriving", "boarded", "next_off", "off_here", "arrived"])
 
+    // The same with the app awake and no position, as in the underground: the ride that nobody saw was not missed.
+    play.pauses = []
+    play.distort = { position, now in (at("16:54:00")..<at("17:13:00")).contains(now) ? nil : position }
+    #expect(play.run().ids == ["leave_now", "at_stop", "arriving", "boarded", "next_off", "off_here", "arrived"])
+
     // Still at home: there is nothing to ask.
     play = try busPlay(from: "16:35:00") { $0.stay(920).walk(0).ride(1) }
     play.pauses = [at("16:36:00")..<at("16:46:00")]

@@ -15,6 +15,7 @@ extension Guide {
         }
         let fix = Fix(coordinate: position.coordinate, accuracy: position.accuracy, at: position.measuredAt)
         if let last = trail.last, last.at >= fix.at { return }
+        let silence = fix.at.timeIntervalSince(trail.last?.at ?? phaseSince)
         let limit = phase == .walk || phase == .ready ? Settings.maxFootSpeed : Settings.maxVehicleSpeed
         if let last = trail.last, last.speedNeeded(to: fix) > limit {
             let agrees = doubtful.last.map { $0.speedNeeded(to: fix) <= Settings.maxVehicleSpeed } ?? false
@@ -31,6 +32,8 @@ extension Guide {
         doubtful = []
         origin = origin ?? fix.coordinate
         fastCount = isFast() ? fastCount + 1 : 0
+        // In the underground the app goes on without a position, and nobody saw the ride: as after a pause.
+        if silence > Settings.gap, isPastRide { placingSince = now }
         // Until the traveller is found, a position says nothing of the leg that they were on.
         if placingSince == nil { follow(fix) }
     }

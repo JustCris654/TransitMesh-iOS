@@ -6,9 +6,8 @@ import Foundation
 extension Guide {
     mutating func place(since start: Date) {
         if !hasSignal, seconds(since: start) < Settings.placeWithoutPosition { return }
-        let candidates = candidates
-        let best = candidates.map(\.score).min() ?? 0
-        let likely = candidates.filter { $0.score - best < Settings.placeClear }
+        let likely = likelyOnes
+        let best = likely.map(\.score).min() ?? 0
         // The earlier one leads to the later by itself. Only that they got off shows late: a ride must be about as likely as
         // what follows it.
         let chosen = likely.firstIndex { $0.placement.phase != .ride || $0.score - best < Settings.placeSame }
@@ -45,6 +44,29 @@ extension Guide {
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
         if isSameRide, before.1 == nil { (search, proposals) = (before.2, before.3) }
+    }
+
+    /// Whether somebody who comes to light after a while without a position, as from the underground, seems to have a ride
+    /// behind them that nobody saw to its end. Who is on it, also past their stop, is seen by the way that they go.
+    var isPastRide: Bool {
+        guard let ride = rideIndex, !isOnLinePastStop else { return false }
+        let likely = likelyOnes.map(\.placement)
+        let isAsBefore = likely.contains { $0.leg < ride || ($0.leg == ride && ($0.phase == .wait || isAboard)) }
+        return !isAsBefore && likely.contains { $0.leg > ride }
+    }
+
+    /// On the line of the vehicle under way, beyond the stop to get off at.
+    private var isOnLinePastStop: Bool {
+        guard isAboard, track.isExact, let fix else { return false }
+        let from = track.alightAlong + Settings.hereMax
+        let found = track.path.nearest(to: fix.coordinate, from: from, to: track.alightAlong + Settings.passedReach)
+        return found.beside <= Settings.besideLine && found.along > from
+    }
+
+    private var likelyOnes: [Candidate] {
+        let candidates = candidates
+        let best = candidates.map(\.score).min() ?? 0
+        return candidates.filter { $0.score - best < Settings.placeClear }
     }
 
     private struct Candidate {
