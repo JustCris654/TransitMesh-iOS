@@ -257,6 +257,7 @@ public struct LegEnd: Hashable, Codable, Sendable {
     }
 
     public var kind: Kind
+    /// Empty in the street.
     public var name: String
     public var coordinate: Coordinate
     /// Where the vehicle stops instead of at the platform of the timetable. Where it is on the map is not known.

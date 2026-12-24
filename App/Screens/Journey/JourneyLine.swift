@@ -484,10 +484,11 @@ private struct SharedRow: View {
     private var departure: some View {
         LegButton(index: index, journey: journey, model: model, spoken: spoken) {
             VStack(alignment: .leading, spacing: 6) {
-                StopText(name: leg.from.name, clock: leg.departure.best.clock)
+                // In the street there is nothing but the vehicle.
+                StopText(name: leg.from.placeName ?? kind, clock: leg.departure.best.clock)
                 FlowLayout {
                     Image(systemName: rental.mode.sharedSymbol)
-                    Text(verbatim: "\(kind), \(rental.systemName)")
+                    Text(verbatim: leg.from.placeName == nil ? rental.systemName : "\(kind), \(rental.systemName)")
                     OnMapMark(isShown: model.legOnMap == index)
                 }
                 Text(verbatim: "\(Texts.duration(.seconds(leg.minutes * 60))), \(Texts.distance(Double(leg.distance)))")
@@ -513,8 +514,11 @@ private struct SharedRow: View {
 
     private var arrival: some View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenEnd) {
-            StopText(name: leg.to.name, note: docks.map(Text.init(verbatim:)), clock: leg.arrival.best.clock)
-                .padding(.vertical, Rail.padding)
+            StopText(
+                name: leg.to.placeName ?? String(localized: "Lascia il mezzo"), note: docks.map(Text.init(verbatim:)),
+                clock: leg.arrival.best.clock
+            )
+            .padding(.vertical, Rail.padding)
         }
     }
 
@@ -546,13 +550,15 @@ private struct SharedRow: View {
 
     private var spoken: String {
         ([
-            kind, rental.systemName, String(localized: "da \(leg.from.name)"),
+            kind, rental.systemName, leg.from.placeName.map { String(localized: "da \($0)") },
             Texts.spokenDuration(minutes: leg.minutes), Texts.distance(Double(leg.distance)),
-        ] + facts).joined(separator: ", ")
+        ].compactMap(\.self) + facts).joined(separator: ", ")
     }
 
     private var spokenEnd: String {
-        [String(localized: "Lascia il mezzo a \(leg.to.name)"), leg.arrival.best.spokenClock, docks]
-            .compactMap(\.self).joined(separator: ", ")
+        [
+            leg.to.placeName.map { String(localized: "Lascia il mezzo a \($0)") } ?? String(localized: "Lascia il mezzo"),
+            leg.arrival.best.spokenClock, docks,
+        ].compactMap(\.self).joined(separator: ", ")
     }
 }

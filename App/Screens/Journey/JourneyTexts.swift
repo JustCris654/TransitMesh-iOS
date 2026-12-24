@@ -69,9 +69,9 @@ nonisolated extension Journey {
             case .ride(let ride): vehicle = ride.name
             case .shared(let rental): vehicle = "\(rental.mode.sharedName), \(rental.systemName)"
             }
-            add(leg.departure.best, leg.from.name)
-            lines.append(vehicle)
-            if !leg.endsAtDestination { add(leg.arrival.best, leg.to.name) }
+            add(leg.departure.best, leg.from.placeName ?? vehicle)
+            if leg.from.placeName != nil { lines.append(vehicle) }
+            if !leg.endsAtDestination { add(leg.arrival.best, leg.to.placeName ?? String(localized: "Lascia il mezzo")) }
         }
         if let arrival { add(arrival, end) }
         if let knownAt {
@@ -85,6 +85,11 @@ nonisolated extension Journey {
 nonisolated extension Leg {
     /// Of the journey: a shared vehicle can be left there. Its name is the one of the route, the backend has none.
     var endsAtDestination: Bool { to.kind == .requested }
+}
+
+nonisolated extension LegEnd {
+    /// `nil` in the street, where a shared vehicle is taken or left: only the vehicle is there.
+    var placeName: String? { kind == .street ? nil : name }
 }
 
 nonisolated extension Route.End {

@@ -123,7 +123,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - Walks: minutes and distance, on the map with a tap, and their steps in words. Under 100 metres, or when nothing has to be done, there are no steps to open.
 - "Altre partenze" of each ride (R 18): the ones that keep the connections first, and the first one after that, with the arrival that it costs. That there is none is said only when the server has answered so. One that keeps the connections takes the place of the ride, here and in the list. One that breaks them opens the search for the rest, from that stop, or from the start for who has not left yet.
 - **A clock of another day has its day next to it** ("domani 09:05"): the last departures of an evening are followed by those of the next morning. The same holds for a ride after midnight, for what comes after a tight change, and for the shared text.
-- Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site.
+- Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site. In the street there is no stop to name: where it stands is the vehicle ("Monopattino condiviso"), where it is left "Lascia il mezzo".
 - Alerts of the legs on top, once each. Sharing as text, without the position of the traveller: only the hour of the times, because it is read later.
 - Refreshes while open. The place for "Avvia" is kept free for live guidance.
 
