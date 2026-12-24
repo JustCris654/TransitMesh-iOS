@@ -5,6 +5,8 @@ extension EnvironmentValues {
     @Entry var isOnGlass = true
     /// Whether the panel is so low that only its bar can be seen.
     @Entry var isPanelLow = false
+    /// Of the page: the list and its bar.
+    @Entry var pageWidth: CGFloat = 0
 }
 
 /// The list of every page of the panel: the grouped one of the system, on the glass.
@@ -15,6 +17,7 @@ struct PanelList<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.isOnGlass) private var isOnGlass
     @State private var top: CGFloat = 0
+    @State private var width: CGFloat = 0
 
     var body: some View {
         List {
@@ -25,6 +28,12 @@ struct PanelList<Content: View>: View {
             $0.frame(in: .global).minY
         } action: {
             top = $0
+        }
+        .environment(\.pageWidth, width)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
         }
         .listSectionSpacing(.compact)
         .contentMargins(.top, 8, for: .scrollContent)

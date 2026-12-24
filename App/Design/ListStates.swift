@@ -135,9 +135,32 @@ struct AgeText: View {
     }
 }
 
-extension String {
-    /// The bar cuts it: the page says it again in full.
-    var isLongTitle: Bool { count > 28 }
+/// The title of a page again, as a row of its list, when the bar cuts it: its end is what tells two stops of the same
+/// street apart.
+struct CutTitle: View {
+    let title: String
+    /// What the list says of it, when that is not all.
+    var text: String?
+    /// Under it in the bar.
+    var detail = ""
+    /// Beside it in the bar.
+    var buttons = 0
+
+    @Environment(\.pageWidth) private var width
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if isCut { Text(text ?? title).font(.headline) }
+    }
+
+    /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66. Over
+    /// a detail the title is smaller, and it does not grow with the largest sizes of the text.
+    private var isCut: Bool {
+        let size = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(textSize, .xxLarge)))
+        let style = UIFont.preferredFont(forTextStyle: detail.isEmpty ? .headline : .subheadline, compatibleWith: size)
+        let font = UIFont.systemFont(ofSize: style.pointSize, weight: .semibold)
+        return width > 0 && title.size(withAttributes: [.font: font]).width > width - 88 - CGFloat(buttons) * 66
+    }
 }
 
 extension View {

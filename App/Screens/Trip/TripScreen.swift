@@ -8,7 +8,7 @@ struct TripScreen: View {
         PanelList {
             if let trip = model.trip, let content = model.content {
                 Section {
-                    TripHeader(line: trip.line, direction: title.isLongTitle ? direction : nil, content: content)
+                    TripHeader(line: trip.line, title: title, direction: direction, content: content)
                     if let failure = model.failure {
                         FailureRow(failure: failure, receivedAt: trip.receivedAt, retry: model.retry)
                     }
@@ -52,6 +52,8 @@ struct TripScreen: View {
 
 private struct TripHeader: View {
     let line: Line
+    /// Of the page.
+    let title: String
     let direction: String?
     let content: TripContent
 
@@ -59,7 +61,7 @@ private struct TripHeader: View {
         HStack(alignment: .firstTextBaseline) {
             LineBadge(line: line)
             VStack(alignment: .leading) {
-                if let direction { Text(direction).font(.headline) }
+                if let direction { CutTitle(title: title, text: direction) }
                 if let name = line.longName { Text(name) }
                 if let name = line.operatorName { Text(name).foregroundStyle(.secondary) }
                 if content.isTimetable { Text("Da orario, senza dati in tempo reale") }

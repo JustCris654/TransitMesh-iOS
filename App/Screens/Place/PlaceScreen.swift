@@ -9,8 +9,7 @@ struct PlaceScreen: View {
 
     var body: some View {
         PanelList {
-            // The bar cuts a long name, and its end is what tells two stops of the same street apart.
-            if model.name.isLongTitle { Text(model.name).font(.headline) }
+            CutTitle(title: model.name, detail: detail, buttons: 2)
             // Old rows that have all left say nothing any more.
             if let content = model.content, model.failure == nil && content.isRecent || !content.lines.isEmpty {
                 Section {

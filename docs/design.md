@@ -22,7 +22,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 - A page is a `PanelList` with a title, a subtitle and at most one menu at the right. No `ScrollView`: a list gives separators, swipes, keyboard and VoiceOver.
 - Two sections at most before the content that people came for. Several alerts are one row that opens.
-- A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name of more than 28 characters is also the first row, because the bar cuts its end.
+- A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name that the bar cuts is also the first row, because its end tells two stops of the same street apart. `CutTitle` measures it: beside two buttons a column has room for about 14 capital letters, a phone held upright for 20.
 - A page with data has `pageTitle`, not `navigationTitle`: while the updates fail, the subtitle becomes the age of the data. The row that explains the failure is at the top of the list, and a trip opens far below it.
 - **The search field is in the bar**, in the place of the title, as in the panel of Apple's maps: a low panel shows nothing else. It is the field of the system (`UISearchTextField`), because `searchable` puts it under the title or at the bottom of a phone. What is chosen or set often comes under it as one line of chips.
 - What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart. A low panel has the room of one bar, so there it is hidden.

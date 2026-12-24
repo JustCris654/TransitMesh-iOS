@@ -10,16 +10,15 @@ struct PointScreen: View {
 
     var body: some View {
         let end = name.end ?? end
+        let detail = [end.town(isFar: true), location.distance(to: end.coordinate).map(Texts.distance)].compactMap(\.self)
+            .joined(separator: " · ")
         PanelList {
-            if end.title.isLongTitle { Text(end.title).font(.headline) }
+            CutTitle(title: end.title, detail: detail)
             GoHereButton(end: end)
             LeaveFromHereButton(end: end)
         }
         .navigationTitle(end.title)
-        .navigationSubtitle(
-            [end.town(isFar: true), location.distance(to: end.coordinate).map(Texts.distance)].compactMap(\.self)
-                .joined(separator: " · ")
-        )
+        .navigationSubtitle(detail)
         .task {
             if case .point(let point, near: nil) = self.end { await name.find(at: point) }
         }
