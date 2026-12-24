@@ -86,6 +86,8 @@ final class JourneyModel {
             let news = try await backend.news(of: journey, from: open.request, alternatives: asksOthers, at: asked)
             try Task.checkCancellation()
             failure = nil
+            // The server answers again: the departure that it did not give can be taken now.
+            if case .failed = choice { choice = nil }
             // The journey is over.
             guard let news else { return nil }
             receivedAt = asked
