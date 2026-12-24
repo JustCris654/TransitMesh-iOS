@@ -70,12 +70,13 @@ extension Guide {
         return journey.legs[index].arrival.best.instant + (isShifted ? progress.lag : 0)
     }
 
-    /// Only the traveller knows whether they are on the ride: past the stop but not on the move yet, or long after the
-    /// departure without a signal.
+    /// Only the traveller knows whether they are on the ride: past the stop but not on the move yet, or without a signal long
+    /// after the departure, and after they said that they still wait.
     var isAboardUnknown: Bool {
         guard let index = rideIndex, !isAboard else { return false }
         let isPastStop = phase == .board && isOnLine && (progress.along ?? 0) - track.boardAlong >= Settings.boarded
-        return isPastStop || (!hasSignal && now >= departure(of: index) + Settings.goneAfter)
+        let waits = phase == .wait ? atStopSince ?? .distantPast : .distantPast
+        return isPastStop || (!hasSignal && now >= max(departure(of: index), waits) + Settings.goneAfter)
     }
 
     /// "Aspetto il prossimo", for a ride that has left without them.

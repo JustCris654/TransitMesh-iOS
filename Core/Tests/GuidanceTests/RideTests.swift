@@ -150,6 +150,12 @@ extension Plan {
     }
     #expect(waiting.ride.departure.instant == at("16:35:00") && waiting.minutes == nil && waiting.givenUp == nil)
     #expect(waiting.otherWays == .nothingFound && guide.loss == nil)
+    // Without a signal the guide has to ask. The answer counts for as long as it has waited to ask.
+    var unseen = play
+    unseen.distort = { position, now in now > at("16:36:00") ? nil : position }
+    #expect(unseen.run(until: at("16:41:00")).guide.screen.answers == [.aboard, .stillAtStop])
+    unseen.taps = [(at("16:41:00"), .tap(Answer.stillAtStop.tap))]
+    #expect(unseen.run(until: at("16:45:00")).guide.screen.answers == [.aboard])
 
     // Only its vehicle beyond the stop does it.
     play.traveller = Traveller(play.plan, from: play.start).stay(150).walk(0).stay(900)
