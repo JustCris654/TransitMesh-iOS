@@ -28,7 +28,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart. A low panel has the room of one bar, so there it is hidden.
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
 - Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures, journeys and stops of a trip. Ours: there a time is at the right edge, and an arrow on each row would take its place.
-- A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time. A small choice, such as a time, is a popover next to its button where there is room ([HIG Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers)).
+- A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time. A small choice, such as a time, is a popover next to its button where there is room ([HIG Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers)), and elsewhere a sheet of the page.
 - Nothing to show: `ContentUnavailableView` through `Notice`. Loading: rows of the final shape, redacted.
 
 ## Filters and choices

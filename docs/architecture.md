@@ -124,7 +124,7 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 **One window.** Two stops side by side on an iPad would be natural, but the open pages, the area of the map and the height of the journeys are one key each in UserDefaults: two windows would overwrite each other. So there is one `Router`, which `App` keeps because Command-F needs it.
 
-**Nothing is presented from `RootView` or from the map.** The sheet is always up, and one view presents one thing: an alert from there takes the sheet away, and it never comes back. What a button over the map wants to say is presented by the panel (`explainsPosition`).
+**Nothing is presented from `RootView` or from the map.** The sheet is always up, and one view presents one thing: an alert from there takes the sheet away, and it never comes back. What a button over the map wants to say is presented by the panel (`explainsPosition`). A popover of the column must stay one in a narrow window (`presentationCompactAdaptation(.popover)`): when it turned into a sheet, the panel did not come, and only the map was left.
 
 Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region; the title style is set on every page.
 

@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// Wheels for a day and a time, over the page. Nothing is searched until they are confirmed.
+/// Wheels for a day and a time, over the page or next to their button. Nothing is searched until they are confirmed.
 struct TimeSheet: View {
     let title: LocalizedStringKey
     @Binding var date: Date
@@ -30,7 +30,6 @@ struct TimeSheet: View {
         }
         .frame(minWidth: 320, minHeight: 280)
         .presentationDetents([.medium])
-        .presentationCompactAdaptation(.sheet)
     }
 }
 

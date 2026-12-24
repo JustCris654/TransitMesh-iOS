@@ -5,12 +5,14 @@ struct JourneysScreen: View {
     @Bindable var model: JourneysModel
     @Environment(Router.self) private var router
     @State private var id = UUID()
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         PanelList {
             Section {
                 EndsRow(route: model.route, positionDetail: positionDetail)
-                ChoicesRow(model: model, sheet: sheet, chooseTime: show)
+                ChoicesRow(model: model, wheels: sheet.only { $0 != .options && hasRoom }, chooseTime: show)
             }
             results
         }
@@ -25,7 +27,13 @@ struct JourneysScreen: View {
         }
         .onAppear { model.views.append(id) }
         .onDisappear { model.views.removeAll { $0 == id } }
-        .sheet(isPresented: sheet.shows(.options)) { OptionsSheet(preferences: model.preferences) }
+        .sheet(item: sheet.only { $0 == .options || !hasRoom }) { sheet in
+            if sheet == .options {
+                OptionsSheet(preferences: model.preferences)
+            } else {
+                TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
+            }
+        }
         .whileVisible { model.tick() }
         .whileVisible(id: model.query) { await model.search() }
         .whileVisible(id: model.earlier) { await load(.earlier) }
@@ -35,6 +43,10 @@ struct JourneysScreen: View {
             if case .journey(let open) = page { model.showOnMap(open.journey.id) }
         }
     }
+
+    /// For the wheels next to their button. Elsewhere they are a sheet, and of the page: with large text a phone on its side
+    /// has no place for the row of the button, and a row that the list does not make presents nothing.
+    private var hasRoom: Bool { width == .regular && height == .regular }
 
     private var sheet: Binding<JourneysModel.Sheet?> {
         Binding {
@@ -302,11 +314,10 @@ nonisolated extension Route.End {
 
 /// When, and how: what is on is in the text of the button.
 private struct ChoicesRow: View {
-    @Bindable var model: JourneysModel
-    let sheet: Binding<JourneysModel.Sheet?>
+    let model: JourneysModel
+    /// Open next to the button of the time.
+    let wheels: Binding<JourneysModel.Sheet?>
     let chooseTime: (JourneyRequest.Time) -> Void
-    /// Confirmed on the wheels, for when they are gone: the new time makes this page again.
-    @State private var chosenTime: JourneyRequest.Time?
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -338,20 +349,11 @@ private struct ChoicesRow: View {
         } label: {
             label(model.time.text(from: model.now), symbol: "clock", opensMenu: true)
         }
-        // Next to its button where there is room, a sheet on a phone.
-        .popover(isPresented: sheet.shows(.departure)) {
-            TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(draft) }.onDisappear(perform: closed)
+        .popover(item: wheels) {
+            TimeWheels(model: model, isArrival: $0 == .arrival, choose: chooseTime)
+                // In a window that gets narrow the panel becomes a sheet: a popover that became one too would keep it away.
+                .presentationCompactAdaptation(.popover)
         }
-        .popover(isPresented: sheet.shows(.arrival)) {
-            TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(draft) }.onDisappear(perform: closed)
-        }
-    }
-
-    /// While the wheels are open their time can go by: then they show the present one.
-    private var draft: Date { max(model.draft, .now) }
-
-    private func closed() {
-        if let chosenTime { chooseTime(chosenTime) }
     }
 
     private var options: some View {
@@ -396,12 +398,31 @@ private struct ChoicesRow: View {
     }
 }
 
+/// The wheels for a departure or for an arrival.
+private struct TimeWheels: View {
+    @Bindable var model: JourneysModel
+    let isArrival: Bool
+    let choose: (JourneyRequest.Time) -> Void
+    /// Confirmed, for when the wheels are gone: the new time makes the page again.
+    @State private var chosen: JourneyRequest.Time?
+
+    var body: some View {
+        TimeSheet(title: isArrival ? "Arriva entro" : "Parti alle", date: $model.draft) {
+            // While the wheels are open their time can go by: then they show the present one.
+            let date = max(model.draft, .now)
+            chosen = isArrival ? .arrival(date) : .departure(date)
+        }
+        .onDisappear { if let chosen { choose(chosen) } }
+    }
+}
+
 extension Binding<JourneysModel.Sheet?> {
-    fileprivate func shows(_ sheet: JourneysModel.Sheet) -> Binding<Bool> {
-        Binding<Bool> {
-            wrappedValue == sheet
-        } set: { isShown in
-            if !isShown, wrappedValue == sheet { wrappedValue = nil }
+    /// `nil` for the sheets that are shown somewhere else. Only who shows one can close it.
+    fileprivate func only(_ isHere: @escaping (JourneysModel.Sheet) -> Bool) -> Self {
+        Self {
+            wrappedValue.flatMap { isHere($0) ? $0 : nil }
+        } set: { sheet in
+            if wrappedValue.map(isHere) == true { wrappedValue = sheet }
         }
     }
 }
