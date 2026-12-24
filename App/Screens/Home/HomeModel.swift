@@ -219,14 +219,15 @@ final class HomeModel {
             let point = position.coordinate
             askedFrom = position
             found.center = point
-            nearest = try await store.places(in: Area(around: point, reach: 1000))
+            (nearest, found.isWhole) = try await store.places(in: Area(around: point, reach: 1000))
             if nearest.isEmpty {
-                nearest = Array(try await store.places(in: Area(around: point, reach: 5000)).prefix(3))
+                (nearest, found.isWhole) = try await store.places(in: Area(around: point, reach: 5000))
+                nearest = Array(nearest.prefix(3))
                 found.isFar = true
             }
         case .area(let area):
             found.center = area.center
-            nearest = try await store.places(in: area)
+            (nearest, found.isWhole) = try await store.places(in: area)
         case .favorites(let stops):
             found.items = stops.map { stop in
                 HomePlaces.Item(place: saved.found[stop.id] ?? Place(stop), isGone: saved.gone.contains(stop.id))

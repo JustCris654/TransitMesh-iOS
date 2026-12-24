@@ -55,7 +55,7 @@ private func onlyFile(in folder: URL) throws -> URL {
     let server = FakeServer(
         .recorded("places-1"), .recorded("places-2"), .recorded("places-1"), .recorded("places-2"), .failure(.timedOut))
     let around = Area(around: merano.center, reach: 500)
-    let places = try await PlaceStore(client: server.client, folder: folder).places(in: around)
+    let places = try await PlaceStore(client: server.client, folder: folder).places(in: around).places
     let distances = places.map { $0.coordinate.distance(to: merano.center) }
     #expect(places.count > 5)
     #expect(distances == distances.sorted())
@@ -65,9 +65,9 @@ private func onlyFile(in folder: URL) throws -> URL {
     let date = Date(timeIntervalSinceNow: -8 * 24 * 3600)
     try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: onlyFile(in: folder).path())
     let relaunched = PlaceStore(client: server.client, folder: folder)
-    #expect(try await relaunched.places(in: around) == places)
+    #expect(try await relaunched.places(in: around).places == places)
     while await relaunched.saved(cell)?.isFresh != true { try await Task.sleep(for: .milliseconds(1)) }
-    #expect(try await relaunched.places(in: around) == places)
+    #expect(try await relaunched.places(in: around).places == places)
     #expect(server.methods.count == 4)
 
     // Where a cell is missing nothing is said: the nearest place could be in it.
@@ -76,12 +76,12 @@ private func onlyFile(in folder: URL) throws -> URL {
     }
 }
 
-@Test func anAnswerWithoutSomeFeedsIsNotFresh() async throws {
+@Test(.timeLimit(.minutes(1))) func anAnswerWithoutSomeFeedsIsNotFresh() async throws {
     let folder = newFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     var answer: Transitmesh_V1_ListPlacesInBboxResponse = try await message(recorded: "places-2")
     answer.unavailableFeeds = ["actv-aut"]
-    let server = FakeServer(.message(answer))
+    let server = FakeServer(.message(answer), .recorded("places-2"))
     let store = PlaceStore(client: server.client, folder: folder)
     let places = try await store.load(cell)
     #expect(!places.isEmpty)
@@ -91,6 +91,12 @@ private func onlyFile(in folder: URL) throws -> URL {
         #expect(saved.places == places)
         #expect(!saved.isFresh)
     }
+
+    // A place that is not in the list can be one of those that are missing, until the feed is back.
+    let around = Area(around: merano.center, reach: 500)
+    #expect(try await !store.places(in: around).isWhole)
+    while try await !store.places(in: around).isWhole { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(server.methods.count == 2)
 }
 
 @Test func aBrokenFileIsAskedAgain() async throws {

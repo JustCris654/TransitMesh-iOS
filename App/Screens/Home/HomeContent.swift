@@ -23,6 +23,8 @@ nonisolated struct HomePlaces: Hashable, Codable {
     var hasMore = false
     /// Nothing is near: these are the first ones further away.
     var isFar = false
+    /// `false`: the server ran without the stops of some operators, and one of them could be nearer.
+    var isWhole = true
     /// Where the list was made.
     var center: Coordinate?
 }

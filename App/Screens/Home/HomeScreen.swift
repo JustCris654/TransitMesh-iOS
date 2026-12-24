@@ -91,6 +91,14 @@ private struct HomeList: View {
                     }
                 }
                 ForEach(content.gaps, id: \.self) { GapRow(gap: $0, feedNames: model.feedNames) }
+                // Only next to words that say there is none: the missing operators can be of another region.
+                if !places.isWhole, places.isFar || places.items.isEmpty {
+                    Label {
+                        Text("Ora mancano le fermate di alcuni operatori")
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
+                    }
+                }
                 if places.isFar, !places.items.isEmpty { Text("Nessuna fermata a meno di 1 km. Le più vicine:") }
             }
             ForEach(content.groups) { PlaceSection(group: $0, model: model) }
