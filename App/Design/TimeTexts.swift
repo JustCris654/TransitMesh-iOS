@@ -82,19 +82,17 @@ nonisolated enum Texts {
     }
 
     /// "80 m", "1,2 km".
-    static func distance(_ metres: Double) -> String {
-        measured(metres).formatted(.measurement(width: .abbreviated, usage: .road))
+    static func distance(_ metres: Double) -> String { distance(metres, isSpoken: false) }
+
+    /// "80 metri" for VoiceOver.
+    static func distance(_ metres: Double, isSpoken: Bool) -> String {
+        // From 900 metres the system writes "0,95 km".
+        Measurement<UnitLength>(value: 900..<1000 ~= metres ? 1000 : metres, unit: .meters)
+            .formatted(.measurement(width: isSpoken ? .wide : .abbreviated, usage: .road))
     }
 
     /// "a 80 metri".
-    static func spokenDistance(_ metres: Double) -> String {
-        String(localized: "a \(measured(metres).formatted(.measurement(width: .wide, usage: .road)))")
-    }
-
-    /// From 900 metres the system writes "0,95 km".
-    private static func measured(_ metres: Double) -> Measurement<UnitLength> {
-        Measurement(value: 900..<1000 ~= metres ? 1000 : metres, unit: .meters)
-    }
+    static func spokenDistance(_ metres: Double) -> String { String(localized: "a \(distance(metres, isSpoken: true))") }
 
     /// "adesso", "40 s fa", "3 min fa", "2 h fa", and "2 ore fa" for VoiceOver, which reads the letters of the others.
     /// Never a clock: the one of the phone can be another than that of the stop. Seconds in tens: a number that runs asks

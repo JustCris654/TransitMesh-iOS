@@ -49,7 +49,7 @@ nonisolated extension Leg {
         for (index, step) in steps.enumerated() {
             // The stop is in the row after the steps: that the walk ends there is no news.
             if step.action == .arrive, step.side == nil, texts.isEmpty { continue }
-            texts.append(step.parts.joined(separator: " "))
+            texts.append(step.text())
             distance += step.distance
             pushed += self.pushed(from: step.start, to: index + 1 < steps.count ? steps[index + 1].start : path.count - 1)
             // Too short to look at the phone again before the next one. More than three nobody remembers.
@@ -66,8 +66,9 @@ nonisolated extension Leg {
 }
 
 nonisolated extension WalkStep {
-    /// Of a sentence without a capital, because it can come after "poi".
-    fileprivate var parts: [String] {
+    /// Without a capital, because it can come after "poi". `isShort`: only what to do, not along which street.
+    func text(isShort: Bool = false) -> String {
+        let along = isShort ? nil : along
         let parts: [String?] =
             switch action {
             case .depart where way == .steps: [String(localized: "prendi le scale")]
@@ -76,17 +77,20 @@ nonisolated extension WalkStep {
             case .carryOn: [String(localized: "prosegui"), slightSide ?? side, along]
             case .cross:
                 [
-                    String(localized: "attraversa"), side, crossedStreet ?? String(localized: "la strada"),
+                    String(localized: "attraversa"), side,
+                    (isShort ? nil : crossedStreet) ?? String(localized: "la strada"),
                     hasTrafficLights ? String(localized: "al semaforo") : nil,
-                ] + (name == nil || name == crossedStreet ? [] : [String(localized: "e prosegui"), along])
+                ] + (isShort || name == nil || name == crossedStreet ? [] : [String(localized: "e prosegui"), along])
             case .roundabout: [String(localized: "alla rotonda"), turn, along]
             case .stairs: [String(localized: "prendi le scale"), side, along]
             case .elevator: [String(localized: "prendi l'ascensore"), side]
+            case .bridge where !isShort && name?.hasPrefix("Ponte ") == true:
+                [String(localized: "passa il \(name ?? "")"), side]
             case .bridge: [String(localized: "passa il ponte pedonale"), side, along]
             case .underpass: [String(localized: "prendi il sottopasso"), side, along]
             case .arrive: [side.map { String(localized: "arrivi: è \($0)") } ?? String(localized: "arrivi")]
             }
-        return parts.compactMap(\.self)
+        return parts.compactMap(\.self).joined(separator: " ")
     }
 
     private var turn: String {
