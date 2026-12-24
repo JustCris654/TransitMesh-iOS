@@ -15,10 +15,15 @@ public struct Coordinate: Hashable, Codable, Sendable {
 
     /// Metres in a straight line. Exact enough for the size of a region.
     public func distance(to other: Coordinate) -> Double {
-        let middle = (latitude + other.latitude) / 2 * .pi / 180
-        let north = (other.latitude - latitude) * Self.metresPerDegree
-        let east = (other.longitude - longitude) * Self.metresPerDegree * cos(middle)
+        let (east, north) = metres(to: other)
         return (north * north + east * east).squareRoot()
+    }
+
+    func metres(to other: Coordinate) -> (east: Double, north: Double) {
+        let middle = (latitude + other.latitude) / 2 * .pi / 180
+        return (
+            (other.longitude - longitude) * Self.metresPerDegree * cos(middle), (other.latitude - latitude) * Self.metresPerDegree
+        )
     }
 }
 

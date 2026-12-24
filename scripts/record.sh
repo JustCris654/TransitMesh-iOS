@@ -80,6 +80,15 @@ record trip mobility MobilityService GetTrip "$(<"$work/trip")"
 
 record vehicles realtime RealtimeService ListVehiclePositions \
     'bbox { min_lon: 12.31 min_lat: 45.41 max_lon: 12.37 max_lat: 45.445 } page_size: 5000'
+# The run of the first boat, the others of its line, and the names of all the lines.
+perl -ne '
+    $field{$1} = $2 if /^  (feed_id|route_id|trip_id|service_date): (.*)/;
+    if (/^}/) { if ($field{trip_id} && $field{feed_id} =~ /actv-nav/) { print map("$_: $field{$_}\n", sort keys %field); exit } %field = () }
+    ' "$work/vehicles.txt" >"$work/first"
+[[ -s "$work/first" ]] || { echo "vehicles: no boat has a run"; exit 1; }
+record trip-followed mobility MobilityService GetTrip "$(grep -v route_id "$work/first" | sed 's/^service_date/date/')"
+record vehicles-of-line realtime RealtimeService ListVehiclePositions "$(grep -E 'feed_id|route_id' "$work/first") page_size: 5000"
+record lines mobility MobilityService ListRoutes 'feed_id: "actv-nav" page_size: 1000'
 
 # By shared bicycle to the station of Senigallia, then by train to Ancona.
 record journey-shared planner PlannerService Plan 'from { lat: 43.7096 lon: 13.2099 } to { lat: 43.607 lon: 13.497 }

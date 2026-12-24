@@ -141,6 +141,22 @@ public struct BackendClient: Sendable {
         return try Trip(answer, run: run)
     }
 
+    /// All the lines of a feed, for data that have only their ids.
+    @concurrent
+    public func lines(of feed: String) async throws -> [Line] {
+        let lines = try await pages { token in
+            let answer: Transitmesh_V1_ListRoutesResponse = try await call(
+                "MobilityService/ListRoutes",
+                Transitmesh_V1_ListRoutesRequest.with {
+                    $0.feedID = feed
+                    $0.pageSize = 1000
+                    $0.pageToken = token
+                })
+            return (answer.routes, answer.nextPageToken)
+        }
+        return try answered(lines, Line.init)
+    }
+
     @concurrent
     public func journeys(_ request: JourneyRequest) async throws -> JourneyPlan {
         try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20))

@@ -150,29 +150,34 @@ extension Leg {
 
 extension Trip {
     /// The part of `path` between two calls.
-    ///
-    /// A line can pass twice at one place, or go back along the same road: so the points of all the calls are looked for
-    /// together, each one not before that of the call before it, and all as near as possible to their stops.
     func path(from board: Int, to alight: Int) -> [Coordinate] {
-        // For each call and each point: which point to take, up to that one.
+        let points = path.points(of: calls.map(\.stop.coordinate))
+        guard !points.isEmpty, points[board] < points[alight] else { return calls[board...alight].map(\.stop.coordinate) }
+        return Array(path[points[board]...points[alight]])
+    }
+}
+
+extension [Coordinate] {
+    /// The points of a line where its stops are.
+    ///
+    /// A line can pass twice at one place, or go back along the same road: so the points of all the stops are looked for
+    /// together, each one not before that of the stop before it, and all as near as possible to their stops.
+    func points(of stops: [Coordinate]) -> [Int] {
+        // For each stop and each point: which point to take, up to that one.
         var choices: [[Int32]] = []
-        var sums = [Double](repeating: 0, count: path.count)
-        for call in calls {
+        var sums = [Double](repeating: 0, count: count)
+        for stop in stops {
             var best = (sum: Double.infinity, point: Int32(0))
             choices.append(
-                path.indices.map { index in
-                    let sum = sums[index] + call.stop.coordinate.distance(to: path[index])
+                indices.map { index in
+                    let sum = sums[index] + stop.distance(to: self[index])
                     if sum < best.sum { best = (sum, Int32(index)) }
                     sums[index] = best.sum
                     return best.point
                 })
         }
         var points: [Int] = []
-        for choice in choices.reversed() where !path.isEmpty {
-            points.append(Int(choice[points.last ?? path.count - 1]))
-        }
-        points.reverse()
-        guard !points.isEmpty, points[board] < points[alight] else { return calls[board...alight].map(\.stop.coordinate) }
-        return Array(path[points[board]...points[alight]])
+        for choice in choices.reversed() where !isEmpty { points.append(Int(choice[points.last ?? count - 1])) }
+        return points.reversed()
     }
 }
