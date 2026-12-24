@@ -148,7 +148,14 @@ nonisolated extension Journey {
         if hasLeft { states.append(.left) }
         if let text = obstacleText(\.name) { states.append(.broken(text)) }
         if let tight = changes.filter({ $0.verdict == .tight }).min(by: { $0.spare < $1.spare }) {
-            states.append(.tightChange(String(localized: "Cambio stretto: \(tight.minutes)")))
+            // Eight minutes do not look tight to who does not know that five of them are on foot.
+            let (minutes, walk) = minutes(of: tight)
+            let text =
+                walk == 0
+                ? String(localized: "\(minutes) min")
+                : walk < minutes
+                    ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min, tutti a piedi")
+            states.append(.tightChange(String(localized: "Cambio stretto: \(text)")))
         }
         if let ride = doubtfulRide(at: now) {
             let isFirst = legs[..<ride].allSatisfy { $0.ride == nil }
@@ -174,6 +181,15 @@ nonisolated extension Journey {
         }
     }
 
+    /// As the clocks of the page say, and how many of them are on foot.
+    func minutes(of change: Change) -> (all: Int, walk: Int) {
+        let before = legs[..<change.ride].lastIndex { $0.ride != nil } ?? 0
+        return (
+            legs[change.ride].departure.best.minutes(from: legs[before].arrival.best),
+            legs[before..<change.ride].filter { $0.mode == .walk }.map(\.minutes).reduce(0, +)
+        )
+    }
+
     /// The position in `legs` of the ride that the traveller may have missed, for as long as it helps to say so: after a
     /// quarter of an hour they know.
     func doubtfulRide(at now: Date) -> Int? {
@@ -181,16 +197,6 @@ nonisolated extension Journey {
             let leg = legs[index]
             return now < min(leg.arrival.best.instant, leg.departure.best.instant + 900) ? index : nil
         }
-    }
-}
-
-nonisolated extension Journey.Change {
-    /// "8 min, 5 a piedi": eight minutes do not look tight to who does not know that five of them are on foot.
-    var minutes: String {
-        let (minutes, walk) = (Int((available / 60).rounded(.down)), Int((walking / 60).rounded()))
-        if walk == 0 { return String(localized: "\(minutes) min") }
-        return walk < minutes
-            ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min, tutti a piedi")
     }
 }
 

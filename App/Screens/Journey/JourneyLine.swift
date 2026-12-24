@@ -310,7 +310,7 @@ private struct WalkRow: View {
                     if let change { ChangeText(change: change, model: model) }
                     FlowLayout {
                         Image(systemName: "figure.walk")
-                        Text("\(leg.minutes) min a piedi")
+                        Text(leg.minutes > 0 ? "\(leg.minutes) min a piedi" : "A piedi")
                         Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
                         OnMapMark(isShown: model.legOnMap == index)
                     }
@@ -327,7 +327,9 @@ private struct WalkRow: View {
     }
 
     private func spoken(_ change: Journey.Change?) -> String {
-        let walk = String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi")
+        let walk =
+            leg.minutes > 0
+            ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
         return ((change.map { $0.lines(in: model.journey, now: model.now) } ?? []) + [walk, distance]).joined(separator: ", ")
     }
@@ -374,7 +376,7 @@ private struct ChangeText: View {
 
 nonisolated extension Journey.Change {
     fileprivate func lines(in journey: Journey, now: Date) -> [String] {
-        let minutes = Int((available / 60).rounded(.down))
+        let minutes = journey.minutes(of: self).all
         switch verdict {
         case .safe: return [String(localized: "Cambio: \(minutes) min")]
         case .tight: return [String(localized: "Cambio stretto: \(minutes) min")] + next(in: journey, now: now)
