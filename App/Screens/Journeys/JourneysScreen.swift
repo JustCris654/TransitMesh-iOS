@@ -16,7 +16,7 @@ struct JourneysScreen: View {
             .onDisappear { model.views.removeAll { $0 == id } }
             .sheet(item: sheet.only { $0 == .options || !hasRoom }) { sheet in
                 if sheet == .options {
-                    OptionsSheet(preferences: model.preferences, feedNames: model.feedNames)
+                    OptionsSheet(model: model)
                 } else {
                     TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
                 }

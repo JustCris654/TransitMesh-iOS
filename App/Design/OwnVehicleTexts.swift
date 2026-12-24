@@ -72,12 +72,19 @@ nonisolated extension Parking {
 }
 
 nonisolated extension ParkedVehicle {
-    /// "La tua bici è a Bici Park Mestre, dalle 08:12".
+    /// "La tua bici è a Bici Park Mestre, dalle 08:12". Or "sarà", for who has said it before they set out.
     func text(at now: Date) -> String {
         let start = mode.ownName.asSentence
+        let isThere = since.instant <= now
         let place =
-            self.name.map { String(localized: "\(start) è a \($0)") }
-            ?? stop.map { String(localized: "\(start) è vicino a \($0)") } ?? String(localized: "\(start) è parcheggiata")
+            if let name {
+                isThere ? String(localized: "\(start) è a \(name)") : String(localized: "\(start) sarà a \(name)")
+            } else if let stop {
+                isThere
+                    ? String(localized: "\(start) è vicino a \(stop)") : String(localized: "\(start) sarà vicino a \(stop)")
+            } else {
+                String(localized: "\(start) non è con te")
+            }
         return "\(place), \(moment(from: now))"
     }
 
@@ -91,6 +98,7 @@ nonisolated extension ParkedVehicle {
         return switch days {
         case 0: String(localized: "dalle \(since.clock)")
         case 1: String(localized: "da ieri alle \(since.clock)")
+        case -1: String(localized: "da domani alle \(since.clock)")
         default: String(localized: "da \(since.date(from: now, withWeekday: true)) alle \(since.clock)")
         }
     }

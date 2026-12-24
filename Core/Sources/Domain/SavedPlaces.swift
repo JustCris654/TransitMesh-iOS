@@ -85,6 +85,10 @@ public struct SavedPlaces: Hashable, Codable, Sendable {
 
     public init() {}
 
+    /// The own vehicle, when it stands somewhere at `date`. The traveller can say it before they set out: until they have
+    /// left it there it is with them.
+    public func parked(at date: Date) -> ParkedVehicle? { parked.flatMap { $0.since.instant <= date ? $0 : nil } }
+
     /// Whether any platform of the place is a favourite.
     public func isFavorite(_ place: Place) -> Bool {
         favorites.contains(where: place.holds)

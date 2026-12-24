@@ -3,18 +3,20 @@ import SwiftUI
 
 /// The options of every search, over the journeys. They count when it closes: any number of changes is one search.
 struct OptionsSheet: View {
-    let preferences: Preferences
-    let feedNames: FeedNames
+    let model: JourneysModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            PanelList { OptionsForm(preferences: preferences, feedNames: feedNames) }
-                .navigationTitle("Opzioni")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { dismiss() } }
-                }
+            // Not by the clock of the model, which would make an open menu again.
+            PanelList {
+                OptionsForm(preferences: model.preferences, feedNames: model.feedNames, parked: model.parked(at: .now))
+            }
+            .navigationTitle("Opzioni")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { dismiss() } }
+            }
         }
         // Full, so that all of them are in sight: the system makes such a sheet opaque.
         .environment(\.isOnGlass, false)
@@ -25,10 +27,12 @@ struct OptionsSheet: View {
 struct OptionsForm: View {
     @Bindable var preferences: Preferences
     let feedNames: FeedNames
+    /// The own vehicle that is not with the traveller when they search.
+    let parked: ParkedVehicle?
 
     var body: some View {
         if let vehicles = feedNames.ownVehicles, !vehicles.isEmpty {
-            OwnVehicleSection(preferences: preferences, vehicles: vehicles)
+            OwnVehicleSection(preferences: preferences, vehicles: vehicles, parked: parked)
         }
         Section("Mezzi") {
             ForEach(Mode.transit, id: \.self) { mode in
@@ -68,6 +72,7 @@ struct OptionsForm: View {
 private struct OwnVehicleSection: View {
     @Bindable var preferences: Preferences
     let vehicles: [Mode: Set<OwnVehicle.Use>]
+    let parked: ParkedVehicle?
     @Environment(SavedPlacesModel.self) private var saved
 
     var body: some View {
@@ -81,15 +86,14 @@ private struct OwnVehicleSection: View {
                 ForEach(Mode.own.filter { vehicles[$0] != nil }, id: \.self) { Text($0.ownKind).tag(Mode?.some($0)) }
             }
             .tint(.quiet)
-            if let own = preferences.options.own, let uses = vehicles[own.mode] {
-                let isParked = saved.places.parked?.mode == own.mode
+            if let own = preferences.options.own, let possible = vehicles[own.mode] {
+                let isParked = parked?.mode == own.mode
+                // From where it stands it goes on no ride.
+                let uses = isParked ? possible.subtracting([.onBoard]) : possible
                 ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
-                    // From where it stands it goes on no ride.
-                    if !isParked || use != .onBoard {
-                        Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
-                    }
+                    Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
                 }
-                if own.uses != [.wholeWay] {
+                if !own.uses.intersection(uses).isSubset(of: [.wholeWay]) {
                     Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
                         ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
                     }
@@ -129,7 +133,7 @@ extension Binding<JourneyOptions> {
         }
     }
 
-    /// Without the last use there is no vehicle.
+    /// Without the last one of `uses`, those that can be seen, there is no vehicle.
     fileprivate func has(_ use: OwnVehicle.Use, of uses: Set<OwnVehicle.Use>) -> Binding<Bool> {
         Binding<Bool> {
             wrappedValue.own?.uses.contains(use) == true

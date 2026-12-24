@@ -58,6 +58,26 @@
       }
     },
     "%@ prima" : {},
+    "%@ sarà a %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ sarà a %2$@"
+          }
+        }
+      }
+    },
+    "%@ sarà vicino a %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ sarà vicino a %2$@"
+          }
+        }
+      }
+    },
     "%@ è a %@" : {
       "localizations" : {
         "it" : {
@@ -68,7 +88,6 @@
         }
       }
     },
-    "%@ è parcheggiata" : {},
     "%@ è vicino a %@" : {
       "localizations" : {
         "it" : {
@@ -908,6 +927,7 @@
         }
       }
     },
+    "da domani alle %@" : {},
     "da ieri alle %@" : {},
     "da orario" : {},
     "da scegliere" : {},

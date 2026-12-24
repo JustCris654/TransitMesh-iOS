@@ -111,18 +111,19 @@ final class JourneysModel {
     /// The options of the traveller, without what the server cannot do, and with where their own vehicle is.
     var wanted: JourneyOptions {
         var options = feedNames.possible(preferences.options)
-        let known: ParkedVehicle?
-        switch route.vehicle {
-        case .leftBehind:
-            options.own = nil
-            known = nil
-        case .parked(let parked): known = parked
-        // The traveller can say it before they set out: until then they have it.
-        case nil: known = saved.places.parked.flatMap { $0.since.instant <= (time == .now ? now : time.date) ? $0 : nil }
-        }
+        if route.vehicle == .leftBehind { options.own = nil }
         // That the bicycle is at the station says nothing of the car.
-        if let known, known.mode == options.own?.mode { options.own = options.own?.left(at: known) }
+        if let parked = parked(at: now), parked.mode == options.own?.mode { options.own = options.own?.left(at: parked) }
         return options
+    }
+
+    /// The vehicle that stands somewhere at the time of the search, as far as the app knows.
+    func parked(at now: Date) -> ParkedVehicle? {
+        switch route.vehicle {
+        case .leftBehind: nil
+        case .parked(let parked): parked
+        case nil: saved.places.parked(at: time == .now ? now : time.date)
+        }
     }
 
     /// The own vehicle that the traveller wants to use and does not have with them, and where it is.
