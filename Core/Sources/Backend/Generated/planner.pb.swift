@@ -1422,7 +1422,8 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
     /// again: keep its last live times for that long.
     case scheduled // = 1
 
-    /// `departure` or `arrival` is predicted or measured.
+    /// At least one stop of the ride is predicted or measured. When it is one in
+    /// between, `departure` and `arrival` can be those of the timetable.
     case live // = 2
 
     /// The trip does not run. The times are those of the timetable.
