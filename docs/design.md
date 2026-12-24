@@ -25,7 +25,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - A bar has a short title ([HIG Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). A name of more than 28 characters is also the first row, because the bar cuts its end.
 - A page with data has `pageTitle`, not `navigationTitle`: while the updates fail, the subtitle becomes the age of the data. The row that explains the failure is at the top of the list, and a trip opens far below it.
 - **The search field is in the bar**, in the place of the title, as in the panel of Apple's maps: a low panel shows nothing else. It is the field of the system (`UISearchTextField`), because `searchable` puts it under the title or at the bottom of a phone. What is chosen or set often comes under it as one line of chips.
-- What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart.
+- What a page of a place can start (a journey to it, or from it) is in the bar at the bottom, in words: over the content it would come before the departures, and two symbols would not tell the ends of a journey apart. A low panel has the room of one bar, so there it is hidden.
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
 - Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures, journeys and stops of a trip. Ours: there a time is at the right edge, and an arrow on each row would take its place.
 - A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time.
@@ -103,4 +103,4 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 
 ## Before a page is finished
 
-Look at it over a map in light and in dark, at half and at full height, on a phone on its side, at the largest text size, and with "Reduce transparency" and "Increase contrast".
+Look at it over a map in light and in dark, at low, half and full height, on a phone on its side, at the largest text size, and with "Reduce transparency" and "Increase contrast".

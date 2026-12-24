@@ -5,6 +5,7 @@ struct PlaceScreen: View {
     @Bindable var model: PlaceModel
 
     @Environment(LocationService.self) private var location
+    @Environment(\.isPanelLow) private var isPanelLow
 
     var body: some View {
         PanelList {
@@ -50,6 +51,8 @@ struct PlaceScreen: View {
                 ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
             }
         }
+        // A low panel has the room of one bar.
+        .toolbarVisibility(isPanelLow ? .hidden : .automatic, for: .bottomBar)
         .task { await location.keepUpdating() }
         .whileVisible { await model.tick() }
         .whileVisible(id: model.query) { await model.refresh() }

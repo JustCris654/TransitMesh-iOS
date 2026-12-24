@@ -49,6 +49,10 @@ final class HomeTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'P.le Roma, a '")).firstMatch.tap()
         let star = app.buttons["Aggiungi ai preferiti"]
         XCTAssertTrue(star.waitForExistence(timeout: 5))
+        // A low panel has the room of one bar: nothing lies on the star.
+        app.navigationBars["P.le Roma"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(app.buttons["Vai qui"].waitForNonExistence(timeout: 5))
         star.tap()
         XCTAssertTrue(app.buttons["Togli dai preferiti"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
