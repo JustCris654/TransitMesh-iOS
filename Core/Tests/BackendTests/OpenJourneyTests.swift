@@ -54,6 +54,13 @@ extension Transitmesh_V1_RideUpdate {
             if stops[index].hasDeparture { stops[index].departure = try late(stops[index].departure, by: delay) }
         }
     }
+
+    /// The vehicle has passed the two ends, and the answer has only their timetable.
+    fileprivate mutating func delayBetweenEnds(by seconds: TimeInterval) throws {
+        let ends = (stops[0], stops[stops.count - 1])
+        try delay(by: seconds)
+        (stops[0], stops[stops.count - 1]) = ends
+    }
 }
 
 @Test func newsOfAnOpenJourney() async throws {
@@ -261,15 +268,21 @@ extension Transitmesh_V1_RideUpdate {
         }
         #expect(later.changes[0].verdict == .unsure && later.maybeMissedRide == (obstacle == nil ? 3 : nil))
     }
-    // A feed has dropped one of the two runs since the app last looked: its last prediction can be minutes away.
+    // A feed has dropped one of the two runs since the app last looked, or the predictions of the stops that it has passed.
+    // The last ones that the app knows can be minutes away.
     for index in [0, 1] {
         let old = try await planned.updated(at: departure - 1500) {
             try $0.rides[0].delay(by: index == 0 ? spare - 60 : 0)
             try $0.rides[1].delay(by: index == 0 ? 0 : 60 - spare)
         }
-        let dropped = try await old.updated(at: departure + 60) { try $0.rides[1 - index].delay(by: 0) }
-        #expect(dropped.changes[0].spare == 60 && dropped.changes[0].verdict == .unsure)
-        #expect(dropped.legs[1 + 2 * index].ride?.state == .unanswered(wasLive: true))
+        for (isDropped, state) in [(true, Ride.State.unanswered(wasLive: true)), (false, .live)] {
+            let gone = try await old.updated(at: departure + 60) {
+                try $0.rides[1 - index].delay(by: 0)
+                if !isDropped { try $0.rides[index].delayBetweenEnds(by: 0) }
+            }
+            #expect(gone.changes[0].spare == 60 && gone.changes[0].verdict == .unsure)
+            #expect(gone.legs[1 + 2 * index].ride?.state == state)
+        }
     }
     // An early one that is gone before the timetable is not still to come.
     var early = try await planned.updated(at: first - 700) { try $0.rides[0].delay(by: -600) }
@@ -296,9 +309,16 @@ extension Transitmesh_V1_RideUpdate {
     // First its feed does not answer, then it has dropped the run. Then the phone stays in the pocket for some minutes.
     var late = try await seen.updated(at: arrival + 30) { $0.rides[0].state = .unavailable }
     late = try await late.updated(at: arrival + 180)
-    late = try await late.updated(at: arrival + 400) { try $0.rides[0].delay(by: 0, delay) }
+    late = try await late.updated(at: arrival + 400) { try $0.rides[0].delay(by: 30, delay) }
     #expect(late.legs[1].arrival.best.instant == arrival + delay)
     #expect(late.arrival == nil && late.obstacle?.ride == 3 && late.obstacle?.reason == .missed)
+    // When it has arrived the answer has only the timetable for its two ends. The predictions were better, although old.
+    let arrived = try await late.updated(at: departure + 700) {
+        try $0.rides[0].delayBetweenEnds(by: delay)
+        try $0.rides[1].delay(by: 660)
+    }
+    #expect(arrived.legs[1].departure == late.legs[1].departure && arrived.legs[1].arrival == late.legs[1].arrival)
+    #expect(arrived.changes[0].spare == 60 && arrived.changes[0].verdict == .unsure)
     // It is late too. Opened while its feed has dropped the run: it has not left when the timetable says.
     let predicted = try await late.updated(at: departure + delay - 300) { try $0.rides[1].delay(by: delay + 300) }
     #expect(predicted.changes[0].verdict == .safe)

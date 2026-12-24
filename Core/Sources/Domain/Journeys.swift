@@ -313,6 +313,9 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
+    /// The same for its two ends alone, because an answer can leave one of them out.
+    package var departureKnownAt: Date
+    package var arrivalKnownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.
     package var isGone = false
     /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
@@ -348,6 +351,8 @@ public struct Ride: Hashable, Codable, Sendable {
         self.trainNumber = trainNumber
         self.state = state
         self.knownAt = knownAt
+        departureKnownAt = knownAt
+        arrivalKnownAt = knownAt
         self.board = board
         self.alight = alight
         self.passes = passes

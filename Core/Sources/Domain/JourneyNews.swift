@@ -187,11 +187,19 @@ extension Leg {
 
     private mutating func take(_ news: RideNews, for ride: inout Ride, at now: Date) {
         guard let first = news.stops.first, let last = news.stops.last else { return }
-        departure = RunTime(best: first.departure, scheduled: news.scheduledDeparture)
-        arrival = RunTime(best: last.arrival, scheduled: news.scheduledArrival)
+        // Of a stop that was passed the answer can have only the timetable: in Venice for two of three, after a bus. What was
+        // predicted before says more.
+        func best(_ time: ServiceTime, of stop: RideNews.Stop, known: ServiceTime) -> ServiceTime {
+            stop.state == .timetable && time.instant <= now ? known : time
+        }
+        departure = RunTime(
+            best: best(first.departure, of: first, known: departure.best), scheduled: news.scheduledDeparture)
+        arrival = RunTime(best: best(last.arrival, of: last, known: arrival.best), scheduled: news.scheduledArrival)
+        if departure.best == first.departure { ride.departureKnownAt = now }
+        if arrival.best == last.arrival { ride.arrivalKnownAt = now }
         for (index, stop) in zip(ride.passes.indices, news.stops.dropFirst()) {
-            ride.passes[index].arrival = stop.arrival
-            ride.passes[index].departure = stop.departure
+            ride.passes[index].arrival = best(stop.arrival, of: stop, known: ride.passes[index].arrival)
+            ride.passes[index].departure = best(stop.departure, of: stop, known: ride.passes[index].departure)
             ride.passes[index].isSkipped = stop.state == .canceled
         }
         ride.skipsStart = first.state == .canceled
