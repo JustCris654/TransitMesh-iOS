@@ -146,6 +146,19 @@ public struct BackendClient: Sendable {
         try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20))
     }
 
+    /// The way on foot between two places of a journey, leaving now. For `Journey.taking`, which moves it to its time.
+    @concurrent
+    public func walk(from start: LegEnd, to end: LegEnd, pace: JourneyOptions.Pace) async throws -> Leg {
+        let onFoot = JourneyOptions(avoided: Set(Mode.transit), pace: pace)
+        let plan = try await journeys(
+            JourneyRequest(origin: start.coordinate, destination: end.coordinate, options: onFoot))
+        guard let way = plan.journeys.first, way.legs.count == 1, var walk = way.legs.first, walk.mode == .walk else {
+            throw BackendError.notFound
+        }
+        (walk.from, walk.to) = (start, end)
+        return walk
+    }
+
     /// What is known at `now` of the rides of `journey` that are not over, for `Journey.updated(with:)`. `nil` when none
     /// is left: nothing will change any more.
     ///

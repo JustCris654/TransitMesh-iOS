@@ -442,7 +442,7 @@ nonisolated extension Journey.Change {
         }
     }
 
-    /// "Dopo questo: 10:42 (+3 min), arrivi alle 11:20".
+    /// "Dopo questo: 10:42 (+3 min), da Ferrovia "E", arrivi alle 11:20".
     private func next(in journey: Journey, now: Date, isSpoken: Bool) -> [String] {
         guard let next = journey.next(insteadOfRideAt: ride, at: now) else { return [] }
         let (departure, delay) = (next.departure.best, next.delay(at: now))
@@ -453,7 +453,7 @@ nonisolated extension Journey.Change {
                 .joined(separator: " ")
         return [
             [
-                String(localized: "Dopo questo: \(time)"),
+                String(localized: "Dopo questo: \(time)"), next.start(insteadOf: journey.legs[ride]),
                 journey.arrival(with: next, insteadOfRideAt: ride)
                     .map { String(localized: "arrivi \($0.moment(from: now, after: departure, isSpoken: isSpoken))") },
             ].compactMap(\.self).joined(separator: ", ")

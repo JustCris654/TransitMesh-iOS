@@ -368,7 +368,7 @@ public struct Ride: Hashable, Codable, Sendable {
         state == .live && now.timeIntervalSince(knownAt) <= RunState.liveLimit
     }
 
-    /// Another departure for the same ride, of any line.
+    /// Another departure for the same ride, of any line. It can leave from another stop of the place, and end at another one.
     public struct Alternative: Hashable, Codable, Sendable {
         public var run: RunID
         public var line: Line

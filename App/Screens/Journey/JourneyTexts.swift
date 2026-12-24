@@ -114,6 +114,13 @@ nonisolated extension Ride {
 nonisolated extension Ride.Alternative {
     var direction: String? { headsign.map { String(localized: "verso \($0)") } }
     var name: String { [line.spokenName, trainNumber, direction].compactMap(\.self).joined(separator: " ") }
+
+    /// "da Ferrovia "E"", when it does not leave from the stop of `leg`. For a train that is only another platform.
+    func start(insteadOf leg: Leg) -> String? {
+        if from.kind == leg.from.kind { return nil }
+        if from.name != leg.from.name { return String(localized: "da \(from.name)") }
+        return line.mode == .rail ? nil : String(localized: "da un'altra fermata")
+    }
 }
 
 nonisolated extension LegEnd.Platform {

@@ -34,7 +34,7 @@ struct OtherDepartureRow: View {
                     .lineLimit(1)
                     Group {
                         if let direction = other.direction, other.headsign != leg.ride?.headsign { Text(direction) }
-                        if other.from.name != leg.from.name { Text("da \(other.from.name)") }
+                        if let start = other.start(insteadOf: leg) { Text(start).fontWeight(.semibold) }
                         Text(cost()).monospacedDigit()
                         if case .failed(other.run, let failure) = model.choice {
                             Text(failure.title).foregroundStyle(.canceled)
@@ -88,8 +88,7 @@ struct OtherDepartureRow: View {
         if case .failed(other.run, let reason) = model.choice { failure = reason.title }
         return [
             other.name, other.departure.best.moment(from: model.now, isSpoken: true),
-            delay?.spoken ?? String(localized: "da orario"),
-            other.from.name == leg.from.name ? nil : String(localized: "da \(other.from.name)"), cost(isSpoken: true), failure,
+            delay?.spoken ?? String(localized: "da orario"), other.start(insteadOf: leg), cost(isSpoken: true), failure,
         ].compactMap(\.self).joined(separator: ", ")
     }
 }

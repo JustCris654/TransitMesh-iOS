@@ -6,7 +6,13 @@ extension Journey {
     /// `trip` is the run of `alternative`, and tells its present times. When they do not fit any more, or when the
     /// alternative is one that does not keep the connections, the result has an `obstacle`: see
     /// `search(fromRideAt:toCatch:of:at:)`. `nil` when `trip` is another run.
-    public func taking(_ alternative: Ride.Alternative, forRideAt index: Int, trip: Trip, at now: Date) -> Journey? {
+    ///
+    /// `walk` finds the way on foot between two places. The journey has only the ways to the stops of its own ride, and
+    /// nobody may guess the one to another stop: a pier can be on the other side of a canal.
+    public func taking(
+        _ alternative: Ride.Alternative, forRideAt index: Int, trip: Trip, at now: Date,
+        walk: (_ start: LegEnd, _ end: LegEnd) async throws -> Leg
+    ) async rethrows -> Journey? {
         guard let old = legs[index].ride else { return nil }
         // A refresh can have come since the traveller chose it: the run is the same, its times are not.
         let alternative = old.alternatives.first { $0.run == alternative.run } ?? alternative
@@ -33,7 +39,8 @@ extension Journey {
         leg.kind = .ride(ride)
 
         var journey = self
-        let (before, after) = (way(start..<index, to: alternative), way(index + 1..<end, from: alternative))
+        let before = try await way(start..<index, to: alternative.from, walk)
+        let after = try await way(index + 1..<end, from: alternative.to, walk)
         journey.legs.replaceSubrange(start..<end, with: before + [leg] + after)
         // Who takes another first ride after the time to leave may still be at home, or at the stop already.
         let latest = journey.latestDeparture
@@ -66,37 +73,27 @@ extension Journey {
 
     private func duration(of legs: Range<Int>) -> TimeInterval { self.legs[legs].map(\.duration).reduce(0, +) }
 
-    /// The legs before a ride, for one that leaves from where `alternative` does.
-    private func way(_ range: Range<Int>, to alternative: Ride.Alternative) -> [Leg] {
+    /// The legs before a ride, for one that leaves from `stop`.
+    private func way(
+        _ range: Range<Int>, to stop: LegEnd, _ walk: (LegEnd, LegEnd) async throws -> Leg
+    ) async rethrows -> [Leg] {
         var way = Array(legs[range])
-        let (old, new) = (legs[range.upperBound].from, alternative.from)
-        guard new.kind != old.kind else { return way }
-        let last = range.lowerBound > 0 ? legs[range.lowerBound - 1] : nil
-        if last?.to.kind == new.kind { return [] }
-        var walk = way.last?.mode == .walk ? way.removeLast() : Leg(standingAt: old, alternative.departure.best)
-        walk.extend(to: new)
-        if let last, let ride = legs[range.upperBound].ride, alternative.keepsConnections,
-            ride.alternatives.contains(alternative), ride.alternativesAfter == last.arrival.best.instant
-        {
-            // How long the walk takes is not in the data, but the backend says that it fits, with a minute to change. That
-            // holds for the arrival that it was said for: a later one makes the change shorter, not the walk.
-            let known = alternative.departure.best.instant.timeIntervalSince(last.arrival.best.instant) - 60
-            walk.arrival.best.instant = min(walk.arrival.best.instant, walk.departure.best.instant + max(0, known))
-        }
-        return way + [walk]
+        if stop.kind == legs[range.upperBound].from.kind { return way }
+        // The ride before ends there.
+        if range.lowerBound > 0, legs[range.lowerBound - 1].to.kind == stop.kind { return [] }
+        let start = way.last?.mode == .walk ? way.removeLast().from : legs[range.upperBound].from
+        return way + [try await walk(start, stop)]
     }
 
-    /// The legs after a ride, for one that ends where `alternative` does.
-    private func way(_ range: Range<Int>, from alternative: Ride.Alternative) -> [Leg] {
+    /// The legs after a ride, for one that ends at `stop`.
+    private func way(
+        _ range: Range<Int>, from stop: LegEnd, _ walk: (LegEnd, LegEnd) async throws -> Leg
+    ) async rethrows -> [Leg] {
         var way = Array(legs[range])
-        let (old, new) = (legs[range.lowerBound - 1].to, alternative.to)
-        guard new.kind != old.kind else { return way }
-        if range.upperBound < legs.count, legs[range.upperBound].from.kind == new.kind { return [] }
-        var walk = way.first?.mode == .walk ? way.removeFirst() : Leg(standingAt: old, alternative.arrival.best)
-        walk.extend(from: new)
-        let rest = way.map(\.duration).reduce(0, +)
-        walk.arrival.best.instant = walk.departure.best.instant + max(0, alternative.walkAfter - rest)
-        return [walk] + way
+        if stop.kind == legs[range.lowerBound - 1].to.kind { return way }
+        if range.upperBound < legs.count, legs[range.upperBound].from.kind == stop.kind { return [] }
+        let end = way.first?.mode == .walk ? way.removeFirst().to : legs[range.lowerBound - 1].to
+        return [try await walk(stop, end)] + way
     }
 }
 
@@ -128,39 +125,6 @@ extension Leg {
             departure: isDropped ? alternative.departure : first.departure,
             arrival: isDropped ? alternative.arrival : last.arrival,
             distance: Int(zip(path, path.dropFirst()).map { $0.distance(to: $1) }.reduce(0, +)), path: path)
-    }
-}
-
-extension Leg {
-    /// A walk of no length, to be extended.
-    fileprivate init(standingAt end: LegEnd, _ time: ServiceTime) {
-        self.init(
-            kind: .walk([]), from: end, to: end, departure: RunTime(best: time), arrival: RunTime(best: time), distance: 0,
-            path: [end.coordinate])
-    }
-
-    /// In a straight line to another platform: between two of them the data has no way.
-    fileprivate mutating func extend(to end: LegEnd) {
-        let more = to.coordinate.distance(to: end.coordinate)
-        path.append(end.coordinate)
-        distance += Int(more)
-        // The pace of a search that does not say one.
-        arrival.best.instant += (more / 1.3).rounded(.up)
-        to = end
-        guard case .walk(var steps) = kind, !steps.isEmpty else { return }
-        steps[steps.count - 1].distance += Int(more)
-        kind = .walk(steps)
-    }
-
-    fileprivate mutating func extend(from start: LegEnd) {
-        let more = from.coordinate.distance(to: start.coordinate)
-        path.insert(start.coordinate, at: 0)
-        distance += Int(more)
-        from = start
-        guard case .walk(var steps) = kind, !steps.isEmpty else { return }
-        for index in steps.indices.dropFirst() { steps[index].start += 1 }
-        steps[0].distance += Int(more)
-        kind = .walk(steps)
     }
 }
 

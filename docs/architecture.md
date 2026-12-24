@@ -66,6 +66,8 @@ Only the traveller knows whether they are on a vehicle that left about when they
 
 `Ride.Alternative` tells its times as a ride does: `RunTime`, `Ride.State` and when they were confirmed, which is not the moment of the ride, because the other departures are asked for only while they are on the screen. `Journey.taking` puts it in the place of a ride with the times of its trip (`GetTrip`). When the feed has dropped the run since, the live times that the traveller has seen count for two minutes, as in an open journey.
 
+From another stop of the place the walks of the plan are not the right ones, and nobody may guess the way: in Venice a straight line goes through houses and over water. The contract tells only how long the walk after the ride takes. So the app asks for each way with a `Plan` without vehicles, 2 to 7 ms of the server, which gives the path, the steps and the time that the backend has counted with. Without this answer the departure is not taken, and its row says why.
+
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.

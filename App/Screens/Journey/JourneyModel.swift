@@ -219,9 +219,10 @@ final class JourneyModel {
             let trip = try await backend.trip(other.run)
             // Turning the phone makes a second page, which can have been faster.
             guard !Task.isCancelled, choice == asked else { return }
-            guard let new = await Self.journey(journey, taking: other, forRideAt: index, trip: trip) else {
-                throw BackendError.notFound
-            }
+            let new = try await Self.journey(
+                journey, taking: other, forRideAt: index, trip: trip, pace: open.request.options.pace, backend)
+            guard !Task.isCancelled, choice == asked else { return }
+            guard let new else { throw BackendError.notFound }
             (choice, details, legOnMap, othersKnownAt) = (nil, [], nil, nil)
             show(new)
             // The row that was tapped is gone.
@@ -238,12 +239,15 @@ final class JourneyModel {
         }
     }
 
-    /// The part of the line of the run is looked for among thousands of points.
+    /// The part of the line of the run is looked for among thousands of points. The way to another stop is asked for.
     @concurrent
     private static func journey(
-        _ journey: Journey, taking other: Ride.Alternative, forRideAt index: Int, trip: Trip
-    ) async -> Journey? {
-        journey.taking(other, forRideAt: index, trip: trip, at: .now)
+        _ journey: Journey, taking other: Ride.Alternative, forRideAt index: Int, trip: Trip, pace: JourneyOptions.Pace,
+        _ backend: BackendClient
+    ) async throws -> Journey? {
+        try await journey.taking(other, forRideAt: index, trip: trip, at: .now) { start, end in
+            try await backend.walk(from: start, to: end, pace: pace)
+        }
     }
 
     func search(_ route: Route, _ router: Router) {
