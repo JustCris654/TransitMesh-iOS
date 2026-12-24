@@ -2,15 +2,17 @@ import Domain
 import SwiftUI
 
 /// Holds the place of a journey.
+///
+/// How the journey stands now belongs to a model of this page, made from `open` and kept in the `Router`. Not to the list:
+/// after a relaunch it has no journeys yet, and it knows another departure by another id.
 struct JourneyScreen: View {
     let open: OpenJourney
-    /// Has the present form of the journey, and takes the new one: `journey(_:)` and `replace(_:with:)`.
+    /// Takes a copy of each new form, for who goes back: `replace(_:with:)`.
     let list: JourneysModel
 
     var body: some View {
-        let journey = list.journey(open.journey.id) ?? open.journey
         PanelList {
-            JourneyRow(journey: JourneySummary(journey, label: nil, hasLeft: false, now: .now))
+            JourneyRow(journey: JourneySummary(open.journey, label: nil, hasLeft: false, now: .now))
             Text("Il viaggio arriva presto")
         }
         .navigationTitle("Viaggio")

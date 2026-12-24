@@ -286,11 +286,11 @@ final class JourneysModel {
 
     // MARK: The open journey
 
-    /// How a journey of the list stands now.
-    func journey(_ id: Journey.ID) -> Journey? { plan?.journeys.first { $0.id == id } }
+    private func journey(_ id: Journey.ID) -> Journey? { plan?.journeys.first { $0.id == id } }
 
     /// Puts what the page of a journey knows better in the place of the one with `id`: with new times, or with another
-    /// departure, which makes it another journey.
+    /// departure, which makes it another journey with another id. Without a list, as after a relaunch, there is nothing to
+    /// do: the search that comes is newer.
     func replace(_ id: Journey.ID, with journey: Journey) {
         guard let plan, let request, plan.journeys.contains(where: { $0.id == id }) else { return }
         let others = plan.journeys.filter { $0.id != id && $0.id != journey.id }

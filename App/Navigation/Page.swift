@@ -46,7 +46,7 @@ nonisolated struct TripReference: Codable, Hashable {
 /// A journey of a list. Complete on its own: it can be saved, and guide without asking anything else.
 nonisolated struct OpenJourney: Codable, Hashable {
     /// As it was when the traveller opened it, so that the page stays the same one while its times change. How it stands
-    /// now is in the list of `route`: see `JourneysModel.replace`.
+    /// now is in the model of the page: see `JourneyScreen`.
     let journey: Journey
     /// The search that found it.
     let request: JourneyRequest
