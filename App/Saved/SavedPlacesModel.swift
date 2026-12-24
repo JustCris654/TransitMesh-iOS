@@ -20,9 +20,14 @@ final class SavedPlacesModel {
     /// The traveller changed something and it was not saved: to be said at once.
     var isChangeLost = false
 
-    /// The places of the saved stops now, by their id. Of those that the backend does not have now there is none.
+    /// The places of the saved stops now, by their id.
     private(set) var found: [StopID: Place] = [:]
-    @ObservationIgnored private var foundOn: URL?
+    /// The saved stops that the timetables do not have now.
+    private(set) var gone: Set<StopID> = []
+    /// Those of a feed that the server ran without: they come back with it.
+    @ObservationIgnored private var missing: Set<StopID> = []
+    /// The last question about all the saved stops.
+    @ObservationIgnored private var asked: (server: URL, at: Date)?
     @ObservationIgnored private var isRead = false
 
     /// It takes about a millisecond, so the main actor owns it.
@@ -71,22 +76,35 @@ final class SavedPlacesModel {
         found[stop.id].map(Page.place) ?? .stop(Stop(stop))
     }
 
-    /// Asks once for each server where the saved stops are now, and renews those that are gone with a new timetable.
+    /// To be called with each refresh. Asks where the saved stops are now, and renews those that are gone with a new
+    /// timetable: all of them once in an hour, because the app can live for days, and each time those that are missing.
     func findStops(with backend: BackendClient) async throws {
-        guard isRead, foundOn != backend.server else { return }
+        guard isRead else { return }
         let ends = [places.home, places.work].compactMap(\.self) + places.recents
         var stops = places.favorites
         for case .stop(let stop) in ends where !stops.contains(where: { $0.id == stop.id }) { stops.append(stop) }
-        let now = stops.isEmpty ? [] : try await backend.places(of: stops).places
+        let isAsked = asked.map { $0.server == backend.server && $0.at.timeIntervalSinceNow > -3600 } ?? false
+        if isAsked { stops.removeAll { !missing.contains($0.id) } }
+        // Without stops nothing is asked to the server.
+        let answer = try await backend.places(of: stops)
         try Task.checkCancellation()
 
-        let pairs = zip(stops, now).compactMap { stop, place in place.map { (stop, $0) } }
-        // Not instead of the others: a stop can become a favourite while the answer is on its way.
-        for (_, place) in pairs { found[place.id] = place }
-        for (stop, place) in pairs where place.stops.contains(where: { $0.id == stop.id }) { found[stop.id] = place }
-        let gone = pairs.filter { found[$0.0.id] == nil }
-        if !gone.isEmpty { write { saved in gone.forEach { saved.renew($0, as: $1) } } }
-        foundOn = backend.server
+        var renewed: [(SavedStop, Place)] = []
+        for (stop, place) in zip(stops, answer.places) {
+            gone.remove(stop.id)
+            missing.remove(stop.id)
+            if let place {
+                (found[stop.id], found[place.id]) = (place, place)
+                if !place.stops.contains(where: { $0.id == stop.id }) { renewed.append((stop, place)) }
+            } else if answer.missingFeeds.contains(stop.id.feed) {
+                missing.insert(stop.id)
+            } else {
+                found[stop.id] = nil
+                gone.insert(stop.id)
+            }
+        }
+        if !renewed.isEmpty { write { saved in renewed.forEach { saved.renew($0, as: $1) } } }
+        if !isAsked { asked = (backend.server, .now) }
     }
 }
 

@@ -114,7 +114,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 | Last departures of the favourite stops, open journey | Files in Caches | Shown with their age |
 | Address of the server, options of the search | UserDefaults | |
 
-A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now.
+A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now: once an hour, and at each refresh while the server runs without the feed of the stop.
 
 ## Live guidance, later
 

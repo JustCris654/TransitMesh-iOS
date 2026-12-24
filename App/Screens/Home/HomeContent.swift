@@ -15,7 +15,7 @@ nonisolated struct HomePlaces: Hashable {
         /// Metres from the traveller when it was found, `nil` when it is not known exactly or is not the order of the list.
         var distance: Double?
         /// The timetables do not have the stop now.
-        var isMissing = false
+        var isGone = false
     }
 
     var subject: Subject

@@ -77,7 +77,7 @@ final class HomeModel {
 
     /// Whether the departures of a place are on their way.
     func isLoading(_ group: HomeContent.Group) -> Bool {
-        group.rows.isEmpty && !group.item.isMissing && content?.isRecent == false && failure == nil
+        group.rows.isEmpty && !group.item.isGone && content?.isRecent == false && failure == nil
     }
 
     /// Whether a position is allowed and on its way.
@@ -141,9 +141,10 @@ final class HomeModel {
     func refresh() async -> Duration? {
         guard let subject else { return nil }
         askedAt = .now
+        let isOfFavorites = if case .favorites = subject { true } else { false }
         do {
-            if case .favorites(let stops) = subject {
-                begin(HomePlaces(subject: subject, items: stops.map { .init(place: saved.found[$0.id] ?? Place($0)) }))
+            if isOfFavorites {
+                begin(try await find(subject))
                 try await saved.findStops(with: backend)
             }
             let new = try await find(subject)
@@ -161,7 +162,7 @@ final class HomeModel {
             await show()
             failure = nil
             if content?.gaps.isEmpty == false { await feedNames.load() }
-            try? await saved.findStops(with: backend)
+            if !isOfFavorites { try? await saved.findStops(with: backend) }
         } catch is CancellationError {
             return nil
         } catch {
@@ -216,8 +217,7 @@ final class HomeModel {
             nearest = try await store.places(in: area)
         case .favorites(let stops):
             found.items = stops.map { stop in
-                let place = saved.found[stop.id]
-                return HomePlaces.Item(place: place ?? Place(stop), isMissing: place == nil)
+                HomePlaces.Item(place: saved.found[stop.id] ?? Place(stop), isGone: saved.gone.contains(stop.id))
             }
             return found
         }

@@ -184,7 +184,7 @@ private struct PlaceTitle: View {
     /// Why there are no departures under it. After a failure nobody knows, and the row over the list says it.
     private var note: String? {
         if !group.rows.isEmpty || model.isLoading(group) { return nil }
-        if group.item.isMissing { return String(localized: "Ora non è negli orari") }
+        if group.item.isGone { return String(localized: "Ora non è negli orari") }
         if let gap = group.gap { return model.feedNames.text(gap) }
         return model.failure == nil ? String(localized: "Nessuna partenza nelle prossime 2 ore") : nil
     }
