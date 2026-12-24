@@ -297,8 +297,8 @@ public struct Ride: Hashable, Codable, Sendable {
         case canceled
         /// Its feed does not have the run any more. The times are the last ones known.
         case unknown
-        /// For two minutes or more its feed has not answered, or has dropped the run after the time when it had to leave.
-        /// The times are the last ones known, and `wasLive` says of which kind.
+        /// For two minutes or more its feed has not answered, or has lost a run that was live. The times are the last ones
+        /// known, and `wasLive` says of which kind.
         case unanswered(wasLive: Bool)
 
         package init(_ state: RunState) {
@@ -317,10 +317,6 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
-    /// When an answer last had a prediction for its two ends, or had them still to come. `.distantPast`: never, although the
-    /// run is live.
-    package var departureKnownAt: Date
-    package var arrivalKnownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.
     package var isGone = false
     /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
@@ -356,8 +352,6 @@ public struct Ride: Hashable, Codable, Sendable {
         self.trainNumber = trainNumber
         self.state = state
         self.knownAt = knownAt
-        departureKnownAt = knownAt
-        arrivalKnownAt = knownAt
         self.board = board
         self.alight = alight
         self.passes = passes

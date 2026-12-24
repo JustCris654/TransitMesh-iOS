@@ -54,13 +54,11 @@ A canceled run is listed until the time of the timetable. When it was late, `Kno
 
 ### Vehicles that have left
 
-What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, so the app takes the times as they come: a departure before now is one of a vehicle that is gone. That is not enough in three cases:
+What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, and tells no time at which the vehicle could not be there yet. So the app takes the times of an answer as they come: a departure before now is one of a vehicle that is gone. The limits below were measured on the morning of 24 December 2026, on the rides of 67 journeys that were asked for every 30 seconds for up to 98 minutes, next to the positions of 62 vehicles in Venice, South Tyrol and Rome.
 
-- **A run that its feed has dropped** keeps its last times for two minutes, and always when it had to leave already. In Rome a run is gone from the data when it ends, once half an hour before its timetable.
-- **A stop that was passed** keeps the last prediction that the app has seen. The backend loses most of them behind the buses of ACTV, and gives the timetable or an earlier time again (December 2026, its correction is on the way): a change that was lost became safe. When it does not, this has no effect and can go.
-- **A vehicle that still waits.** Sources predict a stop for a moment ago, or not any more, while the bus stands at its terminal. While its position is before the stop it is not gone, the ride does not end, and the time there is at least that of the position.
+- **A run that its feed has lost** keeps its last live times until it is live again. ACTV loses runs for 30 seconds to eight minutes, also before they leave, and every feed does when they end. The answer is then the timetable. For the stops still to come it was farther from the truth than the last prediction 831 times out of 847, however old that was. After two minutes the page says how old it is.
 
-Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: of 227 stops that 20 vehicles passed in a night in Rome and Venice, 217 were passed less than that before or after the time that the app knows, by the positions of the vehicles. A third of the time that a prediction looked ahead comes on top, when no answer has confirmed it since: 19 of 20 were better than that. A stop that nobody has ever predicted, of a run that is live, is always in doubt.
+Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: 1,209 of 1,256 arrivals and departures were less than that before or after the time that the app knows. When the feed has lost the run, a third of the time that its last prediction looked ahead comes on top: 19 of 20 were better than that.
 
 ### Another departure
 

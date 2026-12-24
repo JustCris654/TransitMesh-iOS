@@ -59,36 +59,17 @@ extension JourneyNews.Answer {
 extension RideNews {
     fileprivate init(_ wire: Transitmesh_V1_RideUpdate, _ state: Ride.State, of ride: Ride, at now: Date) throws {
         guard wire.stops.count == ride.alight - ride.board + 1 else { throw BackendError.broken("other stops of a ride") }
-        var stops = try wire.stops.map { try Stop($0, feed: ride.run.feed) }
-        if let ahead = wire.ahead(at: now, end: stops[stops.count - 1].arrival) {
-            for index in ahead.first..<stops.count { stops[index].comingAt = ahead.seenAt }
-        }
+        let stops = try wire.stops.map { try Stop($0, feed: ride.run.feed) }
         func scheduled(_ time: String, same: ServiceTime) throws -> ServiceTime? {
             state == .live ? try time.orNil.map(ServiceTime.init(rfc3339:)) : same
         }
         self.init(
-            // The backend looks at the two ends only. In Rome the last stop never has a prediction, and the first one is
-            // often on time to the second. Behind the vehicle all the predictions of a ride can be gone.
-            state: state == .timetable && (wire.hasVehicle || stops.contains { $0.state.isLive }) ? .live : state,
-            scheduledDeparture: try scheduled(wire.scheduledDeparture, same: stops[0].departure),
+            state: state, scheduledDeparture: try scheduled(wire.scheduledDeparture, same: stops[0].departure),
             scheduledArrival: try scheduled(wire.scheduledArrival, same: stops[stops.count - 1].arrival), stops: stops,
             alerts: kept(wire.alerts, Alert.init),
             change: wire.hasChange
                 ? Change(spare: TimeInterval(wire.change.spareS), isTight: wire.change.verdict == .tight) : nil,
             alternatives: kept(wire.alternatives) { try Ride.Alternative($0, knownAt: now) })
-    }
-}
-
-extension Transitmesh_V1_RideUpdate {
-    /// From which stop on the vehicle was still to come when it was last seen, if that was a moment ago.
-    fileprivate func ahead(at now: Date, end: ServiceTime) -> (first: Int, seenAt: Date)? {
-        guard vehicle.hasStopID, let seenAt = try? ServiceTime(rfc3339: vehicle.measuredAt).instant,
-            now <= seenAt + RunState.liveLimit
-        else { return nil }
-        // The vehicle heads for the stop that its position names, stands there, or in Venice was there last.
-        if let index = stops.lastIndex(where: { $0.stopID == vehicle.stopID }) { return (index + 1, seenAt) }
-        // It is before the first one, unless it has just passed the last one: that can be predicted for a moment longer.
-        return end.instant > seenAt + RunState.liveLimit ? (0, seenAt) : nil
     }
 }
 

@@ -94,16 +94,15 @@ extension Journey {
         return spare < 60 || (legs[index].ride?.isTightChange == true && spare < 300) ? .tight : .safe
     }
 
-    /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because of 227 stops in Rome
-    /// and Venice 217 were passed less than that before or after the time that is known here. And a third of the time that a
-    /// prediction looked ahead, when no answer has confirmed it since: 19 predictions of 20 were better. So it is endless
-    /// for a stop that nobody has ever predicted.
+    /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because 1,209 of 1,256
+    /// arrivals and departures were less than that before or after the time that is known here. And a third of the time that
+    /// a prediction looked ahead, when its feed has lost the run since: 19 predictions of 20 were better.
     private func doubt(on index: Int) -> TimeInterval {
-        func foresight(_ time: RunTime, knownAt: Date?) -> TimeInterval {
-            knownAt.map { max(0, time.best.instant.timeIntervalSince($0)) } ?? 0
+        func foresight(_ index: Int, _ time: RunTime) -> TimeInterval {
+            legs[index].ride.map { max(0, time.best.instant.timeIntervalSince($0.knownAt)) } ?? 0
         }
-        let before = rides.last { $0 < index }.map { foresight(legs[$0].arrival, knownAt: legs[$0].ride?.arrivalKnownAt) } ?? 0
-        return 60 + (before + foresight(legs[index].departure, knownAt: legs[index].ride?.departureKnownAt)) / 3
+        let before = rides.last { $0 < index }.map { foresight($0, legs[$0].arrival) } ?? 0
+        return 60 + (before + foresight(index, legs[index].departure)) / 3
     }
 
     private func departure(of index: Int) -> ServiceTime { legs[index].departure.best }
