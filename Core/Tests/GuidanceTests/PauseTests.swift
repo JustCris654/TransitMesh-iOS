@@ -77,6 +77,17 @@ import Testing
     #expect(guide.phase == .ride && guide.leg == 1 && guide.question == nil)
 }
 
+/// A bus is twenty minutes late, and the train after it, that some feeds draw with two points, is about to leave.
+@Test func aRoughLineTakesNobodyWhoIsFarFromItsStops() throws {
+    var plan = try Plan(named: "mestre-rialto-4l-boat")
+    plan.journey.legs[3].path = [plan.journey.legs[3].from.coordinate, plan.journey.legs[3].to.coordinate]
+    let now = at("17:21:30")
+    var guide = try #require(Guide(plan.journey, from: plan.request, at: now))
+    let stop = plan.journey.legs[1].from.coordinate
+    _ = guide.take(.position(Position(coordinate: stop, accuracy: 10, measuredAt: now)), at: now)
+    #expect(guide.phase == .walk && guide.leg == 0)
+}
+
 @Test func correctionsByTheTraveller() throws {
     // At the stop, where the position is 200 m away.
     var play = try busPlay(from: "16:50:00") { $0.walk(0, until: 250).stay(400) }

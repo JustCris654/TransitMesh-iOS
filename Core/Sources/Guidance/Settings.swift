@@ -163,6 +163,8 @@ enum Settings {
     /// A line with fewer points than one in so many metres is no line to follow: some feeds draw a railway with a few,
     /// kilometres away from it.
     static let sketch = 500.0
+    /// The real line is off such a one by less than this part of the way to the nearest stop.
+    static let sketchBeside = 0.5
     /// The vehicle is looked for on its line where it is due, or behind and ahead of that by so much.
     static let vehicleLate = 1200.0
     static let vehicleEarly = 300.0

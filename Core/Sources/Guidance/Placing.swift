@@ -90,9 +90,17 @@ extension Guide {
                 of: position, from: track.boardAlong, to: track.alightAlong, around: track.along(at: now))
             // How late the vehicle under way is was measured before the pause.
             let due = track.time(at: found.along) + (isAboard && index == leg ? progress.lag : 0)
-            add(.ride, index, distance: track.isExact ? found.beside : 0, from: due, until: due)
+            add(.ride, index, distance: wayOff(track, from: position, beside: found.beside), from: due, until: due)
         }
         return candidates
+    }
+
+    /// From the line of a ride. One that is drawn straight from stop to stop says less, but who is far from all of them is
+    /// not on it: else the train to come takes who still waits for the bus to its station.
+    private func wayOff(_ track: LegTrack, from position: Coordinate, beside: Double) -> Double {
+        if track.isExact { return beside }
+        let toStop = track.stops[track.board...track.alight].map { $0.coordinate.distance(to: position) }.min() ?? 0
+        return max(0, beside - Settings.sketchBeside * toStop)
     }
 
     // MARK: The traveller corrects the guide
