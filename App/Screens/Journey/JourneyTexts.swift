@@ -57,7 +57,7 @@ nonisolated extension Journey {
             day = own
             lines.append("\(time.clock) \(place)")
         }
-        add(departure, start)
+        if !startsAtStop { add(departure, start) }
         for (index, leg) in legs.enumerated() {
             let vehicle: String
             switch leg.kind {
@@ -74,7 +74,7 @@ nonisolated extension Journey {
             if leg.from.placeName != nil { lines.append(vehicle) }
             if !leg.endsAtDestination { add(leg.arrival.best, leg.to.placeName ?? String(localized: "Lascia il mezzo")) }
         }
-        if let arrival { add(arrival, end) }
+        if let arrival, !endsAtStop { add(arrival, end) }
         if let knownAt {
             // A clock and not an age: it is read later.
             lines += ["", String(localized: "Orari delle \(ServiceTime(instant: knownAt, offset: departure.offset).clock)")]

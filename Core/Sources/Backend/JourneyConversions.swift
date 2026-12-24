@@ -7,6 +7,8 @@ extension JourneyRequest {
         .with {
             $0.from = origin.wire
             $0.to = destination.wire
+            if let originPlace { $0.fromPlace = originPlace.wire }
+            if let destinationPlace { $0.toPlace = destinationPlace.wire }
             switch time {
             case .now: break
             case .departure(let date): $0.departure = date.formatted(.iso8601)

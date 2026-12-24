@@ -95,8 +95,10 @@ extension Journey {
             guard let run = legs[index].ride?.run, let answer = news.rides[run] else { continue }
             journey.legs[index].take(answer, at: now)
         }
-        // Who has left keeps the way to the first stop, and waits there for a late vehicle.
-        journey.fitWalks(leaving: hasLeft(at: now) ? departure.instant : max(now, journey.latestDeparture))
+        // Who has left keeps the way to the first stop, and waits there for a late vehicle. A journey that starts at the stop
+        // leaves with the vehicle.
+        let start = hasLeft(at: now) ? departure.instant : now
+        journey.fitWalks(leaving: hasLeft(at: now) && !startsAtStop ? start : max(start, journey.latestDeparture))
         for (before, change) in zip(rides, journey.changes) {
             guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run] else { continue }
             // Then the ride before can have been a question of its own: this one knew only when that should have arrived.

@@ -9,6 +9,10 @@ public struct JourneyRequest: Hashable, Codable, Sendable {
 
     public var origin: Coordinate
     public var destination: Coordinate
+    /// A stop of the place that the traveller chose as an end, any of them: each stop of that place is then the end
+    /// itself, without a walk. `nil`: only the coordinates count, as for an address.
+    public var originPlace: StopID?
+    public var destinationPlace: StopID?
     public var time: Time
     public var options: JourneyOptions
     /// How many seconds after `time` to look for departures, or before it for arrivals. `nil`: what the backend does by
@@ -137,6 +141,13 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
         return legs.flatMap { $0.ride?.alerts ?? [] }.filter { seen.insert($0.id).inserted }
     }
 
+    /// It begins with a ride, from a stop of the place that the traveller chose. The leg before that ride is no walk, and
+    /// tells only when to be there: a page begins with the stop.
+    public var startsAtStop: Bool { legs.count > 1 && legs[0].isNoWalk && legs[1].ride != nil }
+
+    /// The same for its end.
+    public var endsAtStop: Bool { legs.count > 1 && legs[legs.count - 1].isNoWalk && legs[legs.count - 2].ride != nil }
+
     /// The positions in `legs` of the rides by public transport.
     package var rides: [Int] { legs.indices.filter { legs[$0].ride != nil } }
 }
@@ -175,6 +186,9 @@ public struct Leg: Hashable, Codable, Sendable {
     }
 
     public var duration: TimeInterval { arrival.best.instant.timeIntervalSince(departure.best.instant) }
+
+    /// From a stop to itself, 0 metres in 0 seconds: nothing to show.
+    public var isNoWalk: Bool { mode == .walk && distance == 0 && duration == 0 }
 
     /// `nil` on foot and on a shared vehicle.
     public var ride: Ride? { if case .ride(let ride) = kind { ride } else { nil } }

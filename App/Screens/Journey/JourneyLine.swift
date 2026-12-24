@@ -185,13 +185,18 @@ private struct RideRow: View {
     let model: JourneyModel
 
     private var leg: Leg { journey.legs[index] }
+    /// The line begins, or ends, with this ride.
+    private var isStart: Bool { index == 1 && journey.startsAtStop }
+    private var isEnd: Bool { index == journey.legs.count - 2 && journey.endsAtStop }
 
     var body: some View {
         let color = journey.isBehind(index, at: model.now) ? Color(.systemGray3) : Color(ride.line.badgeColor)
         let ring = Rail.Ring(color: color, isFilled: true)
         switch row {
-        case .leg: departure.accessibilityAddTraits(.isHeader).on(Rail(above: .walk, ring: ring, below: .vehicle(color)))
-        case .arrival: arrival.on(Rail(above: .vehicle(color), ring: ring, below: .walk))
+        case .leg:
+            departure.accessibilityAddTraits(.isHeader)
+                .on(Rail(above: isStart ? nil : .walk, ring: ring, below: .vehicle(color)))
+        case .arrival: arrival.on(Rail(above: .vehicle(color), ring: ring, below: isEnd ? nil : .walk))
         case .pass(_, let pass):
             PassRow(pass: ride.passes[pass], now: model.now)
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
@@ -208,7 +213,10 @@ private struct RideRow: View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenDeparture) {
             VStack(alignment: .leading, spacing: 6) {
                 StopText(
-                    name: leg.from.name, day: leg.departure.best.day(from: model.now, after: journey.departure),
+                    name: leg.from.name,
+                    day: isStart
+                        ? leg.departure.best.day(from: model.now)
+                        : leg.departure.best.day(from: model.now, after: journey.departure),
                     note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
                     delay: ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: model.now),
                     isCanceled: isCanceled || ride.refusal == .startSkipped)
@@ -311,7 +319,7 @@ private struct RideRow: View {
         let delay =
             trouble ?? ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: model.now)?.spoken
             ?? String(localized: "da orario")
-        let moment = leg.departure.best.moment(from: model.now, after: journey.departure, isSpoken: true)
+        let moment = leg.departure.best.moment(from: model.now, after: isStart ? nil : journey.departure, isSpoken: true)
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
         let motion = model.motions[ride.run]
         return [
@@ -376,14 +384,16 @@ private struct WalkRow: View {
             LegButton(index: index, journey: journey, model: model, spoken: spoken(change)) {
                 VStack(alignment: .leading, spacing: 3) {
                     if let change { ChangeText(change: change, journey: journey, now: model.now) }
-                    FlowLayout {
-                        Image(systemName: "figure.walk")
-                        Text(leg.minutes > 0 ? "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi" : "A piedi")
-                        Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
-                        OnMapMark(isShown: model.legOnMap == index)
-                        if let start = journey.start(ofWalk: index) { Text(start) }
+                    if !leg.isNoWalk {
+                        FlowLayout {
+                            Image(systemName: "figure.walk")
+                            Text(leg.minutes > 0 ? "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi" : "A piedi")
+                            Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
+                            OnMapMark(isShown: model.legOnMap == index)
+                            if let start = journey.start(ofWalk: index) { Text(start) }
+                        }
+                        .font(change == nil ? .body : .footnote)
                     }
-                    .font(change == nil ? .body : .footnote)
                 }
                 .padding(.vertical, Rail.padding)
             }
@@ -405,7 +415,8 @@ private struct WalkRow: View {
             ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
         let lines = change?.lines(in: journey, now: model.now, isSpoken: true) ?? []
-        return (lines + [walk, distance, journey.start(ofWalk: index)].compactMap(\.self)).joined(separator: ", ")
+        let way = leg.isNoWalk ? [] : [walk, distance, journey.start(ofWalk: index)].compactMap(\.self)
+        return (lines + way).joined(separator: ", ")
     }
 }
 

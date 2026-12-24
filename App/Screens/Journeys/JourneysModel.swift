@@ -143,6 +143,7 @@ final class JourneysModel {
             // An update asks again what has found the list.
             var request = request ?? JourneyRequest(origin: start, destination: end, time: time, options: options)
             (request.origin, request.destination) = (start, end)
+            (request.originPlace, request.destinationPlace) = (origin.place, destination.place)
             if request.time.hasPassed(at: .now) { request.time = time }
             // Nobody goes on reading what has left.
             if isTooLate { added = [] }
@@ -363,8 +364,8 @@ nonisolated extension Journey {
 
     var mapPaths: [MapPath] {
         legs.enumerated().map { index, leg in
-            let points = leg.path.isEmpty ? [leg.from.coordinate, leg.to.coordinate] : leg.path
             let ends = [leg.from.coordinate, leg.to.coordinate]
+            let points = leg.isNoWalk ? [] : leg.path.isEmpty ? ends : leg.path
             return switch leg.kind {
             case .walk: MapPath(id: index, points: points, style: .walk)
             case .ride(let ride): MapPath(id: index, points: points, style: .ride(ride.line.color), stops: ends)

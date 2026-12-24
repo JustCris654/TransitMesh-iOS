@@ -6,6 +6,9 @@ nonisolated struct Route: Codable, Hashable {
         /// Wherever the traveller is at the moment of the search.
         case ownPosition
         case chosen(JourneyEnd)
+
+        /// See `JourneyEnd.place`.
+        var place: StopID? { if case .chosen(let end) = self { end.place } else { nil } }
     }
 
     /// `nil`: not chosen yet.

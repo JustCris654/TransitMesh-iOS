@@ -99,7 +99,14 @@ tomorrow="$(perl -MPOSIX -e 'print strftime("%Y-%m-%dT10:00:00", localtime(time 
 record journeys planner PlannerService Plan "from { lat: 45.4822 lon: 12.2318 } to { lat: 45.417 lon: 12.369 }
     departure: \"$tomorrow\" max_itineraries: 5 leg_alternatives: true walk_steps: true"
 
-# How the first of these journeys stands. The tests need two rides in it, with a walk before and after each.
+# From Mestre to San Marco, both of them places, on the next Monday: the last ride is a boat that can leave from another pier,
+# and end at another one.
+monday="$(perl -MPOSIX -e 'print strftime("%Y-%m-%dT10:00:00", localtime(time + 86400 * (8 - (localtime)[6])))')"
+record journeys-places planner PlannerService Plan "from { lat: 45.493145 lon: 12.245958 } to { lat: 45.433342 lon: 12.342007 }
+    from_place { feed_id: \"actv-aut\" stop_id: \"646\" } to_place { feed_id: \"actv-nav\" stop_id: \"5013\" }
+    departure: \"$monday\" max_itineraries: 5 leg_alternatives: true walk_steps: true"
+
+# How the first of the journeys from Mestre to the Lido stands. The tests need two rides in it, with a walk before and after each.
 perl -ne '
     if (/^  legs/) { %leg = () }
     $leg{$1} = $2 if /^    (feed_id|trip_id|service_date|from_index|to_index|duration_s|departure): (.*)/;

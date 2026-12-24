@@ -1,0 +1,130 @@
+import Domain
+import Foundation
+import Testing
+
+@testable import Backend
+
+/// The search of the recording `journeys-places`: from Mestre Centro to San Marco, two places with many stops. Its first
+/// journey is a bus and a boat, without a walk before and after them.
+private let request = {
+    var request = JourneyRequest(
+        origin: Coordinate(latitude: 45.493145, longitude: 12.245958),
+        destination: Coordinate(latitude: 45.433342, longitude: 12.342007))
+    request.originPlace = StopID(feed: "actv-aut", stop: "646")
+    request.destinationPlace = StopID(feed: "actv-nav", stop: "5013")
+    return request
+}()
+
+/// The run of another departure, with the times that it was offered with.
+private func trip(of other: Ride.Alternative, at now: Date) -> Trip {
+    Trip(
+        run: other.run, line: other.line, headsign: nil,
+        calls: (0...other.alight).map { index in
+            let (end, time) = index > other.board ? (other.to, other.arrival) : (other.from, other.departure)
+            return Trip.Call(
+                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: time,
+                departure: time, state: .timetable)
+        }, path: [], state: .timetable, alerts: [], receivedAt: now)
+}
+
+private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw BackendError.notFound }
+
+@Test func aJourneyBetweenTwoPlaces() async throws {
+    let server = FakeServer(.recorded("journeys-places"))
+    let plan = try await server.client.journeys(request)
+    let question: Transitmesh_V1_PlanRequest = try server.question(0)
+    #expect(question.fromPlace.stopID == "646" && question.toPlace.stopID == "5013" && question.hasFrom && question.hasTo)
+    // Without them the request is the one of a page that was saved before there were places.
+    let points = JourneyRequest(origin: request.origin, destination: request.destination)
+    let saved = try JSONEncoder().encode(points)
+    #expect(
+        try !String(decoding: saved, as: UTF8.self).contains("Place")
+            && JSONDecoder().decode(JourneyRequest.self, from: saved) == points)
+    #expect(!points.wire.hasFromPlace && !points.wire.hasToPlace)
+
+    // The bus leaves and the boat arrives at stops that are the ends: nothing to walk there. From another stop there is.
+    let journey = plan.journeys[0]
+    #expect(journey.startsAtStop && journey.endsAtStop && journey.rides == [1, 3])
+    #expect(journey.departure == journey.legs[1].departure.best && journey.arrival == journey.legs[3].arrival.best)
+    #expect(journey.walking == journey.legs[2].duration)
+    #expect(plan.journeys.contains { !$0.startsAtStop && $0.endsAtStop })
+}
+
+/// Whoever starts at a stop leaves with the vehicle, and not at the time of the plan.
+@Test func theFirstVehicleOfAPlace() async throws {
+    let planned = try await FakeServer(.recorded("journeys-places")).client.journeys(request).journeys[0]
+    let departure = planned.departure.instant
+    func updated(_ journey: Journey, leaving late: TimeInterval, at now: Date) -> Journey {
+        let leg = journey.legs[1]
+        func time(_ time: RunTime, _ late: TimeInterval) -> ServiceTime {
+            ServiceTime(instant: (time.scheduled ?? time.best).instant + late, offset: time.best.offset)
+        }
+        let stops = (0...(leg.ride?.passes.count ?? 0) + 1).map { index in
+            let moment = time(index == 0 ? leg.departure : leg.arrival, late)
+            return RideNews.Stop(arrival: moment, departure: moment, state: .live, newPlatform: nil)
+        }
+        let news = RideNews(
+            state: .live, scheduledDeparture: leg.departure.scheduled, scheduledArrival: leg.arrival.scheduled, stops: stops,
+            vehicle: nil, alerts: [], change: nil, alternatives: [])
+        return journey.updated(
+            with: JourneyNews(rides: leg.ride.map { [$0.run: .ride(news)] } ?? [:], askedAt: now))
+    }
+    // Late, also when its time has passed: nobody has left before it.
+    var journey = updated(planned, leaving: 120, at: departure - 60)
+    #expect(journey.departure.instant == departure + 120)
+    journey = updated(journey, leaving: 240, at: departure + 130)
+    #expect(journey.departure.instant == departure + 240 && journey.startsAtStop && journey.obstacle == nil)
+    // It has left some seconds before the last time that was known, or long before: who came for that one may not be on it.
+    #expect(updated(journey, leaving: 215, at: departure + 250).maybeMissedRide == 1)
+    #expect(updated(journey, leaving: 150, at: departure + 250).obstacle?.reason == .missed)
+    #expect(updated(journey, leaving: 250, at: departure + 260).maybeMissedRide == nil)
+}
+
+@Test func anotherDepartureOfAPlace() async throws {
+    var journey = try await FakeServer(.recorded("journeys-places")).client.journeys(request).journeys[0]
+    let now = journey.departure.instant - 300
+    // A boat to another pier of San Marco: that one is the end too, and nobody has to walk from there.
+    let boat = try #require(journey.legs[3].ride?.alternatives.first { $0.to.kind != journey.legs[3].to.kind })
+    var walks: [LegEnd] = []
+    let taken = try #require(
+        try await journey.taking(boat, forRideAt: 3, trip: trip(of: boat, at: now), at: now) { start, end in
+            walks += [start, end]
+            var walk = journey.legs[2]
+            (walk.from, walk.to) = (start, end)
+            return walk
+        })
+    // Only the way to its own pier is asked for.
+    #expect(walks == [journey.legs[1].to, boat.from])
+    #expect(taken.endsAtStop && taken.legs[4].from == boat.to && taken.legs[4].to.coordinate == boat.to.coordinate)
+    #expect(taken.arrival == boat.arrival.best && journey.arrival(with: boat, insteadOfRideAt: 3) == taken.arrival)
+    #expect(taken.legs[4].to.kind == .requested)
+
+    // Another bus of the first place leaves from another stop: it starts there. Who should be at the old stop by now walks.
+    var ride = try #require(journey.legs[1].ride)
+    ride.alternatives[0].from.kind = .stop(StopID(feed: "actv-aut", stop: "646"))
+    ride.alternatives[0].from.coordinate = request.origin
+    journey.legs[1].kind = .ride(ride)
+    let bus = ride.alternatives[0]
+    let started = try #require(
+        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), at: now, walk: noWalk))
+    #expect(started.startsAtStop && started.departure == bus.departure.best && started.legs[0].to == bus.from)
+    #expect(started.legs[0].from.coordinate == request.origin && started.legs[0].from.kind == .requested)
+    let late = journey.departure.instant + 60
+    let moved = try #require(
+        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: late), at: late) { start, end in
+            var walk = journey.legs[2]
+            (walk.from, walk.to) = (start, end)
+            return walk
+        })
+    #expect(!moved.startsAtStop && moved.legs[0] == journey.legs[0] && moved.legs[1].from == journey.legs[1].from)
+    #expect(moved.legs[1].departure.best.instant == late && moved.departure == journey.departure)
+
+    // A search for the rest starts at the stop, whose place is the origin then. At the first one that is the place chosen.
+    for time in [now, late] {
+        let search = journey.search(fromRideAt: 1, toCatch: nil, of: request, at: time)
+        #expect(search == request)
+    }
+    let search = journey.search(fromRideAt: 3, toCatch: nil, of: request, at: now)
+    #expect(LegEnd.Kind.stop(try #require(search.originPlace)) == journey.legs[3].from.kind)
+    #expect(search.origin == journey.legs[3].from.coordinate && search.destinationPlace == request.destinationPlace)
+}

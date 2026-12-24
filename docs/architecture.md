@@ -64,6 +64,12 @@ What an open journey says depends on when a vehicle left a stop. Feeds drop the 
 
 Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: 1,209 of 1,256 arrivals and departures were less than that before or after the time that the app knows. When the feed has lost the run, or the stop, a third of the time that its last prediction looked ahead comes on top: 19 of 20 were better than that. A stop that nobody has predicted, and that the vehicle had passed when its run was first live, is always in doubt.
 
+### A place as an end
+
+A `JourneyRequest` has the coordinates of its ends, and for a place also one of its stops (`originPlace`, `destinationPlace`). Each stop of that place is then the end itself. The backend finds the place of now, and with a stop that it does not know any more it goes by the coordinates.
+
+The answer still has a walk before the first ride and after the last one, of 0 metres in 0 seconds. `Journey` keeps it, because it tells when the traveller is at the stop, which is not always when the vehicle leaves: without it nobody would be asked whether they got on an early one. `Journey.startsAtStop` and `endsAtStop` say that there is nothing to show. The journey leaves with its vehicle, also with a late one, while who comes from an address keeps the time when they left. On the map its line ends with the ring of the stop that it uses, some hundred metres from the icon of a large place at times. There is no pin, which would name another point as the end.
+
 ### Another departure
 
 `Ride.Alternative` tells its times as a ride does: `RunTime`, `Ride.State` and when they were confirmed, which is not the moment of the ride, because the other departures are asked for only while they are on the screen. `Journey.taking` puts it in the place of a ride with the times of its trip (`GetTrip`). When the feed has dropped the run since, the live times that the traveller has seen count for two minutes, as in an open journey.

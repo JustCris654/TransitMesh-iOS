@@ -170,9 +170,10 @@ final class JourneyModel {
         return rows + line
     }
 
-    /// Those of the line, from the start to the end.
+    /// Those of the line, from the start to the end. A stop of the place that the traveller chose is itself the start, or the
+    /// end: the row of its ride says it.
     var line: [Row] {
-        var rows = [Row.start]
+        var rows = journey.startsAtStop ? [] : [Row.start]
         for (index, leg) in journey.legs.enumerated() {
             switch leg.kind {
             case .walk:
@@ -195,7 +196,7 @@ final class JourneyModel {
                 if !leg.endsAtDestination { rows.append(.arrival(index)) }
             }
         }
-        return rows + [.end]
+        return journey.endsAtStop ? rows : rows + [.end]
     }
 
     func toggle(_ detail: Detail) {
