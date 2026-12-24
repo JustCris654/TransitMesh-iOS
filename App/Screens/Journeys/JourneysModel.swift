@@ -132,7 +132,10 @@ final class JourneysModel {
         return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"))
     }
 
-    func forgetParking() { saved.change { $0.parked = nil } }
+    /// `awayVehicle` is with the traveller again. Another one stays where it is.
+    func takeBack() {
+        if saved.places.parked?.mode == awayVehicle?.mode { saved.change { $0.parked = nil } }
+    }
 
     /// The traveller waits for an answer.
     var isSearching: Bool { query.isPositionAllowed && query != settled && query != failed }
