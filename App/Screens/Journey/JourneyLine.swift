@@ -544,7 +544,7 @@ private struct SharedRow: View {
     }
 
     private var facts: [String] {
-        [rental.typeName, rental.rangeText.map { String(localized: "Autonomia: \($0)") }, rental.price].compactMap(\.self)
+        [rental.typeName, rental.rangeSentence, rental.price].compactMap(\.self)
     }
 
     private var spoken: String {

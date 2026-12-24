@@ -114,7 +114,7 @@ private struct PartRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(spot.name)
                 Text(
-                    (rental.map { [$0.systemName, $0.rangeText].compactMap(\.self) } ?? spot.facts).joined(
+                    (rental.map { [$0.systemName, $0.rangeSentence].compactMap(\.self) } ?? spot.facts).joined(
                         separator: " · ")
                 )
                 .font(.footnote).foregroundStyle(.secondary)

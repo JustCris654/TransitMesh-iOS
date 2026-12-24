@@ -11,6 +11,9 @@ nonisolated extension Rental {
 
     /// "33 km".
     var rangeText: String? { range.map { Texts.distance(Double($0)) } }
+
+    /// "Autonomia: 33 km": alone the number would be read as how far away the vehicle is.
+    var rangeSentence: String? { rangeText.map { String(localized: "Autonomia: \($0)") } }
 }
 
 nonisolated extension SharingStation {
@@ -47,9 +50,8 @@ nonisolated extension SharedSpot {
     /// For VoiceOver, on the map.
     var spoken: String {
         let rental = count == 1 ? vehicles.first?.rental : nil
-        let range = rental?.rangeText.map { String(localized: "Autonomia: \($0)") }
         let kind = count == 1 ? String(localized: "stazione di mezzi condivisi") : nil
-        let parts = rental.map { [$0.kind, $0.systemName, range] } ?? [name, kind] + facts
+        let parts = rental.map { [$0.kind, $0.systemName, $0.rangeSentence] } ?? [name, kind] + facts
         return parts.compactMap(\.self).joined(separator: ", ")
     }
 
