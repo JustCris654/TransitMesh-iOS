@@ -5,9 +5,9 @@ nonisolated enum Refresh {
     /// After this age a prediction is no longer live.
     static let liveLimit: TimeInterval = 120
 
-    /// Whether a prediction still counts when a new answer comes without one: operators take a run out of their
-    /// real-time data around its departure. After the limit the timetable comes back, but alone it never decides that
-    /// a late run has left, nor that an early one is still to come.
+    /// Whether a prediction still counts when a new answer has none for the run, nor says that it has left: feeds lose the
+    /// real-time data of a run for a while. After the limit the timetable comes back, but alone it never decides that a
+    /// late run has left, nor that an early one is still to come.
     static func keeps(_ time: RunTime, seenAt: Date, now: Date) -> Bool {
         now.timeIntervalSince(seenAt) < liveLimit || min(time.best, time.scheduled ?? time.best).instant < now
     }

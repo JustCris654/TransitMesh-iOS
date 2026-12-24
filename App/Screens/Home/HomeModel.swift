@@ -164,9 +164,11 @@ final class HomeModel {
             if !new.items.isEmpty {
                 let question = PlaceModel.Query(perLine: 3)
                 let asked = new.items.map(\.place)
+                let stops = asked.flatMap { $0.stops.map(\.id) }
                 let board = try await backend.departures(
-                    from: asked.flatMap { $0.stops.map(\.id) }, start: nil, window: question.window, perLine: question.perLine)
-                let known = await KnownDepartures.after(answers[kind]?.known, board, query: question)
+                    from: stops, start: nil, window: question.window, perLine: question.perLine)
+                let known = try await KnownDepartures.after(
+                    answers[kind]?.known, board, from: stops, query: question, backend: backend)
                 try Task.checkCancellation()
                 answers[kind] = HomeAnswer(places: asked, known: known)
             }

@@ -48,6 +48,8 @@ Rules between the parts:
 
 The backend sends absolute times with the offset of the feed. `Domain` keeps both: the instant, for minutes left and for sorting, and the offset, to write the clock time of the place and not of the phone. Every clock time on the screen goes through one function. Service days are never computed on the phone: `service_date` comes with the data.
 
+The backend lists a departure until the vehicle leaves. When an answer does not have a live run any more that should still come, `KnownDepartures` asks for the minutes before now at its stop, where the last prediction of a passed stop is kept: a time in the past says that the vehicle is gone. In 22 minutes of a December morning 72 runs went missing at 18 stops of Rome, Venice, Bolzano and Milan. 66 had left, and the second question found them all. The others had lost their real-time data or their place in the answer, and only such a run keeps its last prediction for a while.
+
 ### Vehicles that have left
 
 What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, so the app takes the times as they come: a departure before now is one of a vehicle that is gone. That is not enough in three cases:
@@ -147,7 +149,7 @@ Measured on a release build. A simulator tells whether the main thread is free, 
 | Main thread blocked | never more than 50 ms by our code | 250 ms |
 | Hitches while moving the map over Rome | under 5 ms/s | 10 ms/s |
 | Memory added by our data to an empty map, all of Rome | 40 MB (an empty `MKMapView` alone was at 312 MB after a tour in the simulator) | 80 MB |
-| Requests for a stop page | 1, and once another one when nothing leaves | |
+| Requests for a stop page | 1, and another one for live runs that are missing, or once when nothing leaves | |
 | Requests while the map moves inside a loaded area | 0 | |
 | Size to download | 20 MB | 40 MB |
 

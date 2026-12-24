@@ -93,13 +93,15 @@ final class PlaceModel {
     func refresh() async -> Duration? {
         let query = query
         do {
-            let place = if let place, hasPlace != false { place } else { try await findPlace() }
+            var place = if let place, hasPlace != false { place } else { try await findPlace() }
             var board = try await departures(from: place, query)
             // The phone keeps its places for a week: a new timetable can have taken this one away.
             if board.isEmpty, hasPlace == nil, case let found = try await findPlace(), found != place {
-                board = try await departures(from: found, query)
+                place = found
+                board = try await departures(from: place, query)
             }
-            let known = await KnownDepartures.after(self.known, board, query: query)
+            let known = try await KnownDepartures.after(
+                self.known, board, from: place.stops.map(\.id), query: query, backend: backend)
             try Task.checkCancellation()
             self.known = known
             isGone = hasPlace == false && board.isEmpty
