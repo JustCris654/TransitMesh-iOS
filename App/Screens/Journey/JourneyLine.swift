@@ -210,7 +210,10 @@ private struct RideRow: View {
                     OnMapMark(isShown: model.legOnMap == index)
                 }
                 Group {
-                    if let name = ride.line.operatorName { Text(name).foregroundStyle(.secondary) }
+                    if let name = ride.line.operatorName {
+                        // The styles add up: a second grey could not be read.
+                        Text(name).foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? .primary : .secondary)
+                    }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
                     if let age { Text(age) }
                 }
