@@ -252,6 +252,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 - **Taken up again in `App.init`**, before anything asynchronous: in the background iOS will want it so. `AppServices` needs no view.
 - **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
 - **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
+- **In a simulator** `scripts/travel.py` moves the phone along the journey that the app guides: it reads the saved state, walks, waits for the time that the app knows, and rides.
 
 ## Budgets
 
