@@ -65,7 +65,8 @@ final class StopAndTripTests: XCTestCase {
 
         // Far from the first rows the bar still says how old they are, and the list where runs are missing.
         let gap = app.staticTexts["Da qui mancano delle partenze"]
-        for _ in 0..<10 where !gap.exists { app.swipeUp() }
+        // A fast swipe goes past it: the panel shows less than it moves.
+        for _ in 0..<20 where !gap.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(gap.exists)
         XCTAssertTrue(
             app.navigationBars["Piazzale Roma"].staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aggiornato '"))
