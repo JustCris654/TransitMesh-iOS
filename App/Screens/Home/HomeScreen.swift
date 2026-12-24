@@ -13,7 +13,8 @@ struct HomeScreen: View {
         // Not a `Group`: with it the bar would be made again, and the keyboard would close as soon as it opens.
         ZStack {
             if router.isSearching {
-                SearchList(goal: .destination, model: search)
+                // Not a page: without it the gesture of VoiceOver to go back does nothing.
+                SearchList(goal: .destination, model: search).accessibilityAction(.escape) { router.isSearching = false }
             } else {
                 HomeList(model: model)
             }
