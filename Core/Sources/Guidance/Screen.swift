@@ -249,7 +249,12 @@ extension Guide {
     private var waiting: Instruction.Waiting {
         let leg = currentLeg
         let left = seconds(until: leg.departure.best.instant)
-        let later = (leg.ride?.alternatives ?? []).filter { $0.departure.best > leg.departure.best }.prefix(3)
+        // What leaves from another stop of the place is of no use to who stands at this one. For a train a platform is none.
+        let later = (leg.ride?.alternatives ?? []).filter {
+            $0.departure.best > leg.departure.best && $0.state != .canceled
+                && ($0.from.kind == leg.from.kind
+                    || ($0.from.name == leg.from.name && leg.mode == .rail && $0.line.mode == .rail))
+        }.prefix(3)
         return Instruction.Waiting(
             stop: leg.from, ride: named(self.leg), minutes: left >= Settings.comingNow ? minutes(left) : nil,
             vehicle: approach,
