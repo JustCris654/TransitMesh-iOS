@@ -110,6 +110,9 @@ nonisolated extension JourneyRequest.Time {
         return isArrival ? .arrival(moved) : .departure(moved)
     }
 
+    /// "lunedì 4 gennaio 2027".
+    func day(from now: Date) -> String { ServiceTime(chosen: date).date(from: now, withWeekday: true) }
+
     /// "Parti ora", "Parti alle 08:30", "Arriva domani entro le 08:30".
     func text(from now: Date) -> String {
         switch self {

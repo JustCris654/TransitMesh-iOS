@@ -106,7 +106,7 @@ struct JourneysScreen: View {
             PositionNotice(location: model.location, choose: choosePosition)
         } else if let plan = model.plan {
             if plan.journeys.isEmpty {
-                NothingFound(model: model, plan: plan) { show(.now) }
+                NothingFound(model: model, plan: plan, show: show)
             } else {
                 list(plan)
             }
@@ -123,8 +123,12 @@ struct JourneysScreen: View {
                 FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
             }
             if !plan.silentFeeds.isEmpty { MissingRow(text: model.feedNames.silence(of: plan.silentFeeds)) }
-            let days = model.daysWithRides
-            if let days { noTimetables(of: plan.expiredFeeds, but: days) }
+            let ended = model.ended
+            if !ended.isEmpty {
+                endedRow(ended)
+            } else if model.hasOnlyLongWalks, plan.silentFeeds.isEmpty {
+                MissingRow(text: String(localized: "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare."))
+            }
             if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
@@ -135,11 +139,34 @@ struct JourneysScreen: View {
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
-            if !plan.expiredFeeds.isEmpty, days == nil {
-                MissingRow(text: model.feedNames.absence(of: plan.expiredFeeds))
-            }
+            let others = plan.expiredFeeds.filter { !ended.contains($0) }
+            if !others.isEmpty { MissingRow(text: model.feedNames.absence(of: others)) }
         } footer: {
             if model.problem == nil { AgeText(receivedAt: plan.receivedAt) }
+        }
+    }
+
+    /// Quiet, but over the journeys: they are not all that goes there.
+    @ViewBuilder private func endedRow(_ feeds: [String]) -> some View {
+        let absence = model.feedNames.absence(of: feeds)
+        if let time = model.timeBeforeEnd {
+            let day = time.day(from: model.now)
+            PairLayout {
+                MissingRow(text: String(localized: "\(absence). Ci sono fino a \(day)."))
+                    .padding(.vertical, 4)
+            } trailing: {
+                Button {
+                    show(time)
+                } label: {
+                    Text("Cerca").frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Cerca \(day)")
+                .accessibilityInputLabels(["Cerca"])
+            }
+            .listRowInsets(.vertical, 4)
+        } else {
+            MissingRow(text: absence)
         }
     }
 
@@ -182,15 +209,14 @@ struct JourneysScreen: View {
         }
     }
 
-    /// `days`: from the first to the last one that has a timetable, when they are known. `feeds`: only these have none.
-    private func noTimetables(of feeds: [String] = [], but days: ClosedRange<String>?) -> some View {
+    /// `days`: from the first to the last one that has a timetable, when they are known.
+    private func noTimetables(but days: ClosedRange<String>?) -> some View {
         let asked = model.request?.time ?? model.time
         let near = days.flatMap(asked.moved)
-        let day = near.map { ServiceTime(chosen: $0.date).date(from: model.now, withWeekday: true) } ?? ""
-        let detail: String? = near.map {
-            if $0.date > asked.date { return String(localized: "Ci sono orari da \(day).") }
-            return feeds.isEmpty
-                ? String(localized: "Ci sono orari fino a \(day).") : String(localized: "Ci sono tutti fino a \(day).")
+        let day = near?.day(from: model.now) ?? ""
+        let detail = near.map {
+            $0.date > asked.date
+                ? String(localized: "Ci sono orari da \(day).") : String(localized: "Ci sono orari fino a \(day).")
         }
         var actions: [Notice.Action] = []
         // Those of a server that nobody updates can all be over.
@@ -199,8 +225,7 @@ struct JourneysScreen: View {
         }
         if model.time != .now { actions.append(.init(title: "Parti ora") { show(.now) }) }
         return Notice(
-            title: feeds.isEmpty ? BackendError.dateOutOfRange(days).title : model.feedNames.absence(of: feeds),
-            detail: detail ?? String(localized: "Prova un giorno più vicino."),
+            title: BackendError.dateOutOfRange(days).title, detail: detail ?? String(localized: "Prova un giorno più vicino."),
             symbol: "calendar", others: actions)
     }
 
@@ -571,7 +596,7 @@ private struct PositionNotice: View {
 private struct NothingFound: View {
     let model: JourneysModel
     let plan: JourneyPlan
-    let leaveNow: () -> Void
+    let show: (JourneyRequest.Time) -> Void
 
     var body: some View {
         let title = model.feedNames.nothing(in: plan)
@@ -582,7 +607,7 @@ private struct NothingFound: View {
         } else if !plan.expiredFeeds.isEmpty {
             Notice(
                 title: title, detail: reach, symbol: "calendar",
-                others: atOnce + further + wider)
+                others: beforeEnd + atOnce + further + wider)
         } else {
             Notice(
                 title: title, detail: reach, symbol: "clock",
@@ -614,7 +639,11 @@ private struct NothingFound: View {
         isAllSeen ? [] : [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.lookFurther(on: side) }]
     }
 
-    private var atOnce: [Notice.Action] { model.time == .now ? [] : [.init(title: "Parti ora", run: leaveNow)] }
+    private var atOnce: [Notice.Action] { model.time == .now ? [] : [.init(title: "Parti ora") { show(.now) }] }
+
+    private var beforeEnd: [Notice.Action] {
+        model.timeBeforeEnd.map { time in [.init(title: "Cerca \(time.day(from: model.now))") { show(time) }] } ?? []
+    }
 
     /// The options that leave journeys out.
     private var wider: [Notice.Action] {

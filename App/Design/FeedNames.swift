@@ -56,11 +56,19 @@ final class FeedNames {
         }
     }
 
-    /// From the first to the last day with a timetable of all these feeds. Only of those that have one today: one that nobody
-    /// has renewed says nothing about another day.
-    func days(of ids: [String]) -> ClosedRange<String>? {
+    /// Those that have a timetable today and stops around one of the points. One that nobody has renewed is missing on every
+    /// day, and between Milan and Rome there are fifteen that nobody would take.
+    func current(of ids: [String], near points: [Coordinate]) -> [String] {
         let today = Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .italy).year().month().day())
-        let known = ids.compactMap { feeds?[$0] }.filter { $0.validFrom <= today && today <= $0.validTo }
+        return ids.filter { id in
+            guard let feed = feeds?[id], let area = feed.area else { return false }
+            return feed.validFrom <= today && today <= feed.validTo && points.contains(where: area.contains)
+        }
+    }
+
+    /// From the first to the last day with a timetable of all these feeds.
+    func days(of ids: [String]) -> ClosedRange<String>? {
+        let known = ids.compactMap { feeds?[$0] }
         guard let first = known.map(\.validFrom).max(), let last = known.map(\.validTo).min() else { return nil }
         return first...last
     }

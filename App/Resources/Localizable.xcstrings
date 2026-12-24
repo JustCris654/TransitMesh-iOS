@@ -50,6 +50,16 @@
     "%@, cancellata" : {},
     "%@, da impostare" : {},
     "%@, fermata preferita" : {},
+    "%@. Ci sono fino a %@." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Ci sono fino a %2$@."
+          }
+        }
+      }
+    },
     "%@: corsa cancellata" : {},
     "%@: corsa non più negli orari" : {},
     "%@: salta la fermata" : {},
@@ -393,7 +403,6 @@
     "Chiuso" : {},
     "Ci sono orari da %@." : {},
     "Ci sono orari fino a %@." : {},
-    "Ci sono tutti fino a %@." : {},
     "Coincidenza persa: %@" : {},
     "Coincidenza persa: arrivi %@ dopo la partenza" : {},
     "Comuni e quartieri" : {},
@@ -628,6 +637,7 @@
     "Per linea" : {},
     "Per ora c'è solo l'Italia." : {},
     "Per orario" : {},
+    "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare." : {},
     "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {},
     "Percorso deviato" : {},
     "Posizione approssimativa" : {},

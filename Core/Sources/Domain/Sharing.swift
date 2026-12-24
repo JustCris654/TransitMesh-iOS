@@ -115,14 +115,19 @@ public struct Coverage: Hashable, Codable, Sendable {
         /// First and last day of the timetable, `YYYY-MM-DD`.
         public var validFrom: String
         public var validTo: String
+        /// Around its stops. `nil` when none can be reached on foot.
+        public var area: Area?
         public var licence: Licence?
         public var modes: [Mode]
 
-        public init(id: String, name: String, validFrom: String, validTo: String, licence: Licence?, modes: [Mode]) {
+        public init(
+            id: String, name: String, validFrom: String, validTo: String, area: Area?, licence: Licence?, modes: [Mode]
+        ) {
             self.id = id
             self.name = name
             self.validFrom = validFrom
             self.validTo = validTo
+            self.area = area
             self.licence = licence
             self.modes = modes
         }

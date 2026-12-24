@@ -147,6 +147,8 @@ final class JourneysModel {
             if request.time.hasPassed(at: .now) { request.time = time }
             // Nobody goes on reading what has left.
             if isTooLate { added = [] }
+            // On another day somebody can have no timetable. Named after the list has come, they would push it away.
+            if time != .now { Task { await feedNames.load() } }
             let plan = try await list(for: request)
             try check(query)
             (problem, settled) = (nil, query)
@@ -256,13 +258,21 @@ final class JourneysModel {
         return !timed.isEmpty && timed.allSatisfy(hasLeft)
     }
 
-    /// The days with timetables, when the one of the search has none of somebody who has them now, and there are only walks:
-    /// the day is why.
-    var daysWithRides: ClosedRange<String>? {
-        guard let plan, let request, !plan.journeys.contains(where: \.isTimed),
-            let days = feedNames.days(of: plan.expiredFeeds), request.time.moved(into: days) != nil
-        else { return nil }
-        return days
+    /// The feeds at the ends that have a timetable today, and none for the day of the search. Nobody sees in a list that the
+    /// metro is missing: trains take its place.
+    var ended: [String] {
+        guard let plan, let request else { return [] }
+        return feedNames.current(of: plan.expiredFeeds, near: [request.origin, request.destination])
+    }
+
+    /// The search on the nearest day with timetables of all those.
+    var timeBeforeEnd: JourneyRequest.Time? { feedNames.days(of: ended).flatMap { request?.time.moved(into: $0) } }
+
+    /// There are only walks, as far as people take a bus. It can be so at night, or because timetables are missing without a
+    /// word of the server: some have hardly a run in their last days.
+    var hasOnlyLongWalks: Bool {
+        guard let plan, let request, !plan.journeys.contains(where: \.isTimed) else { return false }
+        return request.origin.distance(to: request.destination) > 1000
     }
 
     func tick() -> Duration {

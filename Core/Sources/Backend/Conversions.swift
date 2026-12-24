@@ -150,7 +150,8 @@ extension Coverage {
             feeds: wire.feeds.map { feed in
                 Feed(
                     id: feed.feedID, name: feed.name, validFrom: feed.validFrom, validTo: feed.validTo,
-                    licence: feed.hasLicence ? Licence(feed.licence) : nil, modes: kept(feed.modes, Mode.init))
+                    area: feed.hasBbox ? try? Area(feed.bbox) : nil, licence: feed.hasLicence ? Licence(feed.licence) : nil,
+                    modes: kept(feed.modes, Mode.init))
             },
             missingFeeds: wire.unavailableFeeds, attributions: wire.attributions)
     }
