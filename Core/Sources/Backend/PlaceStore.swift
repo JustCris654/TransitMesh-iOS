@@ -34,8 +34,10 @@ public actor PlaceStore {
     private let memoryLimit = 20_000
 
     private(set) var requests: [Cell: Request] = [:]
-    /// The old cells that `places(in:)` has asked again.
-    private var renewed: Set<Cell> = []
+    /// When `places(in:)` asked an old cell again.
+    private var renewedAt: [Cell: Date] = [:]
+    /// The shortest time between two of them: the server can run without one of its feeds for hours, or not answer.
+    private let renewalPause: TimeInterval = 5 * 60
 
     /// `folder`: where the cells are kept between two launches.
     public init(client: BackendClient, folder: URL) {
@@ -51,8 +53,8 @@ public actor PlaceStore {
     }
 
     /// The places of an area, the nearest to its centre first. What the phone has is enough, also when it is old: then it
-    /// is asked again once, for the next time. Throws when some of them are neither here nor at the backend: the nearest
-    /// one could be there.
+    /// is asked again, for the next time. Throws when some of them are neither here nor at the backend: the nearest one
+    /// could be there.
     public func places(in area: Area) async throws -> [Place] {
         var places: [Place] = []
         try await withThrowingTaskGroup(of: [Place].self) { cells in
@@ -68,7 +70,10 @@ public actor PlaceStore {
 
     private func known(_ cell: Cell) async throws -> [Place] {
         guard let saved = saved(cell) else { return try await load(cell) }
-        if !saved.isFresh, renewed.insert(cell).inserted { Task { try? await load(cell) } }
+        if !saved.isFresh, Date().timeIntervalSince(renewedAt[cell] ?? .distantPast) > renewalPause {
+            renewedAt[cell] = Date()
+            Task { try? await load(cell) }
+        }
         return saved.places
     }
 
