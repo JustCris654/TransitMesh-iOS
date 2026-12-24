@@ -27,7 +27,7 @@ struct OtherDepartureRow: View {
                         if let number = other.trainNumber { Text(number).font(.footnote).monospacedDigit() }
                     }
                     Group {
-                        if let place { Text(place) }
+                        if let place = place() { Text(place) }
                         Text(cost()).monospacedDigit()
                         if case .failed(other.run, let failure) = model.choice {
                             Text(failure.title).foregroundStyle(.canceled)
@@ -50,14 +50,16 @@ struct OtherDepartureRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spoken)
+        .accessibilityHint(other.keepsConnections ? "Cambia il viaggio" : "Cerca come continuare")
+        .accessibilityInputLabels([other.keepsConnections ? "Prendi" : "Cerca"])
     }
 
     private var leg: Leg { journey.legs[ride] }
 
-    /// What is not as in the ride: another direction, another stop.
-    private var place: String? {
+    /// What is not as in the ride: another direction, that the spoken name has already, another stop.
+    private func place(isSpoken: Bool = false) -> String? {
         let parts = [
-            other.headsign == leg.ride?.headsign ? nil : other.direction,
+            isSpoken || other.headsign == leg.ride?.headsign ? nil : other.direction,
             other.from.name == leg.from.name ? nil : String(localized: "da \(other.from.name)"),
         ].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
@@ -85,7 +87,7 @@ struct OtherDepartureRow: View {
     private var spoken: String {
         var failure: String?
         if case .failed(other.run, let reason) = model.choice { failure = reason.title }
-        return [other.name, other.departure.spokenClock, place, cost(isSpoken: true), failure].compactMap(\.self)
+        return [other.name, other.departure.spokenClock, place(isSpoken: true), cost(isSpoken: true), failure].compactMap(\.self)
             .joined(separator: ", ")
     }
 }
