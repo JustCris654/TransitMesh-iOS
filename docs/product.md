@@ -60,7 +60,10 @@ A map that never goes away, and one panel with all the rest.
 
 - One marker for each place, not for each platform. Far out only the important places, those with the most lines, and rail first. Closer all of them as dots, at street level as icons with the name. No bubbles with a number: they hide the answer, and the sources disagree on whether they help (section 4.2 of the research). The levels and numbers are in the architecture document.
 - Every visible marker reacts to a tap, with a target of 44 points.
-- Layers, in a small menu: means of transport (all on), shared vehicles (off, R 25), vehicles in real time (off: no evidence that they help on a general map). An active filter is visible on the button.
+- Layers, in a small menu under the button of the position: means of transport (all on), vehicles in real time (off: no evidence that they help on a general map), shared vehicles (off, R 25). They are remembered, and say nothing of the journeys, which have options of their own. The button takes the accent colour while the map is not the usual one. A place goes away only with the last of its means, and its icon stays the same.
+- **Vehicles in real time**, from zoom 12: an arrow in the colour of the line, from zoom 14 a badge with the means and the line, where there is room. At a terminal twenty buses stand at one point: a few have a badge, the others stay arrows, and each one can be tapped. A tap opens the trip at half height, because it belongs to the map, and its list where the vehicle is. A vehicle without a run is in the depot, or goes there, and is not shown.
+- A vehicle goes from one measured position to the next in the time that it took, so it is always about a minute late (two in Rome, where the positions are old when they come), and the page says how old its place is. It is never drawn ahead of what was measured: a bus at the stop of the traveller that has not come yet would be worse than a late one. After 3 minutes without a new position it fades, after 5 it goes away.
+- A layer that is on and shows nothing says why over the map: the map is too far away, there is nothing here, or it could not be loaded, with "Riprova". The first two go away after some seconds. When stops are missing too, only that is said.
 - Long press on the map: a pin, and a small page with the name of the nearest address, "Vai qui" and "Parti da qui". An address of the search has the same page.
 - With an open page the map shows what belongs to it: the stop, the path of the trip with its vehicle, the journey. The other stops fade.
 
@@ -79,7 +82,9 @@ A map that never goes away, and one panel with all the rest.
 
 ### 4. Trip page
 
-All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. The wave symbol tells each live time from one of the timetable, and the top says when the whole run has no live data. A run can pass twice at a stop: the one that was tapped is marked. Path and live vehicle on the map, with the age of its position. Alerts of the line. A tap on a stop opens its page.
+All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. The wave symbol tells each live time from one of the timetable, and the top says when the whole run has no live data. A run can pass twice at a stop: the one that was tapped is marked. Alerts of the line. A tap on a stop opens its page.
+
+The vehicle is on the map, on the path of the run, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. It can stand before a stop that is grey already: its position is older than the predicted times. On a detour, or when the feed has no path, it is where it was measured, and its row is over the stops.
 
 ### 5. Search
 
@@ -127,15 +132,18 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - **A clock of another day has its day next to it** ("domani 09:05"): the last departures of an evening are followed by those of the next morning. The same holds for a ride after midnight, for what comes after a tight change, and for the shared text.
 - Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site. In the street there is no stop to name: where it stands is the vehicle ("Monopattino condiviso"), where it is left "Lascia il mezzo".
 - Alerts of the legs on top, once each. Sharing as text, without the position of the traveller: only the hour of the times, because it is read later.
+- The vehicles of the rides that are still to end are on the map, also the one that comes to the stop of the traveller. Each ride says its next stop and the age of its position.
 - Refreshes while open. The place for "Avvia" is kept free for live guidance.
 
 ### 8. Shared vehicles
 
-Layer from street zoom. The card says operator, kind, range, price, for a station the vehicles by kind and the free docks, and the age of the data. Two buttons: open the operator, go there.
+Layer from street zoom, dark on light where the stops are light on dark: the kind, and how many there are when it is a station or more than one. What is nearer than a finger is one marker, which opens the list of its vehicles, so that a tap always reaches each of them.
+
+The card says operator, kind, range, price in the words of the operator, for a station the vehicles by kind and the free docks, the address next to it, and the age of the data: that of the operator, not of our question. Two buttons: go there, open the operator (the vehicle, else the site). A vehicle that somebody has taken says so.
 
 ### 9. Settings and information
 
-Walking speed, means to avoid, address of the server (hidden in a developer section), clear recents, and **sources of the data**: every feed with its licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
+Walking speed, means to avoid, address of the server (hidden in a developer section), clear recents, and **sources of the data**: every feed and every operator of shared vehicles with their licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
 
 ## States of every list
 

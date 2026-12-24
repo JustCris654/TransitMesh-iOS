@@ -35,6 +35,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 - Order and lines are one menu in the bar. Choices that exclude each other are a `Picker`, the others are `Toggle`s that keep the menu open ([HIG Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons)). Coloured chips over the list were removed: a station has tens of lines, and they took the place of a departure.
 - What a filter hides is said in words over the list, with the way back: "Solo T1", "Mostra tutte". The symbol in the bar also takes the accent colour. Only the traveller ends a filter.
+- What the map shows is a menu over the map, next to the button of the position. Its symbol takes the accent colour while the map is not the usual one, and VoiceOver says what is changed.
 - The label of a menu must not change while it is open: another symbol makes the button again and closes it.
 
 ## Text
@@ -67,6 +68,16 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 | `live`, `late` | 5.3 | 5.4 | 8.0 | 7.7 |
 | `.secondary` on a row | 3.9 | 3.5 | 4.1 | 4.5 |
 
+### On the map
+
+| What | Look |
+| --- | --- |
+| Stop | A dot, from zoom 15 an icon, light on the colour of its means. Stations are square |
+| Vehicle of the public transport | A capsule in the colour of its line, as the badge in the lists, with a tip where it goes. Without room, or from far away, an arrow |
+| Shared vehicle, station of shared vehicles | A capsule, dark on light: the kind, and how many there are |
+
+The edge of a mark is that of the map, light or dark, and grey where the colour of the line would vanish in it: line 1 in Venice is white. A name of a stop never goes under a shared vehicle.
+
 ## Space
 
 - Margins, insets and corners are those of the list and of the sheet. Do not set them, except: sections are compact, and rows joined by a line have no vertical inset.
@@ -77,7 +88,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 
 - In a bar and over the map: buttons of the system with their glass. In a list: a plain row with a text, or `.borderless` at its end. `.bordered` only in a `Notice`. At most one `.glassProminent` for each page, for the action people came for ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
 - SF Symbols, one colour, without a frame of ours ([HIG SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). A symbol in a bar has a label.
-- `dot.radiowaves.up.forward` is only for live times, `exclamationmark.triangle.fill` only for alerts of an operator, `exclamationmark.circle` for our own failures.
+- `dot.radiowaves.up.forward` is only for what is live, a time or the layer of the vehicles, `exclamationmark.triangle.fill` only for alerts of an operator, `exclamationmark.circle` for our own failures.
 - A prediction that nobody has confirmed for two minutes has no symbol and no colour, and its delay becomes "era +3 min". `Delay` decides it from the moment of the answer, so that no page can forget it.
 
 ## Motion and haptics

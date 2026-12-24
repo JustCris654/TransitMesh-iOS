@@ -100,7 +100,8 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 | from 15 | Icon by means, name, selection, VoiceOver | A view for each place in sight and 25 % around |
 
 - **Loading.** Fixed cells (tiles of zoom 11), 250 ms after the map stops, at most 4 requests at a time. A cell comes from the memory, else from the disk, else from the backend, and a cell older than 7 days is shown at once and asked again. Moving inside known cells asks nothing. A cell that came while the server ran without one of its feeds counts as old: it is shown at once and asked again, else the hole would last a week.
-- **Vehicles.** Only in sight, from zoom 12. The position between two answers is computed and set 10 times a second, never with one long animation: after a move of the map that one was up to 31 pt wrong. With "reduce motion" they jump.
+- **Vehicles.** Only in sight, from zoom 12. The position between two answers is computed (`VehicleMotion`, along the line of the run when it is known) and set 10 times a second, never with one long animation: after a move of the map that one was up to 31 pt wrong. A step of less than a third of a point is left out, which at zoom 12 is most of them, and at most 40 new views come with each step: 370 at once stopped the main thread for 44 ms. With "reduce motion" they jump.
+- **Layers.** `LayerLoader` asks the visible area and a quarter more on each side, 250 ms after the map stops, and again after 30 s (vehicles) or 60 s (shared vehicles) while somebody can see it: not under a full panel. Rome at zoom 12 is 22 kB, at zoom 14 5 kB. A vehicle has only the id of its line: the names of all the lines of its feed are asked once in a launch (435 lines of Rome: 5 kB).
 - **Lines of a journey.** All the casings first, then the colours; walks are dotted. The dots of the places fade while a journey is open.
 - **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
 - **Panel.** Its height goes into the margins of the map, so that logo and "Legal" stay visible, as the licence asks.
@@ -160,6 +161,7 @@ Measured on a release build. A simulator tells whether the main thread is free, 
 | "Vai" to journeys, good network | 1 s | 2 s |
 | Main thread blocked | never more than 50 ms by our code | 250 ms |
 | Hitches while moving the map over Rome | under 5 ms/s | 10 ms/s |
+| The same with all the vehicles of Rome (release build, simulator, a December morning: 0.7 to 2.0 ms/s in nine runs of ten, main thread blocked 16 to 28 ms; in the other one 9.5 ms/s with a single block of 218 ms, on a busy Mac and never seen again; 1.5 % of CPU for 370 vehicles on a still map) | under 5 ms/s | 10 ms/s |
 | Memory added by our data to an empty map, all of Rome | 40 MB (an empty `MKMapView` alone was at 312 MB after a tour in the simulator) | 80 MB |
 | Requests for a stop page | 1, and another one for live runs that are missing, or once when nothing leaves | |
 | Requests while the map moves inside a loaded area | 0 | |
