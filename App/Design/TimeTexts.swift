@@ -51,11 +51,13 @@ nonisolated extension ServiceTime {
         return [day, isSpoken ? spokenClock : String(localized: "alle \(clock)")].compactMap(\.self).joined(separator: " ")
     }
 
-    /// "31 dicembre", with the year when it is not this one.
-    func date(from now: Date) -> String {
+    /// "31 dicembre", with the year when it is not this one. The day of the week is for a sentence: "fino a venerdì 8
+    /// gennaio", because the article before a number changes ("al 7", "all'8").
+    func date(from now: Date, withWeekday: Bool = false) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let style = Date.FormatStyle(timeZone: timeZone).day().month(.wide)
+        let date = Date.FormatStyle(timeZone: timeZone).day().month(.wide)
+        let style = withWeekday ? date.weekday(.wide) : date
         return instant.formatted(calendar.isDate(now, equalTo: instant, toGranularity: .year) ? style : style.year())
     }
 }

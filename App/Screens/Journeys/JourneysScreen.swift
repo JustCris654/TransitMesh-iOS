@@ -166,13 +166,31 @@ struct JourneysScreen: View {
                 detail: String(localized: "Per ora c'è solo l'Italia."), symbol: "map",
                 actionTitle: end == .origin ? "Cambia la partenza" : "Cambia la destinazione",
                 action: end == .origin ? chooseOrigin : chooseDestination)
-        case .failed(.dateOutOfRange):
-            Notice(
-                title: BackendError.dateOutOfRange.title, detail: String(localized: "Prova un giorno più vicino."),
-                symbol: "calendar", actionTitle: "Parti ora", action: model.time == .now ? nil : { show(.now) })
+        case .failed(.dateOutOfRange(let days)):
+            noTimetables(but: days)
         case .failed(let failure):
             Notice(failure: failure, retry: model.searchAgain)
         }
+    }
+
+    /// `days`: from the first to the last one that has a timetable, when they are known.
+    private func noTimetables(but days: ClosedRange<String>?) -> some View {
+        let asked = model.request?.time ?? model.time
+        let near = days.flatMap(asked.moved)
+        let day = near.map { ServiceTime(chosen: $0.date).date(from: model.now, withWeekday: true) } ?? ""
+        let detail: String? = near.map {
+            $0.date < asked.date
+                ? String(localized: "Ci sono orari fino a \(day).") : String(localized: "Ci sono orari da \(day).")
+        }
+        var actions: [Notice.Action] = []
+        // Those of a server that nobody updates can all be over.
+        if let near, near.date >= Calendar.italy.startOfDay(for: model.now) {
+            actions.append(.init(title: "Cerca \(day)") { show(near) })
+        }
+        if model.time != .now { actions.append(.init(title: "Parti ora") { show(.now) }) }
+        return Notice(
+            title: BackendError.dateOutOfRange(days).title, detail: detail ?? String(localized: "Prova un giorno più vicino."),
+            symbol: "calendar", others: actions)
     }
 
     private func chooseOrigin() { router.path.append(.search(.newOrigin(of: model.route))) }

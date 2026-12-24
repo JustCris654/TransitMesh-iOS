@@ -37,6 +37,15 @@ extension TimeZone {
     nonisolated static let italy = TimeZone(identifier: "Europe/Rome") ?? .current
 }
 
+extension Calendar {
+    /// For the days of a search.
+    nonisolated static let italy = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .italy
+        return calendar
+    }()
+}
+
 nonisolated extension ServiceTime {
     /// A time that the traveller has chosen, or a limit of a search: no stop gives its offset.
     init(chosen date: Date) {
@@ -47,6 +56,24 @@ nonisolated extension ServiceTime {
 nonisolated extension JourneyRequest.Time {
     var isDeparture: Bool { if case .departure = self { true } else { false } }
     var isArrival: Bool { if case .arrival = self { true } else { false } }
+
+    var date: Date {
+        switch self {
+        case .now: .now
+        case .departure(let date), .arrival(let date): date
+        }
+    }
+
+    /// The same clock on the first of `days`, `YYYY-MM-DD`, or on the last one: on the nearer. `nil` on a day between them.
+    func moved(into days: ClosedRange<String>) -> JourneyRequest.Time? {
+        let style = Date.ISO8601FormatStyle(timeZone: .italy).year().month().day()
+        let (day, calendar) = (date.formatted(style), Calendar.italy)
+        guard !days.contains(day), let nearest = try? style.parse(day < days.lowerBound ? days.lowerBound : days.upperBound),
+            let distance = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: nearest).day,
+            let moved = calendar.date(byAdding: .day, value: distance, to: date)
+        else { return nil }
+        return isArrival ? .arrival(moved) : .departure(moved)
+    }
 
     /// "Parti ora", "Parti alle 08:30", "Arriva domani entro le 08:30".
     func text(from now: Date) -> String {

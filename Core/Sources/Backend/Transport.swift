@@ -92,7 +92,7 @@ extension BackendError {
         case ("outside_coverage", _):
             self = .outsideCoverage(
                 message.hasPrefix("origin") ? .origin : message.hasPrefix("destination") ? .destination : nil)
-        case ("date_out_of_range", _): self = .dateOutOfRange
+        case ("date_out_of_range", _): self = .dateOutOfRange(message.daysOfTimetables)
         case ("not_ready", _): self = .starting
         case ("graph_unavailable", _): self = .timetablesUnavailable
         case ("not_found", _), (nil, "5"): self = .notFound
@@ -102,6 +102,15 @@ extension BackendError {
         case ("internal", _), (nil, "1"), (nil, "2"), (nil, "4"), (nil, "8"), (nil, "13"), (nil, "14"): self = .unreachable
         default: self = .broken("\(code ?? "status \(status)"): \(message)")
         }
+    }
+}
+
+extension String {
+    /// In "... outside the timetable validity 2026-11-20..2027-01-22, 2026-10-28..2027-04-30": the days of some feeds.
+    fileprivate var daysOfTimetables: ClosedRange<String>? {
+        let days = matches(of: /(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)/)
+        guard let first = days.map(\.1).min(), let last = days.map(\.2).max(), first <= last else { return nil }
+        return String(first)...String(last)
     }
 }
 

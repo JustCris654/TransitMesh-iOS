@@ -14,8 +14,9 @@ public enum BackendError: Error, Hashable, Sendable {
     case timetablesUnavailable
     /// Too far from any street that the server knows.
     case outsideCoverage(End?)
-    /// No timetable for the chosen day.
-    case dateOutOfRange
+    /// No timetable for the chosen day. With the first day and the last one that have one, `YYYY-MM-DD`, when the server
+    /// says them.
+    case dateOutOfRange(ClosedRange<String>?)
     case notFound
     /// This server does not have this function.
     case unsupported

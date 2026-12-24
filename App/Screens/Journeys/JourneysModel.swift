@@ -162,10 +162,17 @@ final class JourneysModel {
         var index = 0
         // One more can come while this waits.
         while index < added.count {
-            if let next = plan.request(for: added[index], of: request) { plan = plan.adding(try await backend.journeys(next)) }
+            if let next = plan.request(for: added[index], of: request), let more = try await more(for: next) {
+                plan = plan.adding(more)
+            }
             index += 1
         }
         return plan
+    }
+
+    /// What goes on a list. `nil` after the last day of the timetables, or before the first one: there is nothing more.
+    private func more(for request: JourneyRequest) async throws -> JourneyPlan? {
+        do { return try await backend.journeys(request) } catch BackendError.dateOutOfRange { return nil }
     }
 
     /// After each wait: nobody may want the answer any more. The options can change before the task is cancelled.
@@ -269,11 +276,11 @@ final class JourneysModel {
         do {
             while more(on: side) == .loading {
                 guard let request, let next = plan?.request(for: side, of: request) else { return set(.offered, on: side) }
-                let answer = try await backend.journeys(next)
+                let answer = try await more(for: next)
                 try Task.checkCancellation()
                 // After an update in the meantime the list can end somewhere else.
                 guard let plan, self.request == request, plan.request(for: side, of: request) == next else { continue }
-                let longer = plan.adding(answer)
+                let longer = answer.map(plan.adding) ?? plan
                 let isLonger = longer.journeys.count > plan.journeys.count
                 if isLonger { added.append(side) }
                 // The list stays at its top when nothing comes over its first row.

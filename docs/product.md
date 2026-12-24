@@ -111,6 +111,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - Who only walks, or takes a shared vehicle, leaves when they want: when the departure of the answer has passed, the row says the times of who leaves now.
 - "Prima" at the top and "Dopo" at the bottom add journeys without losing the others. After "Prima" the journey that was the first one stays in sight, with the earlier ones over it.
 - Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. It says until when it has looked. For an arrival it does not go on into the past: when nothing that leaves from now on gets there in time, it says so and offers "Parti ora". A failed network has another text and "Riprova".
+- A day for which nobody near one of the ends has a timetable is not a day without journeys: the page says until when there are timetables, and one tap brings the search to that day at the same clock. "Prima" and "Dopo" end there without a failure.
 - Without the own position the page says why, and offers another start: not allowed, not asked yet, or not found in ten seconds. In this last case it goes on looking by itself.
 - Indoors the last position of ten minutes serves, and the page says how old it is. An approximate one serves for half an hour, because iOS measures it only a few times in an hour. A list that is updated goes on with the position that found it, whatever its age: who is underground never loses the journeys that they are reading.
 

@@ -19,7 +19,14 @@ import Testing
         .error(status: 9, code: "outside_coverage", message: "destination%20is%20more%20than%20500%20m"),
         .outsideCoverage(.destination)
     ),
-    (.error(status: 9, code: "date_out_of_range", message: ""), .dateOutOfRange),
+    (.error(status: 9, code: "date_out_of_range", message: ""), .dateOutOfRange(nil)),
+    (
+        .error(
+            status: 9, code: "date_out_of_range",
+            message: "departure%20date%202027-06-15%20is%20outside%20the%20timetable%20validity%202026-11-20..2027-01-22,"
+                + "%202026-10-28..2027-04-30"),
+        .dateOutOfRange("2026-10-28"..."2027-04-30")
+    ),
     (.error(status: 5, code: "not_found", message: ""), .notFound),
     (.error(status: 12, code: nil, message: ""), .unsupported),
     (.error(status: 13, code: "internal", message: ""), .unreachable),

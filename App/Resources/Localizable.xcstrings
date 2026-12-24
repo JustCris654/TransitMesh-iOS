@@ -401,6 +401,9 @@
     "Cerca" : {
 
     },
+    "Cerca %@" : {
+
+    },
     "Cerca altri viaggi" : {
 
     },
@@ -441,6 +444,12 @@
 
     },
     "Chiuso" : {
+
+    },
+    "Ci sono orari da %@." : {
+
+    },
+    "Ci sono orari fino a %@." : {
 
     },
     "Coincidenza persa: %@" : {
