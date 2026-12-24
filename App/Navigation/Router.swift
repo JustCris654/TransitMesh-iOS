@@ -120,6 +120,15 @@ final class Router {
         path = pages + [.journeys(route)]
     }
 
+    /// "Back" leads to the journey that it was started from, else to the home.
+    func showGuidance() {
+        switch path.last {
+        case .guidance: break
+        case .journey: path = path.filter { $0 != .guidance } + [.guidance]
+        default: path = [.guidance]
+        }
+    }
+
     /// The model of an open page. It lives here because turning the phone makes all the views of the panel again.
     func model<Model: AnyObject>(for page: Page, make: () -> Model) -> Model {
         if let model = models[page] as? Model { return model }

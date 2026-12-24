@@ -144,7 +144,7 @@ The vehicle is on the map, on the path of the run, and in the list between the t
 - The parking place is a row of its own: its name or kind, covered, guarded, to be paid, all its places, its hours. What nobody knows is not there, because "not known" is not a no. Where none is known it is the stop itself, with "Nessun parcheggio bici noto: cerca dove legarla". Under it is what the app remembers: the switch where the vehicle is left, "Ho ripreso la bici" where it is taken again.
 - Alerts of the legs on top, once each. Sharing as text, without the position of the traveller: only the hour of the times, because it is read later.
 - The vehicles of the rides that are still to end are on the map, also the one that comes to the stop of the traveller. Each ride says its next stop and the age of its position. Until the vehicle has left the stop of the traveller it says only that it has not passed there yet: a circular line ends where it starts, and a stop after the one of the traveller would mean that the bus is gone. When its time has passed and no new answer comes, nobody knows whether it has, and the ride says only that the vehicle is on the map.
-- Refreshes while open. The place for "Avvia" is kept free for live guidance.
+- Refreshes while open. "Avvia", in the bar at the bottom, starts the guidance.
 
 ### 8. Shared vehicles
 
@@ -155,6 +155,33 @@ The card says operator, kind, range, price in the words of the operator, for a s
 ### 9. Settings and information
 
 The options of the journeys, address of the server (hidden in a developer section), clear recents, and **sources of the data**: every feed and every operator of shared vehicles with their licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
+
+### 10. Guidance
+
+```
+│ ‹  Scendi a VENEZIA      Termina │
+│    tra 5 fermate                 │
+│ A bordo del bus 4L               │
+│ Scendi a VENEZIA               ▣ │
+│ tra 5 fermate                    │
+│ Arrivo alla fermata alle 17:11   │
+│                                  │
+│ 🚶 Sono sceso                    │
+```
+
+Accompanies the traveller through one journey, with the phone in the hand. It is read while walking: one instruction at a time, large, with its number, and under it only what helps to follow it.
+
+- **"Avvia"** is on the page of the journey from an hour before its departure to its arrival. Earlier the bar says from when on. A journey with a shared vehicle, or one that cannot be made any more, has none.
+- It needs the exact position, and says why before the system asks. Refused, or only the approximate one: it does not start and says what is missing, because an alert to get off that is kilometres wrong is worse than none.
+- **The page** opens at half height, over the map with the whole journey. It leads through the moments of a journey: when to leave, each corner on foot, the wait at the stop with the vehicle and where to get off, the stops that are left, getting off, the walk or the change after it, the arrival. When the traveller has to act at once the text is larger, has a bell, and is brought into sight: a low panel rises. The title of the bar is the short instruction, so that a low panel still says it.
+- **The traveller is always right.** Under the instruction are the corrections that make sense at that moment, in their words: "Sono alla fermata", "Sono a bordo", "Sono sceso". For a minute after each one "Annulla" takes it back.
+- After a pause of more than 20 seconds, as with the app in the background, it finds the traveller again. When two places are as likely it asks "Dove sei adesso?", with the places to choose from.
+- What is only the timetable never sounds as if somebody had seen the vehicle: once its time is past it "doveva passare alle 16:35" and is not "in arrivo". What the guide cannot do now is a row: no signal, an uncertain position, old times with their age.
+- A ride that is canceled or lost is named, with the one that takes its place. When none does, "Cerca altri viaggi" opens the search from the own position. The journey under way stays until another one is started, which asks first: there is one guidance.
+- It goes on until "Termina", which asks, or until a minute after the arrival: a wrong "Sono sceso" can be taken back until then. Half an hour after the time of the arrival it ends by itself. A tap on the map only closes its page: a button over the map and the first row of the home bring it back.
+- It survives a new launch, and its page is then the first one. When it cannot go on, as after an update of the app, the page says so.
+- **Only with the app open.** The screen stays on while its page is in front, and a row says that nothing is told with the phone locked.
+- VoiceOver has the instruction as one element, and says the corners, and what the traveller must do now, while the page is in sight.
 
 ## States of every list
 
@@ -185,7 +212,7 @@ Checked at each release (R 3).
 | --- | --- |
 | Foundation | Map with places, stop page with today's calls, settings, sources of the data |
 | First product | Home, stop page and trip page complete, search, journeys, detail, favourites and recents, shared vehicles, vehicles on the map |
-| Later | Live guidance, line page, alerts chosen by the traveller, widget |
+| Later | Guidance with the phone in the pocket, line page, alerts chosen by the traveller, widget |
 
 ## Left out, with the reason
 

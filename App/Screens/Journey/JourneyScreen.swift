@@ -56,8 +56,8 @@ struct JourneyScreen: View {
             ShareLink(item: journey.text(of: model.open.route, knownAt: model.receivedAt)) {
                 Label("Condividi il viaggio", systemImage: "square.and.arrow.up")
             }
-            // The bar at the bottom is kept for "Avvia", the start of the live guidance.
         }
+        .offersGuidance(of: model)
         .onChange(of: router.height) { _, height in
             // Another page has a height of its own.
             guard case .journey = router.path.last else { return }

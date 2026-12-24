@@ -51,6 +51,7 @@ private struct HomeList: View {
 
     var body: some View {
         PanelList {
+            GuidanceSection()
             Section {
                 if let failure = saved.failure { SavedFailureRow(failure: failure) }
             } header: {

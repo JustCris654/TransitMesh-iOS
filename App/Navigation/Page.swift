@@ -15,6 +15,8 @@ nonisolated enum Page: Codable, Hashable {
     case pointPicker(SearchGoal)
     case journeys(Route)
     case journey(OpenJourney)
+    /// Of the journey under way: there is one, in `GuidanceService`.
+    case guidance
     case savedPlaces
     /// Of every search, from the settings.
     case options
@@ -24,7 +26,7 @@ nonisolated enum Page: Codable, Hashable {
     /// Pages to read are full, those that belong to a point of the map leave it visible.
     @MainActor var openingHeight: PanelHeight {
         switch self {
-        case .place, .stop, .point, .shared, .pointPicker: .half
+        case .place, .stop, .point, .shared, .pointPicker, .guidance: .half
         case .journey: .ofJourneys
         case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
         }

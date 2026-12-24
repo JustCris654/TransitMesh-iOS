@@ -49,6 +49,8 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 | Direction, stop | `body`; bold for the stop of the traveller |
 | Clock, delay, next times, number of a train | `footnote` |
 | Badge of a line | `subheadline`, bold |
+| Instruction of the guidance | `title2`, semibold, `largeTitle` when the traveller has to act now |
+| Its number, or the name of the stop | `largeTitle`, bold |
 
 - **A time that is still to come is always `.primary`.** Small and large tell times apart, not grey.
 - **The only grey is `.quiet`**, for what can be skipped (town, operator, the prompt of the search) and for what is over (a stop already passed, a journey that has left, a canceled time). Never `.secondary`: it has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)), it often does not follow "Increase contrast", and it takes the blue of a link. Some parts of the system use the same grey by themselves: the description of a `ContentUnavailableView`, the value of a `LabeledContent` or of a `Picker` on a full sheet. They get `.quiet` too, or `Color.primary` when they are what people look for.
@@ -101,6 +103,7 @@ The edge of a mark is that of the map, light or dark, and grey where the colour 
 
 - Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). A list that can lose rows at its top has `remembersScroll`, which keeps the first visible one where it is. Panel, menus and pages move as the system moves them, also with "Reduce motion".
 - A list scrolls by itself only to a row of a `ForEach` with one view for each row. An open journey does it when a tap lowers the panel, so that the leg is not under its edge.
+- The guidance is the only page that moves by itself: when the traveller has to act now, a low panel rises to half height and the list goes back to the instruction.
 - One haptic: a stop that becomes a favourite. Haptics are for a rare event that the traveller waits for, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
 
 ## Icon

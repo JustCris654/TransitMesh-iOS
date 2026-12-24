@@ -66,7 +66,7 @@ final class JourneyModel {
     private(set) var stations: [SharingStation.ID: SharingStation] = [:]
 
     private let list: JourneysModel
-    private let backend: BackendClient
+    let backend: BackendClient
     /// What VoiceOver has said, or found on the page when it was opened.
     @ObservationIgnored private var announced: Set<JourneyWarning.Topic>
 

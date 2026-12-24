@@ -1,0 +1,227 @@
+import Guidance
+import SwiftUI
+
+/// The journey under way: one instruction, and what the traveller can correct. Read while walking, so it is large, and
+/// nothing on it changes without a reason.
+struct GuidanceScreen: View {
+    @Environment(GuidanceService.self) private var guidance
+
+    var body: some View {
+        if let session = guidance.session {
+            GuidanceList(session: session)
+        } else {
+            PanelList {
+                Notice(
+                    title: String(localized: "La guida si è fermata"), detail: String(localized: "Avviala di nuovo dal viaggio."),
+                    symbol: "exclamationmark.circle")
+            }
+            .pageTitle(String(localized: "Guida"))
+        }
+    }
+}
+
+private struct GuidanceList: View {
+    let session: GuidanceSession
+
+    @Environment(GuidanceService.self) private var guidance
+    @Environment(Router.self) private var router
+    @State private var isEnding = false
+
+    var body: some View {
+        let shown = session.shown
+        ScrollViewReader { list in
+            PanelList {
+                Section {
+                    // A list scrolls only to the rows of a `ForEach`.
+                    ForEach([Self.instruction], id: \.self) { _ in
+                        InstructionRow(words: shown.words, spoken: shown.spoken.whole)
+                    }
+                }
+                Section { AnswerRows(session: session, shown: shown) }
+                Section { if session.isRunning { LimitRows(limits: shown.limits) } }
+                if shown.offersSearch, !shown.isOver {
+                    Section {
+                        Button("Cerca altri viaggi", systemImage: "magnifyingglass") {
+                            router.show(Route(destination: session.source.route.destination))
+                        }
+                    }
+                }
+                if !shown.isOver {
+                    Section {
+                        Group {
+                            if shown.isBeforeLeaving { Text("Guarda la strada e i cartelli prima del telefono.") }
+                            Text("Tieni l'app aperta: con lo schermo bloccato non posso avvisarti.")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.quiet)
+                    }
+                }
+            }
+            // The only time that the page moves by itself: what to do now must be in sight.
+            .onChange(of: shown.words.isAlert) { _, isAlert in
+                guard isAlert else { return }
+                if router.height == .low { router.height = .half }
+                withAnimation { list.scrollTo(Self.instruction, anchor: .bottom) }
+            }
+        }
+        .pageTitle(shown.words.short ?? shown.words.title, detail: shown.words.subtitle)
+        .toolbar {
+            if shown.isOver {
+                Button("Chiudi") { close { router.path = [] } }
+            } else {
+                Button("Termina") { isEnding = true }
+                    .confirmationDialog("Vuoi terminare la guida?", isPresented: $isEnding, titleVisibility: .visible) {
+                        Button("Termina la guida", role: .destructive) { close { router.path = router.path.dropLast() } }
+                    }
+            }
+        }
+        .onChange(of: session.told) { _, told in
+            if let told { VoiceOver.say(told.text, afterOthers: !told.isUrgent) }
+        }
+    }
+
+    private static let instruction = "instruction"
+
+    private func close(_ leave: () -> Void) {
+        guidance.end()
+        leave()
+    }
+}
+
+/// One element for VoiceOver, with one sentence.
+private struct InstructionRow: View {
+    let words: GuidanceWords
+    let spoken: String
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Half a panel has the room of three large lines: what to do comes first.
+            if !textSize.isAccessibilitySize { context }
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let line = words.line {
+                        HStack {
+                            LineBadge(line: line)
+                            if let number = words.trainNumber { Text(number).font(.footnote) }
+                        }
+                    }
+                    Text(words.title).font(words.isAlert ? .largeTitle : .title2).fontWeight(.semibold)
+                    if let figure = words.figure { Text(figure).font(.largeTitle).fontWeight(.bold).monospacedDigit() }
+                }
+                Spacer(minLength: 0)
+                if words.line == nil, !textSize.isAccessibilitySize {
+                    Image(systemName: words.symbol).font(.largeTitle).fontWeight(.semibold)
+                }
+            }
+            if textSize.isAccessibilitySize { context }
+            if !words.details.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(words.details, id: \.self) { DetailText(detail: $0) }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits([.isHeader, .updatesFrequently])
+    }
+
+    @ViewBuilder private var context: some View {
+        if let context = words.context { Text(context).font(.subheadline.weight(.medium)) }
+    }
+}
+
+private struct DetailText: View {
+    let detail: GuidanceWords.Detail
+
+    var body: some View {
+        // One under the other when they do not fit.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) { content }
+            VStack(alignment: .leading, spacing: 2) { content }
+        }
+        .monospacedDigit()
+    }
+
+    @ViewBuilder private var content: some View {
+        Text(detail.text)
+        if let delay = detail.delay {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                if !delay.isOld { LiveSymbol() }
+                DelayText(delay: delay).font(.footnote)
+            }
+        }
+    }
+}
+
+/// What the traveller knows better than the guide.
+private struct AnswerRows: View {
+    let session: GuidanceSession
+    let shown: GuidanceSession.Shown
+
+    var body: some View {
+        if let asked = shown.asked {
+            Text(asked.text).font(.headline)
+            if asked.options.isEmpty {
+                Button("Sì", systemImage: "checkmark", action: session.confirm)
+            } else {
+                ForEach(asked.options, id: \.self) { option in
+                    Button(option.text) { session.place(option.placement) }
+                }
+            }
+        }
+        if shown.asked?.options.isEmpty ?? true {
+            ForEach(shown.answers, id: \.self) { answer in
+                Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }
+            }
+        }
+        if session.before != nil { Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo) }
+    }
+}
+
+extension Answer {
+    fileprivate var symbol: String {
+        switch self {
+        case .alreadyAboard, .aboard, .stillAboard: "arrow.right.to.line"
+        case .atStop, .stillAtStop: "mappin.and.ellipse"
+        case .waitingForNext: "clock"
+        case .gotOff: "figure.walk"
+        case .search: "magnifyingglass"
+        }
+    }
+}
+
+/// What the guide cannot do now, and why.
+private struct LimitRows: View {
+    let limits: [GuidanceSession.Shown.Limit]
+
+    @Environment(LocationService.self) private var location
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        switch location.permission {
+        case .precise: EmptyView()
+        case .approximate:
+            Text("Con la posizione approssimativa non posso seguirti.")
+            Button("Usa quella esatta", systemImage: "location") { Task { await location.requestForGuidance() } }
+        // As after "Consenti una volta", once the app has started again.
+        case .notAsked:
+            Text("Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            Button("Consenti la posizione", systemImage: "location") { Task { await location.requestForGuidance() } }
+        case .denied:
+            Text("Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+        }
+        ForEach(limits.filter { !$0.isAboutPosition || location.permission == .precise }, id: \.self) { limit in
+            Label {
+                Text(limit.text)
+            } icon: {
+                Image(systemName: limit.symbol).foregroundStyle(.late)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}

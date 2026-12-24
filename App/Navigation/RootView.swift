@@ -57,6 +57,7 @@ struct RootView: View {
                 HStack(alignment: .top) {
                     VStack {
                         MapNotice(model: map)
+                        GuidanceButton(guidance: services.guidance, router: router)
                         ListAreaButton(model: home, map: map, router: router)
                     }
                     .frame(maxWidth: .infinity)
@@ -91,6 +92,11 @@ struct RootView: View {
             map.onPickPlace = pick
             map.onPickPoint = pick
             map.onPickLive = pick
+            if services.guidance.session == nil { router.path.removeAll { $0 == .guidance } }
+            if services.guidance.isPageWanted {
+                router.showGuidance()
+                services.guidance.isPageWanted = false
+            }
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
@@ -99,9 +105,14 @@ struct RootView: View {
             followAtHome()
         }
         .onChange(of: services.backend.server) {
-            // The ids of the open pages belong to the old server.
+            // The ids of the open pages belong to the old server, and so do those of a journey under way.
             router.path.removeAll { $0 != .settings }
+            services.guidance.end()
             home = HomeModel(services: services)
+        }
+        // A locked phone would stop the guidance.
+        .onChange(of: services.guidance.running != nil && router.path.last == .guidance, initial: true) {
+            UIApplication.shared.isIdleTimerDisabled = $1
         }
         // After the first frame.
         .task { services.saved.load() }
@@ -160,6 +171,7 @@ struct RootView: View {
             .environment(map)
             .environment(services.location)
             .environment(services.saved)
+            .environment(services.guidance)
     }
 
     private var detent: Binding<PresentationDetent> {

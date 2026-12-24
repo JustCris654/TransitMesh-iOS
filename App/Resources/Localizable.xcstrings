@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
+    "%@ Il prossimo passa %@." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Il prossimo passa %2$@."
+          }
+        }
+      }
+    },
+    "%@ La prossima passa %@." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ La prossima passa %2$@."
+          }
+        }
+      }
+    },
+    "%@ a %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ a %2$@"
+          }
+        }
+      }
+    },
     "%@ a piedi" : {
 
     },
@@ -43,6 +73,22 @@
     "%@ dopo" : {
 
     },
+    "%@ doveva già passare." : {
+
+    },
+    "%@ doveva già passare. Se arriva, sali: ti seguo lo stesso." : {
+
+    },
+    "%@ doveva passare %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doveva passare %2$@"
+          }
+        }
+      }
+    },
     "%@ e %lld" : {
       "localizations" : {
         "it" : {
@@ -55,6 +101,16 @@
     },
     "%@ fa" : {
 
+    },
+    "%@ non ferma a %@." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ non ferma a %2$@."
+          }
+        }
+      }
     },
     "%@ non è con te" : {
 
@@ -102,6 +158,24 @@
         }
       }
     },
+    "%@ è passata." : {
+
+    },
+    "%@ è passata. Se la vedi ancora, sali: ti seguo lo stesso." : {
+
+    },
+    "%@ è passato." : {
+
+    },
+    "%@ è passato. Se lo vedi ancora, sali: ti seguo lo stesso." : {
+
+    },
+    "%@ è soppressa." : {
+
+    },
+    "%@ è soppresso." : {
+
+    },
     "%@ è vicino a %@" : {
       "localizations" : {
         "it" : {
@@ -144,6 +218,12 @@
 
     },
     "%@: troppo tardi per prenderlo" : {
+
+    },
+    "%@: è a destra" : {
+
+    },
+    "%@: è a sinistra" : {
 
     },
     "%lld auto" : {
@@ -445,6 +525,9 @@
     ", poi " : {
 
     },
+    "A bordo %@" : {
+
+    },
     "A bordo dei mezzi che la accettano" : {
 
     },
@@ -468,6 +551,19 @@
     },
     "Aggiungi ai preferiti" : {
 
+    },
+    "Al cambio hai %@" : {
+
+    },
+    "Al cambio hai %@, %@ di cammino" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Al cambio hai %1$@, %2$@ di cammino"
+          }
+        }
+      }
     },
     "Al chiuso o sotto terra può succedere." : {
 
@@ -521,6 +617,18 @@
     "Arrivo" : {
 
     },
+    "Arrivo %@" : {
+
+    },
+    "Arrivo alla fermata %@" : {
+
+    },
+    "Aspetta %@" : {
+
+    },
+    "Aspetto il prossimo" : {
+
+    },
     "Auto" : {
 
     },
@@ -531,6 +639,18 @@
 
     },
     "Autonomia: %@" : {
+
+    },
+    "Avvia" : {
+
+    },
+    "Avvia la guida" : {
+
+    },
+    "Avvia questo" : {
+
+    },
+    "Avviala di nuovo dal viaggio." : {
 
     },
     "Avvicina la mappa per scegliere un punto" : {
@@ -593,6 +713,9 @@
     "Cambio: %@" : {
 
     },
+    "Cambio: hai %@" : {
+
+    },
     "Cammina fino a %@" : {
 
     },
@@ -635,6 +758,9 @@
     "Cerca da %@" : {
 
     },
+    "Cerca da qui" : {
+
+    },
     "Cerca in questa zona" : {
 
     },
@@ -659,10 +785,19 @@
     "Cerco dove sei" : {
 
     },
+    "Cerco dove sei…" : {
+
+    },
     "Cerco i viaggi" : {
 
     },
+    "Cerco la tua posizione…" : {
+
+    },
     "Cerco le fermate" : {
+
+    },
+    "Cerco un percorso…" : {
 
     },
     "Chiudi" : {
@@ -686,13 +821,25 @@
     "Comuni e quartieri" : {
 
     },
+    "Con la posizione approssimativa non posso seguirti." : {
+
+    },
     "Con più cambi" : {
 
     },
     "Condividi il viaggio" : {
 
     },
+    "Consenti la posizione" : {
+
+    },
+    "Continua" : {
+
+    },
     "Controlla come è scritto, o cerca il nome della via." : {
+
+    },
+    "Controlla il nome della fermata." : {
 
     },
     "Corsa cancellata" : {
@@ -702,6 +849,9 @@
 
     },
     "Corse in più" : {
+
+    },
+    "Così ti dice quando partire, dove girare e quando scendere. La posizione va al server solo quando serve un nuovo percorso." : {
 
     },
     "Cultura e studio" : {
@@ -716,7 +866,22 @@
     "Da orario, senza dati in tempo reale" : {
 
     },
+    "Da qui ci sono altri percorsi." : {
+
+    },
     "Da qui mancano delle partenze" : {
+
+    },
+    "Dalla fermata: %@" : {
+
+    },
+    "Destinazione" : {
+
+    },
+    "Devi ancora partire?" : {
+
+    },
+    "Devo ancora partire" : {
 
     },
     "Di solito bastano pochi secondi." : {
@@ -728,6 +893,9 @@
     "Dopo questo, con lo stesso operatore: %@" : {
 
     },
+    "Dopo: %@" : {
+
+    },
     "Dove abiti?" : {
 
     },
@@ -737,7 +905,13 @@
     "Dove lavori?" : {
 
     },
+    "Dove sei adesso?" : {
+
+    },
     "Dove vuoi andare?" : {
+
+    },
+    "Doveva passare %@" : {
 
     },
     "Fermata" : {
@@ -780,6 +954,9 @@
     "Funivia %@" : {
 
     },
+    "Fuori percorso" : {
+
+    },
     "Gli indirizzi non rispondono" : {
 
     },
@@ -787,6 +964,21 @@
 
     },
     "Gli orari non rispondono" : {
+
+    },
+    "Gli orari non si aggiornano: sono di %@ fa." : {
+
+    },
+    "Guarda la strada e i cartelli prima del telefono." : {
+
+    },
+    "Guida" : {
+
+    },
+    "Hai passato la tua fermata" : {
+
+    },
+    "Hai passato la tua fermata?" : {
 
     },
     "Ho cercato da adesso: nessuna partenza arriva in tempo." : {
@@ -811,6 +1003,9 @@
 
     },
     "I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni." : {
+
+    },
+    "Il binario è sui tabelloni" : {
 
     },
     "Il mezzo è qui" : {
@@ -879,6 +1074,21 @@
     "L'arrivo è fuori dalla zona coperta" : {
 
     },
+    "La fermata %@ è soppressa." : {
+
+    },
+    "La fermata è a %@ a piedi" : {
+
+    },
+    "La guida segue la tua posizione" : {
+
+    },
+    "La guida si è fermata" : {
+
+    },
+    "La guida è finita" : {
+
+    },
     "La mappa ti segue" : {
 
     },
@@ -894,7 +1104,16 @@
     "La prossima dello stesso operatore" : {
 
     },
+    "La stazione è a %@ a piedi" : {
+
+    },
     "La tua fermata" : {
+
+    },
+    "La tua fermata dovrebbe essere la prossima" : {
+
+    },
+    "La tua fermata dovrebbe essere tra %lld fermate" : {
 
     },
     "Lascia %@: %@" : {
@@ -932,6 +1151,9 @@
 
     },
     "Località" : {
+
+    },
+    "Lungo %@" : {
 
     },
     "Luoghi salvati" : {
@@ -1104,6 +1326,9 @@
     "Nessun parcheggio bici noto: cerca dove legarlo" : {
 
     },
+    "Nessun percorso trovato da qui." : {
+
+    },
     "Nessun posto libero" : {
 
     },
@@ -1146,10 +1371,16 @@
     "Non consentita: apri le Impostazioni" : {
 
     },
+    "Non fai in tempo per %@." : {
+
+    },
     "Non ferma a %@" : {
 
     },
     "Non ferma qui" : {
+
+    },
+    "Non riesco a cercare un altro percorso: riprovo da solo." : {
 
     },
     "Non riesco a leggere i luoghi salvati." : {
@@ -1159,6 +1390,12 @@
 
     },
     "Non salvato" : {
+
+    },
+    "Non sei più sul percorso previsto" : {
+
+    },
+    "Non trovo altre partenze in tempo." : {
 
     },
     "Non trovo la tua posizione" : {
@@ -1264,6 +1501,9 @@
     "Partenza incerta" : {
 
     },
+    "Parti" : {
+
+    },
     "Parti %@" : {
 
     },
@@ -1293,6 +1533,9 @@
 
     },
     "Parti quando vuoi" : {
+
+    },
+    "Passa %@" : {
 
     },
     "Passa a prenderla" : {
@@ -1325,19 +1568,56 @@
     "Percorso deviato" : {
 
     },
+    "Perdi %@." : {
+
+    },
+    "Poi %@" : {
+
+    },
+    "Poi cammina %@" : {
+
+    },
+    "Poi cammina %@ e %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Poi cammina %1$@ e %2$@"
+          }
+        }
+      }
+    },
+    "Poi sei arrivato" : {
+
+    },
     "Posizione approssimativa" : {
 
     },
     "Posizione di %@" : {
 
     },
+    "Posizione incerta." : {
+
+    },
     "Posizione non consentita" : {
+
+    },
+    "Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta." : {
+
+    },
+    "Posizione troppo imprecisa per seguirti." : {
+
+    },
+    "Potrai avviare la guida %@" : {
 
     },
     "Preferiti" : {
 
     },
     "Prendi" : {
+
+    },
+    "Preparati a scendere" : {
 
     },
     "Prezzo" : {
@@ -1355,10 +1635,16 @@
     "Punto sulla mappa" : {
 
     },
+    "Può essere in ritardo: se arriva, sali." : {
+
+    },
     "Qualcosa non ha funzionato" : {
 
     },
     "Qualcuno l'ha preso, o l'operatore l'ha tolto." : {
+
+    },
+    "Quella approssimativa può sbagliare di chilometri: la guida non può dirti quando scendere." : {
 
     },
     "Questa fermata non è più negli orari" : {
@@ -1425,7 +1711,29 @@
     "Scegli un altro punto, o consentila a TransitMesh nelle Impostazioni." : {
 
     },
+    "Scendi a" : {
+
+    },
     "Scendi a %@" : {
+
+    },
+    "Scendi a %@, alla %lldª fermata" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Scendi a %1$@, alla %2$lldª fermata"
+          }
+        }
+      }
+    },
+    "Scendi alla prossima" : {
+
+    },
+    "Scendi qui" : {
+
+    },
+    "Scendi tra %lld fermate" : {
 
     },
     "Scooter" : {
@@ -1434,13 +1742,31 @@
     "Scooter condiviso" : {
 
     },
+    "Se il mezzo torna sul percorso, continuo da lì." : {
+
+    },
     "Se no, puoi continuare così:" : {
+
+    },
+    "Se sei ancora a bordo, scendi alla prossima." : {
 
     },
     "Se sì, arrivi %@." : {
 
     },
+    "Sei a bordo %@?" : {
+
+    },
+    "Sei a bordo?" : {
+
+    },
     "Sei a bordo? Cerca da dove sei" : {
+
+    },
+    "Sei alla %@?" : {
+
+    },
+    "Sei arrivato" : {
 
     },
     "Sei offline" : {
@@ -1455,7 +1781,22 @@
     "Sei offline: mancano i %@" : {
 
     },
+    "Sei offline: orari di %@ fa." : {
+
+    },
+    "Sei sceso prima della tua fermata?" : {
+
+    },
+    "Sei sceso prima?" : {
+
+    },
     "Senza cambi" : {
+
+    },
+    "Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta." : {
+
+    },
+    "Senza la tua posizione la guida non può dirti quando scendere." : {
 
     },
     "Senza licenza dichiarata" : {
@@ -1464,10 +1805,25 @@
     "Senza numero civico" : {
 
     },
+    "Senza segnale: la mappa mostra l'ultima posizione." : {
+
+    },
+    "Senza segnale: quando sali, tocca “Sono a bordo”." : {
+
+    },
+    "Senza segnale: seguo l'orario." : {
+
+    },
     "Serve l'app di %@" : {
 
     },
+    "Serve la posizione esatta" : {
+
+    },
     "Serve la tua posizione" : {
+
+    },
+    "Serve un altro percorso" : {
 
     },
     "Servizio modificato" : {
@@ -1485,10 +1841,43 @@
     "Solo per cercare questo viaggio." : {
 
     },
+    "Sono a bordo" : {
+
+    },
+    "Sono a bordo %@" : {
+
+    },
+    "Sono alla %@" : {
+
+    },
+    "Sono alla fermata" : {
+
+    },
+    "Sono ancora a bordo" : {
+
+    },
+    "Sono ancora alla fermata" : {
+
+    },
+    "Sono già a bordo" : {
+
+    },
+    "Sono sceso" : {
+
+    },
     "Sposta la mappa e cerca di nuovo." : {
 
     },
     "Sposta la mappa sotto lo spillo" : {
+
+    },
+    "Stai andando a piedi %@?" : {
+
+    },
+    "Stai già seguendo il viaggio per %@" : {
+
+    },
+    "Stai già seguendo un altro viaggio" : {
 
     },
     "Stazione" : {
@@ -1500,7 +1889,22 @@
     "Sviluppo" : {
 
     },
+    "Sì" : {
+
+    },
+    "Termina" : {
+
+    },
+    "Termina la guida" : {
+
+    },
     "Testo della licenza" : {
+
+    },
+    "Ti seguo in silenzio" : {
+
+    },
+    "Tieni l'app aperta: con lo schermo bloccato non posso avvisarti." : {
 
     },
     "Tocca la stella nella pagina di una fermata" : {
@@ -1512,7 +1916,22 @@
     "Torna a quello predefinito" : {
 
     },
+    "Torna alla fermata" : {
+
+    },
+    "Torna alla guida" : {
+
+    },
+    "Torna alla guida: %@" : {
+
+    },
     "Torna alle opzioni normali" : {
+
+    },
+    "Torna entro le %@" : {
+
+    },
+    "Torna indietro" : {
 
     },
     "Torna vicino a te" : {
@@ -1581,6 +2000,18 @@
     "Usa tutti i mezzi" : {
 
     },
+    "Vado a piedi %@" : {
+
+    },
+    "Vai a destinazione" : {
+
+    },
+    "Vai alla %@" : {
+
+    },
+    "Vai alla fermata" : {
+
+    },
     "Vai qui" : {
 
     },
@@ -1618,6 +2049,9 @@
 
     },
     "Vie, luoghi e numeri civici" : {
+
+    },
+    "Vuoi terminare la guida?" : {
 
     },
     "a %@" : {
@@ -1682,6 +2116,12 @@
 
     },
     "arrivi %@" : {
+
+    },
+    "arrivi con %@ di anticipo" : {
+
+    },
+    "arrivi giusto in tempo" : {
 
     },
     "arrivi: è %@" : {
@@ -1767,6 +2207,12 @@
     "dalle %@" : {
 
     },
+    "del %@" : {
+
+    },
+    "della %@" : {
+
+    },
     "domani" : {
 
     },
@@ -1776,7 +2222,13 @@
     "era %@" : {
 
     },
+    "fermata %@" : {
+
+    },
     "festivi" : {
+
+    },
+    "funivia" : {
 
     },
     "gira" : {
@@ -1792,6 +2244,9 @@
 
     },
     "gratuito" : {
+
+    },
+    "il %@" : {
 
     },
     "il mio monopattino" : {
@@ -1827,6 +2282,9 @@
           }
         }
       }
+    },
+    "in arrivo" : {
+
     },
     "in orario" : {
 
@@ -1928,6 +2386,9 @@
     "l'auto" : {
 
     },
+    "la %@" : {
+
+    },
     "la bici" : {
 
     },
@@ -1970,6 +2431,9 @@
     "meno cambi" : {
 
     },
+    "metro" : {
+
+    },
     "mezzi condivisi" : {
 
     },
@@ -2007,6 +2471,9 @@
     "parti" : {
 
     },
+    "passa il %@" : {
+
+    },
     "passa il ponte pedonale" : {
 
     },
@@ -2028,6 +2495,16 @@
     "poi %@" : {
 
     },
+    "prendi %@ delle %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "prendi %1$@ delle %2$@"
+          }
+        }
+      }
+    },
     "prendi il sottopasso" : {
 
     },
@@ -2043,6 +2520,9 @@
     "prosegui dritto" : {
 
     },
+    "rischi di non fare in tempo" : {
+
+    },
     "sempre aperto" : {
 
     },
@@ -2050,6 +2530,9 @@
 
     },
     "senza cambi" : {
+
+    },
+    "stazione %@" : {
 
     },
     "stazione di mezzi condivisi" : {
@@ -2063,6 +2546,41 @@
     },
     "tempo senza traffico" : {
 
+    },
+    "tra %@" : {
+
+    },
+    "tra %@ %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "tra %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "tra %lld fermate" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "tra %lld fermata"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "tra %lld fermate"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "tra %lld minuti" : {
       "localizations" : {
@@ -2089,6 +2607,9 @@
     "tram" : {
 
     },
+    "treno" : {
+
+    },
     "treno o metro" : {
 
     },
@@ -2101,7 +2622,41 @@
     "verso %@" : {
 
     },
+    "verso la %@" : {
+
+    },
+    "verso la destinazione" : {
+
+    },
+    "È a %lld fermate da qui" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "È a %lld fermata da qui"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "È a %lld fermate da qui"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "È all'ultima fermata prima di questa" : {
+
+    },
     "È con me" : {
+
+    },
+    "È passata mezz'ora dall'arrivo previsto." : {
 
     },
     "−%lld min" : {

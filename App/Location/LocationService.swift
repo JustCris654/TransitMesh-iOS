@@ -55,6 +55,17 @@ final class LocationService: NSObject {
         manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Nearby")
     }
 
+    /// Asks for what a guidance needs, the exact position, and waits for the answer. Only after a tap that explains why.
+    @discardableResult func requestForGuidance() async -> Permission {
+        if permission == .notAsked { request() }
+        while permission == .notAsked, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        if permission == .approximate {
+            try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Guidance")
+            readPermission()
+        }
+        return permission
+    }
+
     /// Metres from the traveller. `nil` also when it could be wrong by kilometres: only a rough position is allowed, or it
     /// is an old one.
     func distance(to point: Coordinate) -> Double? {

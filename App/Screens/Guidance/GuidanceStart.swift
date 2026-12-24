@@ -1,0 +1,164 @@
+import Domain
+import Guidance
+import SwiftUI
+
+extension View {
+    /// "Avvia" in the bar at the bottom of an open journey.
+    func offersGuidance(of model: JourneyModel) -> some View {
+        modifier(GuidanceStart(model: model))
+    }
+}
+
+private struct GuidanceStart: ViewModifier {
+    let model: JourneyModel
+
+    /// What the traveller reads before it starts, or why it does not.
+    private enum Dialog: Hashable {
+        case otherJourney(String?)
+        case reason, denied, approximate
+    }
+
+    @Environment(GuidanceService.self) private var guidance
+    @Environment(Router.self) private var router
+    @Environment(LocationService.self) private var location
+    @Environment(\.isPanelLow) private var isPanelLow
+    @Environment(\.openURL) private var openURL
+    @State private var dialog = Dialog.reason
+    @State private var isAsking = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar { ToolbarItem(placement: .bottomBar) { bar } }
+            // A low panel has the room of one bar.
+            .toolbarVisibility(isPanelLow ? .hidden : .automatic, for: .bottomBar)
+            .alert(title, isPresented: $isAsking) {
+                switch dialog {
+                case .otherJourney:
+                    Button("Avvia questo", action: ask)
+                    Button("Annulla", role: .cancel) {}
+                // One button: the question of the system comes after it, and there the traveller can say no.
+                case .reason: Button("Continua", action: ask)
+                case .denied, .approximate:
+                    Button("Impostazioni") { openURL(.settingsOfTheApp) }
+                    Button("Annulla", role: .cancel) {}
+                }
+            } message: {
+                if let message { Text(message) }
+            }
+    }
+
+    @ViewBuilder private var bar: some View {
+        let journey = model.journey
+        if let running = guidance.running, isGuided(running.source) {
+            Button("Torna alla guida", action: router.showGuidance).buttonStyle(.glassProminent)
+        } else if let opens = Guide.opens(journey), let arrival = journey.arrival, model.now < arrival.instant {
+            if opens <= model.now {
+                Button("Avvia", action: start).buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
+            } else {
+                Text("Potrai avviare la guida \(from(ServiceTime(instant: opens, offset: journey.departure.offset)))")
+            }
+        }
+    }
+
+    private func isGuided(_ source: GuidanceSession.Source) -> Bool {
+        // Two walks have the same name.
+        source.journey == model.journey.id && source.route.destination == model.open.route.destination
+    }
+
+    /// "dalle 17:20", "domani dalle 09:05".
+    private func from(_ time: ServiceTime) -> String {
+        [time.day(from: model.now), String(localized: "dalle \(time.clock)")].compactMap(\.self).joined(separator: " ")
+    }
+
+    // MARK: The way to the start
+
+    private func start() {
+        if let running = guidance.running {
+            tell(.otherJourney(running.source.route.destination?.nameInText))
+        } else if location.permission == .notAsked {
+            tell(.reason)
+        } else {
+            ask()
+        }
+    }
+
+    private func ask() {
+        Task {
+            switch await location.requestForGuidance() {
+            case .precise:
+                guidance.start(model.journey, of: model.open, model.backend)
+                router.showGuidance()
+            case .approximate: tell(.approximate)
+            case .denied, .notAsked: tell(.denied)
+            }
+        }
+    }
+
+    private func tell(_ new: Dialog) { (dialog, isAsking) = (new, true) }
+
+    private var title: String {
+        switch dialog {
+        case .otherJourney(let name?): String(localized: "Stai già seguendo il viaggio per \(name)")
+        case .otherJourney(nil): String(localized: "Stai già seguendo un altro viaggio")
+        case .reason: String(localized: "La guida segue la tua posizione")
+        case .denied: String(localized: "Posizione non consentita")
+        case .approximate: String(localized: "Serve la posizione esatta")
+        }
+    }
+
+    private var message: String? {
+        switch dialog {
+        case .otherJourney: nil
+        case .reason:
+            String(
+                localized: """
+                    Così ti dice quando partire, dove girare e quando scendere. La posizione va al server solo quando serve un \
+                    nuovo percorso.
+                    """)
+        case .denied: String(localized: "Senza la tua posizione la guida non può dirti quando scendere.")
+        case .approximate:
+            String(localized: "Quella approssimativa può sbagliare di chilometri: la guida non può dirti quando scendere.")
+        }
+    }
+}
+
+// MARK: The way back
+
+/// The first row of the home while a guidance runs.
+struct GuidanceSection: View {
+    @Environment(GuidanceService.self) private var guidance
+
+    var body: some View {
+        if let session = guidance.running {
+            Section {
+                NavigationLink(value: Page.guidance) {
+                    Label {
+                        Text("Torna alla guida").font(.headline)
+                        Text(session.shown.words.brief).foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: session.shown.words.symbol)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Over the map while another page is open: one tap on a stop closes the guidance page.
+struct GuidanceButton: View {
+    let guidance: GuidanceService
+    let router: Router
+
+    var body: some View {
+        if let session = guidance.running, router.path.last != .guidance {
+            Button(action: router.showGuidance) {
+                Label(session.shown.words.brief, systemImage: session.shown.words.symbol).frame(minHeight: 32)
+            }
+            .buttonStyle(.glass)
+            // Larger it would hide the map.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityShowsLargeContentViewer()
+            .accessibilityLabel("Torna alla guida: \(session.shown.spoken.brief)")
+        }
+    }
+}

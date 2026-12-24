@@ -92,7 +92,8 @@ final class JourneyTests: XCTestCase {
         journey.tap()
         let boat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello ' AND label CONTAINS ' parte da '"))
         XCTAssertTrue(boat.firstMatch.waitForExistence(timeout: 5))
-        try audit(app)
+        // The rows go on under the bar with "Avvia", and the audit reads them there. The page of a canceled ride has no bar.
+        try audit(app, without: .overMap)
 
         // On the map and back: the list is where it was.
         let place = boat.firstMatch.frame
@@ -146,7 +147,7 @@ final class JourneyTests: XCTestCase {
     }
 
     /// The ends of `journeys.grpc`.
-    private static let mestreToLido = """
+    static let mestreToLido = """
         {"journeys": {"_0": {"time": {"now": {}}, \
         "origin": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.4822, "longitude": 12.2318}}}}}, \
         "destination": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.417, "longitude": 12.369}}}}}}}}

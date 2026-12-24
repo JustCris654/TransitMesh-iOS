@@ -15,10 +15,12 @@
 	<string>Serve solo se il server di TransitMesh è sulla tua rete locale.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
+		<key>Guidance</key>
+		<string>Per dirti dove girare e quando scendere serve la posizione esatta, fino alla fine del viaggio.</string>
 		<key>Nearby</key>
 		<string>Per ordinare le fermate dalla più vicina e dirti quanto distano.</string>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Per mostrarti cosa parte vicino a te e per iniziare un viaggio da dove sei.</string>
+	<string>Per mostrarti cosa parte vicino a te, per iniziare un viaggio da dove sei e, quando avvii la guida, per accompagnarti.</string>
 </dict>
 </plist>
