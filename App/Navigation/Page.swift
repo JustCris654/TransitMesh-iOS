@@ -44,6 +44,14 @@ nonisolated struct TripReference: Codable, Hashable {
     let boarding: Boarding?
 }
 
+nonisolated extension TripReference {
+    /// From the map: the rest comes with the trip.
+    init?(_ vehicle: MapVehicle) {
+        guard let run = vehicle.motion.vehicle.run else { return nil }
+        self.init(run: run, line: vehicle.line, headsign: nil, trainNumber: nil, boarding: nil)
+    }
+}
+
 /// A journey of a list. Complete on its own: it can be saved, and guide without asking anything else.
 nonisolated struct OpenJourney: Codable, Hashable {
     /// As it was when the traveller opened it, so that the page stays the same one while its times change. How it stands

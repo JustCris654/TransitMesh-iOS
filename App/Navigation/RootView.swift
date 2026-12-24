@@ -77,10 +77,12 @@ struct RootView: View {
             screenHeight = $0
         }
         .onChange(of: margins, initial: true) { map.margins = $1 }
+        .onChange(of: usesSheet && router.height == .full, initial: true) { map.isCovered = $1 }
         .onAppear {
             router.saved = saved
             map.onPickPlace = pick
             map.onPickPoint = pick
+            map.onPickLive = pick
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
@@ -106,6 +108,10 @@ struct RootView: View {
 
     private func pick(_ point: Coordinate) {
         if case .pointPicker = router.path.last { map.show(point) } else { router.pick(point) }
+    }
+
+    private func pick(_ vehicle: MapVehicle) {
+        if case .pointPicker = router.path.last { map.show(vehicle.motion.place.coordinate) } else { router.pick(vehicle) }
     }
 
     private var usesSheet: Bool { width == .compact && height == .regular }

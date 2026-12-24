@@ -1,13 +1,15 @@
 import Domain
 import SwiftUI
 
-/// Why the map shows no stops, or not all of them: without it an empty map would say that there are none.
+/// Why the map shows no stops, or not all of them: without it an empty map would say that there are none. When it has all of
+/// them, the same for a layer.
 struct MapNotice: View {
     let model: MapModel
 
     private enum Content: Hashable {
         case loading
         case failed(BackendError)
+        case layer(LayerNotice)
     }
 
     /// `content` after a while: a short wait says nothing, and a new try does not hide what failed.
@@ -17,34 +19,59 @@ struct MapNotice: View {
         ZStack {
             switch shown {
             case nil: EmptyView()
-            case .loading:
-                card(
-                    HStack {
-                        ProgressView()
-                        Text("Carico le fermate")
-                    })
+            case .loading: card(loading("Carico le fermate"))
             case .failed(let failure):
-                card(failed(failure))
+                card(failed(failure, failure == .offline ? "Sei offline: mancano delle fermate" : "Mancano delle fermate"))
+            case .layer(.loading(let layer)): card(loading("Carico i \(layer.name)"))
+            case .layer(.failed(let layer, let failure)):
+                card(
+                    failed(
+                        failure, failure == .offline ? "Sei offline: mancano i \(layer.name)" : "Mancano i \(layer.name)"))
+            case .layer(.tooFar(let layer)): card(Text(Self.tooFar(layer)))
+            case .layer(.empty(let layer)): card(Text(Self.empty(layer)))
             }
         }
         .animation(.default, value: shown)
         .task(id: content) {
-            if content == .loading { try? await Task.sleep(for: .seconds(1)) }
-            if !Task.isCancelled { shown = content }
+            switch content {
+            case .loading, .layer(.loading):
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { shown = content }
+            case .layer(.tooFar(let layer)): await tell(Self.tooFar(layer))
+            case .layer(.empty(let layer)): await tell(Self.empty(layer))
+            case .failed, .layer(.failed), nil: shown = content
+            }
         }
     }
 
     private var content: Content? {
-        model.isLoading ? .loading : model.failure.map { .failed($0) }
+        model.isLoading ? .loading : model.failure.map { .failed($0) } ?? model.layerNotice.map { .layer($0) }
     }
 
-    private func failed(_ failure: BackendError) -> some View {
+    /// Nothing is wrong, and the layer can be on for days: said once, then it goes away.
+    private func tell(_ text: String) async {
+        shown = content
+        AccessibilityNotification.Announcement(text).post()
+        try? await Task.sleep(for: .seconds(6))
+        if !Task.isCancelled { shown = nil }
+    }
+
+    private static func tooFar(_ layer: LayerNotice.Layer) -> String {
+        String(localized: "Avvicina la mappa per vedere i \(layer.name)")
+    }
+
+    private static func empty(_ layer: LayerNotice.Layer) -> String { String(localized: "Qui non ci sono \(layer.name)") }
+
+    private func loading(_ text: LocalizedStringKey) -> some View {
+        HStack {
+            ProgressView()
+            Text(text)
+        }
+    }
+
+    private func failed(_ failure: BackendError, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 16) {
-            Label(
-                failure == .offline ? "Sei offline: mancano delle fermate" : "Mancano delle fermate",
-                systemImage: failure == .offline ? "wifi.slash" : "exclamationmark.circle"
-            )
-            .accessibilityElement(children: .combine)
+            Label(text, systemImage: failure.symbol).accessibilityElement(children: .combine)
             Button {
                 model.onRetry?()
             } label: {

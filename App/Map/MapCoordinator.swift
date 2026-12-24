@@ -4,6 +4,11 @@ import SwiftUI
 
 /// Holds the `MKMapView` and passes what happens on it to the parts that draw, load and move.
 final class MapCoordinator: NSObject {
+    private enum Touched {
+        case place(Place)
+        case vehicle(MapVehicle)
+    }
+
     let map = ContainedMap()
 
     private let model: MapModel
@@ -12,6 +17,7 @@ final class MapCoordinator: NSObject {
     private let paths: MapPaths
     private let pin: MapPin
     private let loader: PlaceLoader
+    private let live: LiveLayers
     private var dots: PlaceDots?
 
     private var panel = EdgeInsets()
@@ -20,7 +26,7 @@ final class MapCoordinator: NSObject {
     private var resizing: Task<Void, Never>?
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
-    private var touched: Place?
+    private var touched: Touched?
     /// Between the start and the end of a move, as MapKit tells them.
     private var isMoving = false
     /// The last step of a move, and the last time that a finger came down.
@@ -34,12 +40,17 @@ final class MapCoordinator: NSObject {
         paths = MapPaths(map: map)
         pin = MapPin(map: map)
         loader = PlaceLoader(store: services.places, backend: services.backend)
+        live = LiveLayers(map: map, layers: model.layers, backend: services.backend)
         // A map made again, for another server, is where the traveller left it: the old request is done.
         handledRequest = model.visibleArea == nil ? 0 : model.request?.number ?? 0
         super.init()
         loader.onNewPlaces = { [weak self] in self?.placesChanged() }
         loader.onNewState = { [weak self] in self?.report() }
-        model.onRetry = { [weak loader] in loader?.askAgain(onlyTemporary: false) }
+        live.onChange = { [weak self] in self?.report() }
+        model.onRetry = { [weak self] in
+            self?.loader.askAgain(onlyTemporary: false)
+            self?.live.retry()
+        }
 
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = MKPointOfInterestFilter(including: [.hospital, .museum, .park, .university, .airport])
@@ -63,6 +74,7 @@ final class MapCoordinator: NSObject {
         reporting?.cancel()
         resizing?.cancel()
         loader.stop()
+        live.stop()
     }
 
     // MARK: What the model asks
@@ -95,7 +107,7 @@ final class MapCoordinator: NSObject {
     func setPicking(_ isPicking: Bool) {
         guard isPicking != pin.isInTheMiddle else { return }
         pin.isInTheMiddle = isPicking
-        markers.isFaded = isFaded
+        (markers.isFaded, live.isFaded) = (isFaded, isFaded)
         refreshMarkers()
     }
 
@@ -105,12 +117,17 @@ final class MapCoordinator: NSObject {
     func show(_ new: [MapPath]) {
         guard new != paths.shown else { return }
         paths.show(new)
-        markers.isFaded = isFaded
+        (markers.isFaded, live.isFaded) = (isFaded, isFaded)
         replaceDots()
     }
 
-    func show(_ layers: MapLayers) {
+    func show(_ vehicles: [MapVehicle]) {
+        live.show(vehicles)
+    }
+
+    func show(_ layers: MapLayers, isCovered: Bool) {
         loader.show(layers)
+        if live.show(layers, isCovered: isCovered) { report() }
     }
 
     func move(_ request: (number: Int, target: MapModel.Target)) {
@@ -163,6 +180,7 @@ final class MapCoordinator: NSObject {
     private func looksChanged() {
         paths.redraw()
         markers.redraw()
+        live.looksChanged()
         replaceDots()
     }
 
@@ -202,13 +220,14 @@ final class MapCoordinator: NSObject {
             guard !Task.isCancelled else { return }
             camera.rested()
             let free = camera.freeRect
+            if let free { live.reach = free }
             // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
             model.mapShows(
                 free.map { Area($0.intersection(.world)) }, isMoving: isMoving, failure: loader.failure,
-                isLoading: loader.isLoading)
+                isLoading: loader.isLoading, layerNotice: live.notice)
             guard let free else { return }
             if !free.spans180thMeridian { camera.save(free) }
-            map.accessibilityLabel = summary(of: free)
+            map.accessibilityLabel = ([summary(of: free)] + live.summary).joined(separator: ", ")
             markers.reach = free
         }
     }
@@ -244,11 +263,23 @@ final class MapCoordinator: NSObject {
     @objc private func touched(_ gesture: UITapGestureRecognizer) {
         // A short push of the map counts as a tap too.
         guard movedAt < fingerDownAt || isFollowing else { return }
-        touched = place(at: gesture.location(in: map))
-        // While the traveller chooses a point a place is only where the map goes: it is not chosen.
-        guard let touched, !pin.isInTheMiddle else { return }
-        markers.highlight(touched)
-        refreshMarkers()
+        let finger = gesture.location(in: map)
+        // What moves lies over the stops: under the finger it comes first, next to it only when there is no stop.
+        let vehicle = live.vehicle(at: finger)
+        if let vehicle, !vehicle.isBeside {
+            touched = .vehicle(vehicle.vehicle)
+        } else {
+            touched = place(at: finger).map { .place($0) } ?? vehicle.map { .vehicle($0.vehicle) }
+        }
+        // While the traveller chooses a point they are only where the map goes: nothing is chosen.
+        guard !pin.isInTheMiddle else { return }
+        switch touched {
+        case .place(let place):
+            markers.highlight(place)
+            refreshMarkers()
+        case .vehicle(let vehicle): live.highlight(vehicle)
+        case nil: break
+        }
     }
 
     /// A zoom, also when the map cannot come closer and does not move.
@@ -260,6 +291,7 @@ final class MapCoordinator: NSObject {
     private func forgetTouched() {
         guard touched != nil else { return }
         touched = nil
+        live.highlight(nil)
         markers.highlight(selected)
         refreshMarkers()
     }
@@ -267,7 +299,11 @@ final class MapCoordinator: NSObject {
     @objc private func tapped() {
         guard let touched else { return }
         self.touched = nil
-        model.onPickPlace?(touched)
+        live.highlight(nil)
+        switch touched {
+        case .place(let place): model.onPickPlace?(place)
+        case .vehicle(let vehicle): model.onPickLive?(vehicle)
+        }
     }
 
     private var isStill: Bool { movedAt.duration(to: .now) > .milliseconds(100) }
@@ -313,6 +349,7 @@ extension MapCoordinator: MKMapViewDelegate {
         movedAt = .now
         refreshMarkers()
         loader.mapMoves(to: self.map.mapRect(of: map.bounds), zoom: self.map.zoom, isFollowing: isFollowing)
+        live.mapMoves(isFollowing: isFollowing)
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -352,7 +389,9 @@ extension MapCoordinator: MKMapViewDelegate {
             view.isEnabled = false
             return view
         }
-        guard let place = annotation as? PlaceAnnotation else { return nil }
+        guard let place = annotation as? PlaceAnnotation else {
+            return live.view(for: annotation) { [weak self] in self?.model.onPickLive?($0) }
+        }
         return markers.view(for: place) { [weak self] in self?.model.onPickPlace?($0) }
     }
 }

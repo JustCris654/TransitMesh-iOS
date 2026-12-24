@@ -163,7 +163,7 @@ private enum MarkerImages {
 
 extension UITraitCollection {
     /// On the map text grows up to a point, or it would cover the streets. The panel has the same names at full size.
-    fileprivate var forMap: UITraitCollection {
+    var forMap: UITraitCollection {
         modifyingTraits { $0.preferredContentSizeCategory = min(preferredContentSizeCategory, .accessibilityMedium) }
     }
 }

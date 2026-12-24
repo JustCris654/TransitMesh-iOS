@@ -15,8 +15,12 @@ final class MapModel {
     var isPicking = false
     /// The lines of a trip or of a journey. While there are some, the other places fade.
     var paths: [MapPath] = []
+    /// Those that run the trip or the rides of the journey.
+    var vehicles: [MapVehicle] = []
     /// The part of the map that the panel covers, from the edges of the screen. The map adds the safe area by itself.
     var margins = EdgeInsets()
+    /// The panel hides all of the map: `margins` stay those of before.
+    var isCovered = false
 
     // MARK: Set by the traveller
 
@@ -35,8 +39,11 @@ final class MapModel {
     private(set) var failure: BackendError?
     /// Places of the visible area are missing, and can still come.
     private(set) var isLoading = false
+    /// Why a layer that is on shows nothing.
+    private(set) var layerNotice: LayerNotice?
 
     var onPickPlace: ((Place) -> Void)?
+    var onPickLive: ((MapVehicle) -> Void)?
     /// A long press.
     var onPickPoint: ((Coordinate) -> Void)?
 
@@ -76,11 +83,12 @@ final class MapModel {
     }
 
     /// `isMoving`: what it shows on its way.
-    func mapShows(_ area: Area?, isMoving: Bool, failure: BackendError?, isLoading: Bool) {
+    func mapShows(_ area: Area?, isMoving: Bool, failure: BackendError?, isLoading: Bool, layerNotice: LayerNotice?) {
         if let area, area != visibleArea { visibleArea = area }
         if isMoving != self.isMoving { self.isMoving = isMoving }
         if failure != self.failure { self.failure = failure }
         if isLoading != self.isLoading { self.isLoading = isLoading }
+        if layerNotice != self.layerNotice { self.layerNotice = layerNotice }
     }
 }
 

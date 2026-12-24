@@ -45,6 +45,13 @@ final class Router {
         path = [.point(.point(point, near: nil))]
     }
 
+    /// It belongs to the map, also when its page is one to read.
+    func pick(_ vehicle: MapVehicle) {
+        guard let trip = TripReference(vehicle) else { return }
+        path = [.trip(trip)]
+        if height != .half { height = .half }
+    }
+
     /// What the traveller chose for a goal, on the search page or anywhere else.
     func choose(_ end: JourneyEnd, for goal: SearchGoal, saved: SavedPlacesModel) {
         saved.remember(end)

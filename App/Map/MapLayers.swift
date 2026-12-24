@@ -6,6 +6,7 @@ import SwiftUI
 nonisolated struct MapLayers: Codable, Hashable {
     /// Means of transport whose stops and vehicles are left out.
     var hiddenModes: Set<Mode> = []
+    var showsVehicles = false
 
     /// A place goes away only with the last of its means. One whose means are not known stays.
     func hides(_ modes: [Mode]) -> Bool {
@@ -22,6 +23,25 @@ nonisolated struct MapLayers: Codable, Hashable {
     }
 }
 
+/// Why a layer that is on shows nothing.
+nonisolated enum LayerNotice: Hashable {
+    enum Layer: Hashable {
+        case vehicles
+
+        /// After "i".
+        var name: String {
+            switch self {
+            case .vehicles: String(localized: "mezzi in tempo reale")
+            }
+        }
+    }
+
+    case loading(Layer)
+    case failed(Layer, BackendError)
+    case tooFar(Layer)
+    case empty(Layer)
+}
+
 /// Its symbol takes the accent colour while the map is not the usual one. Another symbol would make the button again and
 /// close the menu at the first choice.
 struct MapLayersMenu: View {
@@ -32,6 +52,11 @@ struct MapLayersMenu: View {
             Section("Fermate e mezzi") {
                 ForEach(Mode.transit, id: \.self) { mode in
                     Toggle(isOn: $model.layers.shows(mode)) { Label(mode.transitName, systemImage: mode.mapSymbol) }
+                }
+            }
+            Section {
+                Toggle(isOn: $model.layers.showsVehicles) {
+                    Label("Mezzi in tempo reale", systemImage: "dot.radiowaves.up.forward")
                 }
             }
         } label: {
@@ -52,6 +77,7 @@ struct MapLayersMenu: View {
     private var changes: [String] {
         let layers = model.layers
         return Mode.transit.filter(layers.hiddenModes.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
+            + (layers.showsVehicles ? [String(localized: "con i mezzi in tempo reale")] : [])
     }
 }
 

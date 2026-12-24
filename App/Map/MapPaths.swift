@@ -134,7 +134,7 @@ extension LineColor {
 }
 
 extension UIColor {
-    fileprivate convenience init(_ color: LineColor) {
+    convenience init(_ color: LineColor) {
         self.init(
             red: CGFloat(color.red) / 255, green: CGFloat(color.green) / 255, blue: CGFloat(color.blue) / 255, alpha: 1)
     }

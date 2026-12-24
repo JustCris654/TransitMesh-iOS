@@ -1,0 +1,216 @@
+import Domain
+import MapKit
+
+/// A vehicle of the public transport.
+nonisolated struct MapVehicle: Hashable {
+    var line: Line
+    var motion: VehicleMotion
+
+    var id: Vehicle.ID { motion.vehicle.id }
+    /// Now.
+    @MainActor var point: MKMapPoint { MKMapPoint(motion.place.coordinate.location) }
+}
+
+/// Moves the vehicles in sight, ten times a second: with one long animation instead they would be up to 31 points from
+/// their place after a move of the map. A view exists only while it is needed.
+final class VehicleMarkers {
+    private let map: ContainedMap
+    private var shown: [Vehicle.ID: VehicleAnnotation] = [:]
+    private var clock: CADisplayLink?
+
+    /// Those of the open page.
+    var open: [MapVehicle] = [] {
+        didSet { if open != oldValue { changed() } }
+    }
+    /// All the others that the map knows. None while the layer is off.
+    var others: [MapVehicle] = [] {
+        didSet { changed() }
+    }
+    /// The lines of a trip or of a journey say something else.
+    var isFaded = false
+    /// Touched, while a second tap could still make it a zoom.
+    var touched: Vehicle.ID? {
+        didSet { if touched != oldValue { step() } }
+    }
+    /// Nobody can see the map.
+    var isHidden = false {
+        didSet { clock?.isPaused = isHidden }
+    }
+    /// VoiceOver gets the vehicles in this area, from the zoom where they have a name.
+    var reach = MKMapRect.null
+
+    init(map: ContainedMap) {
+        self.map = map
+        map.register(VehicleMarkerView.self, forAnnotationViewWithReuseIdentifier: VehicleMarkerView.identifier)
+    }
+
+    func stop() {
+        clock?.invalidate()
+        clock = nil
+    }
+
+    private func changed() {
+        if open.isEmpty, others.isEmpty {
+            stop()
+        } else if clock == nil {
+            let clock = CADisplayLink(target: self, selector: #selector(step))
+            clock.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 10, preferred: 10)
+            clock.isPaused = isHidden
+            // Also while a finger moves the map.
+            clock.add(to: .main, forMode: .common)
+            self.clock = clock
+        }
+        step()
+    }
+
+    /// After a change of the colours or of the text size.
+    func redraw() {
+        map.removeAnnotations(Array(shown.values))
+        shown = [:]
+        step()
+    }
+
+    func view(for annotation: VehicleAnnotation, onOpen: @escaping (MapVehicle) -> Void) -> VehicleMarkerView? {
+        let view = map.dequeueReusableAnnotationView(withIdentifier: VehicleMarkerView.identifier, for: annotation)
+        guard let view = view as? VehicleMarkerView else { return nil }
+        view.onOpen = onOpen
+        view.show(annotation, traits: map.traitCollection)
+        return view
+    }
+
+    /// Not those of the open page.
+    func hit(by finger: CGPoint) -> (vehicle: MapVehicle, hit: MarkerHit)? {
+        shown.values.filter { $0.look?.isOpen == false }
+            .compactMap { annotation in map.hit(annotation, by: finger).map { (annotation.vehicle, $0) } }.min { $0.1 < $1.1 }
+    }
+
+    @objc private func step() {
+        let now = Date.now
+        let (zoom, scale) = (map.zoom, map.pointsOfMapPerScreenPoint)
+        let sight = map.mapRect(of: map.bounds).grown(by: 0.5)
+
+        var seen: Set<Vehicle.ID> = []
+        var left = shown
+        var new: [VehicleAnnotation] = []
+        var unnamed: [VehicleAnnotation] = []
+        var badges = Badges(scale: scale)
+        // Once each: those of the page are among the others too, and one can run two rides of a journey.
+        for (vehicle, isOpen) in open.map({ ($0, true) }) + others.map({ ($0, false) })
+        where !vehicle.motion.isLost(at: now) && seen.insert(vehicle.id).inserted {
+            let place = vehicle.motion.place(at: now)
+            let point = MKMapPoint(place.coordinate.location)
+            guard isOpen || sight.contains(point) else { continue }
+            var look = VehicleAnnotation.Look()
+            look.isOpen = isOpen
+            look.isTouched = touched == vehicle.id
+            let isDoubtful = now.timeIntervalSince(vehicle.motion.vehicle.measuredAt) > Vehicle.doubtAge
+            look.opacity = (isFaded && !isOpen ? 0.25 : 1) * (isDoubtful ? 0.5 : 1)
+            look.heading = place.heading?.rounded()
+            look.isInReach = !isOpen && zoom >= MapZoom.namedVehicles && reach.contains(point)
+
+            let annotation: VehicleAnnotation
+            if let known = left.removeValue(forKey: vehicle.id) {
+                annotation = known
+                annotation.vehicle = vehicle
+                // Less cannot be seen.
+                if hypot(point.x - known.point.x, point.y - known.point.y) > 0.3 * scale { known.move(to: point) }
+            } else {
+                // Hundreds of views at once would stop the map: the others come with the next steps.
+                guard new.count < 40 else { continue }
+                annotation = VehicleAnnotation(vehicle, at: point)
+                shown[vehicle.id] = annotation
+                new.append(annotation)
+            }
+            // Who has a badge keeps it, as long as there is room.
+            if zoom >= MapZoom.namedVehicles {
+                let isFirst = isOpen || annotation.look?.isNamed == true
+                look.isNamed = isFirst && badges.add(annotation, map.traitCollection)
+                if !look.isNamed { unnamed.append(annotation) }
+            }
+            if isOpen { look.isNamed = true }
+            annotation.nextLook = look
+        }
+        for annotation in unnamed where badges.add(annotation, map.traitCollection) { annotation.nextLook.isNamed = true }
+
+        for id in left.keys { shown[id] = nil }
+        for annotation in shown.values where annotation.look != annotation.nextLook {
+            annotation.look = annotation.nextLook
+            (map.view(for: annotation) as? VehicleMarkerView)?.show(annotation, traits: map.traitCollection)
+        }
+        if !left.isEmpty { map.removeAnnotations(Array(left.values)) }
+        if !new.isEmpty { map.addAnnotations(new) }
+    }
+}
+
+/// Where the badges are. At a terminal there are twenty vehicles at one point: those without room are small arrows.
+private struct Badges {
+    let scale: Double
+    private var taken: [CGRect] = []
+
+    init(scale: Double) {
+        self.scale = scale
+    }
+
+    /// `false`: there is no room.
+    mutating func add(_ annotation: VehicleAnnotation, _ traits: UITraitCollection) -> Bool {
+        let size = VehicleMarkerView.badgeSize(of: annotation.vehicle.line, traits: traits)
+        let box = CGRect(
+            x: annotation.point.x / scale - size.width / 2, y: annotation.point.y / scale - size.height / 2,
+            width: size.width, height: size.height)
+        guard !taken.contains(where: box.intersects) else { return false }
+        taken.append(box)
+        return true
+    }
+}
+
+final class VehicleAnnotation: NSObject, MKAnnotation {
+    struct Look: Hashable {
+        /// Of the page that is open.
+        var isOpen = false
+        /// A badge with its means and its line, else a small arrow.
+        var isNamed = false
+        var isTouched = false
+        var isInReach = false
+        var opacity = 1.0
+        var heading: Double?
+    }
+
+    var vehicle: MapVehicle
+    /// `nil` before the first one.
+    var look: Look?
+    var nextLook = Look()
+    private(set) var point: MKMapPoint
+    @objc private(set) dynamic var coordinate: CLLocationCoordinate2D
+
+    init(_ vehicle: MapVehicle, at point: MKMapPoint) {
+        self.vehicle = vehicle
+        self.point = point
+        coordinate = point.coordinate
+    }
+
+    func move(to point: MKMapPoint) {
+        self.point = point
+        coordinate = point.coordinate
+    }
+}
+
+/// How well a finger means a marker: that it is on it counts more than how near its middle is.
+struct MarkerHit: Comparable {
+    var isBeside: Bool
+    var distance: Double
+
+    static func < (left: MarkerHit, right: MarkerHit) -> Bool {
+        left.isBeside == right.isBeside ? left.distance < right.distance : right.isBeside
+    }
+}
+
+extension MKMapView {
+    /// `nil`: too far, or without a view. A marker takes at least 44 points.
+    func hit(_ annotation: MKAnnotation, by finger: CGPoint) -> MarkerHit? {
+        guard let view = view(for: annotation) else { return nil }
+        let point = convert(finger, to: view)
+        let distance = hypot(point.x - view.bounds.midX, point.y - view.bounds.midY)
+        let isBeside = !view.bounds.contains(point)
+        return isBeside && distance > 22 ? nil : MarkerHit(isBeside: isBeside, distance: distance)
+    }
+}

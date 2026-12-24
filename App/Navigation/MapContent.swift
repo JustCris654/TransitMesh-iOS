@@ -9,6 +9,8 @@ struct MapContent: Hashable {
     /// The traveller moves the map under a pin.
     var isPicking = false
     var paths: [MapPath] = []
+    /// They move by themselves, and the map does not follow them.
+    var vehicles: [MapVehicle] = []
 }
 
 extension View {
@@ -27,9 +29,12 @@ private struct ShowsOnMap: ViewModifier {
 
     func body(content view: Content) -> some View {
         view.onChange(of: router.path.last == page ? content : nil, initial: true) { _, content in
+            guard let content else { return }
+            if content.vehicles != map.vehicles { map.vehicles = content.vehicles }
             // Turning the phone makes the page again: the traveller may have moved the map since it was shown.
-            let shown = MapContent(place: map.selectedPlace, point: map.pin, isPicking: map.isPicking, paths: map.paths)
-            guard let content, content != shown else { return }
+            let shown = MapContent(
+                place: map.selectedPlace, point: map.pin, isPicking: map.isPicking, paths: map.paths, vehicles: content.vehicles)
+            guard content != shown else { return }
             map.selectedPlace = content.place
             map.pin = content.point
             map.isPicking = content.isPicking
