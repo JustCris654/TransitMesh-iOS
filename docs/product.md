@@ -89,7 +89,7 @@ The vehicle is on the map, on the path of the run, and in the list between the t
 
 ### 5. Search
 
-- One field for everything: stops and stations, addresses and places, own position (R 10). Before typing: Casa, Lavoro, favourites, recents (R 12).
+- One field for everything: stops and stations, addresses and places, own position (R 10). Command-F opens it from every page. Before typing: Casa, Lavoro, favourites, recents (R 12).
 - Rows: icon and word for the kind, name, town, distance (R 11). Near things first, large stations before small stops.
 - Results from the second letter, 200 ms after the last key. The old list stays until the new one comes, late answers are thrown away.
 - Two sections with a title, "Fermate e stazioni" and "Indirizzi e luoghi", because they come from two servers: each one fills its own place, and a slow or silent one never moves the rows of the other. The stops come first, unless the text looks like an address: a number after a word, or a kind of street at the start (via, piazza, corso, calle, ...). At most 5 rows each, then "Mostra altri". A section without results is left out when the other one has some, one that failed says so and "Riprova".

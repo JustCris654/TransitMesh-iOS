@@ -89,11 +89,7 @@ struct PlaceScreen: View {
         } else if model.isGone {
             Notice(
                 title: String(localized: "Questa fermata non è più negli orari"), symbol: "mappin.slash",
-                actionTitle: "Cerca un luogo"
-            ) {
-                router.path = []
-                router.isSearching = true
-            }
+                actionTitle: "Cerca un luogo", action: router.openSearch)
         } else {
             let hours = Int(content.window.components.seconds / 3600)
             let showMore: (() -> Void)? = model.canShowMore ? { model.showMore() } : nil

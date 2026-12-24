@@ -21,7 +21,8 @@ struct HomeScreen: View {
         .navigationTitle("Vicino a te")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            SearchField(text: $search.text, prompt: "Dove vuoi andare?", isActive: $router.isSearching)
+            SearchField(
+                text: $search.text, prompt: "Dove vuoi andare?", isActive: $router.isSearching, number: router.searchNumber)
             ToolbarItem(placement: .primaryAction) {
                 if router.isSearching {
                     Button(role: .close) { router.isSearching = false }

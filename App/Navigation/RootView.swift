@@ -6,8 +6,8 @@ import SwiftUI
 /// elsewhere. Both are glass of the system: nothing of ours is under the pages.
 struct RootView: View {
     @Binding var services: AppServices
+    let router: Router
 
-    @State private var router = Router()
     /// Not in the router: it lives as long as the server is the same, and the map has a button for it.
     @State private var home: HomeModel
     @State private var map = MapModel()
@@ -24,8 +24,9 @@ struct RootView: View {
     /// When the app went to the background.
     @State private var leftAt: Date?
 
-    init(services: Binding<AppServices>) {
+    init(services: Binding<AppServices>, router: Router) {
         _services = services
+        self.router = router
         _home = State(initialValue: HomeModel(services: services.wrappedValue))
     }
 

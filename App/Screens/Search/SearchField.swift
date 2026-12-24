@@ -7,12 +7,15 @@ struct SearchField: ToolbarContent {
     let prompt: LocalizedStringResource
     /// Whether the traveller searches, also when the keyboard is closed to read the results.
     @Binding var isActive: Bool
+    /// A new one opens the keyboard again.
+    var number = 0
     /// Whether the keyboard opens with the field.
     var opensKeyboard = false
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            SystemField(text: $text, prompt: String(localized: prompt), isActive: $isActive, opensKeyboard: opensKeyboard)
+            SystemField(
+                text: $text, prompt: String(localized: prompt), isActive: $isActive, number: number, opensKeyboard: opensKeyboard)
         }
     }
 }
@@ -21,6 +24,7 @@ private struct SystemField: UIViewRepresentable {
     @Binding var text: String
     let prompt: String
     @Binding var isActive: Bool
+    let number: Int
     let opensKeyboard: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -44,12 +48,13 @@ private struct SystemField: UIViewRepresentable {
     }
 
     func updateUIView(_ field: UISearchTextField, context: Context) {
+        let isNew = number != context.coordinator.field.number
         context.coordinator.field = self
         if field.text != text { field.text = text }
-        guard isActive != context.coordinator.isActive else { return }
+        guard isActive != context.coordinator.isActive || isNew else { return }
         context.coordinator.isActive = isActive
         // Not while SwiftUI updates: the keyboard changes the layout.
-        Task { if isActive { field.becomeFirstResponder() } else { field.resignFirstResponder() } }
+        Task { if isActive { (field as? Field)?.openKeyboard() } else { field.resignFirstResponder() } }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView field: UISearchTextField, context: Context) -> CGSize? {
@@ -84,11 +89,15 @@ private struct SystemField: UIViewRepresentable {
     private final class Field: UISearchTextField {
         var opensKeyboard = false
 
+        /// When a page is still over the field, as soon as it is gone.
+        func openKeyboard() {
+            opensKeyboard = window == nil
+            if window != nil { becomeFirstResponder() }
+        }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil, opensKeyboard else { return }
-            opensKeyboard = false
-            becomeFirstResponder()
+            if window != nil, opensKeyboard { openKeyboard() }
         }
     }
 }

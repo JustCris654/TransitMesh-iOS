@@ -2,7 +2,7 @@ import Domain
 import Foundation
 import Observation
 
-/// Where the traveller is: the open pages and the height of the panel. One for each scene.
+/// Where the traveller is: the open pages and the height of the panel. The app has one window.
 @Observable
 final class Router {
     var path: [Page] = [] {
@@ -21,6 +21,16 @@ final class Router {
         }
     }
     private var heightBeforeSearch: PanelHeight?
+
+    /// A new number puts the cursor into the field, also when the search is open and the keyboard was closed.
+    private(set) var searchNumber = 0
+
+    /// From any page.
+    func openSearch() {
+        path = []
+        isSearching = true
+        searchNumber += 1
+    }
 
     private var homeHeight: PanelHeight {
         get { heightsBefore.first ?? height }
