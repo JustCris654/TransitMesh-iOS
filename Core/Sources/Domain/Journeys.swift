@@ -141,8 +141,8 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
         return legs.flatMap { $0.ride?.alerts ?? [] }.filter { seen.insert($0.id).inserted }
     }
 
-    /// It begins with a ride, from a stop of the place that the traveller chose. The leg before that ride is no walk, and
-    /// tells only when to be there: a page begins with the stop.
+    /// It begins with a ride, from a stop of the place that the traveller chose or from the one where they are. The leg
+    /// before that ride is no walk, and tells only when to be there: a page begins with the stop.
     public var startsAtStop: Bool { legs.count > 1 && legs[0].isNoWalk && legs[1].ride != nil }
 
     /// The same for its end.

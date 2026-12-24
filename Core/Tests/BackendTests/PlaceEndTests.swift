@@ -91,7 +91,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     let boat = try #require(journey.legs[3].ride?.alternatives.first { $0.to.kind != journey.legs[3].to.kind })
     var walks: [LegEnd] = []
     let taken = try #require(
-        try await journey.taking(boat, forRideAt: 3, trip: trip(of: boat, at: now), at: now) { start, end in
+        try await journey.taking(boat, forRideAt: 3, trip: trip(of: boat, at: now), of: request, at: now) { start, end in
             walks += [start, end]
             var walk = journey.legs[2]
             (walk.from, walk.to) = (start, end)
@@ -119,12 +119,12 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
         #expect(journey.arrival(with: bus, insteadOfRideAt: 1) == boat)
     }
     let started = try #require(
-        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), at: now, walk: noWalk))
+        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), of: request, at: now, walk: noWalk))
     #expect(started.startsAtStop && started.departure == bus.departure.best && started.legs[0].to == bus.from)
     #expect(started.legs[0].from.coordinate == request.origin && started.legs[0].from.kind == .requested)
     let late = journey.departure.instant + 60
     let moved = try #require(
-        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: late), at: late) { start, end in
+        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: late), of: request, at: late) { start, end in
             var walk = journey.legs[2]
             (walk.from, walk.to) = (start, end)
             return walk
@@ -132,12 +132,38 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     #expect(!moved.startsAtStop && moved.legs[0] == journey.legs[0] && moved.legs[1].from == journey.legs[1].from)
     #expect(moved.legs[1].departure.best.instant == late && moved.departure == journey.departure)
 
-    // A search for the rest starts at the stop, whose place is the origin then. At the first one that is the place chosen.
-    for time in [now, late] {
-        let search = journey.search(fromRideAt: 1, toCatch: nil, of: request, at: time)
-        #expect(search == request)
+    // A search for the rest starts where the journey does. Who is at a stop by now, or will be, has to walk to the others of
+    // its place, so that one is only a point.
+    #expect(journey.search(fromRideAt: 1, toCatch: nil, of: request, at: now) == request)
+    for (index, time) in [(1, late), (3, now)] {
+        let search = journey.search(fromRideAt: index, toCatch: nil, of: request, at: time)
+        #expect(search.origin == journey.legs[index].from.coordinate && search.originPlace == nil)
+        #expect(search.destinationPlace == request.destinationPlace)
     }
-    let search = journey.search(fromRideAt: 3, toCatch: nil, of: request, at: now)
-    #expect(LegEnd.Kind.stop(try #require(search.originPlace)) == journey.legs[3].from.kind)
-    #expect(search.origin == journey.legs[3].from.coordinate && search.destinationPlace == request.destinationPlace)
+}
+
+/// What a search finds from the stop where the traveller is: the first bus leaves there, the others from stops to walk to.
+@Test func anotherDepartureFromTheStopWhereTheyAre() async throws {
+    var journey = try await FakeServer(.recorded("journeys-places")).client.journeys(request).journeys[0]
+    let (now, stop) = (journey.departure.instant - 300, journey.legs[1].from)
+    let origin = JourneyRequest(origin: stop.coordinate, destination: request.destination)
+    var ride = try #require(journey.legs[1].ride)
+    ride.alternatives[0].from.kind = .stop(StopID(feed: "actv-aut", stop: "646"))
+    ride.alternatives[0].from.coordinate = request.origin
+    journey.legs[1].kind = .ride(ride)
+
+    let bus = ride.alternatives[0]
+    let taken = try #require(
+        try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), of: origin, at: now) { start, end in
+            var walk = journey.legs[2]
+            (walk.from, walk.to) = (start, end)
+            return walk
+        })
+    #expect(!taken.startsAtStop && taken.legs.count == journey.legs.count)
+    #expect(taken.legs[0].from == journey.legs[0].from && taken.legs[0].to == bus.from)
+    #expect(taken.legs[0].duration == journey.legs[2].duration)
+    // Back at the first stop there is no way to ask for.
+    let old = try #require(taken.legs[1].ride?.alternatives.first { $0.run == ride.run })
+    let back = try await taken.taking(old, forRideAt: 1, trip: trip(of: old, at: now), of: origin, at: now, walk: noWalk)
+    #expect(back?.startsAtStop == true && back?.departure == journey.departure)
 }

@@ -246,7 +246,7 @@ final class JourneyModel {
             // Turning the phone makes a second page, which can have been faster.
             guard !Task.isCancelled, choice == asked else { return }
             let new = try await Self.journey(
-                journey, taking: other, forRideAt: index, trip: trip, pace: open.request.options.pace, backend)
+                journey, taking: other, forRideAt: index, trip: trip, of: open.request, backend)
             guard !Task.isCancelled, choice == asked else { return }
             guard let new else { throw BackendError.notFound }
             (choice, details, legOnMap, othersKnownAt) = (nil, [], nil, nil)
@@ -268,11 +268,11 @@ final class JourneyModel {
     /// The part of the line of the run is looked for among thousands of points. The way to another stop is asked for.
     @concurrent
     private static func journey(
-        _ journey: Journey, taking other: Ride.Alternative, forRideAt index: Int, trip: Trip, pace: JourneyOptions.Pace,
+        _ journey: Journey, taking other: Ride.Alternative, forRideAt index: Int, trip: Trip, of request: JourneyRequest,
         _ backend: BackendClient
     ) async throws -> Journey? {
-        try await journey.taking(other, forRideAt: index, trip: trip, at: .now) { start, end in
-            try await backend.walk(from: start, to: end, pace: pace)
+        try await journey.taking(other, forRideAt: index, trip: trip, of: request, at: .now) { start, end in
+            try await backend.walk(from: start, to: end, pace: request.options.pace)
         }
     }
 
@@ -292,12 +292,10 @@ final class JourneyModel {
         let search = journey.search(fromRideAt: index, toCatch: other, of: open.request, at: .now)
         var route = open.route
         route.time = search.time
-        let stop = journey.legs[index].from
-        if search.origin != open.request.origin, case .stop(let id) = stop.kind, let ride = journey.legs[index].ride {
-            let place = Place(
-                name: stop.name, coordinate: stop.coordinate, modes: [ride.line.mode],
-                stops: [Stop(id: id, name: stop.name, coordinate: stop.coordinate)], lineCount: 0)
-            route.origin = .chosen(.stop(SavedStop(place)))
+        if (search.origin, search.originPlace) != (open.request.origin, open.request.originPlace) {
+            // Not as a stop, which would stand for all of its place.
+            route.origin = .chosen(
+                .address(Address(kind: .stop, name: journey.legs[index].from.name, coordinate: search.origin)))
         }
         return route
     }

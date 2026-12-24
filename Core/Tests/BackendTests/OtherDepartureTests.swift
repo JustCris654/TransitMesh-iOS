@@ -18,7 +18,7 @@ private let request = JourneyRequest(
     // It was chosen before a refresh gave it another time.
     other.departure.best.instant -= 60
     let trip = try await server.client.trip(other.run)
-    let taken = try #require(try await journey.taking(other, forRideAt: 3, trip: trip, at: now, walk: noWalk))
+    let taken = try #require(try await journey.taking(other, forRideAt: 3, trip: trip, of: request, at: now, walk: noWalk))
 
     // What it costs is known before the traveller takes it, also when it is the first ride that is missed.
     #expect(journey.arrival(with: other, insteadOfRideAt: 3)?.instant == other.arrival.best.instant + other.walkAfter)
@@ -52,7 +52,7 @@ private let request = JourneyRequest(
     #expect(back.keepsConnections && back.departure == journey.legs[3].departure && back.board == old.board)
     #expect(!ride.alternatives.contains { $0.run == other.run })
     // With the stops of another run there is no journey.
-    #expect(try await taken.taking(back, forRideAt: 3, trip: trip, at: now, walk: noWalk) == nil)
+    #expect(try await taken.taking(back, forRideAt: 3, trip: trip, of: request, at: now, walk: noWalk) == nil)
 }
 
 /// For a departure at the stops of the plan: there is no other way to look for.
@@ -88,14 +88,15 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     // The feed has dropped the run: its last times count for two minutes.
     let trip = try await server.client.trip(live.run)
     for (seconds, isLive) in [(100.0, true), (130, false)] {
-        let taken = try #require(try await journey.taking(live, forRideAt: 3, trip: trip, at: now + seconds, walk: noWalk))
+        let taken = try #require(
+            try await journey.taking(live, forRideAt: 3, trip: trip, of: request, at: now + seconds, walk: noWalk))
         #expect(taken.legs[3].ride?.state == (isLive ? .live : .timetable))
         #expect(taken.legs[3].departure == (isLive ? live.departure : trip.calls[live.board].departure))
         #expect(taken.legs[3].ride?.isLive(at: now + 130) == false)
     }
     // It has only a stop on the way: the ride is live, and the times are those of the trip.
     let seen = try await server.client.trip(live.run)
-    let taken = try #require(try await journey.taking(live, forRideAt: 3, trip: seen, at: now, walk: noWalk))
+    let taken = try #require(try await journey.taking(live, forRideAt: 3, trip: seen, of: request, at: now, walk: noWalk))
     #expect(taken.legs[3].ride?.state == .live && taken.legs[3].departure == seen.calls[live.board].departure)
 }
 
@@ -135,7 +136,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
         let trip = Trip(
             run: other.run, line: other.line, headsign: nil, calls: calls, path: [], state: state, alerts: [],
             receivedAt: now)
-        return await journey.taking(other, forRideAt: index, trip: trip, at: now) { start, end in
+        return await journey.taking(other, forRideAt: index, trip: trip, of: request, at: now) { start, end in
             var walk = way
             (walk.from, walk.to) = (start, end)
             walk.arrival.best.instant = walk.departure.best.instant + longer
@@ -239,10 +240,11 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     #expect(broken.arrival == nil && broken.obstacle?.ride == 3 && broken.obstacle?.reason == .missed)
     var again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: now)
     #expect(again.origin == request.origin && again.destination == request.destination)
-    #expect(again.time == .departure(later.departure.best.instant - 300 - journey.legs[0].duration))
+    #expect(again.time == .departure(later.departure.best.instant - longer - 300))
     // Who has left already is at the stop: from home it would not find what leaves there in a few minutes.
     again = journey.search(fromRideAt: 1, toCatch: later, of: request, at: journey.departure.instant + 60)
-    #expect(again.origin == journey.legs[1].from.coordinate && again.time == .departure(later.departure.best.instant - 300))
+    #expect(
+        again.origin == journey.legs[1].from.coordinate && again.time == .departure(later.departure.best.instant - longer - 300))
     // Nor can anybody leave before now.
     let atHome = journey.departure.instant - 1
     #expect(journey.search(fromRideAt: 1, toCatch: earlier, of: request, at: atHome).time == .departure(atHome))
@@ -278,7 +280,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
             run: trip.run, line: line, headsign: nil, trainNumber: nil, from: leg.from, to: leg.to, departure: leg.departure,
             arrival: leg.arrival, state: .timetable, knownAt: now, board: board, alight: alight, walkAfter: 0,
             keepsConnections: true)
-        return try await journey.taking(other, forRideAt: 3, trip: trip, at: now, walk: noWalk)?.legs[3].path
+        return try await journey.taking(other, forRideAt: 3, trip: trip, of: request, at: now, walk: noWalk)?.legs[3].path
     }
     #expect(try await path(from: 0, to: 1) == Array(shape.prefix(11)))
     #expect(try await path(from: 1, to: 3)?.count == 22)

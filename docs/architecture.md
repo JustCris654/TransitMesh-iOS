@@ -66,7 +66,7 @@ Only the traveller knows whether they are on a vehicle that left about when they
 
 ### A place as an end
 
-A `JourneyRequest` has the coordinates of its ends, and for a place also one of its stops (`originPlace`, `destinationPlace`). Each stop of that place is then the end itself. The backend finds the place of now, and with a stop that it does not know any more it goes by the coordinates.
+A `JourneyRequest` has the coordinates of its ends, and for a place also one of its stops (`originPlace`, `destinationPlace`). Each stop of that place is then the end itself. The backend finds the place of now, and with a stop that it does not know any more it goes by the coordinates. Only what the traveller chose is a place. `Journey.search`, for who has lost a ride, starts at the coordinates of the stop where they are: a stop exactly there has no walk either, and the others of its place get their real one. With the place, one search of seven from a pier of Venice offered first a boat that nobody could walk to in time.
 
 The answer still has a walk before the first ride and after the last one, of 0 metres in 0 seconds. `Journey` keeps it, because it tells when the traveller is at the stop, which is not always when the vehicle leaves: without it nobody would be asked whether they got on an early one. `Journey.startsAtStop` and `endsAtStop` say that there is nothing to show. The journey leaves with its vehicle, also with a late one, while who comes from an address keeps the time when they left. On the map its line ends with the ring of the stop that it uses, some hundred metres from the icon of a large place at times. There is no pin, which would name another point as the end.
 
