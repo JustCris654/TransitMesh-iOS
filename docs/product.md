@@ -101,11 +101,11 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 │ 2 cambi · 9 min a piedi · ◉ +2   │
 ```
 
-- Starts by itself when both ends are known, and only when an input changes. Coming back never repeats the search and never moves the list. Results older than 2 minutes offer "Aggiorna".
+- Starts by itself when both ends are known, and only when an input changes. Coming back never repeats the search and never moves the list. Results older than 2 minutes offer "Aggiorna": new times for the whole list, also for what "Prima" and "Dopo" have added.
 - Visible: the time ("Parti ora", "Parti alle", "Arriva entro"). Behind **Opzioni**: means to avoid, most changes, longest walk, walking speed, shared vehicles. The button says what is on: "Opzioni: senza bus" (R 14). Options are remembered, the time is not.
 - A row has six facts: times, duration, sequence of lines, changes, minutes on foot, state (live, late, tight change) (R 17). At least four rows on a full panel. A long sequence goes on in a second line, nothing is cut.
 - In order of time, as people read a timetable, with labels for the choice: "più veloce", "meno cambi", "meno a piedi" (R 15). Travel that feels shorter (walking counts 1.7 times, waiting 1.8, a change 5 minutes) decides which journey the map shows first. A swipe on another row shows that one, and a small map marks the row that is shown.
-- A journey that cannot be started any more stays in its place, grey, with "Troppo tardi": it tells what was missed. When it is too late for all of them the list says it, with "Parti ora".
+- A journey that cannot be started any more stays in its place, grey, with "Troppo tardi": it tells what was missed. When no vehicle of the list can be caught the list says it, with "Parti ora".
 - "Prima" at the top and "Dopo" at the bottom add journeys without losing the others. After "Prima" the journey that was the first one stays in sight, with the earlier ones over it.
 - Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. It says until when it has looked. A failed network has another text and "Riprova".
 - Without the own position the page says why, and offers another start: not allowed, not asked yet, or not found in ten seconds.

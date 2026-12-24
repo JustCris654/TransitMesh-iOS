@@ -66,8 +66,10 @@ final class JourneysModel {
     private let backend: BackendClient
     private var options: JourneyOptions
     private var attempt = 0
-    /// The search that `plan` answers.
+    /// The search that `plan` answers. Without a plan, the next one after a search that has found nothing.
     @ObservationIgnored private(set) var request: JourneyRequest?
+    /// The sides that `plan` has been made longer on, in this order.
+    @ObservationIgnored private var added: [JourneyPlan.Side] = []
     /// The question that needs no other search: it has an answer, or can have none.
     private var settled: Query?
 
@@ -110,8 +112,13 @@ final class JourneysModel {
                 return give(up: .sameEnds, on: query)
             }
             if time.hasPassed(at: .now) { time = .now }
-            let request = JourneyRequest(origin: start, destination: end, time: time, options: options)
-            let plan = try await backend.journeys(request)
+            // An update asks again what has found the list.
+            var request = request ?? JourneyRequest(origin: start, destination: end, time: time, options: options)
+            (request.origin, request.destination) = (start, end)
+            if request.time.hasPassed(at: .now) { request.time = time }
+            // Nobody goes on reading what has left.
+            if isTooLate { added = [] }
+            let plan = try await list(for: request)
             try Task.checkCancellation()
             // The options can change before this task is cancelled.
             guard query == self.query else { return nil }
@@ -131,6 +138,18 @@ final class JourneysModel {
         return nil
     }
 
+    /// As long as the traveller had made it, so that an update takes away nothing that they read.
+    private func list(for request: JourneyRequest) async throws -> JourneyPlan {
+        var plan = try await backend.journeys(request)
+        var index = 0
+        // One more can come while this waits.
+        while index < added.count {
+            if let next = plan.request(for: added[index], of: request) { plan = plan.adding(try await backend.journeys(next)) }
+            index += 1
+        }
+        return plan
+    }
+
     /// There is nothing to ask. An older list was for a traveller who was somewhere else.
     private func give(up problem: Problem, on query: Query) -> Duration? {
         forget()
@@ -141,6 +160,14 @@ final class JourneysModel {
     /// After a tap, so the page shows that it searches. An old list stays until the new one is here.
     func searchAgain() {
         if plan == nil { problem = nil }
+        attempt += 1
+    }
+
+    /// Nothing was found: the same search where it has not looked yet.
+    func lookFurther(on side: JourneyPlan.Side) {
+        guard let plan, let request, let next = plan.request(for: side, of: request) else { return }
+        forget()
+        self.request = next
         attempt += 1
     }
 
@@ -159,6 +186,7 @@ final class JourneysModel {
     /// An answer for other options is not an answer. Who takes the old ones back asks again.
     private func forget() {
         (plan, request, problem, shown, settled) = (nil, nil, nil, nil, nil)
+        added = []
     }
 
     private func coordinate(of end: Route.End) async -> Coordinate? {
@@ -175,7 +203,13 @@ final class JourneysModel {
     /// Too late to start. Who only walks, or takes a shared vehicle, leaves when they want.
     func hasLeft(_ journey: Journey) -> Bool {
         // A minute more, as for a departure: some people run.
-        journey.departure.instant <= now.addingTimeInterval(-60) && journey.legs.contains { $0.ride != nil }
+        journey.isTimed && journey.departure.instant <= now.addingTimeInterval(-60)
+    }
+
+    /// No vehicle of the list can be caught any more. Who only walks can still leave.
+    var isTooLate: Bool {
+        let timed = plan?.journeys.filter(\.isTimed) ?? []
+        return !timed.isEmpty && timed.allSatisfy(hasLeft)
     }
 
     func tick() -> Duration {
@@ -225,16 +259,12 @@ final class JourneysModel {
             let answer = try await backend.journeys(next)
             try Task.checkCancellation()
             guard let plan, self.request == request else { return }
-            if plan.journeys.isEmpty {
-                show(answer, for: next)
-                shown = remaining.shownFirst(for: next)?.id
-                set(.offered, on: side)
-            } else {
-                let longer = plan.adding(answer)
-                if side == .earlier { scroll.addsRows(above: plan.journeys[0].id) }
-                set(longer.journeys.count == plan.journeys.count ? .ended : .offered, on: side)
-                show(longer, for: request)
-            }
+            let longer = plan.adding(answer)
+            let isLonger = longer.journeys.count > plan.journeys.count
+            if isLonger { added.append(side) }
+            if side == .earlier { scroll.addsRows(above: plan.journeys[0].id) }
+            set(isLonger ? .offered : .ended, on: side)
+            show(longer, for: request)
         } catch is CancellationError {
         } catch {
             set(.failed(error as? BackendError ?? .broken("\(error)")), on: side)
@@ -278,6 +308,8 @@ extension JourneyRequest.Time {
 }
 
 nonisolated extension Journey {
+    fileprivate var isTimed: Bool { legs.contains { $0.ride != nil } }
+
     var mapPaths: [MapPath] {
         legs.enumerated().map { index, leg in
             let points = leg.path.isEmpty ? [leg.from.coordinate, leg.to.coordinate] : leg.path

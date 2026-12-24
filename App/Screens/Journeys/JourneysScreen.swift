@@ -96,7 +96,7 @@ struct JourneysScreen: View {
                 FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
             }
             GapRows(plan: plan, feedNames: model.feedNames)
-            if plan.journeys.allSatisfy(model.hasLeft) { tooLate }
+            if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
                 JourneyLink(journey: journey, model: model)
@@ -110,7 +110,7 @@ struct JourneysScreen: View {
 
     private var tooLate: some View {
         PairLayout {
-            Label("Ormai è tardi per tutti", systemImage: "clock").labelStyle(.aligned)
+            Label("Ormai è tardi per queste corse", systemImage: "clock").labelStyle(.aligned)
         } trailing: {
             Button {
                 if model.time == .now { model.searchAgain() } else { show(.now) }
@@ -491,14 +491,6 @@ private struct NothingFound: View {
     let leaveNow: () -> Void
 
     var body: some View {
-        switch model.more(on: side) {
-        case .loading: SearchingRows()
-        case .failed(let failure): Notice(failure: failure) { model.askMore(on: side) }
-        case .offered, .ended: answer
-        }
-    }
-
-    @ViewBuilder private var answer: some View {
         // Without the timetables of someone "no journey" would not be true.
         if !plan.silentFeeds.isEmpty {
             Notice(
@@ -528,7 +520,7 @@ private struct NothingFound: View {
     }
 
     private var further: [Notice.Action] {
-        [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.askMore(on: side) }]
+        [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.lookFurther(on: side) }]
     }
 
     /// The options that leave journeys out.
