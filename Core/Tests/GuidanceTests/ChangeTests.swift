@@ -1,0 +1,119 @@
+import Domain
+import Foundation
+import Testing
+
+@testable import Guidance
+
+// The next change, judged on board: the bus 4L, five minutes on foot, and the boat 2 at 17:22.
+
+/// The bus is late, and its source says so from 17:00 on.
+private func latePlay(_ plan: Plan, _ late: Double, _ after: (Traveller) -> Traveller = { $0 }) throws -> Play {
+    var play = try busPlay(plan) { after($0.stay(80).walk(0).ride(1, late: late)) }
+    play.answer = { now in
+        now < at("17:00:00") ? (plan.trips, []) : ([plan.trips[0].predicted(late: late)] + plan.trips.dropFirst(), [])
+    }
+    return play
+}
+
+private func withoutOtherBoats(_ plan: Plan) -> Plan {
+    var plan = plan
+    plan.journey.legs[3].change { $0.alternatives = [] }
+    return plan
+}
+
+@Test func theNextChange() throws {
+    let plan = try Plan(named: "mestre-rialto-4l-boat")
+    let enough = try latePlay(plan, 180).run()
+    #expect(!enough.ids.contains { $0.hasPrefix("change") } && enough.searches.isEmpty)
+
+    // It becomes tight: told once, on board, and on the screen since then.
+    let play = try latePlay(plan, 300)
+    let tight = play.run()
+    #expect(tight.ids.filter { $0.hasPrefix("change") } == ["change_risk"])
+    #expect(tight.first("change_risk")!.text == "Al cambio hai 6 min, 5 min di cammino: scendi pronto")
+    let words = play.run(until: tight.first("change_risk")!.at).guide.words
+    #expect(words.title == "Scendi a VENEZIA" && words.details.last == "Al cambio hai 6 min, 5 min di cammino.")
+
+    // It is lost: the next departure of the same line takes its place, although another line leaves at 17:32.
+    let lost = try latePlay(plan, 420) { $0.walk(2).ride(3, late: 720).walk(4).stay(60) }.run()
+    #expect(
+        lost.ids.drop { $0 != "boarded" } == [
+            "boarded", "change_lost", "next_off", "last_stop", "off_here", "at_stop", "arriving", "boarded", "next_off",
+            "off_here", "arrived",
+        ])
+    #expect(lost.first("change_lost")!.text == "Perdi il battello 2 delle 17:22. Il prossimo passa alle 17:34")
+
+    // The boat comes so late that they take it after all, also when the phone was locked on the way to it.
+    var caught = try latePlay(plan, 420) { $0.walk(2).ride(3, late: 300).walk(4).stay(60) }
+    caught.pauses = [at("17:13:00")..<at("17:13:30")]
+    let onIt = caught.run()
+    #expect(onIt.ids.contains("change_lost"))
+    #expect(onIt.guide.journey.legs[3].ride?.run == plan.journey.legs[3].ride?.run)
+
+    // One answer can be wrong.
+    var wrong = try latePlay(plan, 0)
+    wrong.answer = { now in
+        let isWrong = (at("17:04:00")..<at("17:04:30")).contains(now)
+        return ([plan.trips[0].predicted(late: isWrong ? 900 : 0)] + plan.trips.dropFirst(), [])
+    }
+    #expect(!wrong.run().ids.contains("change_lost"))
+}
+
+@Test func aNewWayFromOnBoard() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    // Off at the third stop, and on foot from there.
+    let (calls, last) = (plan.trips[0].calls, plan.journey.legs[4])
+    var first = plan.journey.legs[1]
+    (first.from, first.to, first.arrival) = (LegEnd(calls[4].stop), LegEnd(calls[7].stop), calls[7].arrival)
+    first.change {
+        ($0.board, $0.alight) = (4, 7)
+        $0.passes = calls[5..<7].map {
+            .init(stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: false)
+        }
+    }
+    let other = Journey(legs: [first, last])
+    var play = try latePlay(plan, 420)
+    play.find = { _ in [other] }
+    // To unlock the phone is what one does to read the proposals.
+    play.pauses = [at("17:11:00")..<at("17:11:30")]
+    let played = play.run(until: at("17:12:00"))
+    #expect(played.first("change_lost")!.text == "Perdi il battello 2 delle 17:22. Cerco un altro percorso")
+    #expect(played.searches.map(\.onBoard?.run) == [plan.trips[0].run])
+    var guide = played.guide
+    #expect(guide.phase == .ride && guide.loss == nil && guide.isWayNeeded && guide.proposals == [other])
+    #expect(guide.words.details.suffix(2) == ["Perdi il battello 2 delle 17:22.", "Scegli come proseguire:"])
+
+    // The ride goes on, to another stop, and nobody is asked where they are.
+    let along = guide.progress.along
+    _ = guide.take(.choose(other), at: guide.now + 1)
+    #expect(guide.phase == .ride && guide.leg == 0 && guide.progress.along == along)
+    #expect(guide.proposals == nil && guide.question == nil)
+    #expect(guide.words.title == "Scendi a \(calls[7].stop.name)")
+
+    // Who does nothing until that stop needs another way again.
+    play.pauses = []
+    let late = play.run(until: calls[7].arrival.best.instant + 540)
+    #expect(late.guide.proposals == [] && late.searches.count == 2)
+}
+
+/// Without real-time data only the phone knows how late the bus is. The backend has it at no stop before now, so what it
+/// finds from on board has the delay already.
+@Test func aDelayCountsOnce() throws {
+    let plan = try Plan(named: "rovereto-marco-1")
+    var play = Play(plan, from: at("16:28:00")) { $0.stay(150).walk(0).ride(1, late: 240) }
+    var other = Journey(legs: Array(plan.journey.legs[1...]))
+    other.legs[0].departure.best.instant = at("16:46:00")
+    other.legs[0].arrival.best.instant += 240
+    other.legs[0].change { ride in
+        for index in ride.passes.indices {
+            ride.passes[index].arrival.instant += 240
+            ride.passes[index].departure.instant += 240
+        }
+    }
+    play.find = { [other] _ in [other] }
+    play.taps = [(at("16:46:00"), .tap(.search)), (at("16:46:05"), .choose(other))]
+    let before = play.run(until: at("16:46:04")).guide
+    let after = play.run(until: at("16:46:05")).guide
+    #expect(before.leg == 1 && after.leg == 0)
+    #expect(abs(after.arrival(of: 0).timeIntervalSince(before.arrival(of: 1))) < 60)
+}

@@ -33,5 +33,11 @@ let package = Package(
             resources: [.copy("Recorded")],
             swiftSettings: settings
         ),
+        .testTarget(
+            name: "GuidanceTests",
+            dependencies: ["Guidance", "Domain"],
+            resources: [.copy("Plans")],
+            swiftSettings: settings
+        ),
     ]
 )

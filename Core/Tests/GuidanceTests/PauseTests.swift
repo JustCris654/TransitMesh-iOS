@@ -1,0 +1,106 @@
+import Domain
+import Foundation
+import Testing
+
+@testable import Guidance
+
+// The app did not run for a while, and the traveller corrects the guide.
+
+@Test func theTravellerIsFoundAgain() throws {
+    // On board, and the alert to get off comes.
+    var play = try busPlay()
+    play.pauses = [at("16:53:00")..<at("17:03:00")]
+    let aboard = play.run()
+    #expect(aboard.ids == ["leave_now", "next_off", "last_stop", "off_here", "arrived"])
+    #expect(aboard.phases[2] == (at("17:03:00"), .ride, 1))
+
+    // Off with the phone locked, and led to the next ride: not put back on board.
+    play = try busPlay(Plan(named: "mestre-rialto-4l-boat")) {
+        $0.stay(80).walk(0).ride(1).walk(2).ride(3).walk(4).stay(60)
+    }
+    play.pauses = [at("17:10:00")..<at("17:13:00")]
+    #expect(play.run().ids.dropFirst(5) == ["at_stop", "arriving", "boarded", "next_off", "off_here", "arrived"])
+
+    // Still at home: there is nothing to ask.
+    play = try busPlay(from: "16:35:00") { $0.stay(920).walk(0).ride(1) }
+    play.pauses = [at("16:36:00")..<at("16:46:00")]
+    var questions = 0
+    let home = play.run(until: at("16:52:00")) { if $0.question != nil { questions += 1 } }
+    #expect(home.ids == ["leave_now"] && questions == 0)
+    #expect(home.first("leave_now")! == (at("16:50:15"), "Parti ora per il bus 4L delle 16:58"))
+}
+
+/// On a late bus, or still at the stop, and the first positions are too coarse to be used.
+@Test func aPositionAfterAGuessByTheClock() throws {
+    func played(_ way: (Traveller) -> Traveller, back: String, _ taps: [(at: Date, event: Event)] = []) throws -> Play {
+        var play = Play(try Plan(named: "rovereto-marco-1"), from: at("16:28:00"), way)
+        play.pauses = [at("16:36:00")..<at(back)]
+        play.distort = { position, now in
+            var position = position
+            if (at(back)..<at(back) + 12).contains(now) { position.accuracy = 1200 }
+            return position
+        }
+        play.taps = taps
+        return play
+    }
+    // By the clock they are off, by the first good position still on it.
+    let late = try played({ $0.stay(150).walk(0).ride(1, late: 240).walk(2).stay(60) }, back: "16:57:30").run()
+    #expect(late.phases.contains { $0.phase == .walk })
+    #expect(late.ids.suffix(3) == ["next_off", "off_here", "arrived"])
+    let waiting = try played({ $0.stay(150).walk(0).stay(900) }, back: "16:38:00").run()
+    #expect(waiting.ids == ["leave_now", "at_stop", "arriving", "gone"])
+
+    // The traveller knows better than any position, and can still say that they are on the bus.
+    let confirmed = try played(
+        { $0.stay(150).walk(0).ride(1, late: 240) }, back: "16:57:30", [(at("16:57:41"), .tap(.confirm))]
+    ).run(until: at("16:58:00"))
+    var guide = confirmed.guide
+    #expect(guide.phase == .walk && guide.screen.answers == [.stillAboard])
+    _ = guide.take(.tap(Answer.stillAboard.tap), at: guide.now)
+    #expect(guide.phase == .ride && guide.leg == 1)
+}
+
+/// The walk comes to the stop along the road that the bus takes from there.
+@Test func aQuestionThatOnlyTheTravellerCanAnswer() throws {
+    var plan = try Plan(named: "mestre-venezia-4l")
+    let road = Array(plan.journey.legs[1].path.prefix(12).reversed())
+    plan.journey.legs[0].path = road
+    let now = at("16:58:20")
+    var guide = try #require(Guide(plan.journey, from: plan.request, at: now))
+    _ = guide.take(.position(Position(coordinate: road[4], accuracy: 10, measuredAt: now)), at: now)
+    let question = try #require(guide.question)
+    #expect(!question.isClear && question.options == [Placement(phase: .walk, leg: 0), Placement(phase: .ride, leg: 1)])
+    #expect(
+        question.options.map(guide.question)
+            == ["Stai andando a piedi verso la fermata Corso del Popolo Mestrina?", "Sei a bordo del bus 4L?"])
+    _ = guide.take(.place(question.options[1]), at: now)
+    #expect(guide.phase == .ride && guide.leg == 1 && guide.question == nil)
+}
+
+@Test func correctionsByTheTraveller() throws {
+    // At the stop, where the position is 200 m away.
+    var play = try busPlay(from: "16:50:00") { $0.walk(0, until: 250).stay(400) }
+    play.taps = [(at("16:54:00"), .tap(.atStop))]
+    #expect(play.run(until: at("16:57:50")).guide.phase == .wait)
+
+    // Off, tapped on the alert and before the stop: the alert stays, and the ride is not lost.
+    play = try busPlay()
+    let tapped = play.run().first("next_off")!.at + 4
+    play.taps = [(tapped, .tap(.gotOff))]
+    #expect(play.run(until: tapped + 2).guide.words.title == "Scendi tra 2 fermate")
+    #expect(play.run().ids == whole)
+
+    // Off, tapped a moment after the guide has seen it: the walk that follows is not left out.
+    play = try busPlay(Plan(named: "mestre-rialto-4l-boat")) { $0.stay(80).walk(0).ride(1).walk(2).ride(3) }
+    let off = play.run().phases.first { $0.leg == 2 }!.at
+    play.taps = [(off + 1, .tap(.gotOff))]
+    #expect(play.run(until: off + 5).guide.leg == 2)
+
+    // Started on board.
+    let plan = try Plan(named: "mestre-venezia-4l")
+    play = Play(plan, from: at("17:02:00")) { _ in
+        Traveller(plan, from: at("16:50:00")).ride(1).walk(2).stay(60)
+    }
+    play.taps = [(at("17:02:05"), .tap(.boarded))]
+    #expect(play.run().ids == ["boarded", "next_off", "last_stop", "off_here", "arrived"])
+}
