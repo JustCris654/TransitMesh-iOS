@@ -11,3 +11,5 @@ AGENTS.local.md
 CLAUDE.local.md
 Config/Local.xcconfig
 .claude/worktrees/
+# Written by Xcode when it opens the project. All that the project needs is in Config.
+TransitMesh.xcodeproj/project.xcworkspace/
