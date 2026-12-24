@@ -100,6 +100,7 @@ private struct StopText: View {
             }
             .multilineTextAlignment(.leading)
         } trailing: {
+            let delay = isCanceled ? nil : delay
             StopTime(clock: clock, delay: delay, isLive: delay?.isOld == false, isBold: true, isCanceled: isCanceled)
         }
     }
@@ -201,7 +202,8 @@ private struct RideRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 StopText(
                     name: leg.from.name, note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
-                    delay: ride.delay(of: leg.departure, now: model.now), isCanceled: isCanceled)
+                    delay: ride.delay(of: leg.departure, now: model.now),
+                    isCanceled: isCanceled || ride.refusal == .startSkipped)
                 FlowLayout(spacing: 8) {
                     LineBadge(line: ride.line)
                     if let number = ride.trainNumber { Text(number).font(.footnote).monospacedDigit() }
@@ -237,8 +239,11 @@ private struct RideRow: View {
     private var arrival: some View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenArrival) {
             StopText(
-                name: leg.to.name, note: newPlatform(of: leg.to), clock: leg.arrival.best.clock,
-                delay: ride.delay(of: leg.arrival, now: model.now), isCanceled: isCanceled
+                name: leg.to.name,
+                note: ride.refusal == .endSkipped
+                    ? Text("Non ferma qui").foregroundStyle(.canceled) : newPlatform(of: leg.to),
+                clock: leg.arrival.best.clock, delay: ride.delay(of: leg.arrival, now: model.now),
+                isCanceled: isCanceled || ride.refusal == .endSkipped
             )
             .padding(.vertical, Rail.padding)
         }
@@ -248,18 +253,19 @@ private struct RideRow: View {
         end.newPlatform.map { Text(verbatim: $0.text(of: ride.line)).fontWeight(.semibold).foregroundStyle(.late) }
     }
 
-    private var isCanceled: Bool { ride.state == .canceled || ride.state == .unknown }
+    private var isCanceled: Bool { ride.refusal == .canceled || ride.refusal == .unknown }
 
-    /// Why nobody can take it. The one that leaves too early is a change that is lost.
+    /// Why nobody can take it.
     private var trouble: String? {
-        if ride.state == .canceled { return String(localized: "Corsa cancellata") }
-        if ride.state == .unknown { return String(localized: "Corsa non più negli orari") }
-        guard let obstacle = journey.obstacle, obstacle.ride == index else { return nil }
-        return switch obstacle.reason {
+        switch ride.refusal {
+        case .canceled: String(localized: "Corsa cancellata")
+        case .unknown: String(localized: "Corsa non più negli orari")
         case .startSkipped: String(localized: "Non ferma a \(leg.from.name)")
         case .endSkipped: String(localized: "Non ferma a \(leg.to.name)")
-        case .missed: journey.change(before: index) == nil ? String(localized: "Ormai è tardi per questa corsa") : nil
-        case .canceled, .unknown: nil
+        case .missed, nil:
+            // After another ride it is a change that is lost, and the row of the change says it.
+            journey.obstacle?.ride == index && journey.change(before: index) == nil
+                ? String(localized: "Ormai è tardi per questa corsa") : nil
         }
     }
 
@@ -271,16 +277,26 @@ private struct RideRow: View {
 
     private var spokenDeparture: String {
         let delay = trouble ?? ride.delay(of: leg.departure, now: model.now)?.spoken ?? String(localized: "da orario")
-        let start = String(localized: "parte da \(leg.from.name) \(leg.departure.best.spokenClock)")
+        let start =
+            ride.refusal == .startSkipped
+            ? nil : String(localized: "parte da \(leg.from.name) \(leg.departure.best.spokenClock)")
         return [ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age]
             .compactMap(\.self).joined(separator: ", ")
     }
 
     private var spokenArrival: String {
         let delay = ride.delay(of: leg.arrival, now: model.now)?.spoken ?? String(localized: "da orario")
-        let end = String(localized: "Scendi a \(leg.to.name)")
-        return (isCanceled ? [end] : [end, leg.arrival.best.spokenClock, delay, leg.to.newPlatform?.text(of: ride.line)])
-            .compactMap(\.self).joined(separator: ", ")
+        let parts: [String?] =
+            switch ride.refusal {
+            case .canceled, .unknown: [leg.to.name, trouble]
+            case .endSkipped: [leg.to.name, String(localized: "non ferma qui")]
+            case .startSkipped, .missed, nil:
+                [
+                    String(localized: "Scendi a \(leg.to.name)"), leg.arrival.best.spokenClock, delay,
+                    leg.to.newPlatform?.text(of: ride.line),
+                ]
+            }
+        return parts.compactMap(\.self).joined(separator: ", ")
     }
 }
 

@@ -165,7 +165,7 @@ extension Journey {
 
 extension Ride {
     /// Why nobody can take this ride, whatever comes before it.
-    var refusal: Journey.Obstacle.Reason? {
+    public var refusal: Journey.Obstacle.Reason? {
         switch state {
         case .canceled: .canceled
         case .unknown: .unknown
