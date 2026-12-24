@@ -13,7 +13,8 @@ enum Mode {
   // Rail and metro.
   MODE_RAIL = 4;
   MODE_FERRY = 5;
-  // The modes below are shared vehicles.
+  // The modes below are shared vehicles, or one of the traveller's own: a leg
+  // says which.
   MODE_BICYCLE = 6;
   // Kick scooter, ridden standing or seated.
   MODE_SCOOTER = 7;
@@ -21,11 +22,31 @@ enum Mode {
   MODE_CAR = 9;
 }
 
+// What is known of bicycles that are not folded on board of a ride.
+message BicycleRule {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // The operator takes them, under the conditions of the `note`.
+    STATE_ALLOWED = 1;
+    STATE_NOT_ALLOWED = 2;
+    // Neither the feed nor the operator decides it for this ride. Never show it
+    // as a yes: the traveller has to ask the operator.
+    STATE_UNKNOWN = 3;
+  }
+  State state = 1;
+  // The rule in words, to show with the ride: the ticket, which trains have room,
+  // the hours. In Italian for the feeds of this project.
+  optional string note = 2;
+  // Page of the operator with the rule.
+  optional string source_url = 3;
+}
+
 // How the times of a trip or of one of its stops relate to the timetable.
 enum RealtimeState {
   // No real-time data: the times are those of the timetable.
   REALTIME_STATE_UNSPECIFIED = 0;
-  // The times are predicted or measured.
+  // The times are predicted or measured. What the source said last about the trip
+  // can be 10 minutes old.
   REALTIME_STATE_UPDATED = 1;
   // The trip does not run, or skips this stop.
   REALTIME_STATE_CANCELED = 2;

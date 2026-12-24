@@ -143,7 +143,7 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// next one to where the traveller gets off: at a change, or to walk to `to`. A
   /// train that goes on after the end of this trip, as a trip of another feed or
   /// version with the same `trip_short_name`, is no change: the leg is on that trip.
-  /// Not with `arrive_by`. `sharing_modes` has no effect.
+  /// Not with `arrive_by` or `own_vehicle`. `sharing_modes` has no effect.
   var onBoard: Transitmesh_V1_OnBoard {
     get {_storage._onBoard ?? Transitmesh_V1_OnBoard()}
     set {_uniqueStorage()._onBoard = newValue}
@@ -179,11 +179,140 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
   mutating func clearToPlace() {_uniqueStorage()._toPlace = nil}
 
+  /// A vehicle of the traveller, for itineraries of its own next to those without
+  /// it, which stay as they are. No itinerary has an own and a shared vehicle.
+  var ownVehicle: Transitmesh_V1_OwnVehicle {
+    get {_storage._ownVehicle ?? Transitmesh_V1_OwnVehicle()}
+    set {_uniqueStorage()._ownVehicle = newValue}
+  }
+  /// Returns true if `ownVehicle` has been explicitly set.
+  var hasOwnVehicle: Bool {_storage._ownVehicle != nil}
+  /// Clears the value of `ownVehicle`. Subsequent reads from it will return its default value.
+  mutating func clearOwnVehicle() {_uniqueStorage()._ownVehicle = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// A bicycle, a kick scooter or a car of the traveller, and what they may do with
+/// it.
+///
+/// INVALID_ARGUMENT for a use that the vehicle does not have, for no use at all,
+/// and for `parked_at` with USE_ON_BOARD.
+nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// MODE_BICYCLE, MODE_SCOOTER or MODE_CAR.
+  var mode: Transitmesh_V1_Mode = .unspecified
+
+  /// At least one. Each gives its own itineraries, `Itinerary.vehicle_use`.
+  var uses: [Transitmesh_V1_OwnVehicle.Use] = []
+
+  /// Where the vehicle stands, for the way back. Not set: the traveller has it with
+  /// them at `from`.
+  var parkedAt: Transitmesh_V1_LatLon {
+    get {_parkedAt ?? Transitmesh_V1_LatLon()}
+    set {_parkedAt = newValue}
+  }
+  /// Returns true if `parkedAt` has been explicitly set.
+  var hasParkedAt: Bool {self._parkedAt != nil}
+  /// Clears the value of `parkedAt`. Subsequent reads from it will return its default value.
+  mutating func clearParkedAt() {self._parkedAt = nil}
+
+  /// The `Parking.parking_id` of that place, if it is known: the answer then says
+  /// what the place is. One that the server does not know, or not any more, is no
+  /// error. Not without `parked_at`.
+  var parkingID: String {
+    get {_parkingID ?? String()}
+    set {_parkingID = newValue}
+  }
+  /// Returns true if `parkingID` has been explicitly set.
+  var hasParkingID: Bool {self._parkingID != nil}
+  /// Clears the value of `parkingID`. Subsequent reads from it will return its default value.
+  mutating func clearParkingID() {self._parkingID = nil}
+
+  /// 300 to 3600. Longest way on the vehicle to a stop, from one or between two, in
+  /// seconds. Default: 1200 for a bicycle, 900 for a kick scooter, 1800 for a car.
+  /// `max_access_m` stays the limit of what is walked, and the whole way has a limit
+  /// of the server.
+  var maxRideS: UInt32 {
+    get {_maxRideS ?? 0}
+    set {_maxRideS = newValue}
+  }
+  /// Returns true if `maxRideS` has been explicitly set.
+  var hasMaxRideS: Bool {self._maxRideS != nil}
+  /// Clears the value of `maxRideS`. Subsequent reads from it will return its default value.
+  mutating func clearMaxRideS() {self._maxRideS = nil}
+
+  /// USE_ON_BOARD: also take the rides in `BicycleRule.STATE_UNKNOWN`. The itineraries
+  /// that have the bicycle allowed on every ride stay as without this; one with such
+  /// a ride is there when it saves at least 5 minutes next to all of them.
+  var includeUnknown: Bool = false
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum Use: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+
+    /// From door to door without public transport: one itinerary. For a bicycle
+    /// and a kick scooter.
+    case wholeWay // = 1
+
+    /// It is left at a parking place near a stop, and the journey goes on by public
+    /// transport. With `parked_at` the other way round: public transport to a stop
+    /// near the vehicle, and with it to `to`. For every vehicle.
+    case park // = 2
+
+    /// It is taken on board of the rides that allow it, and used at both ends and
+    /// between two rides. Only for a bicycle: a folded kick scooter is luggage.
+    case onBoard // = 3
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .wholeWay
+      case 2: self = .park
+      case 3: self = .onBoard
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .wholeWay: return 1
+      case .park: return 2
+      case .onBoard: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_OwnVehicle.Use] = [
+      .unspecified,
+      .wholeWay,
+      .park,
+      .onBoard,
+    ]
+
+  }
+
+  init() {}
+
+  fileprivate var _parkedAt: Transitmesh_V1_LatLon? = nil
+  fileprivate var _parkingID: String? = nil
+  fileprivate var _maxRideS: UInt32? = nil
 }
 
 /// A vehicle under way.
@@ -321,16 +450,21 @@ nonisolated struct Transitmesh_V1_Itinerary: Sendable {
   /// Transit legs minus one, never negative.
   var transfers: UInt32 = 0
 
+  /// Of the walk legs. The ways with an own vehicle do not count, also where it is
+  /// pushed.
   var walkDistanceM: UInt32 = 0
 
   var legs: [Transitmesh_V1_Leg] = []
+
+  /// How it uses the `own_vehicle` of the request. USE_UNSPECIFIED: it does not.
+  var vehicleUse: Transitmesh_V1_OwnVehicle.Use = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 }
 
-/// For a walk leg and for a ride on a shared vehicle, `feed_id`, `route`,
+/// For a walk leg and for a ride on a shared or an own vehicle, `feed_id`, `route`,
 /// `trip_id` and `headsign` are not set and `intermediate_stops` is empty.
 nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -502,7 +636,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   }
 
   /// Walk legs, with `walk_steps`: what to do on the way, from MANEUVER_DEPART to
-  /// MANEUVER_ARRIVE.
+  /// MANEUVER_ARRIVE. Also on an own bicycle or kick scooter, not in a car.
   var steps: [Transitmesh_V1_WalkStep] {
     get {_storage._steps}
     set {_uniqueStorage()._steps = newValue}
@@ -546,11 +680,71 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `tripShortName`. Subsequent reads from it will return its default value.
   mutating func clearTripShortName() {_uniqueStorage()._tripShortName = nil}
 
+  /// Set for a way on the traveller's own vehicle: then `rental` is not.
+  var ownVehicle: Transitmesh_V1_OwnRide {
+    get {_storage._ownVehicle ?? Transitmesh_V1_OwnRide()}
+    set {_uniqueStorage()._ownVehicle = newValue}
+  }
+  /// Returns true if `ownVehicle` has been explicitly set.
+  var hasOwnVehicle: Bool {_storage._ownVehicle != nil}
+  /// Clears the value of `ownVehicle`. Subsequent reads from it will return its default value.
+  mutating func clearOwnVehicle() {_uniqueStorage()._ownVehicle = nil}
+
+  /// Transit legs, when the request has USE_ON_BOARD: also in the itineraries
+  /// without the bicycle.
+  var bicycles: Transitmesh_V1_BicycleRule {
+    get {_storage._bicycles ?? Transitmesh_V1_BicycleRule()}
+    set {_uniqueStorage()._bicycles = newValue}
+  }
+  /// Returns true if `bicycles` has been explicitly set.
+  var hasBicycles: Bool {_storage._bicycles != nil}
+  /// Clears the value of `bicycles`. Subsequent reads from it will return its default value.
+  mutating func clearBicycles() {_uniqueStorage()._bicycles = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// A way on the traveller's own vehicle. Its times are without traffic, also those
+/// of a car.
+nonisolated struct Transitmesh_V1_OwnRide: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Seconds in the leg before the vehicle moves: to unlock it, to get into the car,
+  /// or to get the bicycle off a platform.
+  var takeS: UInt32 = 0
+
+  /// Seconds in the leg after it has stopped: to park and lock it, or to get the
+  /// bicycle to the platform. From the parking place to the stop there is a walk
+  /// leg.
+  var leaveS: UInt32 = 0
+
+  /// Where it is pushed: no riding there, or against a oneway.
+  var pushed: [Transitmesh_V1_OwnRide.Stretch] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  /// Points of the leg's `geometry`, both included, 0 being the first one.
+  nonisolated struct Stretch: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    var startIndex: UInt32 = 0
+
+    var endIndex: UInt32 = 0
+
+    var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    init() {}
+  }
+
+  init() {}
 }
 
 /// One instruction of a walk, as data: the client writes the sentence.
@@ -1035,6 +1229,16 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `walkBeforeS`. Subsequent reads from it will return its default value.
   mutating func clearWalkBeforeS() {_uniqueStorage()._walkBeforeS = nil}
 
+  /// As in the leg.
+  var bicycles: Transitmesh_V1_BicycleRule {
+    get {_storage._bicycles ?? Transitmesh_V1_BicycleRule()}
+    set {_uniqueStorage()._bicycles = newValue}
+  }
+  /// Returns true if `bicycles` has been explicitly set.
+  var hasBicycles: Bool {_storage._bicycles != nil}
+  /// Clears the value of `bicycles`. Subsequent reads from it will return its default value.
+  mutating func clearBicycles() {_uniqueStorage()._bicycles = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1047,9 +1251,10 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Name of the stop or sharing station, "Origin" and "Destination" for the ends of
-  /// the request. Empty where a shared vehicle is taken or left in the street:
-  /// `rental` of its leg says what stands there.
+  /// Name of the stop, sharing station or parking place, "Origin" and "Destination"
+  /// for the ends of the request. Empty where a shared vehicle is taken or left in
+  /// the street (`rental` of its leg says what stands there) and for a parking place
+  /// without a name.
   var name: String = String()
 
   /// Of the stop, or as in the request. An end that is a place is where the stop
@@ -1088,6 +1293,17 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   /// Clears the value of `stationID`. Subsequent reads from it will return its default value.
   mutating func clearStationID() {self._stationID = nil}
 
+  /// Set where the own vehicle is left, and where it is taken when the server knows
+  /// the place of `OwnVehicle.parking_id`.
+  var parking: Transitmesh_V1_Parking {
+    get {_parking ?? Transitmesh_V1_Parking()}
+    set {_parking = newValue}
+  }
+  /// Returns true if `parking` has been explicitly set.
+  var hasParking: Bool {self._parking != nil}
+  /// Clears the value of `parking`. Subsequent reads from it will return its default value.
+  mutating func clearParking() {self._parking = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1095,6 +1311,141 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   fileprivate var _feedID: String? = nil
   fileprivate var _stopID: String? = nil
   fileprivate var _stationID: String? = nil
+  fileprivate var _parking: Transitmesh_V1_Parking? = nil
+}
+
+/// A place to park, as OpenStreetMap has it: its text in
+/// `GetInfoResponse.attributions` covers this too. What is not set is not known,
+/// which is not a no.
+nonisolated struct Transitmesh_V1_Parking: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// For `OwnVehicle.parking_id`. It stays the same as long as the map has the
+  /// place. Not set for KIND_NONE_KNOWN.
+  var parkingID: String {
+    get {_parkingID ?? String()}
+    set {_parkingID = newValue}
+  }
+  /// Returns true if `parkingID` has been explicitly set.
+  var hasParkingID: Bool {self._parkingID != nil}
+  /// Clears the value of `parkingID`. Subsequent reads from it will return its default value.
+  mutating func clearParkingID() {self._parkingID = nil}
+
+  var kind: Transitmesh_V1_Parking.Kind = .unspecified
+
+  var covered: Bool {
+    get {_covered ?? false}
+    set {_covered = newValue}
+  }
+  /// Returns true if `covered` has been explicitly set.
+  var hasCovered: Bool {self._covered != nil}
+  /// Clears the value of `covered`. Subsequent reads from it will return its default value.
+  mutating func clearCovered() {self._covered = nil}
+
+  /// Somebody watches over it.
+  var supervised: Bool {
+    get {_supervised ?? false}
+    set {_supervised = newValue}
+  }
+  /// Returns true if `supervised` has been explicitly set.
+  var hasSupervised: Bool {self._supervised != nil}
+  /// Clears the value of `supervised`. Subsequent reads from it will return its default value.
+  mutating func clearSupervised() {self._supervised = nil}
+
+  /// It has to be paid.
+  var fee: Bool {
+    get {_fee ?? false}
+    set {_fee = newValue}
+  }
+  /// Returns true if `fee` has been explicitly set.
+  var hasFee: Bool {self._fee != nil}
+  /// Clears the value of `fee`. Subsequent reads from it will return its default value.
+  mutating func clearFee() {self._fee = nil}
+
+  /// Places in all, not those that are free now.
+  var capacity: UInt32 {
+    get {_capacity ?? 0}
+    set {_capacity = newValue}
+  }
+  /// Returns true if `capacity` has been explicitly set.
+  var hasCapacity: Bool {self._capacity != nil}
+  /// Clears the value of `capacity`. Subsequent reads from it will return its default value.
+  mutating func clearCapacity() {self._capacity = nil}
+
+  /// In the syntax of OpenStreetMap, such as "Mo-Fr 06:00-22:00".
+  var openingHours: String {
+    get {_openingHours ?? String()}
+    set {_openingHours = newValue}
+  }
+  /// Returns true if `openingHours` has been explicitly set.
+  var hasOpeningHours: Bool {self._openingHours != nil}
+  /// Clears the value of `openingHours`. Subsequent reads from it will return its default value.
+  mutating func clearOpeningHours() {self._openingHours = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum Kind: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+    case bicycleParking // = 1
+    case parkAndRide // = 2
+
+    /// A public car park beside a station, not marked as a park and ride. It can have
+    /// rules that the map does not have.
+    case carPark // = 3
+
+    /// No place for bicycles is known at this station: the traveller has to find
+    /// something to lock it to. The position is that of the stop.
+    case noneKnown // = 4
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .bicycleParking
+      case 2: self = .parkAndRide
+      case 3: self = .carPark
+      case 4: self = .noneKnown
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .bicycleParking: return 1
+      case .parkAndRide: return 2
+      case .carPark: return 3
+      case .noneKnown: return 4
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_Parking.Kind] = [
+      .unspecified,
+      .bicycleParking,
+      .parkAndRide,
+      .carPark,
+      .noneKnown,
+    ]
+
+  }
+
+  init() {}
+
+  fileprivate var _parkingID: String? = nil
+  fileprivate var _covered: Bool? = nil
+  fileprivate var _supervised: Bool? = nil
+  fileprivate var _fee: Bool? = nil
+  fileprivate var _capacity: UInt32? = nil
+  fileprivate var _openingHours: String? = nil
 }
 
 nonisolated struct Transitmesh_V1_StopCall: Sendable {
@@ -1322,6 +1673,19 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
   mutating func clearToPlace() {self._toPlace = nil}
 
+  /// As in `PlanRequest`, when the journey uses it, with that one use in `uses`:
+  /// not USE_WHOLE_WAY, which has no rides. With USE_ON_BOARD the other departures
+  /// take the bicycle. With it, and with `parked_at`, the ways to `to` and those to
+  /// and from other stops take as long as with the vehicle.
+  var ownVehicle: Transitmesh_V1_OwnVehicle {
+    get {_ownVehicle ?? Transitmesh_V1_OwnVehicle()}
+    set {_ownVehicle = newValue}
+  }
+  /// Returns true if `ownVehicle` has been explicitly set.
+  var hasOwnVehicle: Bool {self._ownVehicle != nil}
+  /// Clears the value of `ownVehicle`. Subsequent reads from it will return its default value.
+  mutating func clearOwnVehicle() {self._ownVehicle = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1329,6 +1693,7 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   fileprivate var _walkSpeedMps: Double? = nil
   fileprivate var _to: Transitmesh_V1_LatLon? = nil
   fileprivate var _toPlace: Transitmesh_V1_StopRef? = nil
+  fileprivate var _ownVehicle: Transitmesh_V1_OwnVehicle? = nil
 }
 
 /// A ride of the journey, with the names it has in its `Leg`.
@@ -1348,8 +1713,8 @@ nonisolated struct Transitmesh_V1_ItineraryRide: Sendable {
 
   var toIndex: UInt32 = 0
 
-  /// Seconds on foot after the ride: to the stop of the next one, or to the
-  /// destination. As in the plan, or as the client expects them.
+  /// Seconds after the ride to the stop of the next one, or to the destination, on
+  /// foot or with a vehicle. As in the plan, or as the client expects them.
   var walkAfterS: UInt32 = 0
 
   /// `stop_id` of the two stops. When they are set and the trip has other stops
@@ -1526,10 +1891,10 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// The times are those of the timetable: nothing else is known. A ride can go
-    /// back to this from STATE_LIVE for a minute or two, because sources drop a trip
-    /// now and then, often when it is about to leave. The vehicle is not on time
-    /// again: keep its last live times for that long.
+    /// The times are those of the timetable: nothing else is known. A ride goes back
+    /// to this from STATE_LIVE when what the source said is given up, at the latest 10
+    /// minutes after its last answer with the trip. The vehicle is not on time again:
+    /// on board, keep its last live times.
     case scheduled // = 1
 
     /// At least one stop of the ride is predicted or measured. When it is one in
@@ -1743,11 +2108,29 @@ nonisolated struct Transitmesh_V1_GetInfoResponse: Sendable {
   /// Optional graphs that did not answer at startup.
   var unavailableFeeds: [String] = []
 
+  /// What `PlanRequest.own_vehicle` can ask for on this server: no other vehicle or
+  /// use finds anything. Where bicycles go on board: `Feed.bicycles`.
+  var ownVehicles: [Transitmesh_V1_OwnVehicleUses] = []
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
+}
+
+nonisolated struct Transitmesh_V1_OwnVehicleUses: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var mode: Transitmesh_V1_Mode = .unspecified
+
+  var uses: [Transitmesh_V1_OwnVehicle.Use] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
 }
 
 nonisolated struct Transitmesh_V1_Feed: Sendable {
@@ -1791,6 +2174,10 @@ nonisolated struct Transitmesh_V1_Feed: Sendable {
   /// Feeds that can be reached from this one on foot between two stops.
   var connectedFeeds: [String] = []
 
+  /// Whether bicycles go on board: STATE_ALLOWED when at least one of its trips takes
+  /// them, STATE_NOT_ALLOWED when none does.
+  var bicycles: Transitmesh_V1_BicycleRule.State = .unspecified
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -1805,7 +2192,7 @@ fileprivate nonisolated let _protobuf_package = "transitmesh.v1"
 
 nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PlanRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{3}walk_steps\0\u{3}on_board\0\u{3}from_place\0\u{3}to_place\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{3}walk_steps\0\u{3}on_board\0\u{3}from_place\0\u{3}to_place\0\u{3}own_vehicle\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_LatLon? = nil
@@ -1824,6 +2211,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
     var _onBoard: Transitmesh_V1_OnBoard? = nil
     var _fromPlace: Transitmesh_V1_StopRef? = nil
     var _toPlace: Transitmesh_V1_StopRef? = nil
+    var _ownVehicle: Transitmesh_V1_OwnVehicle? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1850,6 +2238,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       _onBoard = source._onBoard
       _fromPlace = source._fromPlace
       _toPlace = source._toPlace
+      _ownVehicle = source._ownVehicle
     }
   }
 
@@ -1884,6 +2273,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._onBoard) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._fromPlace) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._toPlace) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._ownVehicle) }()
         default: break
         }
       }
@@ -1944,6 +2334,9 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       try { if let v = _storage._toPlace {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
       } }()
+      try { if let v = _storage._ownVehicle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1969,6 +2362,7 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         if _storage._onBoard != rhs_storage._onBoard {return false}
         if _storage._fromPlace != rhs_storage._fromPlace {return false}
         if _storage._toPlace != rhs_storage._toPlace {return false}
+        if _storage._ownVehicle != rhs_storage._ownVehicle {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1976,6 +2370,69 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
+}
+
+nonisolated extension Transitmesh_V1_OwnVehicle: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".OwnVehicle"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}uses\0\u{3}parked_at\0\u{3}parking_id\0\u{3}max_ride_s\0\u{3}include_unknown\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 2: try { try decoder.decodeRepeatedEnumField(value: &self.uses) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._parkedAt) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self._parkingID) }()
+      case 5: try { try decoder.decodeSingularUInt32Field(value: &self._maxRideS) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.includeUnknown) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.mode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    }
+    if !self.uses.isEmpty {
+      try visitor.visitPackedEnumField(value: self.uses, fieldNumber: 2)
+    }
+    try { if let v = self._parkedAt {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._parkingID {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 4)
+    } }()
+    try { if let v = self._maxRideS {
+      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 5)
+    } }()
+    if self.includeUnknown != false {
+      try visitor.visitSingularBoolField(value: self.includeUnknown, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_OwnVehicle, rhs: Transitmesh_V1_OwnVehicle) -> Bool {
+    if lhs.mode != rhs.mode {return false}
+    if lhs.uses != rhs.uses {return false}
+    if lhs._parkedAt != rhs._parkedAt {return false}
+    if lhs._parkingID != rhs._parkingID {return false}
+    if lhs._maxRideS != rhs._maxRideS {return false}
+    if lhs.includeUnknown != rhs.includeUnknown {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_OwnVehicle.Use: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0USE_UNSPECIFIED\0\u{1}USE_WHOLE_WAY\0\u{1}USE_PARK\0\u{1}USE_ON_BOARD\0")
 }
 
 nonisolated extension Transitmesh_V1_OnBoard: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -2117,7 +2574,7 @@ nonisolated extension Transitmesh_V1_PlanWarning.Code: SwiftProtobuf._ProtoNameP
 
 nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Itinerary"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{1}transfers\0\u{3}walk_distance_m\0\u{1}legs\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{1}transfers\0\u{3}walk_distance_m\0\u{1}legs\0\u{3}vehicle_use\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2131,6 +2588,7 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
       case 4: try { try decoder.decodeSingularUInt32Field(value: &self.transfers) }()
       case 5: try { try decoder.decodeSingularUInt32Field(value: &self.walkDistanceM) }()
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.legs) }()
+      case 7: try { try decoder.decodeSingularEnumField(value: &self.vehicleUse) }()
       default: break
       }
     }
@@ -2155,6 +2613,9 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
     if !self.legs.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.legs, fieldNumber: 6)
     }
+    if self.vehicleUse != .unspecified {
+      try visitor.visitSingularEnumField(value: self.vehicleUse, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2165,6 +2626,7 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
     if lhs.transfers != rhs.transfers {return false}
     if lhs.walkDistanceM != rhs.walkDistanceM {return false}
     if lhs.legs != rhs.legs {return false}
+    if lhs.vehicleUse != rhs.vehicleUse {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2172,7 +2634,7 @@ nonisolated extension Transitmesh_V1_Itinerary: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Leg"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0\u{1}steps\0\u{3}from_index\0\u{3}to_index\0\u{3}geometry_follows_line\0\u{3}trip_short_name\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{3}duration_s\0\u{3}distance_m\0\u{1}geometry\0\u{3}feed_id\0\u{3}trip_id\0\u{1}headsign\0\u{1}route\0\u{3}intermediate_stops\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{1}alerts\0\u{1}rental\0\u{3}service_date\0\u{1}alternatives\0\u{3}tight_change\0\u{1}steps\0\u{3}from_index\0\u{3}to_index\0\u{3}geometry_follows_line\0\u{3}trip_short_name\0\u{3}own_vehicle\0\u{1}bicycles\0")
 
   fileprivate class _StorageClass {
     var _mode: Transitmesh_V1_Mode = .unspecified
@@ -2201,6 +2663,8 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
     var _toIndex: UInt32? = nil
     var _geometryFollowsLine: Bool = false
     var _tripShortName: String? = nil
+    var _ownVehicle: Transitmesh_V1_OwnRide? = nil
+    var _bicycles: Transitmesh_V1_BicycleRule? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2237,6 +2701,8 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       _toIndex = source._toIndex
       _geometryFollowsLine = source._geometryFollowsLine
       _tripShortName = source._tripShortName
+      _ownVehicle = source._ownVehicle
+      _bicycles = source._bicycles
     }
   }
 
@@ -2281,6 +2747,8 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         case 24: try { try decoder.decodeSingularUInt32Field(value: &_storage._toIndex) }()
         case 25: try { try decoder.decodeSingularBoolField(value: &_storage._geometryFollowsLine) }()
         case 26: try { try decoder.decodeSingularStringField(value: &_storage._tripShortName) }()
+        case 27: try { try decoder.decodeSingularMessageField(value: &_storage._ownVehicle) }()
+        case 28: try { try decoder.decodeSingularMessageField(value: &_storage._bicycles) }()
         default: break
         }
       }
@@ -2371,6 +2839,12 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
       try { if let v = _storage._tripShortName {
         try visitor.visitSingularStringField(value: v, fieldNumber: 26)
       } }()
+      try { if let v = _storage._ownVehicle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+      } }()
+      try { if let v = _storage._bicycles {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2406,10 +2880,87 @@ nonisolated extension Transitmesh_V1_Leg: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._toIndex != rhs_storage._toIndex {return false}
         if _storage._geometryFollowsLine != rhs_storage._geometryFollowsLine {return false}
         if _storage._tripShortName != rhs_storage._tripShortName {return false}
+        if _storage._ownVehicle != rhs_storage._ownVehicle {return false}
+        if _storage._bicycles != rhs_storage._bicycles {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_OwnRide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".OwnRide"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}take_s\0\u{3}leave_s\0\u{1}pushed\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.takeS) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.leaveS) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.pushed) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.takeS != 0 {
+      try visitor.visitSingularUInt32Field(value: self.takeS, fieldNumber: 1)
+    }
+    if self.leaveS != 0 {
+      try visitor.visitSingularUInt32Field(value: self.leaveS, fieldNumber: 2)
+    }
+    if !self.pushed.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.pushed, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_OwnRide, rhs: Transitmesh_V1_OwnRide) -> Bool {
+    if lhs.takeS != rhs.takeS {return false}
+    if lhs.leaveS != rhs.leaveS {return false}
+    if lhs.pushed != rhs.pushed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_OwnRide.Stretch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = Transitmesh_V1_OwnRide.protoMessageName + ".Stretch"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}start_index\0\u{3}end_index\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.startIndex) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.endIndex) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.startIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.startIndex, fieldNumber: 1)
+    }
+    if self.endIndex != 0 {
+      try visitor.visitSingularUInt32Field(value: self.endIndex, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_OwnRide.Stretch, rhs: Transitmesh_V1_OwnRide.Stretch) -> Bool {
+    if lhs.startIndex != rhs.startIndex {return false}
+    if lhs.endIndex != rhs.endIndex {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2507,7 +3058,7 @@ nonisolated extension Transitmesh_V1_WalkStep.NameSource: SwiftProtobuf._ProtoNa
 
 nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LegAlternative"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{3}walk_before_s\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{3}walk_before_s\0\u{1}bicycles\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_Place? = nil
@@ -2527,6 +3078,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
     var _scheduledDeparture: String? = nil
     var _scheduledArrival: String? = nil
     var _walkBeforeS: UInt32? = nil
+    var _bicycles: Transitmesh_V1_BicycleRule? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2554,6 +3106,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       _scheduledDeparture = source._scheduledDeparture
       _scheduledArrival = source._scheduledArrival
       _walkBeforeS = source._walkBeforeS
+      _bicycles = source._bicycles
     }
   }
 
@@ -2589,6 +3142,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._scheduledDeparture) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._scheduledArrival) }()
         case 17: try { try decoder.decodeSingularUInt32Field(value: &_storage._walkBeforeS) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._bicycles) }()
         default: break
         }
       }
@@ -2652,6 +3206,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       try { if let v = _storage._walkBeforeS {
         try visitor.visitSingularUInt32Field(value: v, fieldNumber: 17)
       } }()
+      try { if let v = _storage._bicycles {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2678,6 +3235,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         if _storage._scheduledDeparture != rhs_storage._scheduledDeparture {return false}
         if _storage._scheduledArrival != rhs_storage._scheduledArrival {return false}
         if _storage._walkBeforeS != rhs_storage._walkBeforeS {return false}
+        if _storage._bicycles != rhs_storage._bicycles {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2689,7 +3247,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
 
 nonisolated extension Transitmesh_V1_Place: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Place"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}lat\0\u{1}lon\0\u{3}feed_id\0\u{3}stop_id\0\u{3}station_id\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}lat\0\u{1}lon\0\u{3}feed_id\0\u{3}stop_id\0\u{3}station_id\0\u{1}parking\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2703,6 +3261,7 @@ nonisolated extension Transitmesh_V1_Place: SwiftProtobuf.Message, SwiftProtobuf
       case 4: try { try decoder.decodeSingularStringField(value: &self._feedID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self._stopID) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self._stationID) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._parking) }()
       default: break
       }
     }
@@ -2731,6 +3290,9 @@ nonisolated extension Transitmesh_V1_Place: SwiftProtobuf.Message, SwiftProtobuf
     try { if let v = self._stationID {
       try visitor.visitSingularStringField(value: v, fieldNumber: 6)
     } }()
+    try { if let v = self._parking {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2741,9 +3303,78 @@ nonisolated extension Transitmesh_V1_Place: SwiftProtobuf.Message, SwiftProtobuf
     if lhs._feedID != rhs._feedID {return false}
     if lhs._stopID != rhs._stopID {return false}
     if lhs._stationID != rhs._stationID {return false}
+    if lhs._parking != rhs._parking {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
+}
+
+nonisolated extension Transitmesh_V1_Parking: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".Parking"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}parking_id\0\u{1}kind\0\u{1}covered\0\u{1}supervised\0\u{1}fee\0\u{1}capacity\0\u{3}opening_hours\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self._parkingID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self._covered) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self._supervised) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self._fee) }()
+      case 6: try { try decoder.decodeSingularUInt32Field(value: &self._capacity) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._openingHours) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._parkingID {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 1)
+    } }()
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 2)
+    }
+    try { if let v = self._covered {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._supervised {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 4)
+    } }()
+    try { if let v = self._fee {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 5)
+    } }()
+    try { if let v = self._capacity {
+      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._openingHours {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_Parking, rhs: Transitmesh_V1_Parking) -> Bool {
+    if lhs._parkingID != rhs._parkingID {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs._covered != rhs._covered {return false}
+    if lhs._supervised != rhs._supervised {return false}
+    if lhs._fee != rhs._fee {return false}
+    if lhs._capacity != rhs._capacity {return false}
+    if lhs._openingHours != rhs._openingHours {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_Parking.Kind: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KIND_UNSPECIFIED\0\u{1}KIND_BICYCLE_PARKING\0\u{1}KIND_PARK_AND_RIDE\0\u{1}KIND_CAR_PARK\0\u{1}KIND_NONE_KNOWN\0")
 }
 
 nonisolated extension Transitmesh_V1_StopCall: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -2921,7 +3552,7 @@ nonisolated extension Transitmesh_V1_GraphTiming.Status: SwiftProtobuf._ProtoNam
 
 nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RefreshItineraryRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{3}ready_at\0\u{1}alternatives\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{1}to\0\u{3}to_place\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{3}ready_at\0\u{1}alternatives\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{1}to\0\u{3}to_place\0\u{3}own_vehicle\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2936,6 +3567,7 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
       case 5: try { try decoder.decodeSingularDoubleField(value: &self._walkSpeedMps) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._to) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._toPlace) }()
+      case 8: try { try decoder.decodeSingularMessageField(value: &self._ownVehicle) }()
       default: break
       }
     }
@@ -2967,6 +3599,9 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
     try { if let v = self._toPlace {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     } }()
+    try { if let v = self._ownVehicle {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2978,6 +3613,7 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
     if lhs._walkSpeedMps != rhs._walkSpeedMps {return false}
     if lhs._to != rhs._to {return false}
     if lhs._toPlace != rhs._toPlace {return false}
+    if lhs._ownVehicle != rhs._ownVehicle {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3352,7 +3988,7 @@ nonisolated extension Transitmesh_V1_GetInfoRequest: SwiftProtobuf.Message, Swif
 
 nonisolated extension Transitmesh_V1_GetInfoResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetInfoResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bbox\0\u{1}timezone\0\u{1}feeds\0\u{1}attributions\0\u{3}unavailable_feeds\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bbox\0\u{1}timezone\0\u{1}feeds\0\u{1}attributions\0\u{3}unavailable_feeds\0\u{3}own_vehicles\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3365,6 +4001,7 @@ nonisolated extension Transitmesh_V1_GetInfoResponse: SwiftProtobuf.Message, Swi
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.feeds) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.attributions) }()
       case 5: try { try decoder.decodeRepeatedStringField(value: &self.unavailableFeeds) }()
+      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.ownVehicles) }()
       default: break
       }
     }
@@ -3390,6 +4027,9 @@ nonisolated extension Transitmesh_V1_GetInfoResponse: SwiftProtobuf.Message, Swi
     if !self.unavailableFeeds.isEmpty {
       try visitor.visitRepeatedStringField(value: self.unavailableFeeds, fieldNumber: 5)
     }
+    if !self.ownVehicles.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.ownVehicles, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3399,6 +4039,42 @@ nonisolated extension Transitmesh_V1_GetInfoResponse: SwiftProtobuf.Message, Swi
     if lhs.feeds != rhs.feeds {return false}
     if lhs.attributions != rhs.attributions {return false}
     if lhs.unavailableFeeds != rhs.unavailableFeeds {return false}
+    if lhs.ownVehicles != rhs.ownVehicles {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_OwnVehicleUses: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".OwnVehicleUses"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}uses\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 2: try { try decoder.decodeRepeatedEnumField(value: &self.uses) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.mode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    }
+    if !self.uses.isEmpty {
+      try visitor.visitPackedEnumField(value: self.uses, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_OwnVehicleUses, rhs: Transitmesh_V1_OwnVehicleUses) -> Bool {
+    if lhs.mode != rhs.mode {return false}
+    if lhs.uses != rhs.uses {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3406,7 +4082,7 @@ nonisolated extension Transitmesh_V1_GetInfoResponse: SwiftProtobuf.Message, Swi
 
 nonisolated extension Transitmesh_V1_Feed: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Feed"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}feed_id\0\u{1}name\0\u{3}valid_from\0\u{3}valid_to\0\u{1}licence\0\u{1}bbox\0\u{3}stop_count\0\u{1}modes\0\u{3}connected_feeds\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}feed_id\0\u{1}name\0\u{3}valid_from\0\u{3}valid_to\0\u{1}licence\0\u{1}bbox\0\u{3}stop_count\0\u{1}modes\0\u{3}connected_feeds\0\u{1}bicycles\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3423,6 +4099,7 @@ nonisolated extension Transitmesh_V1_Feed: SwiftProtobuf.Message, SwiftProtobuf.
       case 7: try { try decoder.decodeSingularUInt32Field(value: &self.stopCount) }()
       case 8: try { try decoder.decodeRepeatedEnumField(value: &self.modes) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.connectedFeeds) }()
+      case 10: try { try decoder.decodeSingularEnumField(value: &self.bicycles) }()
       default: break
       }
     }
@@ -3460,6 +4137,9 @@ nonisolated extension Transitmesh_V1_Feed: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.connectedFeeds.isEmpty {
       try visitor.visitRepeatedStringField(value: self.connectedFeeds, fieldNumber: 9)
     }
+    if self.bicycles != .unspecified {
+      try visitor.visitSingularEnumField(value: self.bicycles, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3473,6 +4153,7 @@ nonisolated extension Transitmesh_V1_Feed: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.stopCount != rhs.stopCount {return false}
     if lhs.modes != rhs.modes {return false}
     if lhs.connectedFeeds != rhs.connectedFeeds {return false}
+    if lhs.bicycles != rhs.bicycles {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

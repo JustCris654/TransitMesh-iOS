@@ -325,7 +325,8 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `tripID`. Subsequent reads from it will return its default value.
   mutating func clearTripID() {self._tripID = nil}
 
-  /// The next stop, or the one where the vehicle stands.
+  /// The stop that the source names: the next one or the one where the vehicle
+  /// stands, in some sources the last one until it is at the next.
   var stopID: String {
     get {_stopID ?? String()}
     set {_stopID = newValue}

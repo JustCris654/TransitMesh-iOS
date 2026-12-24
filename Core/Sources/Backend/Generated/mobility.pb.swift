@@ -817,6 +817,16 @@ nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
     set {_uniqueStorage()._alerts = newValue}
   }
 
+  /// Whether the trip takes bicycles.
+  var bicycles: Transitmesh_V1_BicycleRule {
+    get {_storage._bicycles ?? Transitmesh_V1_BicycleRule()}
+    set {_uniqueStorage()._bicycles = newValue}
+  }
+  /// Returns true if `bicycles` has been explicitly set.
+  var hasBicycles: Bool {_storage._bicycles != nil}
+  /// Clears the value of `bicycles`. Subsequent reads from it will return its default value.
+  mutating func clearBicycles() {_uniqueStorage()._bicycles = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -2064,7 +2074,7 @@ nonisolated extension Transitmesh_V1_GetTripRequest: SwiftProtobuf.Message, Swif
 
 nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetTripResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}trip\0\u{1}route\0\u{3}stop_times\0\u{1}geometry\0\u{3}realtime_state\0\u{1}alerts\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}trip\0\u{1}route\0\u{3}stop_times\0\u{1}geometry\0\u{3}realtime_state\0\u{1}alerts\0\u{1}bicycles\0")
 
   fileprivate class _StorageClass {
     var _trip: Transitmesh_V1_Trip? = nil
@@ -2073,6 +2083,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
     var _geometry: Transitmesh_V1_Polyline? = nil
     var _realtimeState: Transitmesh_V1_RealtimeState = .unspecified
     var _alerts: [Transitmesh_V1_Alert] = []
+    var _bicycles: Transitmesh_V1_BicycleRule? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2089,6 +2100,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
       _geometry = source._geometry
       _realtimeState = source._realtimeState
       _alerts = source._alerts
+      _bicycles = source._bicycles
     }
   }
 
@@ -2113,6 +2125,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._geometry) }()
         case 5: try { try decoder.decodeSingularEnumField(value: &_storage._realtimeState) }()
         case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._alerts) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._bicycles) }()
         default: break
         }
       }
@@ -2143,6 +2156,9 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
       if !_storage._alerts.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._alerts, fieldNumber: 6)
       }
+      try { if let v = _storage._bicycles {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2158,6 +2174,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
         if _storage._geometry != rhs_storage._geometry {return false}
         if _storage._realtimeState != rhs_storage._realtimeState {return false}
         if _storage._alerts != rhs_storage._alerts {return false}
+        if _storage._bicycles != rhs_storage._bicycles {return false}
         return true
       }
       if !storagesAreEqual {return false}

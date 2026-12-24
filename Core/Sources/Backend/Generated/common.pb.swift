@@ -31,7 +31,8 @@ nonisolated enum Transitmesh_V1_Mode: SwiftProtobuf.Enum, Swift.CaseIterable {
   case rail // = 4
   case ferry // = 5
 
-  /// The modes below are shared vehicles.
+  /// The modes below are shared vehicles, or one of the traveller's own: a leg
+  /// says which.
   case bicycle // = 6
 
   /// Kick scooter, ridden standing or seated.
@@ -99,7 +100,8 @@ nonisolated enum Transitmesh_V1_RealtimeState: SwiftProtobuf.Enum, Swift.CaseIte
   /// No real-time data: the times are those of the timetable.
   case unspecified // = 0
 
-  /// The times are predicted or measured.
+  /// The times are predicted or measured. What the source said last about the trip
+  /// can be 10 minutes old.
   case updated // = 1
 
   /// The trip does not run, or skips this stop.
@@ -141,6 +143,90 @@ nonisolated enum Transitmesh_V1_RealtimeState: SwiftProtobuf.Enum, Swift.CaseIte
     .added,
   ]
 
+}
+
+/// What is known of bicycles that are not folded on board of a ride.
+nonisolated struct Transitmesh_V1_BicycleRule: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var state: Transitmesh_V1_BicycleRule.State = .unspecified
+
+  /// The rule in words, to show with the ride: the ticket, which trains have room,
+  /// the hours. In Italian for the feeds of this project.
+  var note: String {
+    get {_note ?? String()}
+    set {_note = newValue}
+  }
+  /// Returns true if `note` has been explicitly set.
+  var hasNote: Bool {self._note != nil}
+  /// Clears the value of `note`. Subsequent reads from it will return its default value.
+  mutating func clearNote() {self._note = nil}
+
+  /// Page of the operator with the rule.
+  var sourceURL: String {
+    get {_sourceURL ?? String()}
+    set {_sourceURL = newValue}
+  }
+  /// Returns true if `sourceURL` has been explicitly set.
+  var hasSourceURL: Bool {self._sourceURL != nil}
+  /// Clears the value of `sourceURL`. Subsequent reads from it will return its default value.
+  mutating func clearSourceURL() {self._sourceURL = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated enum State: SwiftProtobuf.Enum, Swift.CaseIterable {
+    typealias RawValue = Int
+    case unspecified // = 0
+
+    /// The operator takes them, under the conditions of the `note`.
+    case allowed // = 1
+    case notAllowed // = 2
+
+    /// Neither the feed nor the operator decides it for this ride. Never show it
+    /// as a yes: the traveller has to ask the operator.
+    case unknown // = 3
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unspecified
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .allowed
+      case 2: self = .notAllowed
+      case 3: self = .unknown
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .allowed: return 1
+      case .notAllowed: return 2
+      case .unknown: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    static let allCases: [Transitmesh_V1_BicycleRule.State] = [
+      .unspecified,
+      .allowed,
+      .notAllowed,
+      .unknown,
+    ]
+
+  }
+
+  init() {}
+
+  fileprivate var _note: String? = nil
+  fileprivate var _sourceURL: String? = nil
 }
 
 /// WGS84 degrees.
@@ -335,6 +421,54 @@ nonisolated extension Transitmesh_V1_Mode: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Transitmesh_V1_RealtimeState: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0REALTIME_STATE_UNSPECIFIED\0\u{1}REALTIME_STATE_UPDATED\0\u{1}REALTIME_STATE_CANCELED\0\u{1}REALTIME_STATE_ADDED\0")
+}
+
+nonisolated extension Transitmesh_V1_BicycleRule: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".BicycleRule"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}note\0\u{3}source_url\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self._note) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self._sourceURL) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    try { if let v = self._note {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._sourceURL {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_BicycleRule, rhs: Transitmesh_V1_BicycleRule) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs._note != rhs._note {return false}
+    if lhs._sourceURL != rhs._sourceURL {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_BicycleRule.State: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATE_UNSPECIFIED\0\u{1}STATE_ALLOWED\0\u{1}STATE_NOT_ALLOWED\0\u{1}STATE_UNKNOWN\0")
 }
 
 nonisolated extension Transitmesh_V1_LatLon: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
