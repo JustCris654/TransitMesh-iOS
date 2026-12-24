@@ -140,8 +140,19 @@ import Testing
     #expect(alerts() == whole)
     play.distort = silence(from: at("16:56:00"))
 
-    // The guidance begins on the platform.
+    // One position of the cells is a kilometre away, on each train.
     play.pauses = []
+    play.distort = { position, now in
+        guard (at("16:56:00")..<end + 60).contains(now) else { return position }
+        guard now == at("17:01:00") || now == at("17:26:00") else { return nil }
+        return Position(
+            coordinate: Coordinate(latitude: position.coordinate.latitude + 0.01, longitude: position.coordinate.longitude),
+            accuracy: 300, measuredAt: position.measuredAt)
+    }
+    #expect(alerts() == whole)
+    play.distort = silence(from: at("16:56:00"))
+
+    // The guidance begins on the platform.
     play.start = at("16:56:00")
     play.taps = [(at("16:56:10"), .tap(.atStop))]
     #expect(alerts() == whole)

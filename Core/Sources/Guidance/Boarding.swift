@@ -160,15 +160,21 @@ extension Guide {
         question = Question(askedAt: now, options: options, isClear: true)
     }
 
-    /// A position that is too coarse to follow somebody can still say that they are not on the train that has left.
+    /// Positions that are too coarse to follow somebody can still say that they are not on the train that has left: all of
+    /// them for a while, because one can always be wrong.
     mutating func noteAbsence(_ fix: Fix) {
-        guard let index = rideIndex, isUnderground(index), fix.at >= departure(of: index) else { return }
+        guard let index = rideIndex, isUnderground(index), fix.at >= departure(of: index), fix.at <= arrival(of: index)
+        else { return }
         let track = tracks[index]
         let found = track.path.nearest(to: fix.coordinate, from: track.boardAlong, to: track.alightAlong)
-        guard found.beside > besideLimit(of: index, for: fix) else { return }
+        let isElsewhere = found.beside > besideLimit(of: index, for: fix)
+        guard holds(.absent, isElsewhere, for: Settings.absentTime) else { return }
         notOn = rideKey(index)
-        // The clock alone had put them on it.
-        if let guess, isAboard { takeBack(guess) }
+        // The clock alone had put them on it. On a ride before it they can have been.
+        guard isAboard, let guess else { return }
+        guard let before = ride(before: index), guess.leg <= before else { return takeBack(guess) }
+        enter(.off, leg: before)
+        getOff()
     }
 
     /// Trains have a number, and most of their stations a signal.

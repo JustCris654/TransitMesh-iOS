@@ -42,7 +42,7 @@ public struct Guide: Codable, Equatable, Sendable {
     var doubtful: [Fix] = []
     /// When a position last came that is too coarse to follow somebody.
     var coarseAt: Date?
-    /// The train of the underground that left while such a position was elsewhere.
+    /// The train of the underground that left while such positions were elsewhere.
     var notOn: Said.RideKey?
     /// Where the traveller was at the start.
     var origin: Coordinate?
@@ -165,6 +165,7 @@ enum Condition: String, Codable, Sendable {
     case away
     case offRoute, leftEarly
     case passed, backAtStop, aside, onFoot, standing
+    case absent
 }
 
 enum Mark: String, Codable, Sendable {

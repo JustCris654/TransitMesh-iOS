@@ -187,6 +187,8 @@ enum Settings {
     /// positions can add.
     static let boardedBoatSpeed = 1.8
     static let boardedBoatWindow = 60.0
+    /// Coarse positions that are away from the line of a train for so long are not of somebody on it.
+    static let absentTime = 60.0
     /// Not on the move for so long: it was a bad position, or a walk.
     static let boardingTime = 60.0
     /// So long for who is well past the stop: a vehicle can stand, as the signal comes back.
