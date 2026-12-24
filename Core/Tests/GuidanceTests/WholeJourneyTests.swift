@@ -60,6 +60,43 @@ func timetablePlay(late: Double = 0) throws -> Play {
     #expect(restarted.guide == played.guide)
 }
 
+/// The same bus between two stops that the traveller chose: the walks are of 0 metres.
+private func betweenStops() throws -> Plan {
+    var plan = try Plan(named: "mestre-venezia-4l")
+    let ride = plan.journey.legs[1]
+    for (index, stop, time) in [(0, ride.from, ride.departure), (2, ride.to, ride.arrival)] {
+        plan.journey.legs[index].from.coordinate = stop.coordinate
+        plan.journey.legs[index].to.coordinate = stop.coordinate
+        (plan.journey.legs[index].departure, plan.journey.legs[index].arrival) = (time, time)
+        (plan.journey.legs[index].distance, plan.journey.legs[index].path) = (0, [stop.coordinate, stop.coordinate])
+        plan.journey.legs[index].kind = .walk([])
+    }
+    return plan
+}
+
+@Test func fromAStopToAStop() throws {
+    let plan = try betweenStops()
+    let told = Array(whole.dropFirst())
+    #expect(try busPlay(plan, from: "16:54:00") { $0.stay(240).ride(1).stay(60) }.run().ids == told)
+
+    // Nobody stays at the stop, and the phone can come out of the pocket when they are away from it.
+    let away = Coordinate(latitude: 45.44, longitude: 12.319)
+    var play = try busPlay(plan, from: "16:54:00") { $0.stay(240).ride(1).walk(to: away).stay(240) }
+    #expect(play.run().ids == told)
+    play.pauses = [at("17:10:00")..<at("17:16:00")]
+    #expect(play.run().ids.suffix(2) == ["next_off", "arrived"])
+
+    // By the clock they are off, but the bus is late.
+    play = try busPlay(plan, from: "16:54:00") { $0.stay(240).ride(1, late: 300).stay(60) }
+    play.pauses = [at("17:00:00")..<at("17:13:30")]
+    play.distort = { position, now in
+        var position = position
+        if (at("17:13:30")..<at("17:14:15")).contains(now) { position.accuracy = 1200 }
+        return position
+    }
+    #expect(play.run().ids == ["at_stop", "arriving", "next_off", "last_stop", "off_here", "arrived"])
+}
+
 @Test func oneInstructionAtEachMoment() throws {
     var lines: [Date: String] = [:]
     _ = try busPlay().run { lines[$0.now] = $0.words.line }

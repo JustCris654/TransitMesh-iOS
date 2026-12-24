@@ -77,6 +77,11 @@ extension Guide {
     }
 
     private mutating func walkToDestination() {
+        // The stop was the destination: who got off has arrived, wherever they go now. That they did can be a guess.
+        if currentLeg.distance == 0 {
+            if question == nil, guess == nil { finish() }
+            return
+        }
         let distance = fix.map { hasSignal ? $0.coordinate.distance(to: goal.coordinate) : .infinity } ?? .infinity
         let isStanding = holds(
             .arrived, distance <= Settings.arrivedStill && isStill, for: Settings.arrivedStillTime)
