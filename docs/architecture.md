@@ -107,7 +107,7 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 ## Navigation
 
-`Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
+`Router` holds the path, the height of the panel, and the models of the open pages, because turning the phone makes all the views again. Only the open page says what the map shows (`showsOnMap`). The path is saved in UserDefaults and restored within an hour: later the traveller is somewhere else. An open journey is saved as it stands, with the departures that the traveller has chosen since. `SceneStorage` was tried and is lost when the system stops the app. `Page` is a `Codable` enum with identifiers, so that a path can be saved, restored and built from a URL, a notification or a Live Activity.
 
 **Nothing is presented from `RootView` or from the map.** The sheet is always up, and one view presents one thing: an alert from there takes the sheet away, and it never comes back. What a button over the map wants to say is presented by the panel (`explainsPosition`).
 
@@ -165,7 +165,7 @@ Recorded answers come from open feeds only, with a script that makes them again.
 
 ## Accessibility
 
-Every row is one element with one sentence. Everything that the map shows is also in the panel. Text styles only, no fixed heights; at accessibility sizes the rows become vertical. The colour of a line is always next to its name, and its text colour is computed when the contrast is lower than 4.5:1. Moves of the camera follow "reduce motion". A refresh never moves the focus and announces nothing.
+Every row is one element with one sentence. Everything that the map shows is also in the panel. Text styles only, no fixed heights; at accessibility sizes the rows become vertical. The colour of a line is always next to its name, and its text colour is computed when the contrast is lower than 4.5:1. Moves of the camera follow "reduce motion". A refresh never moves the focus, and announces only what changes an open journey: a cancelled ride, a lost change, a new platform, once each.
 
 ## Privacy
 
