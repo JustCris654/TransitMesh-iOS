@@ -21,12 +21,15 @@ struct OtherDepartureRow: View {
         } label: {
             PairLayout {
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
+                    FlowLayout(spacing: 8) {
                         LineBadge(line: other.line)
                         if let day = other.departure.day(from: model.now) { Text(day).font(.footnote) }
-                        Text(other.departure.clock).fontWeight(.semibold).monospacedDigit()
-                        if let number = other.trainNumber { Text(number).font(.footnote).monospacedDigit() }
+                        Text(other.departure.clock).fontWeight(.semibold)
+                        if let number = other.trainNumber { Text(number).font(.footnote) }
                     }
+                    .monospacedDigit()
+                    // A clock that is broken in two is read as another number.
+                    .lineLimit(1)
                     Group {
                         if let place = place() { Text(place) }
                         Text(cost()).monospacedDigit()
