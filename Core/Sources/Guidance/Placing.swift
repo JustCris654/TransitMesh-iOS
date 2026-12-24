@@ -127,7 +127,8 @@ extension Guide {
 
     // MARK: The traveller corrects the guide
 
-    /// What the screen does not offer any more has no effect.
+    /// "Sono sceso" has no effect once the guide has seen it: the walk that follows would be left out. That they are at the
+    /// stop is taken also on board: who is moving after all is seen on the vehicle again within seconds.
     mutating func correct(_ tap: Tap) {
         question = nil
         if tap == .confirm || phase == .done { return }
@@ -137,7 +138,7 @@ extension Guide {
         case .search: searchJourney(before: nil)
         case .gotOff: if isAboard || phase == .board { correctGotOff() }
         case .atStop:
-            guard !isAboard, let index = rideIndex else { return }
+            guard let index = rideIndex else { return }
             let isGone = isRideUnknown
             arriveAtStop(index, at: fix?.coordinate ?? journey.legs[index].from.coordinate)
             if isGone { replaceRide(index, .gone) }
