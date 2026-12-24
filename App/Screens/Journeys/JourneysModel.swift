@@ -55,9 +55,7 @@ final class JourneysModel {
     var scroll = ScrollMemory<Journey.ID>()
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
-    var sheet: Sheet? {
-        didSet { if sheet == nil { takeOptions() } }
-    }
+    var sheet: Sheet?
     /// The views of the page, the newest one last: turning the phone makes one before it takes the old one away.
     @ObservationIgnored var views: [UUID] = []
     /// The time on the wheels, not chosen yet.
@@ -67,6 +65,7 @@ final class JourneysModel {
     let location: LocationService
     let feedNames: FeedNames
     private let backend: BackendClient
+    /// Those of `plan` and of the search that is running. They can be changed on a page above this one too.
     private var options: JourneyOptions
     private var attempt = 0
     /// The search that `plan` answers. Without a plan, the next one after a search that has found nothing.
@@ -92,6 +91,8 @@ final class JourneysModel {
 
     var query: Query {
         let usesPosition = route.origin == .ownPosition || route.destination == .ownPosition
+        // What is changed in the open sheet is one search, when it closes.
+        let options = sheet == .options ? options : preferences.options
         return Query(options: options, isPositionAllowed: !usesPosition || location.permission.isGranted, attempt: attempt)
     }
 
@@ -106,6 +107,10 @@ final class JourneysModel {
 
     func search() async -> Duration? {
         let query = query
+        if query.options != options {
+            options = query.options
+            forget()
+        }
         guard query != settled, query.isPositionAllowed, let origin = route.origin, let destination = route.destination else {
             return nil
         }
@@ -181,18 +186,6 @@ final class JourneysModel {
         forget()
         self.request = next
         attempt += 1
-    }
-
-    /// What was changed while the options were open is one search.
-    private func takeOptions() {
-        guard options != preferences.options else { return }
-        options = preferences.options
-        forget()
-    }
-
-    func change(_ change: (inout JourneyOptions) -> Void) {
-        change(&preferences.options)
-        takeOptions()
     }
 
     /// An answer for other options is not an answer. Who takes the old ones back asks again.

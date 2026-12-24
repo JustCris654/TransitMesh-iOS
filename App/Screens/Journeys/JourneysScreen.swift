@@ -544,13 +544,13 @@ private struct NothingFound: View {
 
     /// The options that leave journeys out.
     private var wider: [Notice.Action] {
-        let options = model.preferences.options
+        let (preferences, options) = (model.preferences, model.preferences.options)
         var actions: [Notice.Action] = []
         if let walk = JourneyOptions.walks.first(where: { $0 > options.maxWalk }), options.maxWalk < 3000 {
-            actions.append(.init(title: "Cammina fino a \(Texts.distance(Double(walk)))") { model.change { $0.maxWalk = walk } })
+            actions.append(.init(title: "Cammina fino a \(Texts.distance(Double(walk)))") { preferences.options.maxWalk = walk })
         }
-        if !options.avoided.isEmpty { actions.append(.init(title: "Usa tutti i mezzi") { model.change { $0.avoided = [] } }) }
-        if options.maxChanges != nil { actions.append(.init(title: "Con più cambi") { model.change { $0.maxChanges = nil } }) }
+        if !options.avoided.isEmpty { actions.append(.init(title: "Usa tutti i mezzi") { preferences.options.avoided = [] }) }
+        if options.maxChanges != nil { actions.append(.init(title: "Con più cambi") { preferences.options.maxChanges = nil }) }
         return actions
     }
 }
