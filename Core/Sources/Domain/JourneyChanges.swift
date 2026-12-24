@@ -93,10 +93,10 @@ extension Journey {
         return spare < 60 || (legs[index].ride?.isTightChange == true && spare < 300) ? .tight : .safe
     }
 
-    /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because 1,209 of 1,256
+    /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because 2,220 of 2,298
     /// arrivals and departures were less than that before or after the time that is known here. And a third of the time that
-    /// a prediction looked ahead, when its feed has lost the run or the stop since: 19 predictions of 20 were better. So it
-    /// is endless for a stop that has never been predicted, and that was behind the vehicle when the app first saw it live.
+    /// a prediction looked ahead, when its feed has lost the run since: 19 predictions of 20 were better. So it is endless
+    /// for a stop that the vehicle has passed and that nobody has predicted.
     private func doubt(on index: Int) -> TimeInterval {
         func foresight(_ time: RunTime, _ knownAt: Date?) -> TimeInterval {
             knownAt.map { max(0, time.best.instant.timeIntervalSince($0)) } ?? 0

@@ -152,14 +152,11 @@ extension Leg {
     fileprivate mutating func take(_ answer: JourneyNews.Answer, at now: Date) {
         guard var ride else { return }
         let isOld = now > ride.knownAt + RunState.liveLimit
-        // Feeds lose a run for some minutes, and for good when it ends. What they said last is then better than the timetable,
-        // which knows nothing of a delay. Before the run has to leave only for ten minutes: a first prediction can be wrong by
-        // more than an hour. For who looks again only after that an older one counts, unless the vehicle would have left more
-        // than two minutes early: none of 68 did.
-        let planned = (departure.scheduled ?? departure.best).instant
-        let isRecent = min(now, planned) <= ride.knownAt + 600
-        let counts = isRecent || (planned <= now && planned - 120 <= departure.best.instant)
-        let keepsNews = counts && (ride.wasLive || ride.state == .canceled)
+        let isAhead = now < (departure.scheduled ?? departure.best).instant
+        // The backend itself keeps a run for ten minutes after its feed has lost it. Then it has the timetable, which knows
+        // nothing of a delay: the last live times are better, also for who looks again only later. A feed drops a canceled run
+        // when it should have left. Before that it has taken the cancellation back.
+        let keepsNews = ride.wasLive || (ride.state == .canceled && !isAhead)
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
             // A feed can drop it for a while: its age tells for how long it counts.
@@ -169,8 +166,8 @@ extension Leg {
         }
         switch answer {
         case .ride(let news) where !(news.isTimetable && keepsNews):
-            take(news, for: &ride, keepsTimes: counts && ride.wasLive, at: now)
-        case .unknown where isOld && !keepsNews && departure.best.instant > now: ride.state = .unknown
+            take(news, for: &ride, at: now)
+        case .unknown where isOld && isAhead: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
         ride.isGone = departure.best.instant <= now
@@ -186,17 +183,14 @@ extension Leg {
     }
 
     /// For a stop that the vehicle has passed the backend keeps the last prediction, and it does not tell a time before the
-    /// vehicle can be there: the times count as they come. But when it has never had one, or has forgotten it, the answer has
-    /// the timetable for that stop, although the run is live. While that is ahead it is the best time: the vehicle has not been
-    /// there. Afterwards nobody knows when it was, and the last known time counts more, if there is one (`keepsTimes`).
-    private mutating func take(_ news: RideNews, for ride: inout Ride, keepsTimes: Bool, at now: Date) {
+    /// vehicle can be there: the times count as they come. But when it has never had one, the answer has the timetable for that
+    /// stop, although the run is live. While that is ahead it is the best time: the vehicle has not been there. Afterwards
+    /// nobody knows when it was.
+    private mutating func take(_ news: RideNews, for ride: inout Ride, at now: Date) {
         guard let first = news.stops.first, let last = news.stops.last else { return }
         func update(_ time: inout ServiceTime, _ knownAt: inout Date, to new: ServiceTime, of stop: RideNews.Stop) {
-            if news.state != .live || stop.state != .timetable || new.instant > now {
-                (time, knownAt) = (new, now)
-            } else if !keepsTimes {
-                (time, knownAt) = (new, .distantPast)
-            }
+            time = new
+            knownAt = news.state == .live && stop.state == .timetable && new.instant <= now ? .distantPast : now
         }
         update(&departure.best, &ride.departureKnownAt, to: first.departure, of: first)
         update(&arrival.best, &ride.arrivalKnownAt, to: last.arrival, of: last)

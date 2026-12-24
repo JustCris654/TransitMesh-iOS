@@ -187,16 +187,15 @@ extension Transitmesh_V1_RideUpdate {
         #expect(back.legs[1].ride?.isLive(at: start + 160) == true && back.legs[1].departure.delayMinutes == 0)
     }
 
-    // A prediction long before the run has to leave can be wrong by an hour: the ride is not over before its planned arrival,
-    // and when the feed loses the run the timetable counts again after ten minutes.
-    let wrong = try await planned.updated(at: start - 1800) { try $0.rides[0].delay(by: -3000) }
-    #expect(wrong.ridesLeft(at: start) == [1, 3])
-    #expect(try await wrong.updated(at: start - 1200).legs[1].departure == wrong.legs[1].departure)
-    let right = try await wrong.updated(at: start - 1190)
-    #expect(right.legs[1].departure == planned.legs[1].departure && right.legs[1].ride?.state == .timetable)
-    // The same for who looks again only later, when no other time is known.
-    let pocket = try await wrong.updated(at: planned.legs[1].departure.best.instant + 60)
-    #expect(pocket.legs[1].departure == planned.legs[1].departure)
+    // Also when the feed loses the run long before it has to leave, and for who looks again only later.
+    let predicted = try await planned.updated(at: start - 1800) { try $0.rides[0].delay(by: 300) }
+    for time in [start - 1000, planned.legs[1].departure.best.instant + 60] {
+        let lost = try await predicted.updated(at: time)
+        #expect(lost.legs[1].departure == predicted.legs[1].departure && lost.legs[1].ride?.state == .unanswered(wasLive: true))
+    }
+    // An early prediction can be wrong: the ride is not over before its planned arrival.
+    let early = try await planned.updated(at: start - 1800) { try $0.rides[0].delay(by: -3000) }
+    #expect(early.ridesLeft(at: start) == [1, 3])
 
     // On the way: who has left waits at the stop.
     let left = try await planned.updated(at: planned.departure.instant) { try $0.rides[0].delay(by: 60) }
@@ -251,9 +250,9 @@ extension Transitmesh_V1_RideUpdate {
     #expect(reachable.map(\.run) == others.dropFirst().map(\.run) && reachable.allSatisfy(\.keepsConnections))
     #expect(reachable.contains { $0 == waiting.next(insteadOfRideAt: 3, at: now) })
 
-    // When its feed loses a canceled run it still does not take place. Only long before it has to leave it can be back.
+    // Before a canceled run has to leave its feed can take that back. Later the feed has only dropped it.
     let canceled = try await planned.updated(at: now - 900) { $0.rides[0].state = .canceled }
-    let answers: [(Date, Journey.Obstacle.Reason?)] = [(now - 870, .canceled), (now - 290, nil), (now + 600, .canceled)]
+    let answers: [(Date, Journey.Obstacle.Reason?)] = [(now - 870, nil), (now + 600, .canceled)]
     for (time, reason) in answers {
         #expect(try await canceled.updated(at: time).obstacle?.reason == reason)
     }
@@ -374,23 +373,11 @@ extension Transitmesh_V1_RideUpdate {
     }
     #expect(arrived.changes[0].spare == spare && arrived.maybeMissedRide == 3)
 
-    // What was predicted before counts more than the timetable, and as much as when it was predicted.
-    let known = try await planned.updated(at: departure + 650) {
-        try $0.rides[0].delay(by: spare + 300)
-        try $0.rides[1].delay(by: 600)
-    }
-    let forgotten = try await known.updated(at: departure + 680) { try $0.rides[1].delay(by: 600, butNotAt: 0) }
-    #expect(forgotten.legs[3].departure == known.legs[3].departure && forgotten.changes[0].verdict == .safe)
-    let first = planned.legs[1].departure.best.instant
-    let old = try await planned.updated(at: first - 900) { try $0.rides[0].delay(by: 0) }
-    let gone = try await old.updated(at: first + 30) { try $0.rides[0].delay(by: 0, butNotAt: 0) }
-    #expect(gone.legs[1].departure == old.legs[1].departure && gone.maybeMissedRide == 1)
-
-    // Until the timetable has gone by it is the best time that there is: the vehicle has not left, and is on time at the next
-    // stops. After that the stop was no more in doubt than others.
+    // Until the timetable has gone by it is the best time that there is, also after a prediction: the vehicle has not left, and
+    // is on time at the next stops.
     for delay in [360.0, -600] {
         var coming = try await planned.updated(at: departure - 1000) { try $0.rides[1].delay(by: delay) }
-        for time in [departure - 970, departure - 10, departure + 30] {
+        for time in [departure - 970, departure - 10] {
             coming = try await coming.updated(at: time) { try $0.rides[1].delay(by: 0, butNotAt: 0) }
             #expect(coming.legs[3].departure.best == planned.legs[3].departure.best)
             #expect(coming.changes[0].spare == spare && coming.changes[0].verdict == .safe)

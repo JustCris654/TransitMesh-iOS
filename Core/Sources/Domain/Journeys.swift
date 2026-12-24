@@ -338,8 +338,8 @@ public struct Ride: Hashable, Codable, Sendable, Identifiable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
-    /// The same for the two ends. The data of a live run can leave a stop out: this is then when it was last predicted, or
-    /// ahead by the timetable. `.distantPast`: never.
+    /// The same for the two ends. `.distantPast`: the run is live, but its vehicle has passed this stop by the timetable, and
+    /// nobody has predicted when.
     public package(set) var departureKnownAt: Date
     public package(set) var arrivalKnownAt: Date
     /// The vehicle had left the first stop when the app last asked, as far as is known.
