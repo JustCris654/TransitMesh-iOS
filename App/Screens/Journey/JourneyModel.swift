@@ -25,7 +25,7 @@ final class JourneyModel {
         case leg(Int)
         /// What a leg has more, after a tap.
         case more(Int)
-        case pass(Int, Int), direction(Int, Int, WalkDirection), other(Int, RunID), noOther(Int)
+        case pass(Int, Int), direction(Int, Int, WalkDirection), other(Int, RunID), noOther(Int), allOperators(Int)
         case arrival(Int)
         case end
     }
@@ -122,7 +122,7 @@ final class JourneyModel {
         details.contains(.departures(ride)) && !journey.isBehindOrLost(ride, at: now)
     }
 
-    /// Where no other departure is shown there is none: the server has said so, and not long ago.
+    /// Where no other departure is shown the operator has none: the server has said so, and not long ago.
     var knowsOthers: Bool { othersKnownAt.map { now.timeIntervalSince($0) < Refresh.liveLimit } == true }
 
     /// Whether the last answer tells of now: another one comes every 30 seconds.
@@ -191,6 +191,7 @@ final class JourneyModel {
                 if showsOthers(of: index) {
                     let others = journey.others(forRideAt: index, at: now)
                     rows += others.isEmpty ? [.noOther(index)] : others.map { .other(index, $0.run) }
+                    rows.append(.allOperators(index))
                 }
                 rows.append(.arrival(index))
             case .shared:
@@ -296,6 +297,17 @@ final class JourneyModel {
             // Not as a stop, which would stand for all of its place.
             route.origin = .chosen(
                 .address(Address(kind: .stop, name: journey.legs[index].from.name, coordinate: search.origin)))
+        }
+        return route
+    }
+
+    /// What else leaves at about the time of a ride, whoever runs it.
+    func route(insteadOfRideAt index: Int, of journey: Journey) -> Route {
+        var route = route(fromRideAt: index, of: journey, toCatch: nil)
+        // The first search can have begun hours before the ride, and its list ends with it.
+        if route.origin == open.route.origin {
+            let start = journey.departure.instant - 300
+            route.time = start > .now ? .departure(start) : .now
         }
         return route
     }

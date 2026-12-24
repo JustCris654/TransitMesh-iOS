@@ -28,6 +28,13 @@ private let request = JourneyRequest(
     late.arrival.best.instant += 1
     let next = try #require(journey.next(insteadOfRideAt: 3, at: now))
     #expect(journey.arrival(with: late, insteadOfRideAt: 1)?.instant == next.arrival.best.instant + next.walkAfter)
+    // An hour later somebody else can be there long before: only a search can tell.
+    var rare = journey
+    var rareRide = old
+    rareRide.alternatives = [next]
+    rareRide.alternatives[0].arrival.best.instant += 3600
+    rare.legs[3].kind = .ride(rareRide)
+    #expect(rare.arrival(with: late, insteadOfRideAt: 1) == nil)
     late.arrival.best.instant += 86400
     #expect(journey.arrival(with: late, insteadOfRideAt: 1) == nil)
 

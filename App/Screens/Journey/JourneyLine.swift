@@ -42,7 +42,7 @@ private struct LineRow: View {
             }
         case .direction(_, _, let direction): DirectionRow(direction: direction)
         case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
-            .noOther(let index):
+            .noOther(let index), .allOperators(let index):
             switch legs[index].kind {
             case .walk: WalkRow(index: index, journey: journey, model: model)
             case .ride(let ride): RideRow(row: row, index: index, ride: ride, journey: journey, model: model)
@@ -205,6 +205,8 @@ private struct RideRow: View {
                 OtherDepartureRow(other: other, ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
             }
         case .noOther: NoOtherDeparture(model: model).on(Rail(below: .vehicle(color)))
+        case .allOperators:
+            AllOperatorsRow(ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
         default: more.on(Rail(below: .vehicle(color)))
         }
     }
@@ -488,7 +490,8 @@ nonisolated extension Journey.Change {
         }
     }
 
-    /// "Dopo questo: 10:42 (+3 min), da Ferrovia "E", arrivi alle 11:20".
+    /// "Dopo questo, con lo stesso operatore: 10:42 (+3 min), da Ferrovia "E"". Without the arrival, which would be read as
+    /// what a lost change costs: somebody else can leave before it.
     private func next(in journey: Journey, now: Date, isSpoken: Bool) -> [String] {
         guard let next = journey.next(insteadOfRideAt: ride, at: now) else { return [] }
         let (departure, delay) = (next.departure.best, next.delay(at: now))
@@ -497,13 +500,8 @@ nonisolated extension Journey.Change {
             ? "\(departure.moment(from: now, isSpoken: true)), \(delay?.spoken ?? String(localized: "da orario"))"
             : [departure.day(from: now), departure.clock, delay.map { "(\($0.text))" }].compactMap(\.self)
                 .joined(separator: " ")
-        return [
-            [
-                String(localized: "Dopo questo: \(time)"), next.start(insteadOf: journey.legs[ride]),
-                journey.arrival(with: next, insteadOfRideAt: ride)
-                    .map { String(localized: "arrivi \($0.moment(from: now, after: departure, isSpoken: isSpoken))") },
-            ].compactMap(\.self).joined(separator: ", ")
-        ]
+        let text = String(localized: "Dopo questo, con lo stesso operatore: \(time)")
+        return [[text, next.start(insteadOf: journey.legs[ride])].compactMap(\.self).joined(separator: ", ")]
     }
 }
 

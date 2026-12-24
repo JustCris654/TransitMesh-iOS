@@ -36,7 +36,8 @@ struct OtherDepartureRow: View {
                     Group {
                         if let direction = other.direction, other.headsign != leg.ride?.headsign { Text(direction) }
                         if let start = other.start(insteadOf: leg) { Text(start).fontWeight(.semibold) }
-                        Text(cost()).monospacedDigit()
+                        let cost = cost()
+                        if !cost.isEmpty { Text(cost).monospacedDigit() }
                         if case .failed(other.run, let failure) = model.choice {
                             Text(failure.title).foregroundStyle(.canceled)
                         }
@@ -95,6 +96,35 @@ struct OtherDepartureRow: View {
     }
 }
 
+/// Under the other departures, which are only those of one operator: a search knows them all.
+struct AllOperatorsRow: View {
+    /// The position of the ride in the journey.
+    let ride: Int
+    let journey: Journey
+    let model: JourneyModel
+
+    @Environment(Router.self) private var router
+    @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
+
+    var body: some View {
+        Button {
+            model.search(model.route(insteadOfRideAt: ride, of: journey), router)
+        } label: {
+            PairLayout {
+                Text("Tutti gli operatori")
+            } trailing: {
+                Text("Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cerca tra tutti gli operatori")
+        .accessibilityInputLabels(["Cerca"])
+    }
+}
+
 /// In the place of other departures: that there is none, once the server has said so.
 struct NoOtherDeparture: View {
     let model: JourneyModel
@@ -102,7 +132,7 @@ struct NoOtherDeparture: View {
     var body: some View {
         Group {
             if model.knowsOthers {
-                Text("Nessun'altra partenza conosciuta")
+                Text("Nessun'altra partenza dello stesso operatore")
             } else if let failure = model.failure {
                 Text(failure.title)
             } else {

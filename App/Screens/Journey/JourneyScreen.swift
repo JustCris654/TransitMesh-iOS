@@ -162,7 +162,7 @@ private struct DoubtRows: View {
                     Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
                     Group {
                         if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
-                        Text("Se no, la prossima partenza:")
+                        Text("Se no, la prossima con lo stesso operatore:")
                     }
                     .font(.subheadline)
                 }

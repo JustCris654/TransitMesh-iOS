@@ -147,7 +147,7 @@ extension Journey {
     }
 
     /// What to take when the ride at `index` of `legs` is missed or cannot be taken: for an `obstacle`, and to say what a
-    /// change risks. `nil` when no other departure is known.
+    /// change risks. `nil` when no other departure is known. Only those of the same operator are: words about it must say so.
     ///
     /// Of what the traveller can take after the ride, or at all when that cannot be taken, the one that is first at the
     /// next stop: a slow one can leave before it.
@@ -160,9 +160,12 @@ extension Journey {
     /// When the traveller arrives with `alternative` instead of the ride at `index` of `legs`: what a missed ride costs.
     ///
     /// Each ride after it that leaves too early gives way to the first departure that is known for it, with a minute for the
-    /// change: with less the server offers none. `nil` when there is no departure: only a search can tell.
+    /// change: with less the server offers none. `nil` when there is no departure, or when the traveller would come more than
+    /// half an hour late: the server knows only those of the same feed between the same stops, and a train of somebody else
+    /// can leave hours before them. So what is told is never wrong by more than that, and for the rest only a search can tell.
     public func arrival(with alternative: Ride.Alternative, insteadOfRideAt index: Int) -> ServiceTime? {
         var end = alternative.end
+        var isConnectionLost = false
         for next in rides where next > index {
             guard let ride = legs[next].ride else { continue }
             if ride.refusal == nil, departure(of: next).instant >= end.instant {
@@ -175,9 +178,11 @@ extension Journey {
                 }
                 guard let first = later.min(by: { $0.end < $1.end }) else { return nil }
                 end = first.end
+                isConnectionLost = true
             }
         }
-        return end
+        let planned = legs[legs.count - 1].arrival.best.instant
+        return isConnectionLost && end.instant.timeIntervalSince(planned) > 1800 ? nil : end
     }
 }
 
