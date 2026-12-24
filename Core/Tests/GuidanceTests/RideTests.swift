@@ -85,6 +85,8 @@ extension Plan {
     play.find = { _ in [better, same] }
     let played = play.run()
     #expect(played.ids == ["leave_now", "late_risk", "missed", "at_stop"])
+    // The next one is on the screen already: nothing is heard.
+    #expect(played.alerts == ["leave_now"])
     let missed = try #require(played.first("missed"))
     #expect(missed.text == "Non prendi il bus 4L delle 16:58. Il prossimo passa alle 17:08")
     #expect(played.searches.map(\.time) == [.departure(missed.at)])
@@ -97,6 +99,7 @@ extension Plan {
     play.find = { _ in [other] }
     let lost = play.run()
     #expect(lost.first("missed")!.text == "Non prendi il bus 4L delle 16:58. Cerco un altro percorso")
+    #expect(lost.alerts.last == "missed")
     #expect(lost.guide.loss == .missed && lost.guide.isWayNeeded && lost.guide.proposals == [other])
     var guide = lost.guide
     _ = guide.take(.choose(other), at: guide.now + 1)

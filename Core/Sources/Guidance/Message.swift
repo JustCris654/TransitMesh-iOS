@@ -86,29 +86,32 @@ public struct ChangeTime: Hashable, Codable, Sendable {
 }
 
 extension Message {
-    /// What is heard and felt.
-    public struct Signal: Hashable, Sendable {
-        public var hasSound = false
-        /// The one that wakes who reads or sleeps.
-        public var hasLongVibration = false
-        /// The traveller has to do something now.
-        public var isUrgent = false
-        /// The instruction on the screen does not say it.
-        public var isNews = false
-        /// So often that where it is heard, it is one tone over the music, and not instead of it.
-        public var isFrequent = false
+    /// How a message reaches the traveller.
+    public enum Level: Sendable {
+        /// Heard with the phone in the pocket: they have to do something now, or the journey does not go on as planned.
+        case alert
+        /// Felt by who has the phone in the hand.
+        case touch
+        /// Only on the screen.
+        case written
     }
 
-    public var signal: Signal {
+    public var level: Level {
         switch self {
-        case .leaveNow, .arriving, .lastStop, .passed, .offRoute: Signal(hasSound: true, isUrgent: true)
-        case .nextOff: Signal(hasSound: true, hasLongVibration: true, isUrgent: true)
-        case .givenUp(_, .canceled, _), .givenUp(_, .changeLost, _): Signal(hasSound: true, isUrgent: true, isNews: true)
-        case .givenUp(_, .missed, _): Signal(isUrgent: true, isNews: true)
-        case .givenUp(_, .gone, _), .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: Signal(isNews: true)
-        case .turn: Signal(isUrgent: true, isFrequent: true)
-        case .offHere: Signal(isUrgent: true)
-        case .atStop, .boarded, .arrived: Signal()
+        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .offRoute, .givenUp(_, .canceled, _),
+            .givenUp(_, .changeLost, _), .givenUp(_, _, next: nil):
+            .alert
+        case .turn, .boarded, .offHere, .rerouted: .touch
+        // The next departure is on the screen already.
+        case .givenUp, .atStop, .delay, .lateRisk, .changeRisk, .stayOn, .arrived: .written
+        }
+    }
+
+    /// The instruction on the screen does not say it.
+    public var isNews: Bool {
+        switch self {
+        case .givenUp, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
+        case .leaveNow, .turn, .atStop, .arriving, .boarded, .nextOff, .lastStop, .offHere, .passed, .offRoute, .arrived: false
         }
     }
 }

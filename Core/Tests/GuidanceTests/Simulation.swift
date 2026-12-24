@@ -106,6 +106,9 @@ struct Played {
     /// Without the turns of the walks, that have their own tests.
     var ids: [String] { messages.map(\.message.id).filter { $0 != "turn" } }
 
+    /// Those that are heard.
+    var alerts: [String] { messages.filter { $0.message.level == .alert }.map(\.message.id) }
+
     func first(_ id: String) -> (at: Date, text: String)? {
         messages.first { $0.message.id == id }.map { ($0.at, $0.message.sentence) }
     }

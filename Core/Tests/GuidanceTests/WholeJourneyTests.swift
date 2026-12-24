@@ -44,6 +44,7 @@ func timetablePlay(late: Double = 0) throws -> Play {
             "Attraversa la strada al semaforo, poi subito a sinistra",
             "Sei arrivato",
         ])
+    #expect(played.alerts == ["leave_now", "arriving", "next_off", "last_stop"])
     #expect(played.phases.map(\.phase).filter { $0 != .board } == [.ready, .walk, .wait, .ride, .off, .walk, .done])
     // Two minutes to spare at the stop.
     #expect(played.first("leave_now")!.at == at("16:50:15"))
