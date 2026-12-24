@@ -82,11 +82,7 @@ extension Guide {
 
     private mutating func moveClock(to time: Date) {
         let elapsed = time.timeIntervalSince(now)
-        if elapsed < -Settings.clockSetBack {
-            // The clock of the phone was set back: what was measured by the old one is of no use.
-            now = time
-            (trail, doubtful, since, marks) = ([], [], [:], [])
-        }
+        if elapsed < -Settings.clockSetBack { setClockBack(to: time) }
         now = max(now, time)
         // No position was measured in the meantime. Before anything else the traveller must be found, with the delay of
         // their vehicle from before: else who got off with the phone locked is put back on board.
@@ -94,6 +90,23 @@ extension Guide {
             placingSince = now
             (trail, doubtful) = ([], [])
         }
+    }
+
+    /// The clock of the phone was set back. Nothing can have happened later than now: else no position, no question and no
+    /// search counts until the clock is where it was.
+    private mutating func setClockBack(to time: Date) {
+        // Without a signal the vehicle goes on from where it is.
+        if isAboard { progress.lag += time.timeIntervalSince(now) }
+        now = time
+        (trail, doubtful, since, vehicle) = ([], [], [:], nil)
+        for date in [\Self.phaseSince, \.newsAt, \.progress.measuredAt] { self[keyPath: date] = min(self[keyPath: date], now) }
+        for date in [\Self.coarseAt, \.atStopSince, \.placingSince] {
+            self[keyPath: date] = self[keyPath: date].map { min($0, now) }
+        }
+        progress.entry?.at = now
+        reroutes = reroutes.map { min($0, now) }
+        search?.madeAt = now
+        question?.askedAt = now
     }
 
     private mutating func advance() {

@@ -125,6 +125,8 @@ struct Play {
     var answer: ((Date) -> (trips: [Trip], vehicles: [Vehicle])?)?
     /// The answer to a new search.
     var find: (JourneyRequest) -> [Journey] = { _ in [] }
+    /// Until then the clock of the phone is ahead by so many seconds.
+    var clockAhead: (until: Date, by: TimeInterval)?
     /// Without any event: the app does not run.
     var pauses: [Range<Date>] = []
     var taps: [(at: Date, event: Event)] = []
@@ -141,9 +143,10 @@ struct Play {
         var played = Played(guide: Guide(plan.journey, from: plan.request, at: start)!)
         played.phases.append((start, played.guide.phase, played.guide.leg))
         var now = start
+        func clock(_ time: Date) -> Date { time + (clockAhead.map { now < $0.until ? $0.by : 0 } ?? 0) }
         func take(_ event: Event) {
             let before = (played.guide.phase, played.guide.leg)
-            let messages = played.guide.take(event, at: now)
+            let messages = played.guide.take(event, at: clock(now))
             if (played.guide.phase, played.guide.leg) != before {
                 played.phases.append((now, played.guide.phase, played.guide.leg))
             }
@@ -167,7 +170,7 @@ struct Play {
                 Position(
                     coordinate: Coordinate(
                         latitude: place.latitude + error.0 / 111_195, longitude: place.longitude + error.1 / 78_000),
-                    accuracy: noise * (1 + random.next()), measuredAt: now - 0.2), now)
+                    accuracy: noise * (1 + random.next()), measuredAt: clock(now - 0.2)), now)
             if let position, Int(now.timeIntervalSince(start).rounded()) % every == 0 { take(.position(position)) }
             take(.tick)
             if let restarts, Int(now.timeIntervalSince(start)) % restarts == 0 {

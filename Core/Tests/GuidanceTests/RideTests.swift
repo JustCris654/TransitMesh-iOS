@@ -196,6 +196,16 @@ extension Plan {
     #expect(refused.guide.phase == .walk && refused.guide.leg == 2)
 }
 
+/// The clock of the phone was twenty minutes ahead, and is set right during the ride.
+@Test func aClockThatIsSetBack() throws {
+    var play = try timetablePlay()
+    play.clockAhead = (at("16:46:00"), 1200)
+    play.start = at("16:36:00")
+    let played = play.run()
+    #expect(played.ids.suffix(3) == ["next_off", "off_here", "arrived"])
+    #expect(try #require(played.first("next_off")).at > at("16:53:00"))
+}
+
 extension Journey {
     /// The same journey, so many seconds later.
     fileprivate func moved(byLater seconds: TimeInterval) -> Journey {
