@@ -82,8 +82,10 @@ nonisolated struct HomeContent: Hashable {
             // A line that stops also at a nearer place is taken there.
             let new = isByDistance ? all.filter { !listed.contains($0.id) } : all
             if new.isEmpty, !all.isEmpty { return nil }
-            listed.formUnion(all.map(\.id))
-            return Group(item: item, rows: Self.first(of: new), hasMore: new.count > Self.rowsPerPlace)
+            let rows = Self.first(of: new)
+            // Only what can be seen: the others may stop also at the next place.
+            listed.formUnion(rows.map(\.id))
+            return Group(item: item, rows: rows, hasMore: new.count > rows.count)
         }
         gaps = PlaceContent.gaps(of: known, among: known.runs.filter { !$0.hasLeft(by: now) })
         receivedAt = known.receivedAt
