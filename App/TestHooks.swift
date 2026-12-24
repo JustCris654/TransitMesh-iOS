@@ -17,6 +17,9 @@
         /// `-answersOnce`: the server answers each question once, then it cannot be reached.
         nonisolated static let answersOnce = ProcessInfo.processInfo.arguments.contains("-answersOnce")
 
+        /// `-noStops`: the timetables of the server have nothing any more.
+        nonisolated static let noStops = ProcessInfo.processInfo.arguments.contains("-noStops")
+
         /// Where the app writes instead of `folder`. With recorded answers each launch starts empty, and leaves nothing: the
         /// one recorded place would stay as all the places of its cell, also for the real server.
         static func folder(for folder: URL) -> URL {
@@ -82,7 +85,9 @@
 
         private static func answer(to method: String) -> (type: String, body: Data)? {
             if let addresses = addressFiles[method].flatMap({ TestHooks.answers?[$0] }) { return ("application/json", addresses) }
-            guard let message = files[method].flatMap(message) else { return nil }
+            // Empty messages, but for the place of the one stop that was asked, which is there and empty.
+            let nothing = method == "GetPlaces" ? "\n\0" : ""
+            guard let message = TestHooks.noStops ? nothing : files[method].flatMap(message) else { return nil }
             // A time keeps its length, so the message stays valid.
             let current = message.replacing(time) { match in
                 guard let date = try? Date(String(match.output), strategy: .iso8601) else { return String(match.output) }

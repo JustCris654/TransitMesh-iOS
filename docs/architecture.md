@@ -119,7 +119,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 | Last departures of the favourite stops, open journey | Files in Caches | Shown with their age |
 | Address of the server, options of the search | UserDefaults | |
 
-A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now: once an hour, and at each refresh while the server runs without the feed of the stop.
+A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of a place can change with a new timetable, so the app asks the backend which place holds that stop now: once an hour, and at each refresh while the server runs without the feed of the stop. The page of a stop asks it too before it says that nothing leaves: its place can come from the phone, a week old.
 
 ## Live guidance, later
 
@@ -146,7 +146,7 @@ Measured on a release build. A simulator tells whether the main thread is free, 
 | Main thread blocked | never more than 50 ms by our code | 250 ms |
 | Hitches while moving the map over Rome | under 5 ms/s | 10 ms/s |
 | Memory added by our data to an empty map, all of Rome | 40 MB (an empty `MKMapView` alone was at 312 MB after a tour in the simulator) | 80 MB |
-| Requests for a stop page | 1 | |
+| Requests for a stop page | 1, and once another one when nothing leaves | |
 | Requests while the map moves inside a loaded area | 0 | |
 | Size to download | 20 MB | 40 MB |
 

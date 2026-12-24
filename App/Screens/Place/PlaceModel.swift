@@ -16,6 +16,8 @@ final class PlaceModel {
     private(set) var place: Place?
     private(set) var content: PlaceContent?
     private(set) var failure: BackendError?
+    /// The timetables do not have the stop any more. "No departures" would sound as if there were some later.
+    private(set) var isGone = false
     /// For the minutes left. Only the rows read it: it changes more often than the rest of the page.
     private(set) var now = Date.now
     private(set) var query = Query()
@@ -26,8 +28,9 @@ final class PlaceModel {
     private let stop: Stop
     private let backend: BackendClient
     let feedNames: FeedNames
-    /// The backend has no place with the stop: its feed can be missing now, and `place` is only the stop.
-    @ObservationIgnored private var isPlaceUnknown = false
+    /// Whether the backend has a place with the stop. Without one its feed can also be missing now, and `place` is what the
+    /// phone knew. `nil`: not asked yet.
+    @ObservationIgnored private var hasPlace: Bool?
     @ObservationIgnored private var known: KnownDepartures?
     /// Counts the contents that were asked: only the last one is shown.
     @ObservationIgnored private var lastContent = 0
@@ -90,12 +93,16 @@ final class PlaceModel {
     func refresh() async -> Duration? {
         let query = query
         do {
-            let place = try await findPlace()
-            let board = try await backend.departures(
-                from: place.stops.map(\.id), start: nil, window: query.window, perLine: query.perLine)
+            let place = if let place, hasPlace != false { place } else { try await findPlace() }
+            var board = try await departures(from: place, query)
+            // The phone keeps its places for a week: a new timetable can have taken this one away.
+            if board.isEmpty, hasPlace == nil, case let found = try await findPlace(), found != place {
+                board = try await departures(from: found, query)
+            }
             let known = await KnownDepartures.after(self.known, board, query: query)
             try Task.checkCancellation()
             self.known = known
+            isGone = hasPlace == false && board.isEmpty
             await show()
             failure = nil
             if !known.silentFeeds.isEmpty || !known.expiredFeeds.isEmpty { await feedNames.load() }
@@ -125,12 +132,17 @@ final class PlaceModel {
         if let new { content = new }
     }
 
+    private func departures(from place: Place, _ query: Query) async throws -> DepartureBoard {
+        try await backend.departures(from: place.stops.map(\.id), start: nil, window: query.window, perLine: query.perLine)
+    }
+
+    /// As for a favourite: with a new timetable the stop can have another id.
     private func findPlace() async throws -> Place {
-        if let place, !isPlaceUnknown { return place }
-        let found = try await backend.places(holding: [stop.id]).first.flatMap(\.self)
+        let last = place ?? Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
+        let found = try await backend.places(of: [SavedStop(last)]).places.first.flatMap(\.self)
         try Task.checkCancellation()
-        isPlaceUnknown = found == nil
-        let place = found ?? Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
+        hasPlace = found != nil
+        let place = found ?? last
         if place != self.place { self.found(place) }
         return place
     }
@@ -148,4 +160,9 @@ final class PlaceModel {
     /// More than about 12 pairs of line and direction: known before the first answer, so that one request is enough.
     private var isLarge: Bool { (place?.lineCount ?? 0) > 6 }
     private var orderKey: String { isLarge ? "departures.order.large" : "departures.order.small" }
+}
+
+nonisolated extension DepartureBoard {
+    /// Nothing leaves, and no feed is missing that could say something else.
+    fileprivate var isEmpty: Bool { departures.isEmpty && silentFeeds.isEmpty && expiredFeeds.isEmpty }
 }

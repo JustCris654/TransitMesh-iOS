@@ -1,7 +1,7 @@
 import XCTest
 
-/// From a stop to a trip and back, a server that stops, and the settings, with the audit of each page. The answers are
-/// recorded.
+/// From a stop to a trip and back, a stop that is gone, a server that stops, and the settings, with the audit of each
+/// page. The answers are recorded.
 @MainActor
 final class StopAndTripTests: XCTestCase {
     override func setUp() async throws {
@@ -70,6 +70,14 @@ final class StopAndTripTests: XCTestCase {
         XCTAssertTrue(
             app.navigationBars["Piazzale Roma"].staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aggiornato '"))
                 .firstMatch.exists)
+    }
+
+    func testAStopThatIsGoneIsNotOneWithoutDepartures() throws {
+        let app = launch(page: Self.piazzaleRoma, arguments: ["-noStops"])
+        XCTAssertTrue(app.staticTexts["Questa fermata non è più negli orari"].waitForExistence(timeout: 10))
+        try audit(app, without: .contrast)
+        app.buttons["Cerca un luogo"].tap()
+        XCTAssertTrue(app.buttons["Scegli sulla mappa"].waitForExistence(timeout: 5))
     }
 
     func testSettings() throws {

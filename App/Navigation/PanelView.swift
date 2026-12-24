@@ -34,14 +34,12 @@ struct PanelView: View {
             let model = router.model(for: page) {
                 PlaceModel(place: place, backend: services.backend, feedNames: services.feedNames)
             }
-            PlaceScreen(model: model)
-                .showsOnMap(MapContent(place: place), page: page)
+            PlaceScreen(model: model).showsOnMap(MapContent(of: model), page: page)
         case .stop(let stop):
             let model = router.model(for: page) {
                 PlaceModel(stop: stop, backend: services.backend, feedNames: services.feedNames)
             }
-            PlaceScreen(model: model)
-                .showsOnMap(MapContent(place: model.place), page: page)
+            PlaceScreen(model: model).showsOnMap(MapContent(of: model), page: page)
         case .trip(let trip):
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
@@ -80,5 +78,12 @@ struct PanelView: View {
     /// One model for the list and for the journey that is open: what one learns, the other shows.
     private func journeys(of route: Route) -> JourneysModel {
         router.model(for: .journeys(route)) { JourneysModel(route: route, services: services) }
+    }
+}
+
+extension MapContent {
+    /// A stop that is gone is only the point where it was.
+    fileprivate init(of model: PlaceModel) {
+        self = model.isGone ? MapContent(point: model.place?.coordinate) : MapContent(place: model.place)
     }
 }

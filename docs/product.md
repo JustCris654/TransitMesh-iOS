@@ -73,6 +73,7 @@ A map that never goes away, and one panel with all the rest.
 - The lines are chosen from what is already loaded. Per linea loads only the next three runs of each line, so per orario asks again: until the answer comes, the list says from where on runs are missing.
 - A row: line in its colour, "verso ...", "4 min" large and "10:23" small (R 6), over 60 minutes only the clock. Live: wave symbol and the delay in words ("+3 min", "in orario"). Timetable: plain time, no symbol. Cancelled: stays in the list, struck through, with the word "Cancellata" (R 7).
 - Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato 20 s fa". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5): the time stays the last predicted one, with the words "era +3 min". Going back to the timetable would hide a late run that has still to come.
+- A stop that a new timetable has taken away says so and offers the search: "no departures" would send the traveller back tomorrow. The map keeps only the point where it was.
 - A feed that does not answer is named over the list, and its last rows stay with their age, as when the whole update fails.
 - Two service days around midnight are merged.
 

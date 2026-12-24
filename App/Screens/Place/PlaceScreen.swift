@@ -4,6 +4,7 @@ import SwiftUI
 struct PlaceScreen: View {
     @Bindable var model: PlaceModel
 
+    @Environment(Router.self) private var router
     @Environment(LocationService.self) private var location
     @Environment(\.isPanelLow) private var isPanelLow
 
@@ -85,6 +86,14 @@ struct PlaceScreen: View {
             ProgressView().frame(maxWidth: .infinity)
         } else if let gap = content.gaps.first {
             Notice(title: model.feedNames.text(gap), symbol: "exclamationmark.circle", action: model.retry)
+        } else if model.isGone {
+            Notice(
+                title: String(localized: "Questa fermata non è più negli orari"), symbol: "mappin.slash",
+                actionTitle: "Cerca un luogo"
+            ) {
+                router.path = []
+                router.isSearching = true
+            }
         } else {
             let hours = Int(content.window.components.seconds / 3600)
             let showMore: (() -> Void)? = model.canShowMore ? { model.showMore() } : nil
