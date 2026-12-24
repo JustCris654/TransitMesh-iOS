@@ -41,7 +41,7 @@ final class JourneyModel {
     private(set) var journey: Journey
     private(set) var paths: [MapPath]
     /// Of the vehicles of the rides that are still to end, when their feeds say where they are.
-    private(set) var motions: [RunID: VehicleMotion] = [:]
+    private(set) var motions: [Ride.ID: VehicleMotion] = [:]
     private(set) var failure: BackendError?
     /// `nil` for a journey without rides: nothing in it gets old.
     private(set) var receivedAt: Date?
@@ -148,16 +148,16 @@ final class JourneyModel {
 
     var vehicles: [MapVehicle] {
         journey.legs.compactMap { leg in
-            leg.ride.flatMap { ride in motions[ride.run].map { MapVehicle(line: ride.line, motion: $0) } }
+            leg.ride.flatMap { ride in motions[ride.id].map { MapVehicle(line: ride.line, motion: $0) } }
         }
     }
 
     /// Those that come to the stop of the traveller too.
     private func follow() async {
-        var new: [RunID: VehicleMotion] = [:]
+        var new: [Ride.ID: VehicleMotion] = [:]
         for (index, leg) in journey.legs.enumerated() {
             guard let ride = leg.ride, ride.refusal == nil, !journey.isBehind(index, at: now) else { continue }
-            new[ride.run] = await leg.motion(after: motions[ride.run], at: .now)
+            new[ride.id] = await leg.motion(after: motions[ride.id], at: .now)
         }
         new = new.filter { !$0.value.isLost(at: now) }
         if new != motions { motions = new }
@@ -216,7 +216,7 @@ final class JourneyModel {
         legOnMap = leg
         rowToShow = leg.map { .leg($0) } ?? before.row ?? .summary
         // The vehicle can still be on its way to the stop.
-        let vehicle = leg.flatMap { journey.legs[$0].ride }.flatMap { motions[$0.run]?.place.coordinate }
+        let vehicle = leg.flatMap { journey.legs[$0].ride }.flatMap { motions[$0.id]?.place.coordinate }
         let points = leg.map { paths[$0].points } ?? paths.flatMap(\.points)
         if let area = Area(around: points + [vehicle].compactMap(\.self)) { map.show(area) }
         if leg == nil { router.height = before.height } else if router.height == .full { router.height = .half }

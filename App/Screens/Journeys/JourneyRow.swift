@@ -190,7 +190,7 @@ nonisolated extension Journey {
     /// Why it cannot be made any more. `name`: how to call the line, by its number alone where there is little room.
     func obstacleText(_ name: KeyPath<Line, String> = \.spokenName) -> String? {
         obstacle.flatMap { obstacle in
-            legs[obstacle.ride].ride.map { obstacle.text(line: $0.line[keyPath: name], isFirst: rides.first?.run == $0.run) }
+            legs[obstacle.ride].ride.map { obstacle.text(line: $0.line[keyPath: name], isFirst: rides.first?.id == $0.id) }
         }
     }
 

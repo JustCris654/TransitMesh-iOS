@@ -11,7 +11,7 @@ nonisolated struct JourneyWarning: Hashable {
 
     /// The same news while its times change.
     struct Topic: Hashable {
-        var run: RunID
+        var ride: Ride.ID
         var title: String
     }
 
@@ -30,14 +30,14 @@ nonisolated extension Journey {
             let stop = obstacle.reason == .endSkipped ? leg.to : leg.from
             warnings.append(
                 JourneyWarning(
-                    kind: .broken(ride: obstacle.ride), topic: .init(run: ride.run, title: text),
+                    kind: .broken(ride: obstacle.ride), topic: .init(ride: ride.id, title: text),
                     detail: String(localized: "Il viaggio si interrompe a \(stop.name).")))
         }
         for leg in legs where leg.departure.best.instant > now {
             guard let ride = leg.ride, let platform = leg.from.newPlatform else { continue }
             warnings.append(
                 JourneyWarning(
-                    kind: .newPlatform, topic: .init(run: ride.run, title: platform.text(of: ride.line)),
+                    kind: .newPlatform, topic: .init(ride: ride.id, title: platform.text(of: ride.line)),
                     detail: String(localized: "\(ride.line.spokenName) delle \(leg.departure.best.clock)")))
         }
         return warnings

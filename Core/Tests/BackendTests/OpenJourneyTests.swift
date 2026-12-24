@@ -120,6 +120,23 @@ extension Transitmesh_V1_RideUpdate {
     #expect(server.methods.count == 1 && planned.updated(with: news).changes[0].verdict == .tight)
 }
 
+/// A boat that goes round an island: left at one stop, and taken again at a later one. An answer for each of the two rides.
+@Test func oneRunForTwoRides() async throws {
+    var planned = try await openJourney()
+    let run = try #require(planned.legs[1].ride).run
+    var again = try #require(planned.legs[3].ride)
+    (again.run, again.board, again.alight) = (run, again.board + 100, again.alight + 100)
+    planned.legs[3].kind = .ride(again)
+    let live = try await planned.updated(at: planned.departure.instant - 300) {
+        try $0.rides[0].delay(by: 60)
+        try $0.rides[1].delay(by: 120)
+        $0.rides[1].change = .with { ($0.spareS, $0.verdict) = (Int32(planned.changes[0].spare + 60), .tight) }
+    }
+    #expect(live.legs[1].departure.delayMinutes == 1 && live.legs[3].departure.delayMinutes == 2 && live.obstacle == nil)
+    #expect(live.legs[1].departure.best.instant == planned.legs[1].departure.best.instant + 60)
+    #expect(live.legs[3].ride?.isTightChange == true && live.legs[1].ride?.isTightChange == false)
+}
+
 @Test func liveTimesOfAnOpenJourney() async throws {
     let planned = try await openJourney()
     let spare = planned.changes[0].spare

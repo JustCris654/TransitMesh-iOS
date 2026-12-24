@@ -230,7 +230,7 @@ private struct RideRow: View {
                     if let name = ride.line.operatorName { Text(name).foregroundStyle(.quiet) }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
                     if let age = age() { Text(age) }
-                    if let motion = model.motions[ride.run] {
+                    if let motion = model.motions[ride.id] {
                         Text(whereabouts(of: motion))
                         VehicleAge(motion: motion)
                     }
@@ -321,7 +321,7 @@ private struct RideRow: View {
             ?? String(localized: "da orario")
         let moment = leg.departure.best.moment(from: model.now, after: isStart ? nil : journey.departure, isSpoken: true)
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
-        let motion = model.motions[ride.run]
+        let motion = model.motions[ride.id]
         return [
             ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age(isSpoken: true),
             motion.map(whereabouts), motion?.age(at: model.now, isSpoken: true),

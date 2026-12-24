@@ -287,7 +287,14 @@ public struct LegEnd: Hashable, Codable, Sendable {
     }
 }
 
-public struct Ride: Hashable, Codable, Sendable {
+public struct Ride: Hashable, Codable, Sendable, Identifiable {
+    /// The run alone does not tell the rides of a journey apart: a boat that goes round an island can be left, and taken
+    /// again where it comes by later.
+    public struct ID: Hashable, Sendable {
+        let run: RunID
+        let board: Int
+    }
+
     public struct Pass: Hashable, Codable, Sendable {
         public var stop: Stop
         public var arrival: ServiceTime
@@ -355,6 +362,8 @@ public struct Ride: Hashable, Codable, Sendable {
     package var isTightChange: Bool
     /// As the backend gave them: see `Journey.alternatives(forRideAt:at:)`.
     package var alternatives: [Alternative]
+
+    public var id: ID { ID(run: run, board: board) }
 
     public init(
         run: RunID, line: Line, headsign: String?, trainNumber: String?, state: State, knownAt: Date, board: Int, alight: Int,

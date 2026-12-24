@@ -8,10 +8,10 @@ public struct JourneyNews: Hashable, Sendable {
         case unanswered
     }
 
-    package var rides: [RunID: Answer]
+    package var rides: [Ride.ID: Answer]
     public var askedAt: Date
 
-    package init(rides: [RunID: Answer], askedAt: Date) {
+    package init(rides: [Ride.ID: Answer], askedAt: Date) {
         self.rides = rides
         self.askedAt = askedAt
     }
@@ -86,7 +86,7 @@ extension Journey {
         let now = news.askedAt
         var journey = self
         for index in rides {
-            guard let run = legs[index].ride?.run, let answer = news.rides[run] else { continue }
+            guard let ride = legs[index].ride, let answer = news.rides[ride.id] else { continue }
             journey.legs[index].take(answer, at: now)
         }
         // Who has left keeps the way to the first stop, and waits there for a late vehicle. A journey that starts at the stop
@@ -95,7 +95,7 @@ extension Journey {
         journey.fitWalks(leaving: hasLeft(at: now) && !startsAtStop ? start : max(start, journey.latestDeparture))
         for change in journey.changes {
             // Else it was said of other times: those of the timetable, when the last live ones are kept.
-            guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run],
+            guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.id],
                 let said = update.change, abs(said.spare - change.spare) < 1
             else { continue }
             ride.isTightChange = said.isTight
