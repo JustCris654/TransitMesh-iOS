@@ -73,7 +73,7 @@ extension RideNews {
             alerts: kept(wire.alerts, Alert.init),
             change: wire.hasChange
                 ? Change(spare: TimeInterval(wire.change.spareS), isTight: wire.change.verdict == .tight) : nil,
-            alternatives: kept(wire.alternatives, Ride.Alternative.init))
+            alternatives: kept(wire.alternatives) { try Ride.Alternative($0, knownAt: now) })
     }
 }
 

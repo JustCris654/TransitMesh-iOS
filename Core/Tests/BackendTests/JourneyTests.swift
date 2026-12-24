@@ -51,7 +51,7 @@ import Testing
         for change in journey.changes {
             #expect(change.spare >= 60 && change.walking == journey.legs[change.ride - 1].duration)
             let next = journey.next(insteadOfRideAt: change.ride, at: now)
-            #expect(next.map { $0.departure > journey.legs[change.ride].departure.best } ?? true)
+            #expect(next.map { $0.departure.best > journey.legs[change.ride].departure.best } ?? true)
         }
         #expect(journey.legs.first?.from.kind == .requested)
         #expect(journey.legs.last?.to.kind == .requested)
@@ -74,7 +74,7 @@ import Testing
     #expect(rides.contains { $0.1.state == .live && $0.0.departure.delayMinutes == 3 })
     #expect(rides.contains { !$0.1.passes.isEmpty })
     let alternative = try #require(rides.flatMap(\.1.alternatives).first)
-    #expect(alternative.departure < alternative.arrival)
+    #expect(alternative.departure.best < alternative.arrival.best)
     #expect(
         rides.flatMap(\.1.alternatives).map(\.keepsConnections)
             == recording.itineraries.flatMap(\.legs).flatMap(\.alternatives).map(\.keepsConnections))

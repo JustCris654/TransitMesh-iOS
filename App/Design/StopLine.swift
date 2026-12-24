@@ -95,7 +95,8 @@ struct StopTime: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) { parts }
+            // A stack that gets just the width it needs shares it out badly, and cuts the clock.
+            HStack(alignment: .firstTextBaseline, spacing: 10) { parts }.fixedSize()
             VStack(alignment: .leading, spacing: 2) { parts }
         }
         .monospacedDigit()

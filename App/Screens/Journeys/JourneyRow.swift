@@ -204,12 +204,21 @@ nonisolated extension Journey {
 
 nonisolated extension Ride {
     /// `nil` for a time of the timetable.
-    func delay(of time: RunTime, now: Date) -> Delay? {
+    func delay(of time: RunTime, now: Date) -> Delay? { Delay(time, state: state, knownAt: knownAt, now: now) }
+}
+
+nonisolated extension Ride.Alternative {
+    /// Of its departure. `nil` for one of the timetable.
+    func delay(at now: Date) -> Delay? { Delay(departure, state: state, knownAt: knownAt, now: now) }
+}
+
+nonisolated extension Delay {
+    fileprivate init?(_ time: RunTime, state: Ride.State, knownAt: Date, now: Date) {
         switch state {
-        case .live: Delay(time, state: .live, seenAt: knownAt, now: now)
+        case .live: self.init(time, state: .live, seenAt: knownAt, now: now)
         // Its feed does not answer any more: the last prediction, but nobody confirms it.
-        case .unanswered(wasLive: true): Delay(time, state: .live, seenAt: .distantPast, now: now)
-        case .timetable, .canceled, .unknown, .unanswered: nil
+        case .unanswered(wasLive: true): self.init(time, state: .live, seenAt: .distantPast, now: now)
+        case .timetable, .canceled, .unknown, .unanswered: return nil
         }
     }
 }

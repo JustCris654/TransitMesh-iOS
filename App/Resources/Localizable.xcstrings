@@ -503,16 +503,6 @@
     "Dopo questo: %@" : {
 
     },
-    "Dopo questo: %@, arrivi %@" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Dopo questo: %1$@, arrivi %2$@"
-          }
-        }
-      }
-    },
     "Dove abiti?" : {
 
     },

@@ -121,9 +121,11 @@ extension Journey {
         let isAsked = before == ride.alternativesAfter
         let ready = before != nil && isAsked ? .distantPast : canBeAtStop(of: index, leaving: now)
         let next = rides.first { $0 > index }
-        return ride.alternatives.filter { $0.departure.instant > now && $0.departure.instant >= ready }.map {
+        return ride.alternatives.filter {
+            $0.state != .canceled && $0.departure.best.instant > now && $0.departure.best.instant >= ready
+        }.map {
             var alternative = $0
-            let end = alternative.arrival.instant + alternative.walkAfter
+            let end = alternative.end.instant
             let isInTime = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
             alternative.keepsConnections = alternative.keepsConnections && isAsked && isInTime
             return alternative
@@ -137,8 +139,8 @@ extension Journey {
     /// next stop: a slow one can leave before it.
     public func next(insteadOfRideAt index: Int, at now: Date) -> Ride.Alternative? {
         let isRefused = legs[index].ride?.refusal != nil
-        return alternatives(forRideAt: index, at: now).filter { isRefused || $0.departure > departure(of: index) }
-            .min { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter }
+        return alternatives(forRideAt: index, at: now).filter { isRefused || $0.departure.best > departure(of: index) }
+            .min { $0.end < $1.end }
     }
 
     /// When the traveller arrives with `alternative` instead of the ride at `index` of `legs`: what a missed ride costs.
@@ -146,20 +148,27 @@ extension Journey {
     /// Each ride after it that leaves too early gives way to the first departure that is known for it, with a minute for the
     /// change: with less the server offers none. `nil` when there is no departure: only a search can tell.
     public func arrival(with alternative: Ride.Alternative, insteadOfRideAt index: Int) -> ServiceTime? {
-        var end = ServiceTime(
-            instant: alternative.arrival.instant + alternative.walkAfter, offset: alternative.arrival.offset)
+        var end = alternative.end
         for next in rides where next > index {
             guard let ride = legs[next].ride else { continue }
             if ride.refusal == nil, departure(of: next).instant >= end.instant {
                 end = legs[(rides.first { $0 > next } ?? legs.count) - 1].arrival.best
             } else {
-                let later = ride.alternatives.filter { $0.departure.instant >= end.instant + 60 }
-                guard let first = later.min(by: { $0.arrival.instant + $0.walkAfter < $1.arrival.instant + $1.walkAfter })
-                else { return nil }
-                end = ServiceTime(instant: first.arrival.instant + first.walkAfter, offset: first.arrival.offset)
+                let later = ride.alternatives.filter {
+                    $0.state != .canceled && $0.departure.best.instant >= end.instant + 60
+                }
+                guard let first = later.min(by: { $0.end < $1.end }) else { return nil }
+                end = first.end
             }
         }
         return end
+    }
+}
+
+extension Ride.Alternative {
+    /// When the traveller is at the stop of the next ride, or at the destination.
+    fileprivate var end: ServiceTime {
+        ServiceTime(instant: arrival.best.instant + walkAfter, offset: arrival.best.offset)
     }
 }
 

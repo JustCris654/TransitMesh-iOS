@@ -23,15 +23,18 @@ struct OtherDepartureRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     FlowLayout(spacing: 8) {
                         LineBadge(line: other.line)
-                        if let day = other.departure.day(from: model.now) { Text(day).font(.footnote) }
-                        Text(other.departure.clock).fontWeight(.semibold)
+                        if let day = other.departure.best.day(from: model.now) { Text(day).font(.footnote) }
+                        StopTime(
+                            clock: other.departure.best.clock, delay: delay, isLive: delay?.isOld == false, isBold: true,
+                            isCanceled: false)
                         if let number = other.trainNumber { Text(number).font(.footnote) }
                     }
                     .monospacedDigit()
                     // A clock that is broken in two is read as another number.
                     .lineLimit(1)
                     Group {
-                        if let place = place() { Text(place) }
+                        if let direction = other.direction, other.headsign != leg.ride?.headsign { Text(direction) }
+                        if other.from.name != leg.from.name { Text("da \(other.from.name)") }
                         Text(cost()).monospacedDigit()
                         if case .failed(other.run, let failure) = model.choice {
                             Text(failure.title).foregroundStyle(.canceled)
@@ -59,22 +62,14 @@ struct OtherDepartureRow: View {
     }
 
     private var leg: Leg { journey.legs[ride] }
-
-    /// What is not as in the ride: another direction, that the spoken name has already, another stop.
-    private func place(isSpoken: Bool = false) -> String? {
-        let parts = [
-            isSpoken || other.headsign == leg.ride?.headsign ? nil : other.direction,
-            other.from.name == leg.from.name ? nil : String(localized: "da \(other.from.name)"),
-        ].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
-    }
+    private var delay: Delay? { other.delay(at: model.now) }
 
     /// "Perdi la coincidenza, arrivi alle 11:49, 14 min dopo".
     private func cost(isSpoken: Bool = false) -> String {
         let isLast = journey.legs[(ride + 1)...].allSatisfy { $0.ride == nil }
         var parts = other.keepsConnections || isLast ? [] : [String(localized: "perdi la coincidenza")]
         if let arrival = journey.arrival(with: other, insteadOfRideAt: ride) {
-            let moment = arrival.moment(from: model.now, after: other.departure, isSpoken: isSpoken)
+            let moment = arrival.moment(from: model.now, after: other.departure.best, isSpoken: isSpoken)
             parts.append(String(localized: "arrivi \(moment)"))
             // Without an arrival of the journey there is nothing to compare it with.
             let later = journey.arrival.map { arrival.minutes(from: $0) } ?? 0
@@ -92,8 +87,9 @@ struct OtherDepartureRow: View {
         var failure: String?
         if case .failed(other.run, let reason) = model.choice { failure = reason.title }
         return [
-            other.name, other.departure.moment(from: model.now, isSpoken: true), place(isSpoken: true), cost(isSpoken: true),
-            failure,
+            other.name, other.departure.best.moment(from: model.now, isSpoken: true),
+            delay?.spoken ?? String(localized: "da orario"),
+            other.from.name == leg.from.name ? nil : String(localized: "da \(other.from.name)"), cost(isSpoken: true), failure,
         ].compactMap(\.self).joined(separator: ", ")
     }
 }

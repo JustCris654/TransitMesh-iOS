@@ -75,18 +75,23 @@ extension Leg {
                 .ride(try Ride(wire, receivedAt: receivedAt))
             }
 
-        func time(_ best: String, scheduled: String) throws -> RunTime {
-            let best = try ServiceTime(rfc3339: best)
-            // Without real-time data the backend leaves out the time of the timetable: it is the same.
-            let same = if case .ride(let ride) = kind { ride.state == .timetable } else { false }
-            return RunTime(best: best, scheduled: try scheduled.orNil.map(ServiceTime.init(rfc3339:)) ?? (same ? best : nil))
-        }
+        let state: Ride.State? = if case .ride(let ride) = kind { ride.state } else { nil }
         guard wire.hasFrom, wire.hasTo else { throw BackendError.broken("leg without ends") }
         self.init(
             kind: kind, from: try LegEnd(wire.from, system: fromSystem), to: try LegEnd(wire.to, system: toSystem),
-            departure: try time(wire.departure, scheduled: wire.scheduledDeparture),
-            arrival: try time(wire.arrival, scheduled: wire.scheduledArrival), distance: Int(wire.distanceM),
+            departure: try RunTime(wire.departure, scheduled: wire.scheduledDeparture, state),
+            arrival: try RunTime(wire.arrival, scheduled: wire.scheduledArrival, state), distance: Int(wire.distanceM),
             path: [Coordinate](polyline: wire.geometry.points))
+    }
+}
+
+extension RunTime {
+    /// Of a ride with this `state`, `nil` for a walk. Without real-time data the backend leaves out the time of the
+    /// timetable: it is the same.
+    fileprivate init(_ best: String, scheduled: String, _ state: Ride.State?) throws {
+        let best = try ServiceTime(rfc3339: best)
+        self.init(
+            best: best, scheduled: try scheduled.orNil.map(ServiceTime.init(rfc3339:)) ?? (state == .timetable ? best : nil))
     }
 }
 
@@ -176,7 +181,7 @@ extension Ride {
             trainNumber: wire.tripShortName.orNil, state: State(RunState(wire.realtimeState)), knownAt: receivedAt,
             board: Int(wire.fromIndex), alight: Int(wire.toIndex),
             passes: try wire.intermediateStops.map { try Pass($0, feed: wire.feedID) }, alerts: kept(wire.alerts, Alert.init),
-            isTightChange: wire.tightChange, alternatives: kept(wire.alternatives, Alternative.init))
+            isTightChange: wire.tightChange, alternatives: kept(wire.alternatives) { try Alternative($0, knownAt: receivedAt) })
     }
 }
 
@@ -192,14 +197,16 @@ extension Ride.Pass {
 }
 
 extension Ride.Alternative {
-    init(_ wire: Transitmesh_V1_LegAlternative) throws {
+    init(_ wire: Transitmesh_V1_LegAlternative, knownAt: Date) throws {
         guard wire.hasRoute, wire.hasFrom, wire.hasTo else { throw BackendError.broken("alternative without route or ends") }
+        let state = Ride.State(RunState(wire.realtimeState))
         self.init(
             run: RunID(
                 feed: wire.route.feedID, trip: wire.tripID, serviceDate: try required(wire.serviceDate.orNil, "service date")),
             line: try Line(wire.route), headsign: wire.headsign.destination, trainNumber: wire.tripShortName.orNil,
             from: try LegEnd(wire.from, system: nil), to: try LegEnd(wire.to, system: nil),
-            departure: try ServiceTime(rfc3339: wire.departure), arrival: try ServiceTime(rfc3339: wire.arrival),
+            departure: try RunTime(wire.departure, scheduled: wire.scheduledDeparture, state),
+            arrival: try RunTime(wire.arrival, scheduled: wire.scheduledArrival, state), state: state, knownAt: knownAt,
             board: Int(wire.fromIndex), alight: Int(wire.toIndex),
             walkAfter: TimeInterval(try required(wire.hasWalkAfterS ? wire.walkAfterS : nil, "walk after")),
             keepsConnections: wire.keepsConnections)

@@ -427,7 +427,8 @@ nonisolated extension Journey.Change {
         }
         let minutes = journey.minutes(of: self).all
         switch verdict {
-        case .tight: return [String(localized: "Cambio stretto: \(text(minutes))")] + next(in: journey, now: now)
+        case .tight:
+            return [String(localized: "Cambio stretto: \(text(minutes))")] + next(in: journey, now: now, isSpoken: isSpoken)
         case .lost:
             let late = max(1, Int((-spare / 60).rounded(.up)))
             return [String(localized: "Coincidenza persa: arrivi \(text(late)) dopo la partenza")]
@@ -441,14 +442,21 @@ nonisolated extension Journey.Change {
         }
     }
 
-    /// "Dopo questo: 10:42, arrivi alle 11:20".
-    private func next(in journey: Journey, now: Date) -> [String] {
+    /// "Dopo questo: 10:42 (+3 min), arrivi alle 11:20".
+    private func next(in journey: Journey, now: Date, isSpoken: Bool) -> [String] {
         guard let next = journey.next(insteadOfRideAt: ride, at: now) else { return [] }
-        let time = [next.departure.day(from: now), next.departure.clock].compactMap(\.self).joined(separator: " ")
+        let (departure, delay) = (next.departure.best, next.delay(at: now))
+        let time =
+            isSpoken
+            ? "\(departure.moment(from: now, isSpoken: true)), \(delay?.spoken ?? String(localized: "da orario"))"
+            : [departure.day(from: now), departure.clock, delay.map { "(\($0.text))" }].compactMap(\.self)
+                .joined(separator: " ")
         return [
-            journey.arrival(with: next, insteadOfRideAt: ride)
-                .map { String(localized: "Dopo questo: \(time), arrivi \($0.moment(from: now, after: next.departure))") }
-                ?? String(localized: "Dopo questo: \(time)")
+            [
+                String(localized: "Dopo questo: \(time)"),
+                journey.arrival(with: next, insteadOfRideAt: ride)
+                    .map { String(localized: "arrivi \($0.moment(from: now, after: departure, isSpoken: isSpoken))") },
+            ].compactMap(\.self).joined(separator: ", ")
         ]
     }
 }

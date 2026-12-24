@@ -376,8 +376,11 @@ public struct Ride: Hashable, Codable, Sendable {
         public var trainNumber: String?
         public var from: LegEnd
         public var to: LegEnd
-        public var departure: ServiceTime
-        public var arrival: ServiceTime
+        public var departure: RunTime
+        public var arrival: RunTime
+        public var state: State
+        /// When the times were last confirmed: others than those of the ride, which is asked for more often.
+        public var knownAt: Date
         /// Positions of `from` and `to` in `Trip.calls`.
         public var board: Int
         public var alight: Int
@@ -387,8 +390,9 @@ public struct Ride: Hashable, Codable, Sendable {
         public var keepsConnections: Bool
 
         public init(
-            run: RunID, line: Line, headsign: String?, trainNumber: String?, from: LegEnd, to: LegEnd, departure: ServiceTime,
-            arrival: ServiceTime, board: Int, alight: Int, walkAfter: TimeInterval, keepsConnections: Bool
+            run: RunID, line: Line, headsign: String?, trainNumber: String?, from: LegEnd, to: LegEnd, departure: RunTime,
+            arrival: RunTime, state: State, knownAt: Date, board: Int, alight: Int, walkAfter: TimeInterval,
+            keepsConnections: Bool
         ) {
             self.run = run
             self.line = line
@@ -398,6 +402,8 @@ public struct Ride: Hashable, Codable, Sendable {
             self.to = to
             self.departure = departure
             self.arrival = arrival
+            self.state = state
+            self.knownAt = knownAt
             self.board = board
             self.alight = alight
             self.walkAfter = walkAfter

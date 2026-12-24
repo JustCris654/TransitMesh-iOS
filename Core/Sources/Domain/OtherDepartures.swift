@@ -16,7 +16,8 @@ extension Journey {
         let start = legs[..<index].lastIndex { $0.ride != nil }.map { $0 + 1 } ?? 0
         let end = legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count
 
-        var ride = Ride(alternative, of: trip)
+        var leg = Leg(alternative, of: trip, at: now)
+        guard var ride = leg.ride else { return nil }
         ride.alternativesAfter = old.alternativesAfter
         ride.alternatives = old.alternatives.filter { $0.run != alternative.run }
         if problem(ofRideAt: index) == nil {
@@ -24,16 +25,12 @@ extension Journey {
             ride.alternatives.append(
                 Ride.Alternative(
                     run: old.run, line: old.line, headsign: old.headsign, trainNumber: old.trainNumber, from: legs[index].from,
-                    to: legs[index].to, departure: legs[index].departure.best, arrival: legs[index].arrival.best,
-                    board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
+                    to: legs[index].to, departure: legs[index].departure, arrival: legs[index].arrival, state: old.state,
+                    knownAt: old.knownAt, board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
                     keepsConnections: end == legs.count || problem(ofRideAt: end) == nil))
-            ride.alternatives.sort { $0.departure < $1.departure }
+            ride.alternatives.sort { $0.departure.best < $1.departure.best }
         }
-        let path = trip.path(from: alternative.board, to: alternative.alight)
-        let leg = Leg(
-            kind: .ride(ride), from: alternative.from, to: alternative.to, departure: trip.calls[alternative.board].departure,
-            arrival: trip.calls[alternative.alight].arrival,
-            distance: Int(zip(path, path.dropFirst()).map { $0.distance(to: $1) }.reduce(0, +)), path: path)
+        leg.kind = .ride(ride)
 
         var journey = self
         let (before, after) = (way(start..<index, to: alternative), way(index + 1..<end, from: alternative))
@@ -54,7 +51,7 @@ extension Journey {
     ) -> JourneyRequest {
         var search = request
         // Some minutes more, because the search walks from the middle of the station to the platform.
-        let catching = alternative.map { $0.departure.instant - 300 }
+        let catching = alternative.map { $0.departure.best.instant - 300 }
         if index != rides.first || hasLeft(at: now) {
             let ready = readyAt(index).instant
             search.origin = legs[index].from.coordinate
@@ -76,14 +73,14 @@ extension Journey {
         guard new.kind != old.kind else { return way }
         let last = range.lowerBound > 0 ? legs[range.lowerBound - 1] : nil
         if last?.to.kind == new.kind { return [] }
-        var walk = way.last?.mode == .walk ? way.removeLast() : Leg(standingAt: old, alternative.departure)
+        var walk = way.last?.mode == .walk ? way.removeLast() : Leg(standingAt: old, alternative.departure.best)
         walk.extend(to: new)
         if let last, let ride = legs[range.upperBound].ride, alternative.keepsConnections,
             ride.alternatives.contains(alternative), ride.alternativesAfter == last.arrival.best.instant
         {
             // How long the walk takes is not in the data, but the backend says that it fits, with a minute to change. That
             // holds for the arrival that it was said for: a later one makes the change shorter, not the walk.
-            let known = alternative.departure.instant.timeIntervalSince(last.arrival.best.instant) - 60
+            let known = alternative.departure.best.instant.timeIntervalSince(last.arrival.best.instant) - 60
             walk.arrival.best.instant = min(walk.arrival.best.instant, walk.departure.best.instant + max(0, known))
         }
         return way + [walk]
@@ -95,7 +92,7 @@ extension Journey {
         let (old, new) = (legs[range.lowerBound - 1].to, alternative.to)
         guard new.kind != old.kind else { return way }
         if range.upperBound < legs.count, legs[range.upperBound].from.kind == new.kind { return [] }
-        var walk = way.first?.mode == .walk ? way.removeFirst() : Leg(standingAt: old, alternative.arrival)
+        var walk = way.first?.mode == .walk ? way.removeFirst() : Leg(standingAt: old, alternative.arrival.best)
         walk.extend(from: new)
         let rest = way.map(\.duration).reduce(0, +)
         walk.arrival.best.instant = walk.departure.best.instant + max(0, alternative.walkAfter - rest)
@@ -103,21 +100,34 @@ extension Journey {
     }
 }
 
-extension Ride {
-    /// Without other departures.
-    fileprivate init(_ alternative: Alternative, of trip: Trip) {
+extension Leg {
+    /// The ride of `alternative`, without other departures. With the times of its trip, but for live ones that the feed has
+    /// dropped a moment ago: as in an open journey, they count more than the timetable for two minutes.
+    fileprivate init(_ alternative: Ride.Alternative, of trip: Trip, at now: Date) {
+        let calls = trip.calls[alternative.board...alternative.alight]
         let (first, last) = (trip.calls[alternative.board], trip.calls[alternative.alight])
-        let isLive = first.state.isLive || last.state.isLive
-        self.init(
+        // Also when only a stop between the two has a prediction, as for the backend.
+        let isLive = calls.contains { $0.state.isLive }
+        let isDropped =
+            !isLive && trip.state != .canceled && alternative.state == .live
+            && now.timeIntervalSince(alternative.knownAt) <= RunState.liveLimit
+        var ride = Ride(
             run: trip.run, line: alternative.line, headsign: alternative.headsign, trainNumber: alternative.trainNumber,
-            state: trip.state == .canceled ? .canceled : isLive ? .live : .timetable, knownAt: trip.receivedAt,
-            board: alternative.board, alight: alternative.alight,
-            passes: trip.calls[alternative.board + 1..<alternative.alight].map {
-                Pass(stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: $0.state == .canceled)
+            state: trip.state == .canceled ? .canceled : isLive || isDropped ? .live : .timetable,
+            knownAt: isDropped ? alternative.knownAt : trip.receivedAt, board: alternative.board, alight: alternative.alight,
+            passes: calls.dropFirst().dropLast().map {
+                Ride.Pass(
+                    stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: $0.state == .canceled)
             },
             alerts: trip.alerts, isTightChange: false, alternatives: [])
-        skipsStart = first.state == .canceled
-        skipsEnd = last.state == .canceled
+        ride.skipsStart = first.state == .canceled
+        ride.skipsEnd = last.state == .canceled
+        let path = trip.path(from: alternative.board, to: alternative.alight)
+        self.init(
+            kind: .ride(ride), from: alternative.from, to: alternative.to,
+            departure: isDropped ? alternative.departure : first.departure,
+            arrival: isDropped ? alternative.arrival : last.arrival,
+            distance: Int(zip(path, path.dropFirst()).map { $0.distance(to: $1) }.reduce(0, +)), path: path)
     }
 }
 

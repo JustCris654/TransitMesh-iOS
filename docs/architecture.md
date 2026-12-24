@@ -62,6 +62,10 @@ What an open journey says depends on when a vehicle left a stop. Feeds drop the 
 
 Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: of 227 stops that 20 vehicles passed in a night in Rome and Venice, 217 were passed less than that before or after the time that the app knows, by the positions of the vehicles. A third of the time that a prediction looked ahead comes on top, when no answer has confirmed it since: 19 of 20 were better than that. A stop that nobody has ever predicted, of a run that is live, is always in doubt.
 
+### Another departure
+
+`Ride.Alternative` tells its times as a ride does: `RunTime`, `Ride.State` and when they were confirmed, which is not the moment of the ride, because the other departures are asked for only while they are on the screen. `Journey.taking` puts it in the place of a ride with the times of its trip (`GetTrip`). When the feed has dropped the run since, the live times that the traveller has seen count for two minutes, as in an open journey.
+
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
