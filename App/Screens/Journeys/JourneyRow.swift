@@ -53,7 +53,14 @@ nonisolated struct JourneySummary: Hashable {
             return End(day: own == day ? nil : own, clock: arrival.clock)
         }
         duration = journey.minutes.map { Texts.duration(.seconds($0 * 60)) }
-        steps = journey.legs.compactMap(Step.init)
+        steps = journey.legs.compactMap(Step.init).reduce(into: []) { steps, step in
+            // One walk after another: to a stop, and from there to the stop of another departure.
+            if case .walk(let before) = steps.last, case .walk(let minutes) = step {
+                steps[steps.count - 1] = .walk(minutes: before + minutes)
+            } else {
+                steps.append(step)
+            }
+        }
         facts = journey.facts
         self.label = label?.text
         states = journey.states(hasLeft: hasLeft, now: now)

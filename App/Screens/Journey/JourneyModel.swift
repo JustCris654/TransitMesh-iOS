@@ -299,9 +299,10 @@ final class JourneyModel {
 }
 
 nonisolated extension Journey {
-    /// The change that a walk is a part of: from one ride to the next, without a shared vehicle in between.
+    /// The change that begins with a walk: from one ride to the next, without a shared vehicle in between.
     func change(at walk: Int) -> Change? {
-        walk > 0 && legs[walk - 1].ride != nil ? change(before: walk + 1) : nil
+        guard walk > 0, legs[walk - 1].ride != nil else { return nil }
+        return legs[walk...].firstIndex { $0.mode != .walk }.flatMap(change(before:))
     }
 
     func change(before ride: Int) -> Change? { changes.first { $0.ride == ride } }

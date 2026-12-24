@@ -58,12 +58,13 @@ nonisolated extension Journey {
             lines.append("\(time.clock) \(place)")
         }
         add(departure, start)
-        for leg in legs {
+        for (index, leg) in legs.enumerated() {
             let vehicle: String
             switch leg.kind {
             case .walk:
                 if leg.minutes > 0 {
-                    lines.append(String(localized: "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi"))
+                    let walk = String(localized: "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi")
+                    lines.append([walk, self.start(ofWalk: index)].compactMap(\.self).joined(separator: " "))
                 }
                 continue
             case .ride(let ride): vehicle = ride.name
@@ -79,6 +80,11 @@ nonisolated extension Journey {
             lines += ["", String(localized: "Orari delle \(ServiceTime(instant: knownAt, offset: departure.offset).clock)")]
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// "da Ferrovia "E"", for a walk that follows another one: nothing else names the stop between the two.
+    func start(ofWalk index: Int) -> String? {
+        index > 0 && legs[index - 1].mode == .walk ? String(localized: "da \(legs[index].from.name)") : nil
     }
 }
 

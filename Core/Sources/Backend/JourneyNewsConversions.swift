@@ -10,14 +10,16 @@ extension Journey {
         .with {
             $0.rides = left.compactMap { index in
                 guard let ride = legs[index].ride else { return nil }
-                let walks = legs[(index + 1)...].prefix { $0.ride == nil }
+                // Before the next ride, or the end.
+                let last = (legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count) - 1
+                let walk = legs[last].arrival.best.instant.timeIntervalSince(legs[index].arrival.best.instant)
                 return .with {
                     $0.feedID = ride.run.feed
                     $0.tripID = ride.run.trip
                     $0.serviceDate = ride.run.serviceDate
                     $0.fromIndex = UInt32(clamping: ride.board)
                     $0.toIndex = UInt32(clamping: ride.alight)
-                    $0.walkAfterS = UInt32(clamping: Int(walks.map(\.duration).reduce(0, +)))
+                    $0.walkAfterS = UInt32(clamping: Int(walk.rounded()))
                     if case .stop(let stop) = legs[index].from.kind { $0.fromStopID = stop.stop }
                     if case .stop(let stop) = legs[index].to.kind { $0.toStopID = stop.stop }
                 }

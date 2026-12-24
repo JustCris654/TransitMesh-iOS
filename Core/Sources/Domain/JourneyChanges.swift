@@ -18,7 +18,8 @@ extension Journey {
         public var ride: Int
         /// Seconds from the arrival of one ride to the departure of the other. Negative when that leaves first.
         public var available: TimeInterval
-        /// Seconds on foot, a part of those available.
+        /// Seconds to the stop of the other ride, a part of those available: on foot, and before that at another stop where
+        /// the traveller has waited.
         public var walking: TimeInterval
         /// `nil` when one of the two rides cannot be taken: see `obstacle`.
         public var verdict: Verdict?
@@ -47,8 +48,9 @@ extension Journey {
     /// see `next(insteadOfRideAt:at:)`.
     public var changes: [Change] {
         zip(rides, rides.dropFirst()).map { before, ride in
-            let available = departure(of: ride).instant.timeIntervalSince(legs[before].arrival.best.instant)
-            let walking = legs[before + 1..<ride].map(\.duration).reduce(0, +)
+            let arrival = legs[before].arrival.best.instant
+            let available = departure(of: ride).instant.timeIntervalSince(arrival)
+            let walking = readyAt(ride).instant.timeIntervalSince(arrival)
             let canTake = [before, ride].allSatisfy { legs[$0].ride?.refusal == nil }
             return Change(
                 ride: ride, available: available, walking: walking,

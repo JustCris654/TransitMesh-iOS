@@ -120,9 +120,29 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     #expect(Set(question.avoidModes) == [.bus, .tram, .rail, .ferry] && question.walkSpeedMps == 0.9 && question.walkSteps)
     await #expect(throws: BackendError.notFound) { try await server.client.walk(from: old, to: new, pace: .slow) }
 
-    /// The journey with a run that leaves some minutes after the ride at `index`. The ways to its stops and from them take
-    /// longer than those of the plan.
+    /// The ways to other stops and from them take longer than those of the plan.
     let longer = journey.legs[2].duration + 30
+    /// With the times that `other` had when it was offered.
+    func take(
+        _ other: Ride.Alternative, forRideAt index: Int, of journey: Journey, state: RunState = .timetable, at now: Date
+    ) async -> Journey? {
+        let calls = (0...other.alight).map { index in
+            let (end, time) = index > other.board ? (other.to, other.arrival) : (other.from, other.departure)
+            return Trip.Call(
+                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: time,
+                departure: time, state: .timetable)
+        }
+        let trip = Trip(
+            run: other.run, line: other.line, headsign: nil, calls: calls, path: [], state: state, alerts: [],
+            receivedAt: now)
+        return await journey.taking(other, forRideAt: index, trip: trip, at: now) { start, end in
+            var walk = way
+            (walk.from, walk.to) = (start, end)
+            walk.arrival.best.instant = walk.departure.best.instant + longer
+            return walk
+        }
+    }
+    /// A run that leaves some minutes after the ride at `index`, from another stop and to another one, and the journey with it.
     func taking(
         _ index: Int, of journey: Journey, minutes: Double, keeps: Bool, state: RunState = .timetable, at now: Date
     ) async throws -> (Ride.Alternative, Journey) {
@@ -140,21 +160,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
             ride.alternatives.append(other)
             journey.legs[index].kind = .ride(ride)
         }
-        let calls = [(other.from, leg.departure), (other.to, leg.arrival)].map { end, time in
-            Trip.Call(
-                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: late(time),
-                departure: late(time), state: .timetable)
-        }
-        let trip = Trip(
-            run: other.run, line: line, headsign: nil, calls: calls, path: [], state: state, alerts: [],
-            receivedAt: now)
-        let taken = await journey.taking(other, forRideAt: index, trip: trip, at: now) { start, end in
-            var walk = way
-            (walk.from, walk.to) = (start, end)
-            walk.arrival.best.instant = walk.departure.best.instant + longer
-            return walk
-        }
-        return (other, try #require(taken))
+        return (other, try #require(await take(other, forRideAt: index, of: journey, state: state, at: now)))
     }
 
     let (earlier, taken) = try await taking(1, of: journey, minutes: -4, keeps: true, at: now)
@@ -186,6 +192,37 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     let atStop = journey.legs[0].arrival.best.instant + 320
     let (_, waiting) = try await taking(1, of: journey, minutes: 6, keeps: true, at: atStop)
     #expect(waiting.departure == journey.departure)
+
+    // Who is at the stop of the ride already goes on from there, now: to the first ride and at a change.
+    for index in [1, 3] {
+        let there = journey.legs[index - 1].arrival.best.instant + 120
+        let (other, moved) = try await taking(index, of: journey, minutes: 10, keeps: true, at: there)
+        #expect(moved.legs[..<index] == journey.legs[..<index] && moved.legs[index + 1].from == other.from)
+        #expect(moved.legs[index].from == journey.legs[index].from && moved.legs[index].to == other.from)
+        #expect(moved.legs[index].departure.best.instant == there && moved.legs[index].duration == longer)
+        // A boat that leaves before they can be there is lost.
+        let minutes = (there + longer - 90).timeIntervalSince(journey.legs[index].departure.best.instant) / 60
+        #expect(try await taking(index, of: journey, minutes: minutes, keeps: true, at: there).1.obstacle?.reason == .missed)
+        // The next answers do not move the walk back, and the backend counts with the same time for the change.
+        let later = moved.updated(with: JourneyNews(rides: [:], askedAt: there + 60))
+        #expect(later.legs == moved.legs)
+        if index == 3 {
+            let ready = there + longer
+            #expect(moved.changes[0].spare == other.departure.best.instant.timeIntervalSince(ready))
+            let question = moved.question(of: moved.rides, from: request, alternatives: true, at: there)
+            #expect(TimeInterval(question.rides[0].walkAfterS) == ready.timeIntervalSince(moved.legs[1].arrival.best.instant))
+        }
+        // Who changes their mind at once has not moved, but from the other stop it is a walk.
+        let (third, again) = try await taking(index + 1, of: moved, minutes: 10, keeps: true, at: there + 5)
+        #expect(again.legs.count == moved.legs.count && again.legs[index].to == third.from)
+        #expect(again.legs[index].from == journey.legs[index].from && again.departure == journey.departure)
+        let old = try #require(moved.legs[index + 1].ride?.alternatives.first { $0.run == journey.legs[index].ride?.run })
+        let back = await take(old, forRideAt: index + 1, of: moved, at: there + 5)
+        #expect(back?.legs.count == journey.legs.count && back?.legs[index].from == journey.legs[index].from)
+        let far = try #require(await take(old, forRideAt: index + 1, of: moved, at: there + longer))
+        #expect(far.legs[index + 1].from == other.from && far.legs[index + 1].to == old.from)
+        #expect(far.departure == journey.departure)
+    }
 
     // The ride of before is offered as long as the traveller can come from home for it, and keeps the connections as long as
     // the next one leaves after it.

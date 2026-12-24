@@ -94,7 +94,7 @@ extension Journey {
         for (before, change) in zip(rides, journey.changes) {
             guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run] else { continue }
             // Else it was said of other times: those of the timetable, when the last live ones are kept.
-            if let said = update.change, said.spare == change.spare { ride.isTightChange = said.isTight }
+            if let said = update.change, abs(said.spare - change.spare) < 1 { ride.isTightChange = said.isTight }
             if !update.alternatives.isEmpty {
                 ride.alternativesAfter =
                     legs[before].ride.flatMap { news.arrival(of: $0.run) } ?? legs[before].arrival.best.instant
@@ -123,6 +123,7 @@ extension Journey {
                 continue
             }
             let duration = legs[index].duration
+            time.instant = max(time.instant, legs[index].notBefore ?? .distantPast)
             legs[index].departure.best = time
             time.instant += duration
             legs[index].arrival.best = time

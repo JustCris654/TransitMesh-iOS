@@ -68,6 +68,8 @@ Only the traveller knows whether they are on a vehicle that left about when they
 
 From another stop of the place the walks of the plan are not the right ones, and nobody may guess the way: in Venice a straight line goes through houses and over water. The contract tells only how long the walk after the ride takes. So the app asks for each way with a `Plan` without vehicles, 2 to 7 ms of the server, which gives the path, the steps and the time that the backend has counted with. Without this answer the departure is not taken, and its row says why.
 
+Such a way starts where the traveller is, as far as is known: as everywhere, who has a journey open follows it. Before the time to leave, or to get off the ride before, it takes the place of the walk of the plan. After that the walk of the plan stays, and the new one goes on from the stop where it ends, as the backend counts it in a refresh. It starts when the traveller chooses (`Leg.notBefore`), because they can have waited there for long: without that time every refresh would move it back to the end of the walk before it, and a departure that nobody can catch would look safe. Who changes their mind before they get to the new stop has not moved, for the app.
+
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.

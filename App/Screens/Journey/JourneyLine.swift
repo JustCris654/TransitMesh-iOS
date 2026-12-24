@@ -351,6 +351,7 @@ private struct WalkRow: View {
                         Text(leg.minutes > 0 ? "\(Texts.duration(.seconds(leg.minutes * 60))) a piedi" : "A piedi")
                         Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
                         OnMapMark(isShown: model.legOnMap == index)
+                        if let start = journey.start(ofWalk: index) { Text(start) }
                     }
                     .font(change == nil ? .body : .footnote)
                 }
@@ -370,7 +371,7 @@ private struct WalkRow: View {
             ? String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi") : String(localized: "A piedi")
         let distance = Texts.distance(Double(leg.distance))
         let lines = change?.lines(in: journey, now: model.now, isSpoken: true) ?? []
-        return (lines + [walk, distance]).joined(separator: ", ")
+        return (lines + [walk, distance, journey.start(ofWalk: index)].compactMap(\.self)).joined(separator: ", ")
     }
 }
 

@@ -158,6 +158,9 @@ public struct Leg: Hashable, Codable, Sendable {
     public var distance: Int
     /// Can be empty.
     public var path: [Coordinate]
+    /// Of a walk from the stop where the traveller was to another one, for another departure: when they chose it. Every
+    /// other walk starts when the leg before it ends.
+    package var notBefore: Date?
 
     public init(
         kind: Kind, from: LegEnd, to: LegEnd, departure: RunTime, arrival: RunTime, distance: Int, path: [Coordinate]

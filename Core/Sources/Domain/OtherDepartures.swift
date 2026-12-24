@@ -39,12 +39,14 @@ extension Journey {
         leg.kind = .ride(ride)
 
         var journey = self
-        let before = try await way(start..<index, to: alternative.from, walk)
+        let before = try await way(start..<index, to: alternative.from, at: now, walk)
         let after = try await way(index + 1..<end, from: alternative.to, walk)
         journey.legs.replaceSubrange(start..<end, with: before + [leg] + after)
-        // Who takes another first ride after the time to leave may still be at home, or at the stop already.
+        // Who takes another first ride after the time to leave may still be at home, or at the stop already. The way from
+        // that stop to another one is only for who is there.
         let latest = journey.latestDeparture
-        let staysLeft = hasLeft(at: now) && (index != rides.first || latest < now)
+        let isAtStop = latest < now || before.contains { $0.notBefore != nil }
+        let staysLeft = hasLeft(at: now) && (index != rides.first || isAtStop)
         journey.fitWalks(leaving: staysLeft ? departure.instant : max(now, latest))
         return journey
     }
@@ -73,16 +75,27 @@ extension Journey {
 
     private func duration(of legs: Range<Int>) -> TimeInterval { self.legs[legs].map(\.duration).reduce(0, +) }
 
-    /// The legs before a ride, for one that leaves from `stop`.
+    /// The legs before a ride, for one that leaves from `stop`. Who has set out goes on from the stop of the ride, where they
+    /// wait or will be soon: a way from the start would be of no use to them.
     private func way(
-        _ range: Range<Int>, to stop: LegEnd, _ walk: (LegEnd, LegEnd) async throws -> Leg
+        _ range: Range<Int>, to stop: LegEnd, at now: Date, _ walk: (LegEnd, LegEnd) async throws -> Leg
     ) async rethrows -> [Leg] {
         var way = Array(legs[range])
-        if stop.kind == legs[range.upperBound].from.kind { return way }
-        // The ride before ends there.
-        if range.lowerBound > 0, legs[range.lowerBound - 1].to.kind == stop.kind { return [] }
-        let start = way.last?.mode == .walk ? way.removeLast().from : legs[range.upperBound].from
-        return way + [try await walk(start, stop)]
+        var start = legs[range.upperBound].from
+        if stop.kind == start.kind { return way }
+        let hasSetOut = now >= (range.lowerBound > 0 ? legs[range.lowerBound - 1].arrival.best : departure).instant
+        // A walk that nobody has to finish: it has not begun, comes from `stop`, or is itself one to another stop, chosen a
+        // moment ago.
+        if let last = way.last, last.mode == .walk, now < last.arrival.best.instant,
+            !hasSetOut || last.from.kind == stop.kind || last.notBefore != nil
+        {
+            way.removeLast()
+            start = last.from
+            if stop.kind == start.kind { return way }
+        }
+        var walk = try await walk(start, stop)
+        if hasSetOut { walk.notBefore = now }
+        return way + [walk]
     }
 
     /// The legs after a ride, for one that ends at `stop`.
