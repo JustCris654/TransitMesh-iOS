@@ -35,6 +35,8 @@ public struct VehicleMotion: Hashable, Sendable {
         start = end
     }
 
+    fileprivate var hasTrack: Bool { track != nil }
+
     /// What a new answer says of the same vehicle, or of another one that runs the trip now.
     public mutating func take(_ new: Vehicle, at now: Date) {
         guard new.measuredAt > vehicle.measuredAt else { return }
@@ -154,6 +156,31 @@ public struct Track: Hashable, Sendable {
         }
         let whole = lengths[high] - lengths[low]
         return path[low].point(on: path[high], part: whole > 0 ? min(max((length - lengths[low]) / whole, 0), 1) : 0)
+    }
+}
+
+extension Leg {
+    /// Of a ride, from the first to the last.
+    public var stops: [Stop] {
+        func stop(_ end: LegEnd) -> [Stop] {
+            if case .stop(let id) = end.kind { [Stop(id: id, name: end.name, coordinate: end.coordinate)] } else { [] }
+        }
+        return stop(from) + (ride?.passes.map(\.stop) ?? []) + stop(to)
+    }
+
+    /// The vehicle of a ride, that goes on from where `known` has it.
+    ///
+    /// Until it has left the stop of the traveller it is not on the line of the leg, however near it is: a run can end where
+    /// it starts, or come back along the same road. So 4 of 13 rides in Rome had a next stop behind the traveller's one, up
+    /// to 72 minutes before their vehicle came.
+    public func motion(after known: VehicleMotion?, at now: Date) async -> VehicleMotion? {
+        guard let ride, let vehicle = ride.vehicle else { return nil }
+        var motion =
+            if let known, known.hasTrack == ride.isGone { known } else {
+                VehicleMotion(known?.vehicle ?? vehicle, track: ride.isGone ? await Track.made(of: path, stops: stops) : nil)
+            }
+        motion.take(vehicle, at: now)
+        return motion
     }
 }
 

@@ -382,6 +382,35 @@ extension Transitmesh_V1_RideUpdate {
     }
 }
 
+/// A run can end where it starts, or come back along the same road: long before the traveller gets on, the vehicle can be on
+/// the line of the ride, and name its last stop.
+@Test func theVehicleOfARide() async throws {
+    var journey = try await openJourney()
+    let leg = journey.legs[1]
+    let (departure, path) = (leg.departure.best.instant, leg.path)
+    var motion: VehicleMotion?
+    let seen = [(-780.0, path[path.count - 1], false), (-750, path[path.count / 2], false), (60, path[path.count / 2], true)]
+    for (time, point, isOnBoard) in seen {
+        journey = try await journey.updated(at: departure + time) {
+            try $0.rides[0].delay(by: 0)
+            let last = $0.rides[0].stops[$0.rides[0].stops.count - 1].stopID
+            $0.rides[0].vehicle = .with {
+                ($0.stopID, $0.lat, $0.lon) = (last, point.latitude, point.longitude)
+                $0.measuredAt = (departure + time - 30).formatted(.iso8601)
+            }
+        }
+        motion = await journey.legs[1].motion(after: motion, at: departure + time)
+        #expect(journey.legs[1].ride?.isGone == isOnBoard)
+        let next = motion?.nextStop(at: departure + time + 60)
+        #expect(isOnBoard ? next.map { $0 > 0 && $0 < leg.stops.count } == true : next == nil)
+        #expect(try #require(motion).place(at: departure + time + 60).coordinate.distance(to: point) < 30)
+    }
+    // The map keeps it while an answer has none.
+    let vehicle = try #require(journey.legs[1].ride?.vehicle)
+    #expect(vehicle.measuredAt == departure + 30)
+    #expect(try await journey.updated(at: departure + 90) { $0.rides[0].state = .canceled }.legs[1].ride?.vehicle == vehicle)
+}
+
 /// Planned at home, then opened again on the way: what was known of the rides is older than what has happened.
 @Test func aJourneyOpenedAgainOnTheWay() async throws {
     let planned = try await openJourney()

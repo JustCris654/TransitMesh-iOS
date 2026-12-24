@@ -321,8 +321,8 @@ public struct Ride: Hashable, Codable, Sendable {
     /// ahead by the timetable. `.distantPast`: never.
     public package(set) var departureKnownAt: Date
     public package(set) var arrivalKnownAt: Date
-    /// The vehicle had left when the app last asked, as far as is known.
-    package var isGone = false
+    /// The vehicle had left the first stop when the app last asked, as far as is known.
+    public package(set) var isGone = false
     /// It has arrived, and is not asked for any more. Until then the arrival can still move.
     package var isOver = false
     /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.

@@ -147,19 +147,12 @@ final class JourneyModel {
         }
     }
 
-    /// Those that come to the stop of the traveller too: before it they are not on the line of the leg.
+    /// Those that come to the stop of the traveller too.
     private func follow() async {
         var new: [RunID: VehicleMotion] = [:]
         for (index, leg) in journey.legs.enumerated() {
-            guard let ride = leg.ride, let vehicle = ride.vehicle, ride.refusal == nil, !journey.isBehind(index, at: now) else {
-                continue
-            }
-            if let known = motions[ride.run] {
-                new[ride.run] = known
-            } else {
-                new[ride.run] = VehicleMotion(vehicle, track: await Track.made(of: leg.path, stops: leg.stops))
-            }
-            new[ride.run]?.take(vehicle, at: .now)
+            guard let ride = leg.ride, ride.refusal == nil, !journey.isBehind(index, at: now) else { continue }
+            new[ride.run] = await leg.motion(after: motions[ride.run], at: .now)
         }
         new = new.filter { !$0.value.isLost(at: now) }
         if new != motions { motions = new }
@@ -328,16 +321,6 @@ final class JourneyModel {
             stations[id] = station
         }
         return .seconds(60)
-    }
-}
-
-nonisolated extension Leg {
-    /// Of a ride, from the first to the last.
-    var stops: [Stop] {
-        func stop(_ end: LegEnd) -> [Stop] {
-            if case .stop(let id) = end.kind { [Stop(id: id, name: end.name, coordinate: end.coordinate)] } else { [] }
-        }
-        return stop(from) + (ride?.passes.map(\.stop) ?? []) + stop(to)
     }
 }
 
