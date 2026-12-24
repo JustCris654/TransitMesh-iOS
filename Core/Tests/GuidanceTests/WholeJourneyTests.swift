@@ -223,6 +223,13 @@ private func betweenStops() throws -> Plan {
         played.messages.last { $0.message.id == "at_stop" }?.message.sentence
             == "Sei alla fermata Ferrovia \"B\". Aspetta il battello 2 per Rialto \"D\"")
 
+    // Off a stop too early, as they say, and at the pier for the next boat all the same.
+    let stop = plan.trips[0].calls[plan.track(1).alight - 1]
+    var early = try busPlay(plan) { $0.stay(80).walk(0).ride(1).leaving(at: stop.departure.best.instant + 20) }
+    early.traveller = early.traveller.walk(to: plan.journey.legs[3].from.coordinate).ride(3, late: 720).walk(4).stay(60)
+    early.taps = [(stop.departure.best.instant + 40, .tap(.gotOff))]
+    #expect(early.run().ids.suffix(6) == ["at_stop", "arriving", "boarded", "next_off", "off_here", "arrived"])
+
     // Who walks along the canal is not on it.
     var walk = plan
     walk.journey.legs.removeFirst(2)

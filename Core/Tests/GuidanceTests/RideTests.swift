@@ -325,6 +325,37 @@ extension Plan {
     #expect(guide.needs.search?.destination == plan.request.destination && guide.needs.search?.onBoard == nil)
 }
 
+/// The bus of the other direction, from across the street, for more than a kilometre. Theirs still leaves from its stop.
+@Test func theWrongVehicle() throws {
+    var play = try timetablePlay()
+    let stop = play.plan.journey.legs[1].from.coordinate
+    let onIt = Traveller(play.plan, from: play.start).stay(150).walk(0).stay(190).walk(along: 1, -1200, speed: 13)
+    play.traveller = onIt.walk(to: stop).ride(1, late: 4200).walk(2).stay(60)
+    let back = play.run()
+    #expect(back.ids == ["leave_now", "at_stop", "arriving", "off_route", "gone"] + longHop[2...])
+
+    // Still on it, and in the street: "Sono sceso" leads back.
+    let led = ["leave_now", "at_stop", "arriving", "off_route", "missed"] + longHop[2...]
+    for tap in [onIt.now - 20, onIt.now + 60] {
+        play.taps = [(tap, .tap(.gotOff))]
+        let guide = play.run(until: onIt.now + 90).guide
+        guard case .goBack(let to, let ride, _, let by) = guide.screen.instruction else {
+            Issue.record("not on the way back")
+            continue
+        }
+        #expect(to.coordinate == stop && ride.departure.instant == at("17:45:00") && by?.instant == at("17:43:00"))
+        #expect(play.run().ids == led)
+    }
+
+    // Too far to walk back: another way is looked for. Who comes back all the same takes the next one.
+    let far = Traveller(play.plan, from: play.start).stay(150).walk(0).stay(190).walk(along: 1, -2600, speed: 13)
+    play.traveller = far.stay(900).walk(to: stop, speed: 6).ride(1, late: 4200).walk(2).stay(60)
+    play.taps = [(far.now + 1, .tap(.gotOff))]
+    let lost = play.run(until: far.now + 60)
+    #expect(lost.guide.loss == .missed && lost.searches.count == 1)
+    #expect(play.run().ids == led)
+}
+
 @Test func badPositions() throws {
     // Two positions 400 m away every 40 s, one of the cells, and three minutes without any on the bridge.
     var play = try busPlay()

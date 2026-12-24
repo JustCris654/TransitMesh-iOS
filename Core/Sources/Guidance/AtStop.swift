@@ -24,6 +24,8 @@ extension Guide {
 
     mutating func arriveAtStop(_ index: Int, at place: Coordinate) {
         enter(.wait, leg: index)
+        // They were on another vehicle, and are back.
+        if loss == .offRoute { forgetOtherWays() }
         if let givenUp, isGivenUpAtStop(of: index), !givenUp.wasSeen, now < givenUp.leg.departure.best.instant {
             // They were faster than their pace has told.
             takeBack(givenUp)
@@ -31,6 +33,10 @@ extension Guide {
         } else if loss == .missed, canStillCome(index) {
             loss = nil
             if now < departure(of: index), !isChangeLost { forgetOtherWays() }
+        } else if loss == .missed, nextDeparture(after: index, ready: now) != nil {
+            // Too far away to say so before.
+            loss = nil
+            replaceRide(index, .missed)
         }
         (progress.waitingAt, atStopSince) = (place, now)
         // The walk here is not the start of a ride.

@@ -32,10 +32,10 @@ struct Traveller {
         return moving(path, from: 0, to: to, seconds: to / speed)
     }
 
-    /// On foot along the line of a ride, from its stop.
+    /// On foot along the line of a ride, from its stop. Back along it with metres below zero.
     func walk(along leg: Int, _ metres: Double, speed: Double = speed) -> Traveller {
         let track = plan.track(leg)
-        return moving(track.path, from: track.boardAlong, to: track.boardAlong + metres, seconds: metres / speed)
+        return moving(track.path, from: track.boardAlong, to: track.boardAlong + metres, seconds: abs(metres) / speed)
     }
 
     func walk(to point: Coordinate, speed: Double = speed) -> Traveller {

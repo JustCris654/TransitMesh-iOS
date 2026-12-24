@@ -153,7 +153,7 @@ extension Guide {
         switch tap {
         case .confirm: break
         case .search: searchJourney(before: nil)
-        case .gotOff: if isAboard || phase == .board { correctGotOff() }
+        case .gotOff: if isAboard || phase == .board || loss == .offRoute { correctGotOff() }
         case .atStop:
             guard let index = rideIndex else { return }
             let isForNext = isAboardUnknown && canWaitForNext(index)
@@ -180,15 +180,22 @@ extension Guide {
 
     private mutating func correctGotOff() {
         if loss?.isPassed == true { return getOffElsewhere() }
+        let toExit = placeNow?.distance(to: currentLeg.to.coordinate)
+        if !isAboard, loss == .offRoute, toExit ?? .infinity > Settings.leftEarlyStop { return goBackToStop() }
         let isBefore = phase == .ride || (phase == .off && !marks.contains(.reachedExit))
-        let isFar =
-            isBefore && hasSignal
-            && fix.map { $0.coordinate.distance(to: currentLeg.to.coordinate) > Settings.leftEarlyStop } ?? false
-        guard isFar else { return getOff() }
+        guard isBefore, toExit ?? 0 > Settings.leftEarlyStop else { return getOff() }
         // Tapped by mistake on the alert, the ride goes on once the vehicle does.
         enter(.ride)
         lose(.early)
         searchJourney(before: nil)
+    }
+
+    /// Never seen on board of the ride: it was another vehicle, and theirs leaves from its stop, now or later.
+    private mutating func goBackToStop() {
+        forgetOtherWays()
+        enter(.walk)
+        progress = Progress()
+        if walkLeft > Settings.startMax { lose(.missed) }
     }
 
     /// Of the rides to come, the one that fits best with where the traveller is.

@@ -8,7 +8,7 @@ extension Guide {
         if isPastJoint { return stayOn(isPast: true) }
         if checkOffRoute() { return }
         if hasLeftEarly() { return lose(.early) }
-        if loss == .early, isAtDestination { return finish() }
+        if loss == .early, hasWalkedOn { return ride(after: leg) == nil ? finish() : getOff() }
         if loss != nil || !isTimeToGetOff { return }
         if goesOn(after: leg) { return stayOn() }
         let along = rideAlong
@@ -156,10 +156,13 @@ extension Guide {
         if loss == nil, currentLeg.mode == .walk { searchJourney(before: journeyArrival - Settings.better) }
     }
 
-    /// Of who got off somewhere else: they can walk to the end all the same.
-    private var isAtDestination: Bool {
-        guard let fix, hasSignal, !isFast() else { return false }
-        return fix.coordinate.distance(to: journey.legs[journey.legs.count - 1].to.coordinate) <= Settings.arrived
+    /// Of who got off somewhere else: they can walk to the next ride, or to the end, all the same.
+    private var hasWalkedOn: Bool {
+        guard let placeNow, !isFast() else { return false }
+        if let next = ride(after: leg) {
+            return placeNow.distance(to: journey.legs[next].from.coordinate) <= Settings.nearStop
+        }
+        return placeNow.distance(to: journey.legs[journey.legs.count - 1].to.coordinate) <= Settings.arrived
     }
 
     private mutating func hasGotOff(_ fix: Fix, distance: Double) -> Bool {
