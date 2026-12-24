@@ -14,8 +14,14 @@ private let request = JourneyRequest(
 private typealias Answer = Transitmesh_V1_RefreshItineraryResponse
 
 private func openJourney() async throws -> Journey {
-    let journey = try await FakeServer(.recorded("journeys")).client.journeys(request).journeys[0]
+    var journey = try await FakeServer(.recorded("journeys")).client.journeys(request).journeys[0]
     try #require(journey.legs.map { $0.ride?.state } == [nil, .timetable, nil, .timetable, nil])
+    // The search was an hour before, on whatever day the test runs.
+    for index in journey.legs.indices {
+        guard case .ride(var ride) = journey.legs[index].kind else { continue }
+        ride.knownAt = journey.departure.instant - 3600
+        journey.legs[index].kind = .ride(ride)
+    }
     return journey
 }
 
