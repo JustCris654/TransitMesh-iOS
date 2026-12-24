@@ -186,7 +186,9 @@ extension Guide {
     mutating func getOff() {
         guard leg + 1 < journey.legs.count else { return finish() }
         let next = journey.legs[leg + 1]
-        enter(next.ride == nil ? .walk : .wait, leg: leg + 1)
+        // After another stop than that of the plan, the next ride can be far from here: then on the way back to it.
+        let isFar = placeNow.map { isAway($0, from: next.from.coordinate, of: next) } ?? false
+        enter(next.ride == nil || isFar ? .walk : .wait, leg: leg + 1)
         toldDeparture = nil
         (progress.waitingAt, atStopSince) = (next.from.coordinate, now)
         startHere()

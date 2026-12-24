@@ -46,9 +46,8 @@ extension Guide {
         let index = leg
         followRide(index)
         if checkBoarding(index) { return }
-        let away =
-            if let fix, let place = progress.waitingAt, hasSignal { fix.coordinate.distance(to: place) } else { 0.0 }
-        let isAway = away > (currentLeg.mode == .rail ? Settings.platform : Settings.away)
+        let isAway =
+            if let placeNow, let stop = progress.waitingAt { isAway(placeNow, from: stop, of: currentLeg) } else { false }
         if holds(.away, isAway && !isFast(), for: Settings.awayTime) { return enter(.walk) }
         tellArrival(index)
         guard let fix, !isAway, !mayBeAboard else { return }
@@ -65,6 +64,11 @@ extension Guide {
 
     /// They wait for a ride that they were told to miss: what happens to it is news again.
     private mutating func countAgain(_ index: Int) { said.remove(.givenUp(rideKey(index))) }
+
+    /// Farther from where somebody waits for a ride than the stop or the station reaches.
+    func isAway(_ place: Coordinate, from stop: Coordinate, of ride: Leg) -> Bool {
+        place.distance(to: stop) > (ride.mode == .rail ? Settings.platform : Settings.away)
+    }
 
     /// The time of a ride is long past, and nobody has seen it pass. The next departure takes its place. Without one, who
     /// was there in time goes on waiting: the timetable alone does not take the last bus away. Other ways are looked for all

@@ -266,6 +266,16 @@ extension Plan {
     #expect(guide.isWayNeeded && guide.alert?.id == "exit_skipped" && guide.stopsAhead?.stops.last?.name == last)
     #expect(guide.words.title == "Scendi a \(last)" && guide.words.details.contains("La fermata VENEZIA è soppressa."))
 
+    // The next ride leaves from the stop that is skipped: they are not there.
+    var change = try Plan(named: "mestre-rialto-4l-boat")
+    change.journey.legs.remove(at: 2)
+    change.journey.legs[2].from.coordinate = change.journey.legs[1].to.coordinate
+    var back = play
+    back.plan = change
+    back.traveller = Traveller(change, from: play.start).stay(80).walk(0).ride(1).leaving(at: at("17:11:55"))
+        .walk(to: change.journey.legs[1].to.coordinate)
+    #expect(back.run().phases.first { $0.leg == 2 }?.phase == .walk)
+
     // Nothing is left where the train stands: only another way helps.
     let further = calls.indices.filter { $0 > 3 }
     play.traveller = Traveller(plan, from: play.start).stay(80).walk(0).ride(1).leaving(at: at("17:00:40")).stay(300)
