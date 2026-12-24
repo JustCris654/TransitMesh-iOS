@@ -331,6 +331,12 @@ extension MapCoordinator: MKMapViewDelegate {
 
     func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
         if annotation is MKPointAnnotation { return pin.view(for: annotation) }
+        if annotation is MKUserLocation {
+            let view = MKUserLocationView(annotation: annotation, reuseIdentifier: nil)
+            // A tap would open a card without content over the map.
+            view.isEnabled = false
+            return view
+        }
         guard let place = annotation as? PlaceAnnotation else { return nil }
         return markers.view(for: place) { [weak self] in self?.model.onPickPlace?($0) }
     }
