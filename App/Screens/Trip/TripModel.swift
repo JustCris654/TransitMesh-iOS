@@ -109,8 +109,10 @@ final class TripModel {
     private func show() {
         if motion?.isLost(at: .now) == true { motion = nil }
         guard let trip else { return }
-        let new = TripContent(
-            trip, predictedAt: predictedAt, boarding: reference.boarding, next: motion?.nextStop(at: .now), now: .now)
+        var next = motion?.nextStop(at: .now)
+        // It waits at its terminal: a little beyond the stop, or where a line that goes round comes back.
+        if next != nil, trip.calls[0].departure.best.instant > .now { next = 0 }
+        let new = TripContent(trip, predictedAt: predictedAt, boarding: reference.boarding, next: next, now: .now)
         if new != content { content = new }
     }
 }

@@ -87,7 +87,7 @@ A map that never goes away, and one panel with all the rest.
 
 All the stops of one departure with predicted times, passed ones in grey, opened at the traveller's stop. The wave symbol tells each live time from one of the timetable, and the top says when the whole run has no live data. A run can pass twice at a stop: the one that was tapped is marked. Alerts of the line. A tap on a stop opens its page.
 
-The vehicle is on the map, on the path of the run, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. It can stand before a stop that is grey already: its position is older than the predicted times. On a detour, or when the feed has no path, it is where it was measured, and its row is over the stops.
+The vehicle is on the map, on the path of the run, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. It can stand before a stop that is grey already: its position is older than the predicted times. Until the first departure it comes to the first stop, also when it lies a little beyond it. On a detour, or when the feed has no path, it is where it was measured, and its row is over the stops.
 
 ### 5. Search
 
