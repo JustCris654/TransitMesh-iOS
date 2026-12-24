@@ -28,7 +28,9 @@ struct TimeSheet: View {
                     }
                 }
         }
+        .frame(minWidth: 320, minHeight: 280)
         .presentationDetents([.medium])
+        .presentationCompactAdaptation(.sheet)
     }
 }
 

@@ -4,15 +4,13 @@ import SwiftUI
 struct JourneysScreen: View {
     @Bindable var model: JourneysModel
     @Environment(Router.self) private var router
-    /// Confirmed on the wheels, for when they are gone: the new time makes this page again.
-    @State private var chosenTime: JourneyRequest.Time?
     @State private var id = UUID()
 
     var body: some View {
         PanelList {
             Section {
                 EndsRow(route: model.route, positionDetail: positionDetail)
-                ChoicesRow(model: model)
+                ChoicesRow(model: model, sheet: sheet, chooseTime: show)
             }
             results
         }
@@ -27,13 +25,7 @@ struct JourneysScreen: View {
         }
         .onAppear { model.views.append(id) }
         .onDisappear { model.views.removeAll { $0 == id } }
-        .sheet(item: sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in
-            switch sheet {
-            case .options: OptionsSheet(preferences: model.preferences)
-            case .departure: TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(draft) }
-            case .arrival: TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(draft) }
-            }
-        }
+        .sheet(isPresented: sheet.shows(.options)) { OptionsSheet(preferences: model.preferences) }
         .whileVisible { model.tick() }
         .whileVisible(id: model.query) { await model.search() }
         .whileVisible(id: model.earlier) { await load(.earlier) }
@@ -53,9 +45,6 @@ struct JourneysScreen: View {
             if !isReplaced { model.sheet = $0 }
         }
     }
-
-    /// While the wheels are open their time can go by: then they show the present one.
-    private var draft: Date { max(model.draft, .now) }
 
     private func show(_ time: JourneyRequest.Time) {
         var route = model.route
@@ -311,6 +300,10 @@ nonisolated extension Route.End {
 /// When, and how: what is on is in the text of the button.
 private struct ChoicesRow: View {
     @Bindable var model: JourneysModel
+    let sheet: Binding<JourneysModel.Sheet?>
+    let chooseTime: (JourneyRequest.Time) -> Void
+    /// Confirmed on the wheels, for when they are gone: the new time makes this page again.
+    @State private var chosenTime: JourneyRequest.Time?
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -342,6 +335,20 @@ private struct ChoicesRow: View {
         } label: {
             label(model.time.text(from: model.now), symbol: "clock", opensMenu: true)
         }
+        // Next to its button where there is room, a sheet on a phone.
+        .popover(isPresented: sheet.shows(.departure)) {
+            TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(draft) }.onDisappear(perform: closed)
+        }
+        .popover(isPresented: sheet.shows(.arrival)) {
+            TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(draft) }.onDisappear(perform: closed)
+        }
+    }
+
+    /// While the wheels are open their time can go by: then they show the present one.
+    private var draft: Date { max(model.draft, .now) }
+
+    private func closed() {
+        if let chosenTime { chooseTime(chosenTime) }
     }
 
     private var options: some View {
@@ -383,6 +390,16 @@ private struct ChoicesRow: View {
             default: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
             }
         model.sheet = sheet
+    }
+}
+
+extension Binding<JourneysModel.Sheet?> {
+    fileprivate func shows(_ sheet: JourneysModel.Sheet) -> Binding<Bool> {
+        Binding<Bool> {
+            wrappedValue == sheet
+        } set: { isShown in
+            if !isShown, wrappedValue == sheet { wrappedValue = nil }
+        }
     }
 }
 

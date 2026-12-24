@@ -21,7 +21,7 @@ A map that never goes away, and one panel with all the rest.
 | iPhone upright | Sheet at the bottom with three heights: low (search field only), half, full |
 | iPhone on its side, iPad | Floating column on the left, over the map |
 
-- One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options and the time of a search open on top, as a second sheet that closes with a choice.
+- One panel, one path: every page opens inside it, "back" goes to the previous page, always with the edge swipe. Only the options and the time of a search open on top, as a second sheet that closes with a choice. On an iPad the time is a popover next to its button.
 - **Native look** (decision of the owner, December 2026): the Liquid Glass of iOS and Apple's Human Interface Guidelines. The rules, with the guideline behind each one, are in [design.md](design.md).
 - Pages that are read (journey, trip) open at full height, pages that belong to a point of the map (stop, shared vehicle) at half height. The app remembers the height that the traveller chose for the journey (R 2).
 - Turning the phone keeps the page, the scroll position and the map area.
