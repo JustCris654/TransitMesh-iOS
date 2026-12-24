@@ -2,15 +2,15 @@ import Domain
 import Foundation
 
 /// The places whose departures the home lists, in their order.
-nonisolated struct HomePlaces: Hashable {
-    enum Subject: Hashable {
+nonisolated struct HomePlaces: Hashable, Codable {
+    enum Subject: Hashable, Codable {
         /// Near the traveller, wherever they are at the moment of each question.
         case around
         case area(Area)
         case favorites([SavedStop])
     }
 
-    struct Item: Hashable {
+    struct Item: Hashable, Codable {
         var place: Place
         /// Metres from the traveller when it was found, `nil` when it is not known exactly or is not the order of the list.
         var distance: Double?

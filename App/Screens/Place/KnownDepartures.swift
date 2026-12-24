@@ -6,8 +6,8 @@ import Foundation
 /// Operators take a run out of their real-time data around its departure: without its last prediction the time of a
 /// late run would jump back to the timetable, or its row would disappear, while the traveller is getting on. And the
 /// silence of a feed says nothing about its runs: those that it gave before stay.
-nonisolated struct KnownDepartures {
-    struct Run: Hashable {
+nonisolated struct KnownDepartures: Codable {
+    struct Run: Hashable, Codable {
         var departure: Departure
         /// When the answer that said this arrived.
         var seenAt: Date

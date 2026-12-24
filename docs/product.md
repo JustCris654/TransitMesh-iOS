@@ -51,7 +51,7 @@ A map that never goes away, and one panel with all the rest.
 - Back in the app after a minute or more, the traveller can be somewhere else: the list stays without its distances, which would be a lie, and follows the first new position at once. When that takes more than a second, a row says that the stops are those of before.
 - Nothing within 1 km: the three nearest places up to 5 km. Nothing there either: the search.
 - Only the approximate position is allowed: no distances, because they would be wrong by kilometres, and a button for the exact one.
-- With the location denied or not asked yet: favourites, recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
+- With the location denied or not asked yet: favourites with their next departures (at a launch the last known ones, with their age, until the new ones come), recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
 - When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" over the map lists those in the visible area, from its middle outwards and without distances, and a row at the top goes back.
 - Order on opening: map and saved stops from the phone, then location, then departures. Nothing waits for what comes after it.
 

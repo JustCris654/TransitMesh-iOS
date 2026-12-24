@@ -35,6 +35,8 @@ final class HomeModel {
     private let store: PlaceStore
     private let location: LocationService
     private let saved: SavedPlacesModel
+    /// It goes away with the places when another server is chosen.
+    private let lastFavorites = AppServices.placesFolder.appending(path: "favorites.json")
     @ObservationIgnored private var known: KnownDepartures?
     /// Where the traveller was at the last question.
     @ObservationIgnored private var askedFrom: LocationService.Position?
@@ -144,7 +146,13 @@ final class HomeModel {
         let isOfFavorites = if case .favorites = subject { true } else { false }
         do {
             if isOfFavorites {
+                let isOther = subject != places?.subject
                 begin(try await find(subject))
+                if isOther, let last = await LastFavorites.read(from: lastFavorites), last.places.subject == subject {
+                    try Task.checkCancellation()
+                    (places, known) = (last.places, last.known)
+                    await show()
+                }
                 try await saved.findStops(with: backend)
             }
             let new = try await find(subject)
@@ -162,7 +170,11 @@ final class HomeModel {
             await show()
             failure = nil
             if content?.gaps.isEmpty == false { await feedNames.load() }
-            if !isOfFavorites { try? await saved.findStops(with: backend) }
+            if !isOfFavorites {
+                try? await saved.findStops(with: backend)
+            } else if let known {
+                await LastFavorites(places: new, known: known).write(to: lastFavorites)
+            }
         } catch is CancellationError {
             return nil
         } catch {
@@ -228,6 +240,23 @@ final class HomeModel {
             HomePlaces.Item(place: place, distance: point.map(place.coordinate.distance))
         }
         return found
+    }
+}
+
+/// The last answer about the favourites, for the next launch. Only a cache: when it cannot be read there is none.
+private nonisolated struct LastFavorites: Codable {
+    var places: HomePlaces
+    var known: KnownDepartures
+
+    @concurrent
+    static func read(from file: URL) async -> LastFavorites? {
+        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(LastFavorites.self, from: $0) }
+    }
+
+    @concurrent
+    func write(to file: URL) async {
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(self).write(to: file, options: .atomic)
     }
 }
 

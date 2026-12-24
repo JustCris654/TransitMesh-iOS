@@ -6,7 +6,7 @@ import Observation
 @Observable
 final class PlaceModel {
     /// What is asked to the backend. A new value asks at once.
-    nonisolated struct Query: Hashable {
+    nonisolated struct Query: Hashable, Codable {
         var window = Duration.seconds(2 * 3600)
         /// By line three runs are enough, by time all of them are needed.
         var perLine: Int?
