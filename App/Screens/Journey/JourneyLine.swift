@@ -223,6 +223,10 @@ private struct RideRow: View {
                     }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
                     if let age { Text(age) }
+                    if let motion = model.motions[ride.run] {
+                        Text(whereabouts(of: motion))
+                        VehicleAge(motion: motion)
+                    }
                 }
                 .font(.footnote)
             }
@@ -284,14 +288,27 @@ private struct RideRow: View {
         return String(localized: "Ultimo dato: \(Texts.age(of: ride.knownAt, now: model.now))")
     }
 
+    /// Before it gets to the stop of the traveller it is not on the line of the leg.
+    private func whereabouts(of motion: VehicleMotion) -> String {
+        let stops = leg.stops
+        guard let next = motion.nextStop(at: model.now), stops.indices.contains(next) else {
+            return String(localized: "Il mezzo è sulla mappa")
+        }
+        return String(localized: "Prossima fermata: \(stops[next].name)")
+    }
+
     private var spokenDeparture: String {
         let delay =
             trouble ?? ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: model.now)?.spoken
             ?? String(localized: "da orario")
         let moment = leg.departure.best.moment(from: model.now, after: journey.departure, isSpoken: true)
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
-        return [ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age]
-            .compactMap(\.self).joined(separator: ", ")
+        let motion = model.motions[ride.run]
+        return [
+            ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age,
+            motion.map(whereabouts), motion?.age(at: model.now),
+        ]
+        .compactMap(\.self).joined(separator: ", ")
     }
 
     private var spokenArrival: String {

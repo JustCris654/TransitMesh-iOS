@@ -68,7 +68,7 @@ struct PanelView: View {
                 JourneyModel(open: open, list: journeys(of: open.route), backend: services.backend)
             }
             JourneyScreen(model: model)
-                .showsOnMap(MapContent(paths: model.paths), page: page)
+                .showsOnMap(MapContent(paths: model.paths, vehicles: model.vehicles), page: page)
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
         case .options:

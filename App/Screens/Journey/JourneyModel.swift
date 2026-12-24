@@ -40,6 +40,8 @@ final class JourneyModel {
     let open: OpenJourney
     private(set) var journey: Journey
     private(set) var paths: [MapPath]
+    /// Of the vehicles of the rides that are still to end, when their feeds say where they are.
+    private(set) var motions: [RunID: VehicleMotion] = [:]
     private(set) var failure: BackendError?
     /// `nil` for a journey without rides: nothing in it gets old.
     private(set) var receivedAt: Date?
@@ -96,6 +98,7 @@ final class JourneyModel {
             receivedAt = asked
             if asksOthers { othersKnownAt = asked }
             show(journey.updated(with: news))
+            await follow()
             // The answer has broken the journey: what to take instead is needed now.
             if showsOthers, !asksOthers { return .zero }
         } catch is CancellationError {
@@ -123,6 +126,7 @@ final class JourneyModel {
     func tick() -> Duration {
         now = .now
         if let moved = journey.moved(to: now) { show(moved) }
+        if motions.values.contains(where: { $0.isLost(at: now) }) { motions = motions.filter { !$0.value.isLost(at: now) } }
         return .seconds(5)
     }
 
@@ -133,6 +137,32 @@ final class JourneyModel {
         let new = new.mapPaths
         if new != paths { paths = new }
         for warning in journey.warnings(at: now) where announced.insert(warning.topic).inserted { announce(warning.spoken) }
+    }
+
+    // MARK: The vehicles
+
+    var vehicles: [MapVehicle] {
+        journey.legs.compactMap { leg in
+            leg.ride.flatMap { ride in motions[ride.run].map { MapVehicle(line: ride.line, motion: $0) } }
+        }
+    }
+
+    /// Those that come to the stop of the traveller too: before it they are not on the line of the leg.
+    private func follow() async {
+        var new: [RunID: VehicleMotion] = [:]
+        for (index, leg) in journey.legs.enumerated() {
+            guard let ride = leg.ride, let vehicle = ride.vehicle, ride.refusal == nil, !journey.isBehind(index, at: now) else {
+                continue
+            }
+            if let known = motions[ride.run] {
+                new[ride.run] = known
+            } else {
+                new[ride.run] = VehicleMotion(vehicle, track: await Track.made(of: leg.path, stops: leg.stops))
+            }
+            new[ride.run]?.take(vehicle, at: .now)
+        }
+        new = new.filter { !$0.value.isLost(at: now) }
+        if new != motions { motions = new }
     }
 
     private func announce(_ text: String) {
@@ -192,7 +222,10 @@ final class JourneyModel {
         if leg != nil, legOnMap == nil { before = (router.height, scroll.firstVisible) }
         legOnMap = leg
         rowToShow = leg.map { .leg($0) } ?? before.row ?? .summary
-        if let area = Area(around: leg.map { paths[$0].points } ?? paths.flatMap(\.points)) { map.show(area) }
+        // The vehicle can still be on its way to the stop.
+        let vehicle = leg.flatMap { journey.legs[$0].ride }.flatMap { motions[$0.run]?.place.coordinate }
+        let points = leg.map { paths[$0].points } ?? paths.flatMap(\.points)
+        if let area = Area(around: points + [vehicle].compactMap(\.self)) { map.show(area) }
         if leg == nil { router.height = before.height } else if router.height == .full { router.height = .half }
     }
 
@@ -295,6 +328,16 @@ final class JourneyModel {
             stations[id] = station
         }
         return .seconds(60)
+    }
+}
+
+nonisolated extension Leg {
+    /// Of a ride, from the first to the last.
+    var stops: [Stop] {
+        func stop(_ end: LegEnd) -> [Stop] {
+            if case .stop(let id) = end.kind { [Stop(id: id, name: end.name, coordinate: end.coordinate)] } else { [] }
+        }
+        return stop(from) + (ride?.passes.map(\.stop) ?? []) + stop(to)
     }
 }
 
