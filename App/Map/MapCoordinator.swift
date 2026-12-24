@@ -262,7 +262,11 @@ final class MapCoordinator: NSObject {
         tap.require(toFail: twice)
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
-        for gesture in [twice, touch, tap, pinch, press] {
+        let rightClick = UITapGestureRecognizer(target: self, action: #selector(rightClicked(_:)))
+        rightClick.buttonMaskRequired = .secondary
+        // A finger has no buttons, and would count too.
+        rightClick.allowedTouchTypes = [UITouch.TouchType.indirectPointer.rawValue as NSNumber]
+        for gesture in [twice, touch, tap, pinch, press, rightClick] {
             gesture.delegate = self
             map.addGestureRecognizer(gesture)
         }
@@ -328,7 +332,14 @@ final class MapCoordinator: NSObject {
     }
 
     @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {
-        guard gesture.state == .began else { return }
+        if gesture.state == .began { pickPoint(of: gesture) }
+    }
+
+    @objc private func rightClicked(_ gesture: UITapGestureRecognizer) {
+        pickPoint(of: gesture)
+    }
+
+    private func pickPoint(of gesture: UIGestureRecognizer) {
         model.onPickPoint?(Coordinate(map.convert(gesture.location(in: map), toCoordinateFrom: map)))
     }
 }
