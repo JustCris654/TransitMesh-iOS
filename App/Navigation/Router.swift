@@ -124,7 +124,7 @@ final class Router {
     // MARK: Restoration
 
     /// Later the traveller is somewhere else, and wants what is near.
-    private static let savedLimit: TimeInterval = 3600
+    static let savedLimit: TimeInterval = 3600
 
     private struct Saved: Codable {
         var date = Date.now

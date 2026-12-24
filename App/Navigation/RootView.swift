@@ -21,6 +21,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.scenePhase) private var phase
+    /// When the app went to the background.
+    @State private var leftAt: Date?
 
     init(services: Binding<AppServices>) {
         _services = services
@@ -96,9 +98,15 @@ struct RootView: View {
         .task { services.saved.load() }
         .onChange(of: router.path) { saved = router.saved }
         .onChange(of: phase) {
-            if phase == .background { saved = router.saved }
+            if phase == .background { (saved, leftAt) = (router.saved, .now) }
             // Such as before the first unlock of the phone.
             if phase == .active, services.saved.failure != nil { services.saved.load() }
+            if phase == .active, let leftAt {
+                // As at a launch: the list of what is near has gone with the traveller, and the map with it.
+                let isElsewhere = -leftAt.timeIntervalSinceNow > Router.savedLimit && router.path.isEmpty
+                if isElsewhere, services.location.permission.isGranted { map.isFollowing = true }
+                self.leftAt = nil
+            }
         }
     }
 
