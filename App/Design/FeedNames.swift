@@ -42,9 +42,7 @@ final class FeedNames {
     /// Why some departures can be missing, in words. A name that is not known yet does not make them wait.
     func text(_ gap: PlaceContent.Gap) -> String {
         switch gap {
-        case .silent(let feeds, _):
-            list(feeds).map { String(localized: "Gli orari di \($0) non rispondono") }
-                ?? String(localized: "Alcuni orari non rispondono")
+        case .silent(let feeds, _): silence(of: feeds)
         case .expired(let feeds):
             list(feeds).map { String(localized: "Mancano gli orari di oggi di \($0)") }
                 ?? String(localized: "Mancano alcuni orari di oggi")
