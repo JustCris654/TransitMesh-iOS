@@ -13,6 +13,9 @@ struct JourneysScreen: View {
             Section {
                 EndsRow(route: model.route, positionDetail: positionDetail)
                 ChoicesRow(model: model, wheels: sheet.only { $0 != .options && hasRoom }, chooseTime: show)
+                if let vehicle = model.awayVehicle {
+                    AwayVehicleRow(mode: vehicle.mode, text: vehicle.text, isBack: hasVehicle).labelStyle(.aligned)
+                }
             }
             results
         }
@@ -63,6 +66,14 @@ struct JourneysScreen: View {
     private func show(_ time: JourneyRequest.Time) {
         var route = model.route
         route.time = time
+        router.show(route)
+    }
+
+    private func hasVehicle() {
+        model.forgetParking()
+        guard model.route.vehicle != nil else { return }
+        var route = model.route
+        route.vehicle = nil
         router.show(route)
     }
 
@@ -273,7 +284,9 @@ private struct EndsRow: View {
             .layoutPriority(1)
         } trailing: {
             Button {
-                router.show(Route(origin: route.destination, destination: route.origin, time: route.time))
+                var back = route
+                (back.origin, back.destination) = (route.destination, route.origin)
+                router.show(back)
             } label: {
                 Label("Scambia partenza e arrivo", systemImage: "arrow.up.arrow.down")
                     .labelStyle(.iconOnly)

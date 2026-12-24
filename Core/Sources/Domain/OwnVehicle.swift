@@ -20,16 +20,13 @@ public struct OwnVehicle: Hashable, Codable, Sendable {
     public init(mode: Mode, uses: Set<Use>) {
         self.mode = mode
         self.uses = uses
-        maxRide = Self.usualRide(by: mode)
-    }
-
-    /// Those of the backend.
-    public static func usualRide(by mode: Mode) -> Int {
-        switch mode {
-        case .bicycle: 1200
-        case .scooter: 900
-        default: 1800
-        }
+        // As the backend does when nobody says.
+        maxRide =
+            switch mode {
+            case .bicycle: 1200
+            case .scooter: 900
+            default: 1800
+            }
     }
 }
 

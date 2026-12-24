@@ -114,7 +114,8 @@ private struct WarningRows: View {
             if journey.obstacle?.reason == .endSkipped, journey.legs[ride].departure.best.instant < model.now {
                 // The news can have come after the traveller got on, and what follows starts from a stop behind them.
                 Button {
-                    model.search(Route(destination: model.open.route.destination), router)
+                    let vehicle = model.route(fromRideAt: ride, of: journey, toCatch: nil).vehicle
+                    model.search(Route(destination: model.open.route.destination, vehicle: vehicle), router)
                 } label: {
                     Label("Sei a bordo? Cerca da dove sei", systemImage: "location.magnifyingglass")
                 }

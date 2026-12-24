@@ -70,3 +70,47 @@ nonisolated extension Parking {
             .replacing("-", with: "\u{2011}")
     }
 }
+
+nonisolated extension ParkedVehicle {
+    /// "La tua bici è a Bici Park Mestre, dalle 08:12".
+    func text(at now: Date) -> String {
+        let start = mode.ownName.asSentence
+        let place =
+            self.name.map { String(localized: "\(start) è a \($0)") }
+            ?? stop.map { String(localized: "\(start) è vicino a \($0)") } ?? String(localized: "\(start) è parcheggiata")
+        return "\(place), \(moment(from: now))"
+    }
+
+    /// A vehicle can stand there for days: the day is what tells that it is not there any more.
+    private func moment(from now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = since.timeZone
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: since.instant), to: calendar.startOfDay(for: now)
+        ).day
+        return switch days {
+        case 0: String(localized: "dalle \(since.clock)")
+        case 1: String(localized: "da ieri alle \(since.clock)")
+        default: String(localized: "da \(since.date(from: now, withWeekday: true)) alle \(since.clock)")
+        }
+    }
+}
+
+/// Where the own vehicle is when it is not with the traveller, and the way to say that it is again.
+struct AwayVehicleRow: View {
+    let mode: Mode
+    let text: String
+    let isBack: () -> Void
+
+    var body: some View {
+        PairLayout {
+            Label(text, systemImage: mode.vehicleSymbol)
+        } trailing: {
+            Button(action: isBack) {
+                Text("È con me").frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+        }
+        .listRowInsets(.vertical, 4)
+    }
+}

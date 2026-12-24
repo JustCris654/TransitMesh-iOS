@@ -119,7 +119,10 @@ private let home = Coordinate(latitude: 45.4915, longitude: 12.243)
     let search = journey.search(fromRideAt: boat, toCatch: nil, of: request, at: journey.legs[boat].departure.best.instant)
     #expect(search.options.own == request.options.own)
 
-    // Options that were saved before.
+    // Kept with what the traveller saves, and read by who had saved nothing of it.
+    var saved = SavedPlaces()
+    saved.parked = parked
+    #expect(try JSONDecoder().decode(SavedPlaces.self, from: JSONEncoder().encode(saved)) == saved)
     let before = #"{"avoided": ["bus"], "shared": [], "maxWalk": 1000, "pace": "normal"}"#
     #expect(try JSONDecoder().decode(JourneyOptions.self, from: Data(before.utf8)) == JourneyOptions(avoided: [.bus]))
 }

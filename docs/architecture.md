@@ -89,6 +89,24 @@ From another stop of the place the walks of the plan are not the right ones, and
 
 Such a way starts where the traveller is, as far as is known: as everywhere, who has a journey open follows it. Before the time to leave, or to get off the ride before, it takes the place of the walk of the plan. After that the walk of the plan stays, and the new one goes on from the stop where it ends, as the backend counts it in a refresh. It starts when the traveller chooses (`Leg.notBefore`), because they can have waited there for long: without that time every refresh would move it back to the end of the walk before it, and a departure that nobody can catch would look safe. Who changes their mind before they get to the new stop has not moved, for the app.
 
+### The own vehicle
+
+A way on it is a kind of leg of its own (`Leg.Kind.own`), next to walk, ride and shared: each `switch` had to say what it means there. It never counts as walked, also where it is pushed, and it is no change. `Journey.use` is what the journey does with it, and the refresh names that one use, because the ways to the other departures take as long as with the vehicle.
+
+Which vehicles and uses there are is in `Coverage.ownVehicles`. `FeedNames.possible` leaves out of the options what the server cannot do, and an app that is older than its server leaves out a use that it does not know. So the choice of the traveller stays saved, and is only not used while the server is without it.
+
+Where the vehicle is comes from three places, and `JourneysModel.wanted` puts them into the question, which is the only time that the position leaves the phone:
+
+| Where it is | Who knows it |
+| --- | --- |
+| Left, and remembered | `SavedPlaces.parked`, one vehicle at a time. It has the moment when it was left, and counts only for searches after it |
+| Left on this journey, or at home, and nobody has told the app | `Route.vehicle`, for the one search that starts on the way (`Journey.search`) |
+| With the traveller | Nobody has said anything else |
+
+`Leg.Kind` had three cases in pages that an older version has saved: they are read as before, and everything new in the saved types can be missing.
+
+No server had this when it was built. `journeys-own-vehicle`, `journeys-to-own-vehicle` and `info-own-vehicle` are recorded answers with the new fields written by hand: to be replaced by recorded ones.
+
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.
@@ -119,7 +137,7 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 - **Loading.** Fixed cells (tiles of zoom 11), 250 ms after the map stops, at most 4 requests at a time. A cell comes from the memory, else from the disk, else from the backend, and a cell older than 7 days is shown at once and asked again. Moving inside known cells asks nothing. A cell that came while the server ran without one of its feeds counts as old: it is shown at once and asked again, else the hole would last a week.
 - **Vehicles.** Only in sight, from zoom 12. The position between two answers is computed (`VehicleMotion`, along the line of the run when it is known, and of a ride of a journey only once the vehicle has left its first stop: 13 of 45 lines of Rome end where they start; where the line uses a road both ways it is on the one that goes on from its last position) and set 10 times a second, never with one long animation: after a move of the map that one was up to 31 pt wrong. A step of less than a third of a point is left out, which at zoom 12 is most of them, and at most 40 new views come with each step: 370 at once stopped the main thread for 44 ms. With "reduce motion" they jump.
 - **Layers.** `LayerLoader` asks the visible area and a quarter more on each side, 250 ms after the map stops, and again after 30 s (vehicles) or 60 s (shared vehicles) while somebody can see it: not under a full panel. Rome at zoom 12 is 22 kB, at zoom 14 5 kB. A vehicle has only the id of its line: the names of all the lines of its feed are asked once in a launch (435 lines of Rome: 5 kB).
-- **Lines of a journey.** All the casings first, then the colours; walks are dotted. The dots of the places fade while a journey is open.
+- **Lines of a journey.** All the casings first, then the colours; walks are dotted, ways on the own vehicle dashed. The dots of the places fade while a journey is open.
 - **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
 - **Panel.** Its height goes into the margins of the map, so that logo and "Legal" stay visible, as the licence asks.
 - **Missing places.** The model says whether places of the visible area are on their way or could not come, always about what is in sight now. A short text over the map tells it, with "Riprova": an empty map would say that there are no stops.
@@ -149,7 +167,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 
 | What | Where | Limit |
 | --- | --- | --- |
-| Favourites, Casa, Lavoro, recents | JSON in Application Support, with a version | 50 recents, deleted by the traveller |
+| Favourites, Casa, Lavoro, recents, the own vehicle where it was left | JSON in Application Support, with a version | 50 recents, deleted by the traveller. The vehicle until they say that they have it again |
 | Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
 | Last departures of the favourite stops, for the home and for the page of each one | Files in Caches | Shown with their age |
 | Open pages, with the journey as it stands | UserDefaults | An hour, or from an hour before the journey to an hour after it |
@@ -209,7 +227,7 @@ Its tests are the travellers of the web app, with the same errors of their posit
 
 Nothing of it was tried in the street. Known limits, of both: no alert for the next stop on a crossing of one or two minutes; "Perdi il..." can be wrong for who walks faster than the plan, and here the ride comes back only at the stop; who waits 80 to 150 m from the point of a station can be taken as on board after a pause. Underground without a signal the alert follows the known times. On a train that is late it comes too early, and so it does for who has just missed one and is at the stop within a minute. Who catches one that they should have missed hears it for the next train. Who takes the train before the one of the plan, as many do where one leaves every three minutes and the guide has them there four minutes before, hears it only after their stop. "Sono a bordo" corrects the last two, so the page can say that this answer helps where there is no signal.
 
-For the parts to come: services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI. One location service gives positions of our own type. The page of a journey has a place for "Avvia".
+For the parts to come: services are made in `App.init`, not in a view, so that they can run when the system starts the app without UI. One location service gives positions of our own type. The page of a journey has a place for "Avvia". Journeys with the own vehicle will not have it at first: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 
 ## Budgets
 
@@ -248,7 +266,7 @@ Every row is one element with one sentence. Everything that the map shows is als
 
 ## Privacy
 
-Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
+Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. Where the own vehicle was left goes to the backend, only in a search that uses it. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
 
 ## Dependencies
 

@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// A way on the own vehicle, and the place where it is left or was left.
+/// A way on the own vehicle, the place where it is left or was left, and what the app remembers of it.
 struct OwnVehicleRow: View {
     let row: JourneyModel.Row
     let index: Int
@@ -9,6 +9,7 @@ struct OwnVehicleRow: View {
     let journey: Journey
     let model: JourneyModel
 
+    @Environment(SavedPlacesModel.self) private var saved
     @Environment(\.openURL) private var openURL
 
     private var leg: Leg { journey.legs[index] }
@@ -22,7 +23,7 @@ struct OwnVehicleRow: View {
         case .parking:
             let ring = Rail.Ring(color: Color(.systemGray), isFilled: true)
             parking.on(Rail(above: isTaken ? .walk : .own, ring: ring, below: isTaken ? .own : .walk))
-        default: EmptyView()
+        default: memory.on(Rail(below: isTaken ? .own : .walk))
         }
     }
 
@@ -117,5 +118,39 @@ struct OwnVehicleRow: View {
             ? String(localized: "Riprendi \(ride.mode.ownName): \(name)")
             : String(localized: "Lascia \(ride.mode.ownName): \(name)")
         return ([name, time.spokenClock] + notes).joined(separator: ", ")
+    }
+
+    // MARK: What the app remembers
+
+    /// On at the place where the vehicle is, as far as the app knows. One vehicle at a time: another place takes its place.
+    private var isHere: Bool {
+        guard let parked = saved.places.parked, parked.mode == ride.mode,
+            parked.coordinate.distance(to: place.coordinate) < 5
+        else { return false }
+        // One of another day, that nobody has taken back in the app: this journey leaves it there again.
+        return isTaken || abs(parked.since.instant.distance(to: time.instant)) < 12 * 3600
+    }
+
+    @ViewBuilder private var memory: some View {
+        if isTaken {
+            if isHere {
+                Button {
+                    saved.change { $0.parked = nil }
+                } label: {
+                    Text("Ho ripreso \(ride.mode.ownShortName)").frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+            }
+        } else {
+            Toggle(
+                "Ricorda che \(ride.mode.ownShortName) è qui",
+                isOn: Binding {
+                    isHere
+                } set: { isHere in
+                    let parked = isHere ? journey.parked(at: index) : nil
+                    saved.change { $0.parked = parked }
+                }
+            )
+        }
     }
 }

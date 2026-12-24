@@ -68,9 +68,14 @@ struct OptionsForm: View {
 private struct OwnVehicleSection: View {
     @Bindable var preferences: Preferences
     let vehicles: [Mode: Set<OwnVehicle.Use>]
+    @Environment(SavedPlacesModel.self) private var saved
 
     var body: some View {
         Section("Il tuo mezzo") {
+            // Also while another one is chosen, or none: nobody finds again what the app hides.
+            if let parked = saved.places.parked {
+                AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now)) { saved.change { $0.parked = nil } }
+            }
             Picker("Mezzo", selection: $preferences.options.vehicle(of: vehicles)) {
                 Text("Nessuno").tag(Mode?.none)
                 ForEach(Mode.own.filter { vehicles[$0] != nil }, id: \.self) { Text($0.ownKind).tag(Mode?.some($0)) }
@@ -112,7 +117,7 @@ extension Binding<JourneyOptions> {
     /// A new one with all that the server can do with it.
     fileprivate func vehicle(of vehicles: [Mode: Set<OwnVehicle.Use>]) -> Binding<Mode?> {
         Binding<Mode?> {
-            wrappedValue.own?.mode
+            wrappedValue.own.flatMap { vehicles[$0.mode] == nil ? nil : $0.mode }
         } set: { mode in
             wrappedValue.own = mode.map { OwnVehicle(mode: $0, uses: vehicles[$0] ?? []) }
         }

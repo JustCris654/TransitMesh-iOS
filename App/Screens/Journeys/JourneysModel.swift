@@ -74,6 +74,7 @@ final class JourneysModel {
     let preferences: Preferences
     let location: LocationService
     let feedNames: FeedNames
+    private let saved: SavedPlacesModel
     private let backend: BackendClient
     /// Those of `plan` and of the search that is running. They can be changed on a page above this one too.
     private var options: JourneyOptions
@@ -94,6 +95,7 @@ final class JourneysModel {
         location = services.location
         feedNames = services.feedNames
         preferences = services.preferences
+        saved = services.saved
         options = services.preferences.options
     }
 
@@ -106,8 +108,31 @@ final class JourneysModel {
         return Query(options: options, isPositionAllowed: !usesPosition || location.permission.isGranted, attempt: attempt)
     }
 
-    /// The options of the traveller, without what the server cannot do.
-    var wanted: JourneyOptions { feedNames.possible(preferences.options) }
+    /// The options of the traveller, without what the server cannot do, and with where their own vehicle is.
+    var wanted: JourneyOptions {
+        var options = feedNames.possible(preferences.options)
+        let known: ParkedVehicle?
+        switch route.vehicle {
+        case .leftBehind:
+            options.own = nil
+            known = nil
+        case .parked(let parked): known = parked
+        // The traveller can say it before they set out: until then they have it.
+        case nil: known = saved.places.parked.flatMap { $0.since.instant <= (time == .now ? now : time.date) ? $0 : nil }
+        }
+        // That the bicycle is at the station says nothing of the car.
+        if let known, known.mode == options.own?.mode { options.own?.parked = known }
+        return options
+    }
+
+    /// The own vehicle that the traveller wants to use and does not have with them, and where it is.
+    var awayVehicle: (mode: Mode, text: String)? {
+        if let parked = wanted.own?.parked { return (parked.mode, parked.text(at: now)) }
+        guard route.vehicle == .leftBehind, let own = feedNames.possible(preferences.options).own else { return nil }
+        return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"))
+    }
+
+    func forgetParking() { saved.change { $0.parked = nil } }
 
     /// The traveller waits for an answer.
     var isSearching: Bool { query.isPositionAllowed && query != settled && query != failed }

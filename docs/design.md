@@ -56,6 +56,10 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - Nothing is wider than its row: a list puts it in the middle and cuts both sides without a sign, so that "11 h 14 min" reads as "1 h 14 min". `fixedSize` only for what is always short, or inside a `ViewThatFits` that ends with a form that can break.
 - An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.
 
+## The line of a journey
+
+The rows of a journey are joined by one line, and the map draws the same three: **dots** on foot, **dashes** on the own vehicle, a **whole line** in the colour of the line on public transport, grey on a shared vehicle. So the ways that the traveller makes by themselves are broken and grey, and nobody takes their own bicycle for a line. The place where the vehicle is left has a filled ring, as a stop.
+
 ## Colour
 
 - The accent colour is for what can be tapped, and for a filter that is on. No tint for decoration ([HIG Color](https://developer.apple.com/design/human-interface-guidelines/color)).
@@ -76,6 +80,7 @@ Lowest contrasts measured on screenshots at half height (December 2026, iOS 27):
 | Stop | A dot, from zoom 15 an icon, light on the colour of its means. Stations are square |
 | Vehicle of the public transport | A capsule in the colour of its line, as the badge in the lists, with a tip where it goes. Without room, or from far away, an arrow |
 | Shared vehicle, station of shared vehicles | A capsule, dark on light: the kind, and how many there are |
+| Parking place of the own vehicle | The marker of the system in grey, with the sign of a parking place. None where no such place is known |
 
 The edge of a mark is that of the map, light or dark, and grey where the colour of the line would vanish in it: line 1 in Venice is white. A name of a stop never goes under a shared vehicle.
 

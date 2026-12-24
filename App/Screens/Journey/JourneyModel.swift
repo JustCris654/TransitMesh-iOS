@@ -200,12 +200,13 @@ final class JourneyModel {
                 rows += [.leg(index), .more(index)]
                 if !leg.endsAtDestination { rows.append(.arrival(index)) }
             case .own:
-                if leg.from.isVehiclePlace { rows.append(.parking(index)) }
+                // What the app remembers is under the place where the vehicle is.
+                if leg.from.isVehiclePlace { rows += [.parking(index), .more(index)] }
                 rows.append(.leg(index))
                 if details.contains(.directions(index)) {
                     rows += leg.directions.enumerated().map { .direction(index, $0, $1) }
                 }
-                if leg.to.isVehiclePlace { rows.append(.parking(index)) }
+                if leg.to.isVehiclePlace { rows += [.parking(index), .more(index)] }
             }
         }
         return journey.endsAtStop ? rows : rows + [.end]
@@ -306,6 +307,9 @@ final class JourneyModel {
             // Not as a stop, which would stand for all of its place.
             route.origin = .chosen(
                 .address(Address(kind: .stop, name: journey.legs[index].from.name, coordinate: search.origin)))
+        }
+        if search.options.own != open.request.options.own {
+            route.vehicle = search.options.own?.parked.map { .parked($0) } ?? .leftBehind
         }
         return route
     }

@@ -80,6 +80,8 @@ public struct SavedPlaces: Hashable, Codable, Sendable {
     public var work: JourneyEnd?
     /// The last used first.
     public private(set) var recents: [JourneyEnd] = []
+    /// The own vehicle, until the traveller says that they have it again.
+    public var parked: ParkedVehicle?
 
     public init() {}
 

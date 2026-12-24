@@ -46,6 +46,7 @@
       }
     },
     "%@ fa" : {},
+    "%@ non è con te" : {},
     "%@ per %@" : {
       "localizations" : {
         "it" : {
@@ -57,6 +58,27 @@
       }
     },
     "%@ prima" : {},
+    "%@ è a %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ è a %2$@"
+          }
+        }
+      }
+    },
+    "%@ è parcheggiata" : {},
+    "%@ è vicino a %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ è vicino a %2$@"
+          }
+        }
+      }
+    },
     "%@, cancellata" : {},
     "%@, da impostare" : {},
     "%@, fermata preferita" : {},
@@ -485,6 +507,7 @@
     "Ho cercato da adesso: nessuna partenza arriva in tempo." : {},
     "Ho cercato partenze dalle %@." : {},
     "Ho cercato partenze fino alle %@." : {},
+    "Ho ripreso %@" : {},
     "Hotel" : {},
     "I %@ non si aggiornano" : {},
     "I luoghi salvati sono di una versione più nuova dell'app. Aggiornala per usarli." : {},
@@ -721,6 +744,7 @@
     "Qui non abbiamo ancora orari" : {},
     "Qui non ci sono %@" : {},
     "Recenti" : {},
+    "Ricorda che %@ è qui" : {},
     "Rimuovi" : {},
     "Riprendi %@: %@" : {
       "localizations" : {
@@ -868,9 +892,21 @@
     "coperto" : {},
     "custodito" : {},
     "da %@" : {},
+    "da %@ alle %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "da %1$@ alle %2$@"
+          }
+        }
+      }
+    },
+    "da ieri alle %@" : {},
     "da orario" : {},
     "da scegliere" : {},
     "da un'altra fermata" : {},
+    "dalle %@" : {},
     "domani" : {},
     "e prosegui" : {},
     "era %@" : {},
@@ -1055,6 +1091,7 @@
     "un punto sulla mappa" : {},
     "un punto vicino a %@" : {},
     "verso %@" : {},
+    "È con me" : {},
     "−%lld min" : {}
   },
   "version" : "1.0"

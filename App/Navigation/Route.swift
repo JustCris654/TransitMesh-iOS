@@ -11,11 +11,20 @@ nonisolated struct Route: Codable, Hashable {
         var place: StopID? { if case .chosen(let end) = self { end.place } else { nil } }
     }
 
+    /// Where the own vehicle is for who searches on the way, when it is not with them.
+    enum VehiclePlace: Codable, Hashable {
+        case parked(ParkedVehicle)
+        /// The journey did without it.
+        case leftBehind
+    }
+
     /// `nil`: not chosen yet.
     var origin: End? = .ownPosition
     var destination: End?
     /// It belongs to this search and not to the options, which are remembered: another end keeps it, a new search does not.
     var time = JourneyRequest.Time.now
+    /// `nil`: where the traveller says that it is, in `SavedPlaces.parked`, else with them.
+    var vehicle: VehiclePlace?
 }
 
 /// What a choice on the search page is for.
