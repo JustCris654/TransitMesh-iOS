@@ -129,6 +129,8 @@ extension Guide {
         if let leg, leg != self.leg {
             self.leg = leg
             (progress, skippedExit) = (Progress(), nil)
+            // The change is over.
+            if let change, change.ride <= rideIndex ?? leg { self.change = nil }
         }
         (self.phase, phaseSince) = (phase, now)
         progress.entry = nil
