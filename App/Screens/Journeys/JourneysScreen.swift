@@ -30,8 +30,8 @@ struct JourneysScreen: View {
         .sheet(item: sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in
             switch sheet {
             case .options: OptionsSheet(preferences: model.preferences)
-            case .departure: TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(model.draft) }
-            case .arrival: TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(model.draft) }
+            case .departure: TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(draft) }
+            case .arrival: TimeSheet(title: "Arriva entro", date: $model.draft) { chosenTime = .arrival(draft) }
             }
         }
         .whileVisible { model.tick() }
@@ -53,6 +53,9 @@ struct JourneysScreen: View {
             if !isReplaced { model.sheet = $0 }
         }
     }
+
+    /// While the wheels are open their time can go by: then they show the present one.
+    private var draft: Date { max(model.draft, .now) }
 
     private func show(_ time: JourneyRequest.Time) {
         var route = model.route
@@ -356,9 +359,9 @@ private struct ChoicesRow: View {
     private func open(_ sheet: JourneysModel.Sheet) {
         model.draft =
             switch model.time {
-            case .departure(let date), .arrival(let date): date
+            case .departure(let date) where date > .now, .arrival(let date) where date > .now: date
             // The next five minutes: a time that is nearly gone is not worth a choice.
-            case .now: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
+            default: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
             }
         model.sheet = sheet
     }
