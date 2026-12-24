@@ -13,7 +13,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 - Glass is for controls and navigation, never for content ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). No `glassEffect` on a row, a badge or a card, and no glass on glass ([WWDC25 219](https://developer.apple.com/videos/play/wwdc2025/219/)).
 - The sheet has no background of ours: `presentationBackground` hides the glass ([WWDC25 323](https://developer.apple.com/videos/play/wwdc2025/323/)). It floats at low and half height, and iOS makes it opaque at full height.
-- The only `glassEffect` of the app is the column, because no container of the system floats beside a map also on a phone on its side. Only the regular variant.
+- The only `glassEffect` of the app is the column, because before iOS 27 no container of the system floats beside a map. Only the regular variant. `presentationPlacement(.leading)` of iOS 27 gives a sheet on the left with the three heights: to be tried again when that is the minimum, because in December 2026 it became opaque at full height and dimmed the map.
 - **Rows have the thick material while they are on glass.** The fill of the system is a thin grey there: over the lagoon a small clock had 3.7:1. The guidelines give the thicker materials to text that needs contrast ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). `PanelList` does it for every page.
 - A message over the map, such as stops that are missing, is content: the regular material, not glass.
 - Text of ours directly on the glass is `Color.primary`: the grey of a footer is lost over a coloured map.
