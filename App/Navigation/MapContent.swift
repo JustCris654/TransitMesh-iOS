@@ -12,15 +12,15 @@ struct MapContent: Hashable {
 }
 
 extension View {
-    /// `page` `nil`: the first page of the panel.
-    func showsOnMap(_ content: MapContent = MapContent(), page: Page?) -> some View {
+    /// `page` `nil`: the first page of the panel. `content` `nil`: not known yet, the map stays as it is.
+    func showsOnMap(_ content: MapContent? = MapContent(), page: Page?) -> some View {
         modifier(ShowsOnMap(content: content, page: page))
     }
 }
 
 /// Only the open page writes: the order in which SwiftUI removes the old page and shows the new one does not matter.
 private struct ShowsOnMap: ViewModifier {
-    let content: MapContent
+    let content: MapContent?
     let page: Page?
     @Environment(Router.self) private var router
     @Environment(MapModel.self) private var map

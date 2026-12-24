@@ -39,7 +39,8 @@ struct PanelView: View {
             let model = router.model(for: page) {
                 PlaceModel(stop: stop, backend: services.backend, feedNames: services.feedNames)
             }
-            PlaceScreen(model: model).showsOnMap(MapContent(of: model), page: page)
+            PlaceScreen(model: model)
+                .showsOnMap(model.place.map { _ in MapContent(of: model) }, page: page)
         case .trip(let trip):
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
