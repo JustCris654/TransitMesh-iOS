@@ -172,6 +172,8 @@ final class MapCoordinator: NSObject {
         let new = PlaceDots(loader.index)
         map.insertOverlay(new, at: 0, level: paths.shown.isEmpty ? .aboveLabels : .aboveRoads)
         if let dots { map.removeOverlay(dots) }
+        // Without it a map that stands still keeps the tiles of the old one until it moves.
+        map.renderer(for: new)?.setNeedsDisplay()
         dots = new
         refreshMarkers()
     }
