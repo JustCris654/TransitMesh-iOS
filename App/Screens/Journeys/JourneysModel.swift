@@ -75,7 +75,7 @@ final class JourneysModel {
     @ObservationIgnored private var added: [JourneyPlan.Side] = []
     /// The question that needs no other search: it has an answer, or can have none.
     private var settled: Query?
-    /// The question that got a failure. It is asked again by itself, and nobody waits for that.
+    /// The question that got a failure, or no position. It is asked again by itself, and nobody waits for that.
     private var failed: Query?
 
     init(route: Route, services: AppServices) {
@@ -110,12 +110,18 @@ final class JourneysModel {
             return nil
         }
         do {
-            guard let start = await coordinate(of: origin), let end = await coordinate(of: destination) else {
-                try Task.checkCancellation()
-                return give(up: .positionNotFound, on: query)
+            let (start, end) = (await coordinate(of: origin), await coordinate(of: destination))
+            try check(query)
+            guard let start, let end else {
+                // It goes on looking: who comes out of a station is found again.
+                (problem, failed) = (.positionNotFound, query)
+                return .seconds(5)
             }
             guard start.distance(to: end) > 50 else {
-                return give(up: .sameEnds, on: query)
+                // There is nothing to ask. An older list was for a traveller who was somewhere else.
+                forget()
+                (problem, settled) = (.sameEnds, query)
+                return nil
             }
             if time.hasPassed(at: .now) { time = .now }
             // An update asks again what has found the list.
@@ -125,9 +131,7 @@ final class JourneysModel {
             // Nobody goes on reading what has left.
             if isTooLate { added = [] }
             let plan = try await list(for: request)
-            try Task.checkCancellation()
-            // The options can change before this task is cancelled.
-            guard query == self.query else { return nil }
+            try check(query)
             (problem, settled) = (nil, query)
             (earlier, later) = (.offered, .offered)
             show(plan, for: request)
@@ -157,11 +161,10 @@ final class JourneysModel {
         return plan
     }
 
-    /// There is nothing to ask. An older list was for a traveller who was somewhere else.
-    private func give(up problem: Problem, on query: Query) -> Duration? {
-        forget()
-        (self.problem, settled) = (problem, query)
-        return nil
+    /// After each wait: nobody may want the answer any more. The options can change before the task is cancelled.
+    private func check(_ query: Query) throws {
+        try Task.checkCancellation()
+        if query != self.query { throw CancellationError() }
     }
 
     /// After a tap, so the page shows that it searches. An old list stays until the new one is here.
@@ -200,7 +203,8 @@ final class JourneysModel {
 
     private func coordinate(of end: Route.End) async -> Coordinate? {
         guard case .chosen(let end) = end else {
-            position = await location.current()
+            // Underground an update goes on with the one that found the list, whatever its age: the page says it.
+            position = await location.current() ?? position
             isPositionOld = position.map { $0.measuredAt.timeIntervalSinceNow < -60 } ?? false
             return position?.coordinate
         }
