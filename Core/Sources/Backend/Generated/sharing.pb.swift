@@ -86,8 +86,8 @@ nonisolated struct Transitmesh_V1_SharingSystem: Sendable {
 
   var stationCount: UInt32 = 0
 
-  /// How recent the data is, RFC 3339: when it was last read with success, or
-  /// when the operator last updated it, if that is older. Not set: never read.
+  /// How recent the data is, RFC 3339 in UTC: when it was last read with success,
+  /// or when the operator last updated it, if that is older. Not set: never read.
   var updatedAt: String {
     get {_updatedAt ?? String()}
     set {_updatedAt = newValue}

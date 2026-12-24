@@ -45,7 +45,8 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
 
   var effect: Transitmesh_V1_Alert.Effect = .unspecified
 
-  /// RFC 3339 with the offset of the feed timezone. Not set: no known limit.
+  /// RFC 3339 with the offset of the feed timezone, or of the one of `GetInfo`
+  /// for a feed in UTC. Not set: no known limit.
   var startsAt: String {
     get {_startsAt ?? String()}
     set {_startsAt = newValue}
@@ -334,7 +335,7 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `stopID`. Subsequent reads from it will return its default value.
   mutating func clearStopID() {self._stopID = nil}
 
-  /// When the position was measured, RFC 3339 with offset.
+  /// When the position was measured, RFC 3339 with the offset of an `Alert`.
   var measuredAt: String = String()
 
   /// Service date of `trip_id`, YYYY-MM-DD.

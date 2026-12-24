@@ -381,8 +381,8 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   mutating func clearHeadsign() {self._headsign = nil}
 
   /// Best known time: predicted when there is real-time data, else from the
-  /// timetable. RFC 3339 with the offset of the feed timezone, as every time of
-  /// this message.
+  /// timetable. RFC 3339 with the offset at the stop, as every time of this
+  /// message.
   var arrival: String = String()
 
   var departure: String = String()
@@ -841,7 +841,8 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   var departureS: Int32 = 0
 
   /// Best known time, predicted when there is real-time data. RFC 3339 with the
-  /// offset of the feed timezone. Set when the request has a `date`.
+  /// offset at this stop: a trip can cross timezones. Set when the request has a
+  /// `date`.
   var arrival: String {
     get {_arrival ?? String()}
     set {_arrival = newValue}
