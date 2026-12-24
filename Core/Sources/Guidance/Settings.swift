@@ -160,6 +160,8 @@ enum Settings {
     static let goneAfter = 300.0
     /// A ride that only the timetable knows does not come any more so long after its time.
     static let latest = 1200.0
+    /// What leaves so much later is no next departure: after the last bus of the evening it is the first one of tomorrow.
+    static let longestWait = 7200.0
     /// The vehicle is this far past the stop, and the traveller is not.
     static let vehicleGone = 100.0
     static let maxVehicleAge = 120.0

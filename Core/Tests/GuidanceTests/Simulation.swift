@@ -205,6 +205,8 @@ struct Play {
         let others = plan.journey.legs.flatMap { $0.ride?.alternatives ?? [] }
             .filter { other in known.trips.first { $0.run == other.run }?.state != .canceled }
         let journey = guide.journey
+        // Others are looked for until two hours after the journey.
+        let latest = (needs.rides.last.map { journey.legs[$0].arrival.best.instant } ?? now) + 7200
         var ready = guide.readyAt
         var rides: [Ride.ID: JourneyNews.Answer] = [:]
         for index in needs.rides {
@@ -229,7 +231,10 @@ struct Play {
                     vehicle: known.vehicles.first { $0.run == ride.run }, alerts: [],
                     change: spare.map { .init(spare: $0, isTight: 0..<60 ~= $0) },
                     alternatives: needs.asksAlternatives
-                        ? others.filter { $0.from.kind == journey.legs[index].from.kind && $0.run != ride.run } : []))
+                        ? others.filter {
+                            $0.from.kind == journey.legs[index].from.kind && $0.run != ride.run
+                                && $0.departure.best.instant <= latest
+                        } : []))
         }
         return JourneyNews(rides: rides, askedAt: now, hasAlternatives: needs.asksAlternatives)
     }

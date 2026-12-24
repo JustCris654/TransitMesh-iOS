@@ -135,10 +135,22 @@ extension Plan {
     #expect(!guide.isWayNeeded && guide.proposals == nil && guide.phase == .wait)
 }
 
+/// The next bus of the line is the first one of tomorrow.
+private func lastBusPlay(late: Double = 0) throws -> Play {
+    var play = try timetablePlay(late: late)
+    play.plan.journey.legs[1].change {
+        $0.alternatives[0].departure.best.instant += 45_000
+        $0.alternatives[0].arrival.best.instant += 45_000
+    }
+    return play
+}
+
 /// The last bus of the evening, seven minutes late, and nobody knows it.
 @Test func theLastBusIsLate() throws {
-    var play = try timetablePlay(late: 420)
-    play.plan.journey.legs[1].change { $0.alternatives = [] }
+    var play = try lastBusPlay(late: 420)
+    var alone = play
+    alone.answer = { _ in nil }
+    #expect(alone.run().ids == longHop)
     let played = play.run()
     #expect(played.ids == longHop && played.alerts == ["leave_now", "arriving", "next_off"])
     #expect(played.searches.count == 1 && played.guide.proposals == nil)
@@ -167,9 +179,14 @@ extension Plan {
     #expect(gone.alerts.last == "gone" && gone.guide.loss == .missed)
     #expect(gone.first("gone")!.text == "Il bus 1 delle 16:35 risulta passato. Cerco un altro percorso")
 
+    // Who cannot be there in time hears that the journey does not go on.
+    play = try lastBusPlay()
+    play.traveller = Traveller(play.plan, from: play.start).stay(420).walk(0).stay(60)
+    let missed = play.run()
+    #expect(missed.alerts == ["leave_now", "missed"] && missed.searches.count == 1)
+    #expect(missed.first("missed")!.text == "Non prendi il bus 1 delle 16:35. Cerco un altro percorso")
+
     // Who comes half an hour after it does not wait for it.
-    play = try timetablePlay()
-    play.plan.journey.legs[1].change { $0.alternatives = [] }
     play.start = at("17:00:00")
     play.traveller = Traveller(play.plan, from: play.start).walk(0).stay(900)
     let late = play.run()

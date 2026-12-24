@@ -94,6 +94,7 @@ extension Guide {
         return ride.alternatives.first {
             ($0.keepsConnections || !keepsConnections) && $0.state != .canceled && $0.from.kind == leg.from.kind
                 && $0.line.label == ride.line.label && $0.departure.best.instant > earliest
+                && $0.departure.best.instant <= earliest + Settings.longestWait
         }
     }
 

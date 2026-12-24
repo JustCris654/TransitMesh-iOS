@@ -280,6 +280,7 @@ extension Guide {
         // What leaves from another stop of the place is of no use to who stands at this one. For a train a platform is none.
         let later = (leg.ride?.alternatives ?? []).filter {
             $0.departure.best > leg.departure.best && $0.state != .canceled
+                && $0.departure.best.instant <= leg.departure.best.instant + Settings.longestWait
                 && ($0.from.kind == leg.from.kind
                     || ($0.from.name == leg.from.name && leg.mode == .rail && $0.line.mode == .rail))
         }.prefix(3)
