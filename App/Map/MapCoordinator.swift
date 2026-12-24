@@ -230,7 +230,8 @@ final class MapCoordinator: NSObject {
         // A short push of the map counts as a tap too.
         guard movedAt < fingerDownAt || isFollowing else { return }
         touched = place(at: gesture.location(in: map))
-        guard let touched else { return }
+        // While the traveller chooses a point a place is only where the map goes: it is not chosen.
+        guard let touched, !pin.isInTheMiddle else { return }
         markers.highlight(touched)
         refreshMarkers()
     }
