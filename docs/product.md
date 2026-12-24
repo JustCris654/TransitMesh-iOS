@@ -106,6 +106,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - A row has six facts: times, duration, sequence of lines, changes, minutes on foot, state (live, late, tight change) (R 17). At least four rows on a full panel. A long sequence goes on in a second line, nothing is cut.
 - In order of time, as people read a timetable, with labels for the choice: "più veloce", "meno cambi", "meno a piedi" (R 15). Travel that feels shorter (walking counts 1.7 times, waiting 1.8, a change 5 minutes) decides which journey the map shows first. A swipe on another row shows that one, and a small map marks the row that is shown.
 - A journey that cannot be started any more stays in its place, grey, with "Troppo tardi": it tells what was missed. When no vehicle of the list can be caught the list says it, with "Parti ora".
+- Who only walks, or takes a shared vehicle, leaves when they want: when the departure of the answer has passed, the row says the times of who leaves now.
 - "Prima" at the top and "Dopo" at the bottom add journeys without losing the others. After "Prima" the journey that was the first one stays in sight, with the earlier ones over it.
 - Nothing found: the reason and what to try, one tap each: next departures, longer walk, all means. It says until when it has looked. A failed network has another text and "Riprova".
 - Without the own position the page says why, and offers another start: not allowed, not asked yet, or not found in ten seconds. Indoors the last one of ten minutes serves, and the page says how old it is.

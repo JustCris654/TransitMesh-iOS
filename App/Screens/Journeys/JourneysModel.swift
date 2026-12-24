@@ -216,6 +216,10 @@ final class JourneysModel {
 
     func tick() -> Duration {
         now = .now
+        // Who walks leaves when they want: now. In the same place, because an order that changes by itself moves the rows.
+        for (index, journey) in (plan?.journeys ?? []).enumerated() {
+            if let moved = journey.moved(to: now) { plan?.journeys[index] = moved }
+        }
         updateLabels()
         return .seconds(5)
     }
