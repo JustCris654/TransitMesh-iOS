@@ -15,7 +15,9 @@ struct SettingsScreen: View {
                 NavigationLink("Luoghi salvati", value: Page.savedPlaces)
                 if !saved.places.recents.isEmpty {
                     Button("Cancella i recenti", role: .destructive) { isForgetting = true }
-                        .confirmationDialog("Cancellare i luoghi usati di recente?", isPresented: $isForgetting) {
+                        .confirmationDialog(
+                            "Cancellare i luoghi usati di recente?", isPresented: $isForgetting, titleVisibility: .visible
+                        ) {
                             Button("Cancella i recenti", role: .destructive) { saved.change { $0.forgetRecents() } }
                         }
                 }
