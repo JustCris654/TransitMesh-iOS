@@ -30,8 +30,9 @@ final class LayerTests: XCTestCase {
         layers.tap()
         app.buttons["Mezzi in tempo reale"].tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
-        let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello 1, Posizione di '")).firstMatch
-        XCTAssertTrue(other.waitForExistence(timeout: 5))
+        // The one of the page is no element of the map: it has its row. The map tells how many there are.
+        let map = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Mappa, ' AND label ENDSWITH 'tempo reale'"))
+        XCTAssertTrue(map.firstMatch.waitForExistence(timeout: 5))
     }
 
     func testASharedVehicle() throws {

@@ -181,7 +181,7 @@ Recorded answers come from open feeds only, with a script that makes them again.
 
 ## Accessibility
 
-Every row is one element with one sentence. Everything that the map shows is also in the panel. Text styles only, no fixed heights; at accessibility sizes the rows become vertical. The colour of a line is always next to its name, and its text colour is computed when the contrast is lower than 4.5:1. Moves of the camera follow "reduce motion". A refresh never moves the focus, and announces only what changes an open journey: a cancelled ride, a lost change, a new platform, once each.
+Every row is one element with one sentence. Everything that the map shows is also in the panel. On a phone held upright VoiceOver reads the map before the panel: `ContainedMap` gives it only our markers and the link of Apple, not the streets and shops, which were ten to twenty elements and went away under the focus. Text styles only, no fixed heights; at accessibility sizes the rows become vertical. The colour of a line is always next to its name, and its text colour is computed when the contrast is lower than 4.5:1. Moves of the camera follow "reduce motion". A refresh never moves the focus, and announces only what changes an open journey: a cancelled ride, a lost change, a new platform, once each.
 
 ## Privacy
 

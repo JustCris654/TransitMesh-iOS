@@ -1,12 +1,18 @@
 import XCTest
 
+extension XCUIAccessibilityAuditType {
+    /// The names of streets and towns are texts that VoiceOver does not get, on purpose. And on the glass the audit fails
+    /// black text on a nearly white row, because it takes the map for the background: `docs/design.md` has the contrasts
+    /// measured on screenshots.
+    static let overMap: Self = [.contrast, .elementDetection]
+}
+
 /// What the flows share: the app with recorded answers, and the audit of a page.
 @MainActor
 extension XCTestCase {
     /// Without the two checks of large text: they report texts that do grow, as screenshots at the largest size show.
     ///
-    /// The contrast is checked only on a full page. On the glass the audit fails black text on a nearly white row,
-    /// because it takes the map for the background: `docs/design.md` has the contrasts measured on screenshots.
+    /// `.overMap`: for a page that does not cover the map.
     func audit(_ app: XCUIApplication, without skipped: XCUIAccessibilityAuditType = []) throws {
         // Told together at the end: a failure in the middle of an audit leaves the run hanging.
         var issues: [String] = []

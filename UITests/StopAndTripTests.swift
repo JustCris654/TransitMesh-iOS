@@ -13,7 +13,7 @@ final class StopAndTripTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Piazzale Roma"].waitForExistence(timeout: 10))
         let departure = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '")).firstMatch
         XCTAssertTrue(departure.waitForExistence(timeout: 5))
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
 
         departure.tap()
         // Whatever the departure, the answer is the one recorded trip: its stops may not include this one.
@@ -44,7 +44,7 @@ final class StopAndTripTests: XCTestCase {
         let back = app.buttons["Mostra tutte"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         XCTAssertEqual(departures.matching(NSPredicate(format: "NOT label BEGINSWITH %@", name)).count, 0)
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
 
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
@@ -61,7 +61,7 @@ final class StopAndTripTests: XCTestCase {
         app.buttons["Per orario"].tap()
         XCTAssertTrue(app.staticTexts["Impossibile aggiornare"].waitForExistence(timeout: 10))
         XCTAssertGreaterThan(departures.count, 0)
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
 
         // Far from the first rows the bar still says how old they are, and the list where runs are missing.
         let gap = app.staticTexts["Da qui mancano delle partenze"]
@@ -76,7 +76,7 @@ final class StopAndTripTests: XCTestCase {
     func testAStopThatIsGoneIsNotOneWithoutDepartures() throws {
         let app = launch(page: Self.piazzaleRoma, arguments: ["-noStops"])
         XCTAssertTrue(app.staticTexts["Questa fermata non è più negli orari"].waitForExistence(timeout: 10))
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
         app.buttons["Cerca un luogo"].tap()
         XCTAssertTrue(app.buttons["Scegli sulla mappa"].waitForExistence(timeout: 5))
     }
@@ -84,7 +84,7 @@ final class StopAndTripTests: XCTestCase {
     func testSettings() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Impostazioni"].waitForExistence(timeout: 10))
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
         app.buttons["Impostazioni"].tap()
         let sources = app.buttons["Fonti dei dati"]
         XCTAssertTrue(sources.waitForExistence(timeout: 5))

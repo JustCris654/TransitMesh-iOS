@@ -16,6 +16,17 @@ final class ContainedMap: MKMapView {
         onLayout?()
     }
 
+    /// VoiceOver gets our markers and the link of Apple. The streets, the shops and the towns of the map are tens of
+    /// elements before those of the panel, and when one goes away the focus falls somewhere into the list.
+    override var accessibilityElements: [Any]? {
+        get {
+            let markers = annotations.filter { !($0 is MKUserLocation) }.compactMap(view).filter(\.isAccessibilityElement)
+            let link = subviews.filter { $0.frame.size != frame.size }
+            return markers.sorted { $0.frame.minY < $1.frame.minY } + link
+        }
+        set {}
+    }
+
     /// The map never turns, so a box of the screen is a box of the map. Where the screen shows the edge of the world,
     /// the 180th meridian, the box goes on beyond `MKMapRect.world`.
     func mapRect(of box: CGRect) -> MKMapRect {

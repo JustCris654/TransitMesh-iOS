@@ -44,7 +44,7 @@ final class HomeTests: XCTestCase {
 
         let departure = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '")).firstMatch
         XCTAssertTrue(departure.waitForExistence(timeout: 10))
-        try audit(app, without: .contrast)
+        try audit(app, without: .overMap)
 
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'P.le Roma, a '")).firstMatch.tap()
         let star = app.buttons["Aggiungi ai preferiti"]
@@ -71,8 +71,7 @@ final class HomeTests: XCTestCase {
             // The address next to each of the two: until it is there the title is "Punto sulla mappa".
             XCTAssertTrue(app.navigationBars["Via Piave 11"].waitForExistence(timeout: 5))
         }
-        // The pin can cover the name of a town on Apple's map, which is then a text that nobody can read.
-        try audit(app, without: [.contrast, .elementDetection])
+        try audit(app, without: .overMap)
         app.buttons["Vai qui"].tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
     }
