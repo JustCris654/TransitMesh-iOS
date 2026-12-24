@@ -239,7 +239,7 @@ private struct RideRow: View {
                 DetailButton(
                     title: String(localized: "\(ride.passes.count) fermate, \(duration)"), detail: .stops(index), model: model)
             }
-            if leg.arrival.best.instant > model.now {
+            if !journey.isBehind(index, at: model.now) {
                 DetailButton(title: String(localized: "Altre partenze"), detail: .departures(index), model: model)
             }
         }

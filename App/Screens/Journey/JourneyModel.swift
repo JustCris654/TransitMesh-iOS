@@ -42,8 +42,8 @@ final class JourneyModel {
     private(set) var receivedAt: Date?
     private(set) var now = Date.now
     private(set) var attempt = 0
-    /// The last answer was asked for other departures too: where none is shown there is none.
-    private(set) var knowsOthers = false
+    /// When the server last told the other departures too.
+    private var othersKnownAt: Date?
     private(set) var choice: Choice?
     private(set) var details: Set<Detail> = []
     /// The leg that the map shows alone, by its position.
@@ -85,17 +85,18 @@ final class JourneyModel {
         do {
             let news = try await backend.news(of: journey, from: open.request, alternatives: asksOthers, at: asked)
             try Task.checkCancellation()
-            (failure, knowsOthers) = (nil, asksOthers)
+            failure = nil
             // The journey is over.
             guard let news else { return nil }
             receivedAt = asked
+            if asksOthers { othersKnownAt = asked }
             show(journey.updated(with: news))
             // The answer has broken the journey: what to take instead is needed now.
             if showsOthers, !asksOthers { return .zero }
         } catch is CancellationError {
             return nil
         } catch {
-            (failure, knowsOthers) = (error as? BackendError ?? .broken("\(error)"), false)
+            failure = error as? BackendError ?? .broken("\(error)")
         }
         return Refresh.pause(after: failure)
     }
@@ -103,8 +104,16 @@ final class JourneyModel {
     /// Whether other departures are on the screen. They cost the server more than the rest.
     private var showsOthers: Bool {
         journey.obstacle != nil || journey.doubtfulRide(at: now) != nil || journey.changes.contains { $0.verdict == .tight }
-            || details.contains { if case .departures = $0 { true } else { false } }
+            || journey.legs.indices.contains(where: showsOthers(of:))
     }
+
+    /// The button that closes the list goes away with the ride.
+    private func showsOthers(of ride: Int) -> Bool {
+        details.contains(.departures(ride)) && !journey.isBehind(ride, at: now)
+    }
+
+    /// Where no other departure is shown there is none: the server has said so, and not long ago.
+    var knowsOthers: Bool { othersKnownAt.map { now.timeIntervalSince($0) < Refresh.liveLimit } == true }
 
     func tick() -> Duration {
         now = .now
@@ -143,7 +152,7 @@ final class JourneyModel {
                 if index > 0, journey.legs[index - 1].ride != nil { rows.append(.change(index)) }
                 rows += [.leg(index), .more(index)]
                 if details.contains(.stops(index)) { rows += ride.passes.indices.map { .pass(index, $0) } }
-                if details.contains(.departures(index)) {
+                if showsOthers(of: index) {
                     let others = journey.others(forRideAt: index, at: now)
                     rows += others.isEmpty ? [.noOther(index)] : others.map { .other(index, $0.run) }
                 }
@@ -200,7 +209,7 @@ final class JourneyModel {
             guard let new = await Self.journey(journey, taking: other, forRideAt: index, trip: trip) else {
                 throw BackendError.notFound
             }
-            (choice, details, legOnMap, knowsOthers) = (nil, [], nil, false)
+            (choice, details, legOnMap, othersKnownAt) = (nil, [], nil, nil)
             show(new)
             // The row that was tapped is gone.
             if let arrival = new.arrival {
