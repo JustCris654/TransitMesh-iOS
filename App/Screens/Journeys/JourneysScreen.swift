@@ -123,6 +123,8 @@ struct JourneysScreen: View {
                 FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
             }
             if !plan.silentFeeds.isEmpty { MissingRow(text: model.feedNames.silence(of: plan.silentFeeds)) }
+            let days = model.daysWithRides
+            if let days { noTimetables(of: plan.expiredFeeds, but: days) }
             if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
@@ -133,7 +135,7 @@ struct JourneysScreen: View {
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
-            if !plan.expiredFeeds.isEmpty {
+            if !plan.expiredFeeds.isEmpty, days == nil {
                 MissingRow(text: model.feedNames.absence(of: plan.expiredFeeds))
             }
         } footer: {
@@ -180,14 +182,15 @@ struct JourneysScreen: View {
         }
     }
 
-    /// `days`: from the first to the last one that has a timetable, when they are known.
-    private func noTimetables(but days: ClosedRange<String>?) -> some View {
+    /// `days`: from the first to the last one that has a timetable, when they are known. `feeds`: only these have none.
+    private func noTimetables(of feeds: [String] = [], but days: ClosedRange<String>?) -> some View {
         let asked = model.request?.time ?? model.time
         let near = days.flatMap(asked.moved)
         let day = near.map { ServiceTime(chosen: $0.date).date(from: model.now, withWeekday: true) } ?? ""
         let detail: String? = near.map {
-            $0.date < asked.date
-                ? String(localized: "Ci sono orari fino a \(day).") : String(localized: "Ci sono orari da \(day).")
+            if $0.date > asked.date { return String(localized: "Ci sono orari da \(day).") }
+            return feeds.isEmpty
+                ? String(localized: "Ci sono orari fino a \(day).") : String(localized: "Ci sono tutti fino a \(day).")
         }
         var actions: [Notice.Action] = []
         // Those of a server that nobody updates can all be over.
@@ -196,7 +199,8 @@ struct JourneysScreen: View {
         }
         if model.time != .now { actions.append(.init(title: "Parti ora") { show(.now) }) }
         return Notice(
-            title: BackendError.dateOutOfRange(days).title, detail: detail ?? String(localized: "Prova un giorno più vicino."),
+            title: feeds.isEmpty ? BackendError.dateOutOfRange(days).title : model.feedNames.absence(of: feeds),
+            detail: detail ?? String(localized: "Prova un giorno più vicino."),
             symbol: "calendar", others: actions)
     }
 

@@ -256,6 +256,15 @@ final class JourneysModel {
         return !timed.isEmpty && timed.allSatisfy(hasLeft)
     }
 
+    /// The days with timetables, when the one of the search has none of somebody who has them now, and there are only walks:
+    /// the day is why.
+    var daysWithRides: ClosedRange<String>? {
+        guard let plan, let request, !plan.journeys.contains(where: \.isTimed),
+            let days = feedNames.days(of: plan.expiredFeeds), request.time.moved(into: days) != nil
+        else { return nil }
+        return days
+    }
+
     func tick() -> Duration {
         now = .now
         // Who walks leaves when they want: now. In the same place, because an order that changes by itself moves the rows.

@@ -7,7 +7,7 @@ import Observation
 /// whole app, and only when it is needed.
 @Observable
 final class FeedNames {
-    private var names: [String: String]?
+    private var feeds: [String: Coverage.Feed]?
     /// Where a journey can start or end. `nil` while it is not known.
     private(set) var area: Area?
     private let backend: BackendClient
@@ -42,7 +42,7 @@ final class FeedNames {
 
     /// "Trenitalia e ATAC", `nil` while a name is not known: the ids are for the developers.
     func list(_ feeds: [String]) -> String? {
-        let known = feeds.compactMap { names?[$0] }
+        let known = feeds.compactMap { self.feeds?[$0]?.shortName }
         return known.count == feeds.count ? known.formatted(.list(type: .and)) : nil
     }
 
@@ -56,10 +56,19 @@ final class FeedNames {
         }
     }
 
+    /// From the first to the last day with a timetable of all these feeds. Only of those that have one today: one that nobody
+    /// has renewed says nothing about another day.
+    func days(of ids: [String]) -> ClosedRange<String>? {
+        let today = Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .italy).year().month().day())
+        let known = ids.compactMap { feeds?[$0] }.filter { $0.validFrom <= today && today <= $0.validTo }
+        guard let first = known.map(\.validFrom).max(), let last = known.map(\.validTo).min() else { return nil }
+        return first...last
+    }
+
     func load() async {
-        guard names == nil, let coverage = try? await backend.coverage() else { return }
+        guard feeds == nil, let coverage = try? await backend.coverage() else { return }
         area = coverage.area
-        names = Dictionary(coverage.feeds.map { ($0.id, $0.shortName) }) { first, _ in first }
+        feeds = Dictionary(coverage.feeds.map { ($0.id, $0) }) { first, _ in first }
     }
 }
 
