@@ -156,9 +156,9 @@ final class JourneysModel {
         takeOptions()
     }
 
-    /// An answer for other options is not an answer.
+    /// An answer for other options is not an answer. Who takes the old ones back asks again.
     private func forget() {
-        (plan, request, problem, shown) = (nil, nil, nil, nil)
+        (plan, request, problem, shown, settled) = (nil, nil, nil, nil, nil)
     }
 
     private func coordinate(of end: Route.End) async -> Coordinate? {

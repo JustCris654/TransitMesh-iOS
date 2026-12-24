@@ -48,6 +48,15 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(failure.waitForExistence(timeout: 5))
         XCTAssertEqual(journeys.firstMatch.label, first)
 
+        // Who takes a choice back asks the first question again: its answer has gone with the choice.
+        for options in ["Opzioni: senza bus", "Opzioni"] {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Opzioni'")).firstMatch.tap()
+            app.switches["Bus"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            app.buttons["Fine"].tap()
+            XCTAssertTrue(app.buttons[options].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Riprova"].waitForExistence(timeout: 5))
+        }
+
         // Another time is another question: the old journeys do not answer it.
         app.buttons["Parti ora"].tap()
         app.buttons["Arriva entro…"].tap()
