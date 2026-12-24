@@ -169,11 +169,11 @@ extension Leg {
         default: if isOld { ride.loseSight() }
         }
         ride.isGone = departure.best.instant <= now
-        if arrival.best.instant > now || ride.refusal != nil {
-            (ride.endedAt, ride.isOver) = (nil, false)
-        } else if answer != .unanswered {
-            let end = ride.endedAt ?? now
-            (ride.endedAt, ride.isOver) = (end, now >= end + RunState.liveLimit)
+        if answer != .unanswered {
+            // Without real time nobody knows whether the run is late, or its feed has just lost it.
+            let limit = ride.state == .live && ride.knownAt == now ? RunState.liveLimit : 900
+            // Who still waits for a ride that does not take place needs its other departures.
+            ride.isOver = ride.refusal == nil && arrival.best.instant + limit <= now
         }
         kind = .ride(ride)
     }

@@ -319,10 +319,8 @@ public struct Ride: Hashable, Codable, Sendable {
     public var knownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.
     package var isGone = false
-    /// When the backend first answered after the arrival. `nil` before that, and for a ride that did not take place: who
-    /// still waits for it needs its other departures.
-    package var endedAt: Date?
-    /// An answer of two minutes later says so too: a feed can drop a late run for that long.
+    /// An answer has said that it arrived two minutes ago, or a quarter of an hour ago by the timetable. Until then the
+    /// arrival can still move.
     package var isOver = false
     /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.
     public var board: Int
