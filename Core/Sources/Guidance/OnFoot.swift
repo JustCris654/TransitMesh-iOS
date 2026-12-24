@@ -35,7 +35,8 @@ extension Guide {
         // A plan with little to spare is no news: a minute less than there was is, or a pace that does not make it. That of
         // the plan is only a guess.
         let isWorse = margin < best - Settings.lateRisk || margin < (ownPace == nil ? -Settings.lateRisk : 0)
-        if holds(.late, hasSignal && left > 0 && margin < Settings.lateRisk && isWorse, for: Settings.lateRiskTime) {
+        let isAtRisk = loss == nil && hasSignal && left > 0 && margin < Settings.lateRisk && isWorse
+        if holds(.late, isAtRisk, for: Settings.lateRiskTime) {
             say(
                 .lateRisk(named(index), minutes: wholeMinutes(left), metres: Int(walkLeft.rounded())),
                 once: .lateRisk(timeKey(index)))

@@ -156,6 +156,8 @@ enum Settings {
     static let delay = 180.0
     /// Still at the stop so long after the departure: the ride counts as overdue.
     static let goneAfter = 300.0
+    /// A ride that only the timetable knows does not come any more so long after its time.
+    static let latest = 1200.0
     /// The vehicle is this far past the stop, and the traveller is not.
     static let vehicleGone = 100.0
     static let maxVehicleAge = 120.0

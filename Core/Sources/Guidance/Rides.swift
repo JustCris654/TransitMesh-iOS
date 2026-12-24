@@ -155,7 +155,7 @@ extension Guide {
             return
         }
         let hasNext = takeNext(index, problem.kind == .canceled ? .canceled : .changeLost, ready: readyAt(index))
-        if hasNext { change = nil }
+        if hasNext { change = nil } else { lostChange = rideKey(index) }
         searchJourney(before: hasNext ? journeyArrival - Settings.better : nil)
     }
 

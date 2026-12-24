@@ -138,6 +138,14 @@ extension Plan {
     let gone = play.run(until: at("16:41:00"))
     #expect(gone.alerts.last == "gone" && gone.guide.loss == .missed)
     #expect(gone.first("gone")!.text == "Il bus 1 delle 16:35 risulta passato. Cerco un altro percorso")
+
+    // Who comes half an hour after it does not wait for it.
+    play = try timetablePlay()
+    play.plan.journey.legs[1].change { $0.alternatives = [] }
+    play.start = at("17:00:00")
+    play.traveller = Traveller(play.plan, from: play.start).walk(0).stay(900)
+    let late = play.run()
+    #expect(late.ids == ["missed"] && late.guide.phase == .wait && late.guide.loss == .missed)
 }
 
 @Test func aMissedStop() throws {

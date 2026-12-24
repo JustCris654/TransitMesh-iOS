@@ -50,6 +50,11 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(onIt.ids.contains("change_lost"))
     #expect(onIt.guide.journey.legs[3].ride?.run == plan.journey.legs[3].ride?.run)
 
+    // Nothing leaves after it: who was told that they lose it does not wait for it when they come to the stop.
+    let last = try latePlay(withoutOtherBoats(plan), 420) { $0.walk(2).stay(300) }.run()
+    #expect(last.ids.suffix(4) == ["change_lost", "next_off", "last_stop", "off_here"])
+    #expect(last.guide.phase == .wait && last.guide.loss == .missed && last.guide.isWayNeeded)
+
     // One answer can be wrong.
     var wrong = try latePlay(plan, 0)
     wrong.answer = { now in

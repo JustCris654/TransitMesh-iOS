@@ -87,6 +87,7 @@ extension Guide {
         now = max(now, time)
         // Also without any news.
         if let vehicle, seconds(since: vehicle.measuredAt) > Settings.maxVehicleAge { self.vehicle = nil }
+        if let givenUp, seconds(since: givenUp.leg.departure.best.instant) > Settings.latest { self.givenUp = nil }
         // No position was measured in the meantime. Before anything else the traveller must be found, with the delay of
         // their vehicle from before: else who got off with the phone locked is put back on board.
         if elapsed >= Settings.pause, phase != .done {

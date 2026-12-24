@@ -60,6 +60,8 @@ public struct Guide: Codable, Equatable, Sendable {
     public internal(set) var vehicle: ApproachingVehicle?
     /// The ride that another one has taken the place of: it can still come, late.
     var givenUp: GivenUpRide?
+    /// The ride that they lose, as they were told on board, with nothing after it.
+    var lostChange: Said.RideKey?
     /// The departure last told to the traveller.
     var toldDeparture: Date?
     /// When the backend last knew something of the rides.
