@@ -143,9 +143,9 @@ final class SearchModel {
             let failed = sections.filter { $0.failure != nil }
             if failed.isEmpty { answered = query }
             if !isSaid {
-                // Not while the traveller types: the next letter cancels it.
-                try? await Task.sleep(for: .seconds(1))
-                if !Task.isCancelled { VoiceOver.say(spokenAnswer) }
+                // Not while the traveller types: the next letter cancels it. To find a key by touch takes about two seconds.
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { VoiceOver.say(spokenAnswer, afterOthers: true) }
                 isSaid = true
             }
             guard let pause = failed.compactMap({ Refresh.pause(after: $0.failure) }).min() else { return }
