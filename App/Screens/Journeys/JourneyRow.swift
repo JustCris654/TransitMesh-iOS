@@ -162,12 +162,11 @@ nonisolated extension Journey {
     /// What the time of a car does not count.
     fileprivate var traffic: String? { ownRide?.mode == .car ? String(localized: "tempo senza traffico") : nil }
 
-    /// How many changes, or that no vehicle leaves at a fixed time. `nil` for the whole way on the own vehicle.
+    /// How many changes, or that no vehicle leaves at a fixed time. `nil` with the own vehicle alone.
     fileprivate var changeFact: String? {
-        if use == .wholeWay { return nil }
         let vehicles = legs.filter { $0.mode != .walk && !$0.isOnOwnVehicle }
         let shared = vehicles.first { $0.ride == nil }?.mode
-        if vehicles.isEmpty { return String(localized: "Tutto a piedi") }
+        if vehicles.isEmpty { return ownRide == nil ? String(localized: "Tutto a piedi") : nil }
         if !changes.isEmpty { return String(localized: "\(changes.count) cambi") }
         // With a shared vehicle and a bus there is no change, but it is not a direct journey either.
         return shared.map(\.sharedName) ?? String(localized: "Senza cambi")
