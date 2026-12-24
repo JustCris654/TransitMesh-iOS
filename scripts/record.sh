@@ -16,7 +16,7 @@ protoc=build/protoc-37.1/bin/protoc
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# file, method, message (as in <message>Request), question in the text format of protobuf
+# file, method, message (as in <message>Request), question in the text format of protobuf, and what to do with the answer
 record() {
     local answer="$work/$1.grpc" text="$work/$1.txt" schema
     schema="Core/Proto/transitmesh/v1/$2.proto"
@@ -26,7 +26,13 @@ record() {
         --header 'content-type: application/grpc-web+proto' --header 'grpc-accept-encoding: gzip' \
         "$server/transitmesh.v1.$3/$4"
     perl -e 'local $/; open F, $ARGV[0]; $_ = <F>; print substr($_, 5, unpack("xN", $_))' "$answer" | gunzip \
-        | "$protoc" --proto_path=Core/Proto --decode="transitmesh.v1.$4Response" "$schema" >"$text"
+        | "$protoc" --proto_path=Core/Proto --decode="transitmesh.v1.$4Response" "$schema" | ${6:-cat} >"$text"
+    if [[ -n "${6:-}" ]]; then
+        "$protoc" --proto_path=Core/Proto --encode="transitmesh.v1.$4Response" "$schema" <"$text" | gzip >"$work/message"
+        # The status of gRPC comes after the message.
+        { perl -e 'print pack("CN", 1, -s $ARGV[0])' "$work/message"; cat "$work/message"
+            perl -e 'print pack("CN", 0x80, 15), "grpc-status:0\r\n"'; } >"$answer"
+    fi
     # The timing of a journey names every feed that the search has looked at, without data of it.
     if sed '/^timing {/,/^}/d' "$text" | grep 'feed_id: ' | grep -vE "\"($open_feeds)\"" || grep cotral "$text"; then
         echo "$1: not only open feeds"
@@ -106,27 +112,66 @@ record journeys-places planner PlannerService Plan "from { lat: 45.493145 lon: 1
     from_place { feed_id: \"actv-aut\" stop_id: \"646\" } to_place { feed_id: \"actv-nav\" stop_id: \"5013\" }
     departure: \"$monday\" max_itineraries: 5 leg_alternatives: true walk_steps: true"
 
-# How the first of the journeys from Mestre to the Lido stands. The tests need two rides in it, with a walk before and after each.
-perl -ne '
-    if (/^  legs/) { %leg = () }
-    $leg{$1} = $2 if /^    (feed_id|trip_id|service_date|from_index|to_index|duration_s|departure): (.*)/;
-    if (/^  }/) { if ($leg{trip_id}) { push @rides, {%leg} } elsif (@rides) { $rides[-1]{walk} += $leg{duration_s} } }
-    exit if /^}/;
-    END {
+# The first journey of a plan, or the first one with a use of the own vehicle.
+journey() {
+    use="${2:-}" perl -0777 -ne 'print +(grep { /^itineraries/ && /^  vehicle_use: $ENV{use}$/m || !$ENV{use} } split /^(?=itineraries \{)/m)[0]' \
+        "$work/$1.txt"
+}
+# Its rides, for a refresh.
+rides() {
+    journey "$@" | perl -0777 -ne '
+        for (split /^(?=  legs \{)/m) {
+            next unless /^  legs/;
+            my %leg = /^    (feed_id|trip_id|service_date|from_index|to_index|duration_s|departure): (.*)$/mg;
+            if ($leg{trip_id}) { push @rides, {%leg} } elsif (@rides) { $rides[-1]{walk} += $leg{duration_s} // 0 }
+        }
         print "ready_at: $rides[0]{departure} alternatives: true\n";
-        print "rides { ", map("$_: $ride->{$_} ", qw(feed_id trip_id service_date from_index to_index)),
-            "walk_after_s: ", $ride->{walk} // 0, " }\n" while $ride = shift @rides;
-    }' "$work/journeys.txt" >"$work/rides"
-record refresh planner PlannerService RefreshItinerary "$(<"$work/rides")"
-# The run of another departure for its last ride.
-perl -ne '
-    if (/^  legs/) { $other = "" }
-    $run{$1} = $2 if /^ {6,8}(feed_id|trip_id|service_date): (.*)/;
-    $other ||= "feed_id: $run{feed_id} trip_id: $run{trip_id} date: $run{service_date}" if /^      keeps_connections: true/;
-    $last = $other if $other;
-    if (/^}/) { print $last; exit }' "$work/journeys.txt" >"$work/other"
-[[ -s "$work/other" ]] || { echo "journeys: no other departures for the first one"; exit 1; }
-record trip-other mobility MobilityService GetTrip "$(<"$work/other")"
+        for my $ride (@rides) {
+            print "rides { ", map("$_: " . ($ride->{$_} // 0) . " ", qw(feed_id trip_id service_date from_index to_index)),
+                "walk_after_s: ", $ride->{walk} // 0, " }\n";
+        }'
+}
+# The run of the first other departure of its last ride that keeps the connections.
+other() {
+    journey "$@" | perl -0777 -ne '
+        for my $leg (split /^(?=  legs \{)/m) {
+            my ($other) = grep { /^    alternatives/ && /^      keeps_connections: true/m } split /^(?=    alternatives \{)/m, $leg;
+            %run = $other =~ /^ {6,8}(feed_id|trip_id|service_date): (.*)$/mg if $other;
+        }
+        print "feed_id: $run{feed_id} trip_id: $run{trip_id} date: $run{service_date}" if %run' >"$work/other"
+    [[ -s "$work/other" ]] || { echo "$1: no other departures for it" >&2; exit 1; }
+    cat "$work/other"
+}
+
+# How the first of the journeys from Mestre to the Lido stands. The tests need two rides in it, with a walk before and after each.
+record refresh planner PlannerService RefreshItinerary "$(rides journeys)"
+record trip-other mobility MobilityService GetTrip "$(other journeys)"
+
+# With the own bicycle on the next Monday, when nothing of it is in real time. From Spinea to Venice: the whole way, or left at
+# the station. The tests need a train and a boat after that.
+own='mode: MODE_BICYCLE uses: USE_WHOLE_WAY uses: USE_PARK'
+details='max_itineraries: 5 leg_alternatives: true walk_steps: true'
+record journeys-own-vehicle planner PlannerService Plan "from { lat: 45.492 lon: 12.16 } to { lat: 45.437 lon: 12.335 }
+    departure: \"$monday\" $details own_vehicle { $own uses: USE_ON_BOARD }"
+record refresh-own-vehicle planner PlannerService RefreshItinerary "$(rides journeys-own-vehicle USE_PARK)
+    own_vehicle { mode: MODE_BICYCLE uses: USE_PARK }"
+# Home, to where the first journey has left it.
+parked="$(journey journeys-own-vehicle USE_PARK | perl -0777 -ne '
+    print "parked_at { lat: $1 lon: $2 } parking_id: $3" if /to \{[^{}]*lat: (\S+)\s+lon: (\S+)\s+parking \{\s+parking_id: (".*?")/')"
+record journeys-to-own-vehicle planner PlannerService Plan "from { lat: 45.437 lon: 12.335 } to { lat: 45.492 lon: 12.16 }
+    departure: \"${monday/T10/T18}\" $details own_vehicle { $own $parked }"
+record trip-own-vehicle mobility MobilityService GetTrip "$(other journeys-to-own-vehicle USE_PARK)"
+# From Merano to Soprabolzano: on the train and on the cable car, and ridden from one to the other.
+record journeys-on-board planner PlannerService Plan "from { lat: 46.675 lon: 11.15 } to { lat: 46.529 lon: 11.406 }
+    departure: \"$monday\" $details own_vehicle { $own uses: USE_ON_BOARD }"
+record refresh-on-board planner PlannerService RefreshItinerary "$(rides journeys-on-board USE_ON_BOARD)
+    own_vehicle { mode: MODE_BICYCLE uses: USE_ON_BOARD }"
+only_open_feeds() {
+    open="$open_feeds" perl -0777 -ne '
+        s/^  connected_feeds: "(?!($ENV{open})")[^"]*"\n//mg;
+        print grep { !/^feeds/ || /^  feed_id: "($ENV{open})"/m } grep { !/^attributions.*TEST ONLY/ } split /^(?=[a-z])/m'
+}
+record info-own-vehicle planner PlannerService GetInfo '' only_open_feeds
 
 senigallia='bbox { min_lon: 13.1 min_lat: 43.6 max_lon: 13.3 max_lat: 43.8 } page_size: 5000'
 bergamo='bbox { min_lon: 9.6 min_lat: 45.6 max_lon: 9.8 max_lat: 45.8 } page_size: 5000'

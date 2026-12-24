@@ -111,8 +111,6 @@ A vehicle that stands somewhere goes on no ride: `OwnVehicle.left` takes that us
 
 `Leg.Kind` had three cases in pages that an older version has saved: they are read as before, and everything new in the saved types can be missing.
 
-No server had this when it was built. `journeys-own-vehicle`, `journeys-to-own-vehicle` and `info-own-vehicle` are recorded answers with the new fields written by hand: to be replaced by recorded ones.
-
 ## Backend client
 
 - One type, `BackendClient`, with a function for each question of the app ("departures of these stops", "places in this area"), not for each call of the API. When a better call appears in the backend, only the inside changes.

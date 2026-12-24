@@ -1,7 +1,6 @@
 import XCTest
 
-/// The own bicycle: chosen, left at a station, found again by the next search. The answers are made by hand after the
-/// contract of the backend.
+/// The own bicycle: chosen, left at a station, found again by the next search.
 @MainActor
 final class OwnVehicleTests: XCTestCase {
     override func setUp() async throws {
@@ -9,11 +8,12 @@ final class OwnVehicleTests: XCTestCase {
     }
 
     func testABicycleThatIsLeftAndTakenBack() throws {
-        // A minute after the bicycle of the first journey was left.
+        // A minute after the bicycle of the first journey was left: another recording has another time.
         let app = launch(
-            page: Self.mestreToLido,
+            page: Self.spineaToVenice,
             arguments: [
-                "-GetInfo", "info-own-vehicle", "-Plan", "journeys-own-vehicle", "-now", "2026-12-23T19:58:30+01:00",
+                "-GetInfo", "info-own-vehicle", "-Plan", "journeys-own-vehicle", "-RefreshItinerary", "refresh-own-vehicle",
+                "-now", "2026-12-28T10:14:30+01:00",
             ])
         app.buttons["Opzioni"].tap()
         let vehicle = app.buttons["Mezzo, Nessuno"]
@@ -26,7 +26,7 @@ final class OwnVehicleTests: XCTestCase {
         XCTAssertTrue(app.buttons["Opzioni: con la tua bici"].waitForExistence(timeout: 5))
 
         let journey = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS ' la tua bici per ' AND label CONTAINS ' Battello 6'")
+            NSPredicate(format: "label CONTAINS ' la tua bici per ' AND label CONTAINS ' Treno '")
         ).firstMatch
         XCTAssertTrue(journey.waitForExistence(timeout: 10))
         // With these journeys the edge of the screen cuts a clock, which the audit takes for a pale one. `JourneyTests` has
@@ -40,7 +40,7 @@ final class OwnVehicleTests: XCTestCase {
 
         // The list was one for who has the bicycle with them. The next one goes by where it is, and says so.
         app.navigationBars.buttons.firstMatch.tap()
-        let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'La tua bici è a Bici Park Mestre, dalle '"))
+        let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'La tua bici è vicino a Spinea, dalle '"))
         XCTAssertTrue(place.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(journey.waitForExistence(timeout: 5))
         try audit(app, without: .contrast)
@@ -49,9 +49,9 @@ final class OwnVehicleTests: XCTestCase {
     }
 
     /// The ends of `journeys-own-vehicle.grpc`.
-    private static let mestreToLido = """
+    private static let spineaToVenice = """
         {"journeys": {"_0": {"time": {"now": {}}, \
-        "origin": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.4915, "longitude": 12.243}}}}}, \
-        "destination": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.417, "longitude": 12.369}}}}}}}}
+        "origin": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.492, "longitude": 12.16}}}}}, \
+        "destination": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.437, "longitude": 12.335}}}}}}}}
         """
 }
