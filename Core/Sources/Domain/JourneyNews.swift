@@ -86,7 +86,6 @@ extension Journey {
         for index in rides {
             guard let run = legs[index].ride?.run, let answer = news.rides[run] else { continue }
             journey.legs[index].take(answer, at: now)
-            journey.fitWalks(leaving: departure.instant)
         }
         // Who has left keeps the way to the first stop, and waits there for a late vehicle.
         journey.fitWalks(leaving: hasLeft(at: now) ? departure.instant : max(now, journey.latestDeparture))
@@ -146,13 +145,7 @@ extension RideNews {
 }
 
 extension Ride {
-    /// How long before a vehicle leaves a prediction is still worth more than a guess afterwards.
-    fileprivate static let foresight: TimeInterval = 900
-
     fileprivate var wasLive: Bool { state == .live || state == .unanswered(wasLive: true) }
-
-    /// Whether the last live times are still worth more than the timetable.
-    fileprivate func wasLiveLately(at now: Date) -> Bool { wasLive && now <= knownAt + RunState.liveLimit }
 
     /// A canceled ride stays canceled until its feed says something else.
     fileprivate mutating func loseSight() {
@@ -164,11 +157,11 @@ extension Leg {
     fileprivate mutating func take(_ answer: JourneyNews.Answer, at now: Date) {
         guard var ride else { return }
         // A feed drops a run for a minute or two, mostly when it leaves, and for good when it ends. Its last times count
-        // for that long, and always once it had to leave: a bus an hour late has not left an hour ago, and who is on
-        // board of a run that is not in the data any more still arrives.
+        // for that long, and always once it had to leave: the timetable does not know when a late or an early one arrives.
+        let isOld = now > ride.knownAt + RunState.liveLimit
         let hadToLeave = min(departure.best, departure.scheduled ?? departure.best).instant <= now
-        let keepsTimes = hadToLeave || ride.wasLiveLately(at: now)
-        // And a cancellation after the arrival does not undo a ride that was under way.
+        let keepsTimes = hadToLeave || (ride.wasLive && !isOld)
+        // A run that is canceled after the traveller has got off did take place.
         let tookPlace = departure.best.instant <= ride.knownAt && arrival.best.instant <= now
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
@@ -176,16 +169,13 @@ extension Leg {
             if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
         }
         switch answer {
-        case .unanswered:
-            ride.loseSight()
-        case .unknown where !keepsTimes:
-            ride.state = .unknown
         case .ride(let news)
         where news.isRefusal ? !tookPlace : (news.state != .timetable || !ride.wasLive || !keepsTimes):
             take(news, for: &ride, at: now)
-        case .ride, .unknown:
-            if ride.wasLiveLately(at: now) { ride.state = .live } else { ride.loseSight() }
+        case .unknown where !keepsTimes: ride.state = .unknown
+        default: if isOld { ride.loseSight() }
         }
+        ride.isGone = departure.best.instant <= now
         if arrival.best.instant > now || ride.refusal != nil {
             (ride.endedAt, ride.isOver) = (nil, false)
         } else if answer != .unanswered {
@@ -197,49 +187,11 @@ extension Leg {
 
     private mutating func take(_ news: RideNews, for ride: inout Ride, at now: Date) {
         guard let first = news.stops.first, let last = news.stops.last else { return }
-        // In a live ride the stops behind the vehicle have no prediction any more. They go back to the timetable, which
-        // does not know when it was there.
-        let ahead = news.state == .live ? news.stops.firstIndex { $0.state.isLive } ?? news.stops.count : 0
-        let delay = news.scheduledArrival.map { last.arrival.instant.timeIntervalSince($0.instant) } ?? 0
-
-        // When the vehicle is early the backend gives them the time of its next stop instead, a later one in every answer,
-        // up to the timetable. In Rome half of the stops behind a bus moved by more than a minute, some by seven.
-        let (planned, known) = (first.departure.instant, departure.best.instant)
-        let drifts =
-            first.state.isLive && known <= now + 60 && first.departure == news.stops.dropFirst().first?.arrival
-            && first.departure < news.scheduledDeparture ?? first.departure
-        let hasLeft = ahead > 0 && min(known, planned) <= now
         departure = RunTime(best: first.departure, scheduled: news.scheduledDeparture)
-        if let seenAt = ride.departureSeenAt, drifts || (hasLeft && known <= seenAt + Ride.foresight) {
-            // It left when it was expected to, or some time before.
-            departure.best.instant = min(known, now)
-            if known > now { ride.leftBetween = min(seenAt, now)...known }
-        } else if ahead > 0, planned <= now {
-            // It was about as late as it is now at the end: on real runs up to four minutes more than that, and an early one
-            // can have been early there too. Who comes only after now has lost it, unless it is still to come.
-            let late = planned + max(0, delay)
-            departure.best.instant = min(late, now)
-            ride.leftBetween = planned + min(0, delay)...max(late, min(late + 300, now))
-            ride.departureSeenAt = now
-        } else {
-            ride.leftBetween = nil
-            ride.departureSeenAt = first.state.isLive ? now : nil
-        }
-        // What comes after the last stop is not in the answer: an early vehicle that should have arrived has.
-        let hasArrived = ride.wasLive && last.state.isLive && arrival.best.instant <= now
-        let isEarly = last.arrival < news.scheduledArrival ?? last.arrival
-        arrival = RunTime(
-            best: hasArrived && isEarly ? min(arrival.best, last.arrival) : last.arrival, scheduled: news.scheduledArrival)
-
-        let recent = ride.wasLive ? ride.knownAt + Ride.foresight : .distantPast
+        arrival = RunTime(best: last.arrival, scheduled: news.scheduledArrival)
         for (index, stop) in zip(ride.passes.indices, news.stops.dropFirst()) {
-            func best(_ time: ServiceTime, known: ServiceTime) -> ServiceTime {
-                guard index + 1 < ahead else { return time }
-                let passed = known.instant <= recent ? known.instant : time.instant + max(0, delay)
-                return ServiceTime(instant: min(passed, max(now, time.instant)), offset: time.offset)
-            }
-            ride.passes[index].arrival = best(stop.arrival, known: ride.passes[index].arrival)
-            ride.passes[index].departure = best(stop.departure, known: ride.passes[index].departure)
+            ride.passes[index].arrival = stop.arrival
+            ride.passes[index].departure = stop.departure
             ride.passes[index].isSkipped = stop.state == .canceled
         }
         ride.skipsStart = first.state == .canceled

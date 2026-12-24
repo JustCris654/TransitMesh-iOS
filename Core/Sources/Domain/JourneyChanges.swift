@@ -9,8 +9,8 @@ extension Journey {
             case tight
             /// The vehicle leaves before the traveller is there.
             case lost
-            /// The vehicle has left while the app did not look, about when the traveller was there. They know whether they
-            /// are on it: say what to do in both cases, with `next(insteadOfRideAt:at:)`.
+            /// The vehicle has left about when the traveller was there. They know whether they are on it: say what to do in
+            /// both cases, with `next(insteadOfRideAt:at:)`.
             case unsure
         }
 
@@ -52,7 +52,7 @@ extension Journey {
             let canTake = [before, ride].allSatisfy { legs[$0].ride?.refusal == nil }
             return Change(
                 ride: ride, available: available, walking: walking,
-                verdict: canTake ? verdict(on: ride, spare: available - walking) : nil)
+                verdict: canTake ? verdict(on: ride) : nil)
         }
     }
 
@@ -65,20 +65,32 @@ extension Journey {
     }
 
     func problem(ofRideAt index: Int) -> Obstacle.Reason? {
-        legs[index].ride?.refusal ?? (isMissed(index) ? .missed : nil)
+        legs[index].ride?.refusal ?? (verdict(on: index) == .lost ? .missed : nil)
     }
 
-    private func verdict(on index: Int, spare: TimeInterval) -> Change.Verdict {
-        if isMissed(index) { return .lost }
-        if let left = legs[index].ride?.leftBetween, readyAt(index).instant > left.lowerBound { return .unsure }
+    /// Whether the traveller gets on a ride. For every ride, also for one that is no change.
+    private func verdict(on index: Int) -> Change.Verdict {
+        let spare = departure(of: index).instant.timeIntervalSince(readyAt(index).instant)
+        // The way to the first ride is planned without a second to spare, and predictions move by some.
+        let least: TimeInterval = index == rides.first ? -60 : 0
+        if legs[index].ride?.isGone == true {
+            let doubt = doubt(on: index)
+            return spare <= -doubt ? .lost : spare < least + doubt ? .unsure : .safe
+        }
+        if spare < least { return .lost }
         // With five minutes to spare the backend never calls a change tight: what it said was about other times.
         return spare < 60 || (legs[index].ride?.isTightChange == true && spare < 300) ? .tight : .safe
     }
 
-    private func isMissed(_ index: Int) -> Bool {
-        let last = legs[index].ride?.leftBetween?.upperBound ?? departure(of: index).instant
-        // The way to the first ride is planned without a second to spare, and predictions move by some.
-        return readyAt(index).instant > last + (index == rides.first ? 60 : 0)
+    /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute: in Rome 97 stops of 100 are
+    /// said to be passed less than that too early or too late. And when a feed has dropped the run, a third of the time that
+    /// its last prediction looked ahead: 19 predictions of 20 were better.
+    private func doubt(on index: Int) -> TimeInterval {
+        func foresight(_ time: RunTime, of index: Int) -> TimeInterval {
+            legs[index].ride.map { max(0, time.best.instant.timeIntervalSince($0.knownAt)) } ?? 0
+        }
+        let before = rides.last { $0 < index }.map { foresight(legs[$0].arrival, of: $0) } ?? 0
+        return 60 + (before + foresight(legs[index].departure, of: index)) / 3
     }
 
     private func departure(of index: Int) -> ServiceTime { legs[index].departure.best }
