@@ -103,10 +103,9 @@ public struct Guide: Codable, Equatable, Sendable {
         if let first = journey.rides.first, now > journey.legs[first].departure.best.instant { placingSince = now }
     }
 
-    /// Whether to offer the guidance: not after the journey, nor on the day before.
-    public static func canGuide(_ journey: Journey, at now: Date) -> Bool {
-        let (start, end) = (journey.departure.instant, journey.legs[journey.legs.count - 1].arrival.best.instant)
-        return canFollow(journey) && end > now && start.timeIntervalSince(now) < Settings.keep
+    /// From when on to offer the guidance, `nil` for a journey that it cannot follow.
+    public static func opens(_ journey: Journey) -> Date? {
+        canFollow(journey) ? journey.departure.instant - Settings.opens : nil
     }
 
     private static func canFollow(_ journey: Journey) -> Bool {

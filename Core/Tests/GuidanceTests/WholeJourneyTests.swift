@@ -129,11 +129,12 @@ private func betweenStops() throws -> Plan {
             == "Arrivo alle 17:12 | Parti tra | 1 min | Il bus 4L passa alle 16:58, la fermata è a 6 min a piedi.")
     #expect(
         lines[at("16:53:00")]
-            == "Via Mestrina | Gira a destra in Corso del Popolo | tra 170 m | Fermata Corso del Popolo Mestrina a 240 m | Bus 4L tra 5 min, arrivi con 2 min di anticipo"
+            == "Via Mestrina | Gira a destra in Corso del Popolo | tra 170 m | Fermata Corso del Popolo Mestrina a 240 m | Bus 4L tra 5 min, arrivi con 1 min di anticipo"
     )
     #expect(
         lines[at("16:56:00")]
-            == "Fermata Corso del Popolo Mestrina | Aspetta | tra 2 min | Passa alle 16:58 | Dopo: 17:08, 17:18, 17:28")
+            == "Fermata Corso del Popolo Mestrina | Aspetta | tra 2 min | Passa alle 16:58 | Scendi a VENEZIA, alla 7ª fermata | Dopo: 17:08, 17:18, 17:28"
+    )
     #expect(
         lines[at("17:02:00")]
             == "A bordo del bus 4L | Scendi a VENEZIA | tra 5 fermate | Arrivo alla fermata alle 17:11")
@@ -141,6 +142,29 @@ private func betweenStops() throws -> Plan {
         lines[at("17:12:00")]
             == "A bordo del bus 4L | Scendi alla prossima | VENEZIA | Poi cammina 106 m. | Dalla fermata dopo 40 m gira a sinistra e attraversa la strada al semaforo."
     )
+}
+
+/// Who sees the page before leaving reads whether it is still worth it, and at the stop the same minutes as on its page.
+@Test func theTimeThatIsLeft() throws {
+    let play = try busPlay { $0.stay(900) }
+    let start = play.plan.journey.legs[0].departure.best.instant
+    #expect(Guide.opens(play.plan.journey) == start - 3600)
+    func spare(at time: String) throws -> Instruction.Spare? {
+        guard case .leave(let leaving) = play.run(until: at(time)).guide.screen.instruction else { return nil }
+        return leaving.spare
+    }
+    // The walk takes 344 s, and the bus leaves at 16:58.
+    #expect(try spare(at: "16:49:30") == .early(minutes: 2))
+    #expect(try spare(at: "16:51:20") == .justInTime)
+    #expect(try spare(at: "16:52:20") == .tooLate)
+
+    let waiting = try busPlay(from: "16:50:00") { $0.walk(0).stay(400) }
+    func minutes(at time: String) throws -> Int? {
+        guard case .wait(let wait) = waiting.run(until: at(time)).guide.screen.instruction else { throw BackendError.notFound }
+        #expect(wait.exit == Exit(stop: play.plan.journey.legs[1].to, stopsLeft: 7) && wait.ride.leg == 1)
+        return wait.minutes
+    }
+    #expect(try minutes(at: "16:56:20") == 1 && minutes(at: "16:57:30") == 0 && minutes(at: "16:58:30") == nil)
 }
 
 /// The boat is little faster than a walker.

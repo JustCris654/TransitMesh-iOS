@@ -87,16 +87,25 @@ extension Guide {
     }
 
     /// The leg on which the traveller gets off the vehicle under way: a train can go on as other rides.
-    var exitLeg: Int {
-        var index = leg
+    var exitLeg: Int { exitLeg(of: leg) }
+
+    private func exitLeg(of index: Int) -> Int {
+        var index = index
         while goesOn(after: index) { index += 1 }
         return index
     }
 
     var exit: Exit {
         let index = exitLeg
-        let onward = tracks[(leg + 1)..<(index + 1)].map { $0.ridden.count { !$0.isSkipped } }
-        return Exit(stop: journey.legs[index].to, stopsLeft: stopsLeft + onward.reduce(0, +))
+        let onward = index > leg ? exit(of: leg + 1).stopsLeft : 0
+        return Exit(stop: journey.legs[index].to, stopsLeft: stopsLeft + onward)
+    }
+
+    /// Of a ride to come, with all its stops.
+    func exit(of index: Int) -> Exit {
+        let last = exitLeg(of: index)
+        let stops = tracks[index...last].map { $0.ridden.count { !$0.isSkipped } }
+        return Exit(stop: journey.legs[last].to, stopsLeft: stops.reduce(0, +))
     }
 
     /// Near enough to the stop to get off at to say "here": some feeds have its point far from the line.
@@ -190,10 +199,12 @@ extension Guide {
     /// Seconds from the arrival at the stop to the departure of a ride to come.
     func margin(before index: Int) -> TimeInterval { seconds(until: departure(of: index)) - walkLeft / pace }
 
-    /// When to leave for the first ride, with some minutes to spare at the stop.
-    func leaveAt(for index: Int) -> Date {
-        let spare = journey.legs[index].mode == .rail ? Settings.trainMargin : Settings.busMargin
-        return departure(of: index) - way(to: index) - spare
+    /// When to leave for the first ride.
+    func leaveAt(for index: Int) -> Date { departure(of: index) - way(to: index) - spareAtStop(of: index) }
+
+    /// Seconds to be at a stop before the ride.
+    func spareAtStop(of index: Int) -> TimeInterval {
+        journey.legs[index].mode == .rail ? Settings.trainMargin : Settings.busMargin
     }
 
     /// Seconds on foot to the first ride. A plan that starts at its stop has none: then from where the traveller is, unless

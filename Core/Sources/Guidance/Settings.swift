@@ -172,8 +172,6 @@ enum Settings {
     static let vehicleBeside = 100.0
     /// A vehicle does not leave this early: until then the one that comes is the ride given up as gone.
     static let earlyDeparture = 60.0
-    /// From here down, "in arrivo" is truer than a minute.
-    static let comingNow = 45.0
 
     // MARK: Boarding
 
@@ -278,7 +276,9 @@ enum Settings {
     /// What another journey must save to be proposed when the next departure is taken.
     static let better = 300.0
     static let maxProposals = 3
-    /// How long before a journey its guidance can start, and how long a saved one is worth something.
+    /// How long before the departure a guidance can start: earlier it would be hours of positions for nothing.
+    static let opens = 3600.0
+    /// How long a saved one is worth something.
     static let keep = 43200.0
 
     // MARK: The traveller on the map

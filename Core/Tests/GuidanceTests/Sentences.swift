@@ -201,11 +201,22 @@ extension Instruction.Leaving {
     fileprivate var words: Words {
         let walk = walking.map { ", la fermata è a \(duration($0)) a piedi" } ?? ""
         var details = ["Il \(ride.vehicle) passa alle \(ride.clock)\(walk)."]
-        if isTight { details.append("Arrivi giusto in tempo.") }
+        if let spare = spare.words { details.append("\(spare.capitalizedFirst).") }
         if let turn { details.append("\(Message.turn(turn).sentence).") }
         return Words(
             context: "Arrivo alle \(arrival.clock)", title: minutes == nil ? "Parti ora" : "Parti tra",
             figure: minutes.map(duration), details: details)
+    }
+}
+
+extension Instruction.Spare {
+    /// What to say of too little.
+    fileprivate var words: String? {
+        switch self {
+        case .early: nil
+        case .justInTime: "arrivi giusto in tempo"
+        case .tooLate: "rischi di perderlo"
+        }
     }
 }
 
@@ -217,13 +228,10 @@ extension Instruction.Walking {
             (title, place, details) = ("Vai a destinazione", "Destinazione", ["Arrivo alle \(arrival.clock)"])
         case .stop(let stop, let ride, let minutes, let spare):
             let margin =
-                switch spare {
-                case .early(let minutes): "arrivi con \(duration(minutes)) di anticipo"
-                case .justInTime: "arrivi giusto in tempo"
-                case .tooLate: "rischi di perderlo"
-                }
+                if case .early(let minutes) = spare { "arrivi con \(duration(minutes)) di anticipo" } else { spare.words ?? "" }
             (title, place) = ("Vai alla \(stop.named)", stop.named.capitalizedFirst)
-            details = ["\(ride.vehicle.capitalizedFirst) tra \(duration(minutes)), \(margin)"] + ride.boards
+            let time = minutes.map(wait) ?? "alle \(ride.clock)"
+            details = ["\(ride.vehicle.capitalizedFirst) \(time), \(margin)"] + ride.boards
         }
         if isQuiet { details.append("Ti seguo in silenzio.") }
         let context = change.map { "Cambio: hai \(duration($0))" }
@@ -258,12 +266,13 @@ extension Instruction.Waiting {
             details.append("È \(place) · posizione di \(age)")
         }
         details += ride.boards
+        details.append("Scendi a \(exit.stop.name), alla \(exit.stopsLeft)ª fermata")
         if !later.isEmpty {
             let others = later.map { $0.departure.clock + ($0.otherLine.map { " (\($0.shortName ?? ""))" } ?? "") }
             details.append("Dopo: \(others.joined(separator: ", "))")
         }
         return Words(
-            context: stop.named.capitalizedFirst, title: "Aspetta", figure: minutes.map { "tra \(duration($0))" } ?? "in arrivo",
+            context: stop.named.capitalizedFirst, title: "Aspetta", figure: minutes.map(wait) ?? "in arrivo",
             details: details)
     }
 }
@@ -384,6 +393,9 @@ private func duration(_ minutes: Int) -> String {
     if hours == 0 { return "\(rest) min" }
     return rest == 0 ? "\(hours) h" : String(format: "%d h %02d min", hours, rest)
 }
+
+/// Until something happens.
+private func wait(_ minutes: Int) -> String { minutes == 0 ? "ora" : "tra \(duration(minutes))" }
 
 private func distance(_ metres: Int) -> String {
     if metres < 1000 { return "\(metres) m" }

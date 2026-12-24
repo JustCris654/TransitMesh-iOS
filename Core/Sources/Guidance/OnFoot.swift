@@ -37,7 +37,7 @@ extension Guide {
         let isWorse = margin < best - Settings.lateRisk || margin < (ownPace == nil ? -Settings.lateRisk : 0)
         if holds(.late, hasSignal && left > 0 && margin < Settings.lateRisk && isWorse, for: Settings.lateRiskTime) {
             say(
-                .lateRisk(named(index), minutes: minutes(left), metres: Int(walkLeft.rounded())),
+                .lateRisk(named(index), minutes: wholeMinutes(left), metres: Int(walkLeft.rounded())),
                 once: .lateRisk(timeKey(index)))
         }
         // Away from the stop for a while: there is no path back.

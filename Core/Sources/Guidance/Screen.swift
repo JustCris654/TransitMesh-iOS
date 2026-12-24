@@ -30,13 +30,13 @@ public enum Instruction: Hashable, Sendable {
     public struct Leaving: Hashable, Sendable {
         /// Of the journey.
         public var arrival: ServiceTime
-        /// `nil`: it is time.
+        /// At least 1. `nil`: it is time.
         public var minutes: Int?
         public var ride: NamedRide
-        /// On foot to the stop. `nil`: the traveller is there, or too far away to walk.
+        /// Minutes on foot to the stop. `nil`: the traveller is there, or too far away to walk.
         public var walking: Int?
-        /// Who leaves now is there just in time.
-        public var isTight: Bool
+        /// For who leaves when it is time, or else now.
+        public var spare: Spare
         /// The first corner, once it is time.
         public var turn: Turns?
     }
@@ -44,14 +44,8 @@ public enum Instruction: Hashable, Sendable {
     public struct Walking: Hashable, Sendable {
         public enum Goal: Hashable, Sendable {
             case destination(arrival: ServiceTime)
-            /// The ride leaves from there in so many minutes.
-            case stop(LegEnd, NamedRide, minutes: Int, Spare)
-        }
-
-        /// How the traveller will be at the stop.
-        public enum Spare: Hashable, Sendable {
-            case early(minutes: Int)
-            case justInTime, tooLate
+            /// The ride leaves from there in so many minutes, `nil` once its time is past.
+            case stop(LegEnd, NamedRide, minutes: Int?, Spare)
         }
 
         public enum Way: Hashable, Sendable {
@@ -66,7 +60,7 @@ public enum Instruction: Hashable, Sendable {
         public var metres: Int
         public var way: Way
         public var street: Street?
-        /// From one ride to the next one: minutes until that leaves.
+        /// From one ride to the next one: minutes until that leaves, `nil` once its time is past.
         public var change: Int?
         /// The guide does not speak any more: see `Settings.quietAfter`.
         public var isQuiet: Bool
@@ -88,8 +82,10 @@ public enum Instruction: Hashable, Sendable {
 
         public var stop: LegEnd
         public var ride: NamedRide
-        /// `nil`: it is about to come.
+        /// 0 for less than one, `nil` once its time is past.
         public var minutes: Int?
+        /// The only warning in time for a ride of one stop.
+        public var exit: Exit
         public var vehicle: Approach?
         /// It did not come in time, and still can: who gets on it is followed all the same.
         public var givenUp: NamedRide?
@@ -127,6 +123,16 @@ public enum Instruction: Hashable, Sendable {
         /// `nil` when it is not sure any more.
         public var next: Next?
         public var change: ChangeWarning?
+    }
+
+    /// How the traveller will be at the stop of a ride.
+    public enum Spare: Hashable, Sendable {
+        case early(minutes: Int)
+        case justInTime, tooLate
+
+        init(_ seconds: TimeInterval) {
+            self = seconds < 0 ? .tooLate : seconds < Settings.lateRisk ? .justInTime : .early(minutes: wholeMinutes(seconds))
+        }
     }
 
     /// What is wrong with the next change. When its ride is lost, what to do instead.
@@ -208,9 +214,10 @@ extension Guide {
         let walk = way(to: index)
         let corner = left > 0 ? nil : nextCorners.first { $0.step.action != .arrive }
         return Instruction.Leaving(
-            arrival: arrivalOnClock, minutes: left > 0 ? minutes(left) : nil, ride: named(index),
+            arrival: arrivalOnClock, minutes: left > 0 ? max(1, wholeMinutes(left)) : nil, ride: named(index),
             walking: walk > 0 ? minutes(walk) : nil,
-            isTight: seconds(until: departure(of: index)) - walk < Settings.lateRisk, turn: corner.flatMap { turns([$0]) })
+            spare: .init(min(spareAtStop(of: index), seconds(until: departure(of: index)) - walk)),
+            turn: corner.flatMap { turns([$0]) })
     }
 
     /// `index`: the ride to walk to, `nil` on the last walk.
@@ -223,18 +230,17 @@ extension Guide {
         }
         let ride = journey.legs[index]
         let left = seconds(until: departure(of: index))
+        let minutes = left >= 0 ? wholeMinutes(left) : nil
         if currentLeg.mode != .walk {
             let back = left > Settings.busMargin ? ride.departure.best.moved(by: -Settings.busMargin) : nil
             return Screen(
                 instruction: .goBack(ride.from, named(index), metres: metres, by: back), answers: [.atStop, .aboard])
         }
-        let margin = progress.shownMargin ?? margin(before: index)
-        let spare: Instruction.Walking.Spare =
-            margin >= Settings.lateRisk ? .early(minutes: minutes(margin)) : margin >= 0 ? .justInTime : .tooLate
-        let goal = Instruction.Walking.Goal.stop(ride.from, named(index), minutes: minutes(left), spare)
+        let spare = Instruction.Spare(progress.shownMargin ?? margin(before: index))
+        let goal = Instruction.Walking.Goal.stop(ride.from, named(index), minutes: minutes, spare)
         let isChange = self.ride(before: leg) != nil
         return Screen(
-            instruction: .walk(walking(to: goal, metres: metres, change: isChange ? minutes(left) : nil)),
+            instruction: .walk(walking(to: goal, metres: metres, change: isChange ? minutes : nil)),
             answers: [.atStop, .aboard])
     }
 
@@ -263,8 +269,9 @@ extension Guide {
                     || ($0.from.name == leg.from.name && leg.mode == .rail && $0.line.mode == .rail))
         }.prefix(3)
         return Instruction.Waiting(
-            stop: leg.from, ride: named(self.leg), minutes: left >= Settings.comingNow ? minutes(left) : nil,
-            vehicle: approach, givenUp: isGivenUpAtStop(of: self.leg) ? givenUp.flatMap { NamedRide($0.leg) } : nil,
+            stop: leg.from, ride: named(self.leg), minutes: left >= 0 ? wholeMinutes(left) : nil, exit: exit(of: self.leg),
+            vehicle: approach,
+            givenUp: isGivenUpAtStop(of: self.leg) ? givenUp.flatMap { NamedRide($0.leg, at: self.leg) } : nil,
             later: later.map {
                 .init(departure: $0.departure.best, otherLine: $0.line.label == leg.ride?.line.label ? nil : $0.line)
             })

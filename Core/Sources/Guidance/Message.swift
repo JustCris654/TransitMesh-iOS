@@ -55,15 +55,19 @@ public struct NamedRide: Hashable, Codable, Sendable {
     public var headsign: String?
     /// Where the traveller gets on, as far as is known now.
     public var departure: ServiceTime
+    /// Its position in the legs of `Guide.journey`, where the rest is: whether it is live, how late, on which platform. Of a
+    /// ride that was given up, the one that has taken its place.
+    public var leg: Int
 
     /// No feed says where a train stops. An underground has no number, and no boards.
     public var hasPlatformOnBoards: Bool { line.mode == .rail && trainNumber != nil }
 }
 
 extension NamedRide {
-    init?(_ leg: Leg) {
+    init?(_ leg: Leg, at index: Int) {
         guard let ride = leg.ride else { return nil }
-        self.init(line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best)
+        self.init(
+            line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best, leg: index)
     }
 }
 
@@ -152,13 +156,16 @@ extension Guide {
     var stopKey: Said.StopKey { Said.StopKey(ride: rideKey(leg), stop: currentLeg.to.stop) }
 
     func named(_ index: Int) -> NamedRide {
-        guard let name = NamedRide(journey.legs[index]) else { preconditionFailure("only a ride has a name") }
+        guard let name = NamedRide(journey.legs[index], at: index) else { preconditionFailure("only a ride has a name") }
         return name
     }
 }
 
-/// Minutes as they are said: anything that is left is at least one.
+/// The length of a walk or of a change in minutes, as it is said: anything is at least one.
 func minutes(_ seconds: TimeInterval) -> Int { seconds > 0 ? max(1, Int((seconds / 60).rounded())) : 0 }
+
+/// The time until something happens, cut as on the page of a stop: with 100 seconds left there is one minute, not two.
+func wholeMinutes(_ seconds: TimeInterval) -> Int { max(0, Int(seconds / 60)) }
 
 /// Metres as they are said on the way: by tens.
 func tens(_ metres: Double) -> Int { Int((metres / 10).rounded()) * 10 }
