@@ -23,6 +23,8 @@ package struct RideNews: Hashable, Sendable {
         package var departure: ServiceTime
         package var state: RunState
         package var newPlatform: LegEnd.Platform?
+        /// When the vehicle was last seen on its way here, a moment ago. `nil`: it is not known, or may have been here.
+        package var comingAt: Date?
 
         package init(arrival: ServiceTime, departure: ServiceTime, state: RunState, newPlatform: LegEnd.Platform?) {
             self.arrival = arrival
@@ -162,8 +164,10 @@ extension Leg {
         let hadToLeave = min(departure.best, departure.scheduled ?? departure.best).instant <= now
         let keepsTimes = hadToLeave || (ride.wasLive && !isOld)
         // A run that is canceled after the traveller has got off did take place.
-        let tookPlace = departure.best.instant <= ride.knownAt && arrival.best.instant <= now
+        let tookPlace = ride.isGone && departure.best.instant <= ride.knownAt && arrival.best.instant <= now
+        var isComing = (toStart: false, toEnd: false)
         if case .ride(let news) = answer {
+            isComing = (toStart: news.stops.first?.comingAt != nil, toEnd: news.stops.last?.comingAt != nil)
             ride.alerts = news.alerts
             // The backend looks two hours ahead: the plan can know a later one.
             if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
@@ -175,8 +179,8 @@ extension Leg {
         case .unknown where !keepsTimes: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
-        ride.isGone = departure.best.instant <= now
-        if arrival.best.instant > now || ride.refusal != nil {
+        ride.isGone = departure.best.instant <= now && !isComing.toStart
+        if arrival.best.instant > now || isComing.toEnd || ride.refusal != nil {
             (ride.endedAt, ride.isOver) = (nil, false)
         } else if answer != .unanswered {
             let end = ride.endedAt ?? now
@@ -196,6 +200,10 @@ extension Leg {
             let isPredicted = stop.state.isLive || news.state != .live
             if time.instant > now {
                 (best, confirmedAt) = (time, now)
+            } else if let comingAt = stop.comingAt {
+                // While a vehicle waits on its way to a stop, sources predict it for a moment ago, or not any more.
+                best.instant = max(time.instant, comingAt)
+                confirmedAt = now
             } else if isPredicted, !hadPassed || (best < time && askedAt < best.instant + RunState.liveLimit) {
                 // A later time than the known one is better only at first: a run that was dropped can come back with later
                 // times for all its stops.

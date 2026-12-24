@@ -161,7 +161,7 @@ public struct BackendClient: Sendable {
             "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
         guard answer.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
         let rides = zip(left, answer.rides).compactMap { index, wire in
-            journey.legs[index].ride.map { ($0.run, JourneyNews.Answer(wire, of: $0)) }
+            journey.legs[index].ride.map { ($0.run, JourneyNews.Answer(wire, of: $0, at: now)) }
         }
         return JourneyNews(rides: Dictionary(rides, uniquingKeysWith: { first, _ in first }), askedAt: now)
     }

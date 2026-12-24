@@ -63,8 +63,9 @@ extension Transitmesh_V1_RideUpdate {
         (stops[0], stops[stops.count - 1]) = ends
     }
 
-    fileprivate mutating func vehicle(at stop: String, _ time: Date) {
-        (vehicle.stopID, vehicle.measuredAt) = (stop, time.formatted(.iso8601))
+    fileprivate mutating func vehicle(at stop: String?, _ time: Date) {
+        vehicle.measuredAt = time.formatted(.iso8601)
+        if let stop { vehicle.stopID = stop }
     }
 }
 
@@ -341,6 +342,49 @@ extension Transitmesh_V1_RideUpdate {
     }
 }
 
+/// Where the vehicle is says more than a time that has gone by.
+@Test func aVehicleThatWaitsOnItsWay() async throws {
+    let planned = try await openJourney()
+    let (first, arrival) = (planned.legs[1].departure.best.instant, planned.legs[1].arrival.best.instant)
+    // The traveller gets to the stop 90 seconds after the time that is predicted, and the vehicle is not there yet.
+    var journey = planned
+    for time in [first + 20, first + 200] {
+        journey = try await journey.updated(at: time) {
+            try $0.rides[0].delay(by: -90, 0)
+            $0.rides[0].vehicle(at: "Before", time - 30)
+        }
+        #expect(journey.legs[1].departure.best.instant == time - 30)
+        #expect(journey.obstacle == nil && journey.maybeMissedRide == nil)
+    }
+    let canceled = try await journey.updated(at: arrival + 60) { $0.rides[0].state = .canceled }
+    #expect(canceled.obstacle?.reason == .canceled)
+    let departure = journey.legs[1].departure
+    // It has left since then, and stands at the next stop until after its arrival.
+    for time in [first + 230, arrival + 30, arrival + 200] {
+        journey = try await journey.updated(at: time) {
+            try $0.rides[0].delay(by: -90, 0)
+            $0.rides[0].vehicle(at: $0.rides[0].stops[time < arrival ? 0 : 1].stopID, time - 30)
+        }
+        #expect(journey.legs[1].departure == departure && journey.ridesLeft(at: time) == [1, 3])
+        #expect(journey.legs[1].arrival.best.instant == max(arrival, time - 30))
+    }
+    // The last stop is behind it, although it is still predicted.
+    let behind = try await planned.updated(at: arrival + 230) {
+        try $0.rides[0].delay(by: -90, 250)
+        $0.rides[0].vehicle(at: "Behind", arrival + 220)
+    }
+    #expect(behind.legs[1].departure.best.instant == first - 90 && behind.legs[1].arrival.best.instant == arrival + 250)
+
+    // A position of minutes ago says nothing, nor one without a stop.
+    for (stop, time) in [("Before", first), (nil, first + 190)] {
+        let missed = try await planned.updated(at: first + 200) {
+            try $0.rides[0].delay(by: -90, 0)
+            $0.rides[0].vehicle(at: stop, time)
+        }
+        #expect(missed.obstacle?.reason == .missed)
+    }
+}
+
 /// Planned at home, then opened again on the way: what was known of the rides is older than what has happened.
 @Test func aJourneyOpenedAgainOnTheWay() async throws {
     let planned = try await openJourney()
@@ -383,7 +427,7 @@ extension Transitmesh_V1_RideUpdate {
         #expect(try await ended.updated(at: departure + 60).arrival == planned.arrival)
     }
     // One that was canceled before it left did not, however late the traveller hears of it.
-    var canceled = seen
+    var canceled = try await seen.updated(at: arrival + 30) { $0.rides[0].state = .unavailable }
     for time in [arrival + 90, arrival + 230] {
         canceled = try await canceled.updated(at: time) { $0.rides[0].state = .canceled }
     }
