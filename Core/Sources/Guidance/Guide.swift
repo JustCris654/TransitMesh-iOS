@@ -135,7 +135,7 @@ struct Progress: Codable, Equatable, Sendable {
     var beside: Double?
     /// The first position of this phase on the leg.
     var entry: Entry?
-    /// How late the vehicle of the traveller is on its best known times.
+    /// How late the vehicle of the traveller is on its best known times. Of who still waits, if it left now.
     var lag: TimeInterval = 0
     /// Where the traveller waits: the stop, or where they said that they are at it.
     var waitingAt: Coordinate?

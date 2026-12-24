@@ -156,7 +156,17 @@ extension Guide {
         case .boarded:
             // On the last walk, they are still on the ride before it.
             guard let index = phase == .ready ? likeliestRide : rideIndex ?? ride(before: leg) else { return }
+            // When they were last known to wait.
+            let waited =
+                phase == .wait || phase == .board ? max(atStopSince ?? .distantPast, fix?.at ?? .distantPast) : .distantPast
             if index != leg { enter(.board, leg: index) }
+            takeLateOne()
+            if !isAboard {
+                // The vehicle has left since then: at its own time, if that is between the two. An alert to get off that comes
+                // early is better than a late one.
+                let departure = departure(of: index)
+                progress.lag = min(now, max(waited, departure)).timeIntervalSince(departure)
+            }
             progress.along = nil
             getOnBoard()
         }

@@ -75,7 +75,7 @@ extension Guide {
     }
 
     /// Well before the departure that took its place, the vehicle that comes is the one given up.
-    private mutating func takeLateOne() {
+    mutating func takeLateOne() {
         if let late = lateRide(at: leg), !isDue(leg) { takeBack(late) }
     }
 

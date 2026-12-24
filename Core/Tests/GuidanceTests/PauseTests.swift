@@ -102,7 +102,7 @@ import Testing
         let waits = $0.stay(80).walk(0)
         return waits.stay(end.timeIntervalSince(waits.now)).walk(4).stay(60)
     }
-    play.distort = { position, now in (at("16:57:00")..<end + 60).contains(now) ? nil : position }
+    play.distort = { position, now in (at("16:56:00")..<end + 60).contains(now) ? nil : position }
     func alerts() -> [Date] { play.run().messages.filter { $0.message.id == "next_off" }.map(\.at) }
     let whole = alerts()
     #expect(whole.count == 2)
@@ -118,6 +118,12 @@ import Testing
     }
     #expect(abs(walking.metres - plan.journey.legs[2].distance) <= 5)
     #expect(alerts() == whole)
+
+    // The time that they have waited is no delay of the train. When it leaves early, only they can say it.
+    play.taps = [(at("16:58:15"), .tap(.boarded))]
+    #expect(alerts() == whole)
+    play.taps = [(at("16:56:30"), .tap(.boarded))]
+    #expect(alerts() == [whole[0] - 90, whole[1]])
 }
 
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
