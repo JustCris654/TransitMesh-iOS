@@ -111,25 +111,20 @@ final class JourneysModel {
     /// The options of the traveller, without what the server cannot do, and with where their own vehicle is.
     var wanted: JourneyOptions {
         var options = feedNames.possible(preferences.options)
-        if route.vehicle == .leftBehind { options.own = nil }
+        if route.isWithoutVehicle == true { options.own = nil }
         // That the bicycle is at the station says nothing of the car.
         if let parked = parked(at: now), parked.mode == options.own?.mode { options.own = options.own?.left(at: parked) }
         return options
     }
 
     /// The vehicle that stands somewhere at the time of the search, as far as the app knows.
-    func parked(at now: Date) -> ParkedVehicle? {
-        switch route.vehicle {
-        case .leftBehind: nil
-        case .parked(let parked): parked
-        case nil: saved.places.parked(at: time == .now ? now : time.date)
-        }
-    }
+    func parked(at now: Date) -> ParkedVehicle? { saved.places.parked(at: time == .now ? now : time.date) }
 
     /// The own vehicle that the traveller wants to use and does not have with them, and where it is.
     var awayVehicle: (mode: Mode, text: String)? {
-        if let parked = wanted.own?.parked { return (parked.mode, parked.text(at: now)) }
-        guard route.vehicle == .leftBehind, let own = feedNames.possible(preferences.options).own else { return nil }
+        guard let own = feedNames.possible(preferences.options).own else { return nil }
+        if let parked = parked(at: now), parked.mode == own.mode { return (own.mode, parked.text(at: now)) }
+        guard route.isWithoutVehicle == true else { return nil }
         return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"))
     }
 

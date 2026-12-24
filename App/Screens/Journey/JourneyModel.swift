@@ -313,9 +313,7 @@ final class JourneyModel {
             route.origin = .chosen(
                 .address(Address(kind: .stop, name: journey.legs[index].from.name, coordinate: search.origin)))
         }
-        if search.options.own != open.request.options.own {
-            route.vehicle = search.options.own?.parked.map { .parked($0) } ?? .leftBehind
-        }
+        if search.options.own != open.request.options.own { route.isWithoutVehicle = true }
         return route
     }
 

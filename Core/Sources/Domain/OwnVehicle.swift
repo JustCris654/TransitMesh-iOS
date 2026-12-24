@@ -125,10 +125,11 @@ extension Journey {
             stop: legs[index...].first { $0.ride != nil }?.from.name, coordinate: leg.to.coordinate, since: leg.arrival.best)
     }
 
-    /// The own vehicle for who is at the stop of the ride at `index`: with them, left at the parking place behind them, or
-    /// still to be taken from where it stands. `nil` when it is not on the way: this journey does without it.
-    func vehicle(atRide index: Int, of request: JourneyRequest) -> OwnVehicle? {
-        guard let own = request.options.own, own.parked == nil, use != .onBoard else { return request.options.own }
-        return legs[..<index].indices.lazy.compactMap(parked).first.flatMap(own.left)
+    /// The own vehicle for who goes on from a stop of this journey: with them on board, or still to be fetched. `nil` when it
+    /// is behind them, or when the journey does without it. Nobody goes back to the car that they have just parked, and
+    /// whoever tells the backend where it stands gets the ways that do.
+    func vehicleOnTheWay(of request: JourneyRequest) -> OwnVehicle? {
+        guard let own = request.options.own, use == .onBoard || use == .park && own.parked != nil else { return nil }
+        return own
     }
 }

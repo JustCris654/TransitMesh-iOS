@@ -104,7 +104,7 @@ Where the vehicle is comes from three places, and `JourneysModel.wanted` puts th
 | Where it is | Who knows it |
 | --- | --- |
 | Left, and remembered | `SavedPlaces.parked`, one vehicle at a time. It has the moment when it was left, and counts only for searches after it |
-| Left on this journey, or at home, and nobody has told the app | `Route.vehicle`, for the one search that starts on the way (`Journey.search`) |
+| Behind the traveller, at a parking place of this journey or at home | `Route.isWithoutVehicle`, for the search that starts on the way (`Journey.search`). It goes without the vehicle: the backend answers `parked_at` always with the ways back to it, also when they are slower, and nobody on the way to town drives back out |
 | With the traveller | Nobody has said anything else, or it is on board |
 
 A vehicle that stands somewhere goes on no ride: `OwnVehicle.left` takes that use away, which the server would refuse.

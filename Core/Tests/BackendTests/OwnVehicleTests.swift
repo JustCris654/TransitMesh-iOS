@@ -59,14 +59,15 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     #expect(refresh.ownVehicle.uses == [.park] && refresh.rides.count == 2)
     #expect(journey.updated(with: news).legs[0].duration == journey.legs[0].duration)
 
-    // Who is at home has the bicycle, who has set out has left it at the station: also without having told the app.
+    // Who is at home has the bicycle, who has set out goes on without it: no train back to the station where it is.
     let parked = try #require(journey.parked(at: 0))
     #expect(parked.parkingID == "way/819408016" && parked.name == nil && parked.stop == "Spinea")
     #expect(parked.since == journey.legs[0].arrival.best)
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: now).options.own == request.options.own)
     let later = journey.legs[2].departure.best.instant
-    let left = journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own
+    #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own == nil)
     // From there it goes on no train.
+    let left = request.options.own?.left(at: parked)
     #expect(left?.parked == parked && left?.uses == [.wholeWay, .park])
     #expect(OwnVehicle(mode: .bicycle, uses: [.onBoard]).left(at: parked) == nil)
     // With a journey that does without it, it has stayed at home.
@@ -159,8 +160,12 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     _ = try await server.client.news(of: taken, from: request, alternatives: true, at: now)
     let refresh: Transitmesh_V1_RefreshItineraryRequest = try server.question(2)
     #expect(refresh.rides[1].walkAfterS == UInt32(ways) && refresh.ownVehicle.uses == [.park] && refresh.ownVehicle.hasParkedAt)
-    let search = journey.search(fromRideAt: train, toCatch: nil, of: request, at: journey.legs[train].departure.best.instant)
-    #expect(search.options.own == request.options.own)
+    let atTrain = journey.legs[train].departure.best.instant
+    #expect(journey.search(fromRideAt: train, toCatch: nil, of: request, at: atTrain).options.own == request.options.own)
+    // Who goes home without it does not go back for it.
+    var without = journey
+    without.use = nil
+    #expect(without.search(fromRideAt: train, toCatch: nil, of: request, at: atTrain).options.own == nil)
 
     // Kept with what the traveller saves, and read by who had saved nothing of it.
     var saved = SavedPlaces()

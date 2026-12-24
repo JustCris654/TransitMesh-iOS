@@ -85,9 +85,9 @@ private struct JourneysPage: View {
 
     private func hasVehicle() {
         model.takeBack()
-        guard model.route.vehicle != nil else { return }
+        guard model.route.isWithoutVehicle != nil else { return }
         var route = model.route
-        route.vehicle = nil
+        route.isWithoutVehicle = nil
         router.show(route)
     }
 
