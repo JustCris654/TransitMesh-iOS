@@ -70,11 +70,15 @@ final class LocationService: NSObject {
         startOrStop()
     }
 
-    /// Where the traveller is now, for a search. `nil`: not found in ten seconds, or not allowed.
+    /// Where the traveller is now, for a search. When nothing new comes in five seconds, the last one of ten minutes:
+    /// indoors it is better than none, but say its age. `nil`: not found in ten seconds, or not allowed.
     func current() async -> Position? {
         let start = Date.now
-        func isFresh(_ position: Position) -> Bool { start.timeIntervalSince(position.measuredAt) < 30 }
-        if let position, isFresh(position) { return position }
+        func known(for age: TimeInterval) -> Position? {
+            position.flatMap { start.timeIntervalSince($0.measuredAt) < age ? $0 : nil }
+        }
+        if let fresh = known(for: 30) { return fresh }
+        let last = known(for: 600)
         // For someone who listens already and stands still nothing new comes: a new start measures again.
         manager.stopUpdatingLocation()
         listeners += 1
@@ -83,16 +87,16 @@ final class LocationService: NSObject {
             listeners -= 1
             startOrStop()
         }
-        while !Task.isCancelled, permission.isGranted, start.timeIntervalSinceNow > -10 {
+        while !Task.isCancelled, permission.isGranted, start.timeIntervalSinceNow > (last == nil ? -10 : -5) {
             // The first position can be a rough one. An approximate permission gives no better.
-            if let position, isFresh(position),
-                position.accuracy <= 100 || permission == .approximate || start.timeIntervalSinceNow < -2
+            if let fresh = known(for: 30),
+                fresh.accuracy <= 100 || permission == .approximate || start.timeIntervalSinceNow < -2
             {
-                return position
+                return fresh
             }
             try? await Task.sleep(for: .milliseconds(50))
         }
-        return nil
+        return permission.isGranted ? last : nil
     }
 
     private func startOrStop() {

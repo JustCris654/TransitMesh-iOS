@@ -10,7 +10,7 @@ struct JourneysScreen: View {
     var body: some View {
         PanelList {
             Section {
-                EndsRow(route: model.route, position: model.position)
+                EndsRow(route: model.route, positionDetail: positionDetail)
                 ChoicesRow(model: model)
             }
             results
@@ -58,6 +58,16 @@ struct JourneysScreen: View {
     private var age: String? {
         guard model.isOld, let plan = model.plan else { return nil }
         return String(localized: "Aggiornato \(Texts.age(of: plan.receivedAt, now: model.now))")
+    }
+
+    /// How much to trust the own position.
+    private var positionDetail: String? {
+        guard let position = model.position else { return nil }
+        let details = [
+            model.isPositionOld ? String(localized: "Trovata \(Texts.age(of: position.measuredAt, now: model.now))") : nil,
+            position.accuracy > 200 ? String(localized: "Approssimativa, entro \(Texts.distance(position.accuracy))") : nil,
+        ].compactMap(\.self)
+        return details.isEmpty ? nil : details.joined(separator: ". ")
     }
 
     private var failure: BackendError? {
@@ -177,7 +187,7 @@ extension LabelStyle where Self == AlignedLabelStyle {
 
 private struct EndsRow: View {
     let route: Route
-    let position: LocationService.Position?
+    let positionDetail: String?
     @Environment(Router.self) private var router
     @ScaledMetric private var column = 24
 
@@ -185,11 +195,11 @@ private struct EndsRow: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 EndLink(
-                    end: route.origin, position: position, symbol: "smallcircle.filled.circle", role: "Partenza",
+                    end: route.origin, positionDetail: positionDetail, symbol: "smallcircle.filled.circle", role: "Partenza",
                     missing: "Scegli la partenza", goal: .newOrigin(of: route))
                 Divider().padding(.leading, column + 8)
                 EndLink(
-                    end: route.destination, position: position, symbol: "mappin.circle", role: "Arrivo",
+                    end: route.destination, positionDetail: positionDetail, symbol: "mappin.circle", role: "Arrivo",
                     missing: "Scegli la destinazione", goal: .newDestination(of: route))
             }
             Button {
@@ -209,7 +219,7 @@ private struct EndsRow: View {
 
 private struct EndLink: View {
     let end: Route.End?
-    let position: LocationService.Position?
+    let positionDetail: String?
     let symbol: String
     let role: LocalizedStringKey
     let missing: LocalizedStringKey
@@ -245,12 +255,9 @@ private struct EndLink: View {
     }
 
     private var detail: String? {
-        guard end == .ownPosition else {
-            // "Roma Termini, Roma" says it twice.
-            return end?.locality.flatMap { end?.title.localizedStandardContains($0) == true ? nil : $0 }
-        }
-        guard let position, position.accuracy > 200 else { return nil }
-        return String(localized: "Approssimativa, entro \(Texts.distance(position.accuracy))")
+        if end == .ownPosition { return positionDetail }
+        // "Roma Termini, Roma" says it twice.
+        return end?.locality.flatMap { end?.title.localizedStandardContains($0) == true ? nil : $0 }
     }
 }
 

@@ -50,6 +50,8 @@ final class JourneysModel {
     private(set) var time: JourneyRequest.Time
     /// The one at the last search, when it was asked for.
     private(set) var position: LocationService.Position?
+    /// It was not found again for that search.
+    private(set) var isPositionOld = false
     var scroll = ScrollMemory<Journey.ID>()
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
@@ -191,8 +193,8 @@ final class JourneysModel {
 
     private func coordinate(of end: Route.End) async -> Coordinate? {
         guard case .chosen(let end) = end else {
-            // In a tunnel the last one is better than no list.
-            position = await location.current() ?? position
+            position = await location.current()
+            isPositionOld = position.map { $0.measuredAt.timeIntervalSinceNow < -60 } ?? false
             return position?.coordinate
         }
         return end.coordinate
