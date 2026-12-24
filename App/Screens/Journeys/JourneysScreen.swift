@@ -522,17 +522,26 @@ private struct NothingFound: View {
         } else if !plan.expiredFeeds.isEmpty {
             Notice(
                 title: model.feedNames.absence(of: plan.expiredFeeds), detail: reach, symbol: "calendar",
-                actionTitle: "Parti ora", action: model.time == .now ? nil : leaveNow, others: further + wider)
+                others: atOnce + further + wider)
         } else {
-            Notice(title: String(localized: "Nessun viaggio trovato"), detail: reach, symbol: "clock", others: further + wider)
+            Notice(
+                title: String(localized: "Nessun viaggio trovato"), detail: reach, symbol: "clock",
+                others: further + atOnce + wider)
         }
     }
 
     /// Where an arrival cannot be made, there may be an earlier one.
     private var side: JourneyPlan.Side { model.time.isArrival ? .earlier : .later }
 
+    /// Every departure from now on that could arrive in time was looked at: before them there are only those that have left.
+    private var isAllSeen: Bool {
+        guard side == .earlier, let request = model.request else { return false }
+        return plan.horizon(of: request) <= model.now
+    }
+
     private var reach: String? {
         guard let request = model.request else { return nil }
+        if isAllSeen { return String(localized: "Ho cercato da adesso: nessuna partenza arriva in tempo.") }
         let limit = ServiceTime(chosen: plan.horizon(of: request))
         // The day apart: inside the sentence "domani" and "20 ott" want other words before them.
         let moment = limit.clock + (limit.day(from: model.now).map { " (\($0))" } ?? "")
@@ -542,8 +551,10 @@ private struct NothingFound: View {
     }
 
     private var further: [Notice.Action] {
-        [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.lookFurther(on: side) }]
+        isAllSeen ? [] : [.init(title: side == .later ? "Cerca più tardi" : "Cerca prima") { model.lookFurther(on: side) }]
     }
+
+    private var atOnce: [Notice.Action] { model.time == .now ? [] : [.init(title: "Parti ora", run: leaveNow)] }
 
     /// The options that leave journeys out.
     private var wider: [Notice.Action] {
