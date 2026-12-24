@@ -116,7 +116,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 
 - **Opens as a list** at full height (R 2, the SBB lesson). One tap on a leg lowers the panel and shows that leg on the map, one tap brings the list back.
 - Vertical line with the legs in their colours. Each ride: line, "verso ...", departure and arrival with their live state, number of stops (tap to open them), operator. Each change: minutes available, how much of it is walking, and a warning in words when it is tight: "Cambio stretto: 4 min", "dopo questo: 10:42" (R 16).
-- When the vehicle left while the app was not looking, about when the traveller got there, nobody knows whether they are on it. The app says so and gives both answers: the arrival for who got on, the next departure for who did not. A departure that is guessed in this way has "circa" before its clock.
+- When a vehicle has left about when the traveller got to its stop, the first one too, nobody knows whether they are on it. The app says so and gives both answers: the arrival for who got on, the next departure for who did not.
 - Walks: minutes and distance, on the map with a tap, and their steps in words.
 - "Altre partenze" of each ride (R 18): the ones that keep the connections first, and the first one after that, to know what a missed connection costs.
 - Shared vehicle: operator, type, range, price, "Apri in ..." with the link of the vehicle, or the site.

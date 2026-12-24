@@ -50,7 +50,12 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 
 ### Vehicles that have left
 
-What an open journey says depends on when a vehicle left a stop, and the feeds do not say it well: they drop the prediction of a stop that was passed, and give to the stops behind an early vehicle the time of its next one (70 of 124 stops of Rome in ten minutes of December 2026). So the departure of a passed stop is the last prediction made at most 15 minutes before it. Without one it is a guess between two moments (`Ride.leftBetween`), and a change that depends on it is `.unsure`: never safe, never lost.
+What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, so the app takes the times as they come: a departure before now is one of a vehicle that is gone. It keeps a time of its own only where an answer knows less than the phone:
+
+- for two minutes after a feed has dropped a run, and always when that had to leave already. In Rome a run is gone from the data when it ends, once half an hour before its timetable;
+- for a stop that was passed and has only the timetable again. The backend loses the predictions of two of three stops behind the buses of ACTV (December 2026). When it does not, this can go.
+
+Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: of 227 stops that 20 vehicles passed in a night in Rome and Venice, 217 were passed less than that before or after the time that the app knows, by the positions of the vehicles. A third of the time that a prediction looked ahead comes on top, when no answer has confirmed it since: 19 of 20 were better than that.
 
 ## Backend client
 
