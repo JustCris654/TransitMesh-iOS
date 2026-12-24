@@ -40,6 +40,8 @@ struct RootView: View {
                         .clipShape(Self.columnShape)
                         .glassEffect(in: Self.columnShape)
                         .padding(8)
+                        // In a window of an iPad the controls of the system lie over the corner: the column starts under them.
+                        .containerCornerOffset(.top, sizeToFit: true)
                         .onGeometryChange(for: CGFloat.self) {
                             $0.frame(in: .global).maxX
                         } action: {

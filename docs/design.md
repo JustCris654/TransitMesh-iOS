@@ -82,7 +82,7 @@ The edge of a mark is that of the map, light or dark, and grey where the colour 
 
 - Margins, insets and corners are those of the list and of the sheet. Do not set them, except: sections are compact, and rows joined by a line have no vertical inset.
 - Everything that can be tapped is at least 44 by 44 points ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
-- The column is 340 points wide on a phone on its side and 380 elsewhere, 8 points from the edges. The container follows the size classes, never the device ([HIG Layout](https://developer.apple.com/design/human-interface-guidelines/layout)).
+- The column is 340 points wide on a phone on its side and 380 elsewhere, 8 points from the edges. In a window of an iPad it starts under the window controls (`containerCornerOffset`): over "back" a second tap would close the app. The container follows the size classes, never the device ([HIG Layout](https://developer.apple.com/design/human-interface-guidelines/layout)).
 
 ## Buttons and symbols
 
