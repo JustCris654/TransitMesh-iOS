@@ -45,11 +45,14 @@ extension Guide {
     }
 
     /// A search that nobody could answer for a while starts again from here and now: the first one offers vehicles that have
-    /// left.
+    /// left, or a walk from where the traveller was.
     mutating func renewSearch() {
-        guard let search, case .journey(let deadline) = search.kind, seconds(since: search.madeAt) >= Settings.searchOld
-        else { return }
-        if loss?.isPassed == true { loseStop() } else { searchJourney(before: deadline) }
+        guard let search, seconds(since: search.madeAt) >= Settings.searchOld else { return }
+        switch search.kind {
+        // Who is still off the path needs another one.
+        case .walk: self.search = nil
+        case .journey(let deadline): if loss?.isPassed == true { loseStop() } else { searchJourney(before: deadline) }
+        }
     }
 
     mutating func take(_ journeys: [Journey], for request: JourneyRequest) {

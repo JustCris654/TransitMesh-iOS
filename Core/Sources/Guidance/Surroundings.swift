@@ -59,7 +59,7 @@ extension Guide {
         }
         if hasSignal, let fix, fix.accuracy > Settings.goodAccuracy { notes.append(.uncertainPosition) }
         let age = seconds(since: newsAt)
-        if phase != .done, !isForgotten, rideIndex != nil, age > Settings.staleNews {
+        if !isOver, rideIndex != nil, age > Settings.staleNews {
             notes.append(.oldTimes(minutes: minutes(age)))
         }
         return notes

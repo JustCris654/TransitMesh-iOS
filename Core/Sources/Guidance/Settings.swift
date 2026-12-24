@@ -270,7 +270,7 @@ enum Settings {
     static let refreshFar = 60.0
     static let soon = 600.0
     static let far = 1200.0
-    /// Without an answer for so long, a search for another journey is made anew: its first vehicles have left.
+    /// Without an answer for so long, a search is made anew: the first vehicles of another journey have left.
     static let searchOld = 60.0
     static let staleNews = 90.0
     /// So long after the end of the journey, nobody needs the times and the screen any more.

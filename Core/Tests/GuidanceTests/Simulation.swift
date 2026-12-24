@@ -185,7 +185,7 @@ struct Play {
             guard now >= refresh, !needs.rides.isEmpty else { continue }
             if let known = answer.map({ $0(now) }) ?? (plan.trips, []) {
                 for run in needs.lines { if let trip = known.trips.first(where: { $0.run == run }) { take(.line(trip)) } }
-                take(.news(news(for: needs, of: played.guide.journey, known, at: now)))
+                take(.news(news(for: needs, of: played.guide, known, at: now)))
             } else {
                 take(.news(nil))
             }
@@ -197,11 +197,12 @@ struct Play {
     /// `RefreshItinerary` of a backend that knows these trips, with the verdicts of its contract but for the rule of rare
     /// departures.
     private func news(
-        for needs: Needs, of journey: Journey, _ known: (trips: [Trip], vehicles: [Vehicle]), at now: Date
+        for needs: Needs, of guide: Guide, _ known: (trips: [Trip], vehicles: [Vehicle]), at now: Date
     ) -> JourneyNews {
         let others = plan.journey.legs.flatMap { $0.ride?.alternatives ?? [] }
             .filter { other in known.trips.first { $0.run == other.run }?.state != .canceled }
-        var ready = needs.readyAt
+        let journey = guide.journey
+        var ready = guide.readyAt
         var rides: [Ride.ID: JourneyNews.Answer] = [:]
         for index in needs.rides {
             guard let ride = journey.legs[index].ride else { continue }

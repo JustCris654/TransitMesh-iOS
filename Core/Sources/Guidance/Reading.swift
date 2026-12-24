@@ -221,10 +221,17 @@ extension Guide {
         return time
     }
 
-    /// The journey is over for long, and nobody ended the guidance.
-    public var isForgotten: Bool {
-        guard let last = journey.rides.last else { return false }
-        return now > arrival(of: last) + walk(after: last) + Settings.forgotten
+    /// They have arrived, or the journey is over for long and nobody ended the guidance: then the app ends it, and the
+    /// positions with it.
+    public var isOver: Bool { phase == .done || isForgotten }
+
+    private var isForgotten: Bool {
+        let end = journey.legs[journey.legs.count - 1]
+        // On foot one can set out later than planned.
+        let arrival =
+            journey.rides.last.map { arrival(of: $0) + walk(after: $0) }
+            ?? max(end.arrival.best.instant, phaseSince + end.duration)
+        return now > arrival + Settings.forgotten
     }
 }
 

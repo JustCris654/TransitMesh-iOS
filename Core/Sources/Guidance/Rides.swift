@@ -7,7 +7,6 @@ import Foundation
 extension Guide {
     mutating func take(_ news: JourneyNews?) {
         if let news { renewRides(with: news) }
-        if let vehicle, seconds(since: vehicle.measuredAt) > Settings.maxVehicleAge { self.vehicle = nil }
         // A feed that is down does not fail the call: with no ride known, nothing is new.
         guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
         newsAt = now
@@ -20,9 +19,15 @@ extension Guide {
             forgetAlternatives(of: index, after: news)
             renewTimes(of: index)
         }
-        if !isAboard, let index = rideIndex, let seen = journey.legs[index].ride?.vehicle {
-            vehicle = ApproachingVehicle(seen, on: tracks[index])
-        }
+        seeVehicle()
+    }
+
+    /// The one that the traveller waits for, on its line. Only the whole line tells whether it is before their stop.
+    private mutating func seeVehicle() {
+        guard !isAboard, let index = rideIndex, tracks[index].isWhole, let seen = journey.legs[index].ride?.vehicle,
+            seconds(since: seen.measuredAt) <= Settings.maxVehicleAge
+        else { return }
+        vehicle = ApproachingVehicle(seen, on: tracks[index])
     }
 
     /// The part of the delay that the new times have already is not counted twice.
@@ -61,6 +66,7 @@ extension Guide {
             progress.furthest += shift
             progress.entry?.along += shift
         }
+        seeVehicle()
     }
 
     // MARK: Another departure

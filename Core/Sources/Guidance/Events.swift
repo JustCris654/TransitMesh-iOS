@@ -10,7 +10,7 @@ public enum Event: Sendable {
     case news(JourneyNews?)
     /// The whole line of a ride, one of `Needs.lines`.
     case line(Trip)
-    /// The answer to `Needs.search`. One to an older search has no effect.
+    /// The answer to `Needs.search`, empty when there is no way. Not for a failure. One to an older search has no effect.
     case found([Journey], for: JourneyRequest)
     /// One of `Guide.proposals`.
     case choose(Journey)
@@ -85,6 +85,8 @@ extension Guide {
         let elapsed = time.timeIntervalSince(now)
         if elapsed < -Settings.clockSetBack { setClockBack(to: time) }
         now = max(now, time)
+        // Also without any news.
+        if let vehicle, seconds(since: vehicle.measuredAt) > Settings.maxVehicleAge { self.vehicle = nil }
         // No position was measured in the meantime. Before anything else the traveller must be found, with the delay of
         // their vehicle from before: else who got off with the phone locked is put back on board.
         if elapsed >= Settings.pause, phase != .done {
