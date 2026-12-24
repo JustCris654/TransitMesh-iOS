@@ -28,7 +28,9 @@ final class LayerLoader<Content: Sendable> {
     /// Whether something is known of what is in sight.
     var isHeld: Bool { visible.flatMap { held?.rect.contains($0) } == true }
 
-    /// Until what is known of it is old.
+    /// The same, and not from long ago: when it holds nothing, there is nothing.
+    var isFresh: Bool { timeLeft != nil }
+
     private var timeLeft: Duration? {
         guard let held, isHeld, case let left = lifetime - held.receivedAt.duration(to: .now), left > .zero else { return nil }
         return left

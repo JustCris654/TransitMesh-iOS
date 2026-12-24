@@ -26,8 +26,8 @@ final class LiveLayers {
     private var layers: MapLayers
     /// The panel hides all of the map.
     private var isCovered = false
-    /// Switched on by the traveller while the map was too far away: without a word the switch would seem broken.
-    private var isMissed: LayerNotice.Layer?
+    /// The last one that the traveller has switched on.
+    private var wanted: LayerNotice.Layer?
 
     /// Other shared vehicles are on the map: no name of a stop goes under them.
     var onSharedMarkers: (([(point: MKMapPoint, size: CGSize)]) -> Void)?
@@ -89,7 +89,7 @@ final class LiveLayers {
     /// `false`: nothing is new.
     func show(_ new: MapLayers, isCovered: Bool) -> Bool {
         guard new != layers || isCovered != self.isCovered else { return false }
-        isMissed =
+        wanted =
             new.showsSharing && !layers.showsSharing ? .sharing : new.showsVehicles && !layers.showsVehicles ? .vehicles : nil
         (layers, self.isCovered) = (new, isCovered)
         vehicles.isHidden = isCovered
@@ -109,7 +109,10 @@ final class LiveLayers {
 
     /// The lines of a trip or of a journey say something else.
     var isFaded = false {
-        didSet { (vehicles.isFaded, shared.isFaded) = (isFaded, isFaded) }
+        didSet {
+            (vehicles.isFaded, shared.isFaded) = (isFaded, isFaded)
+            if isFaded != oldValue { wanted = nil }
+        }
     }
 
     // MARK: What happens on the map
@@ -119,7 +122,6 @@ final class LiveLayers {
 
     /// To be called at each step of a move.
     func mapMoves(isFollowing: Bool) {
-        if isMissed == .vehicles && showsVehicles || isMissed == .sharing && showsShared { isMissed = nil }
         let visible = isCovered ? nil : map.mapRect(of: map.bounds).intersection(.world)
         vehicleLoader.mapShows(showsVehicles ? visible : nil, isFollowing: isFollowing)
         sharedLoader.mapShows(showsShared ? visible : nil, isFollowing: isFollowing)
@@ -152,19 +154,24 @@ final class LiveLayers {
         didSet { (vehicles.reach, shared.reach) = (reach, reach) }
     }
 
-    /// Why a layer shows nothing there.
-    var notice: LayerNotice? {
-        if showsVehicles, let failure = vehicleLoader.failure { return .failed(.vehicles, failure) }
-        if showsShared, let failure = sharedLoader.failure { return .failed(.sharing, failure) }
-        if let isMissed { return .tooFar(isMissed) }
-        if isCovered { return nil }
-        if showsVehicles, !vehicleLoader.isHeld { return .loading(.vehicles) }
-        if showsShared, !sharedLoader.isHeld { return .loading(.sharing) }
-        if showsVehicles, vehicleCount == 0 { return .empty(.vehicles) }
-        if showsShared, sharedLoader.content?.parts.contains(where: { reach.contains($0.point) }) != true {
-            return .empty(.sharing)
-        }
-        return nil
+    /// Why a layer shows nothing there, first of one that has failed.
+    var notices: [LayerNotice] {
+        let shared = sharedLoader.content?.parts.contains { reach.contains($0.point) } == true
+        let all = [
+            layers.showsVehicles ? notice(.vehicles, isNear: showsVehicles, vehicleLoader, isEmpty: vehicleCount == 0) : nil,
+            layers.showsSharing ? notice(.sharing, isNear: showsShared, sharedLoader, isEmpty: !shared) : nil,
+        ].compactMap(\.self)
+        let failed = all.filter { if case .failed = $0 { true } else { false } }
+        return failed + all.filter { !failed.contains($0) }
+    }
+
+    private func notice<Content>(
+        _ layer: LayerNotice.Layer, isNear: Bool, _ loader: LayerLoader<Content>, isEmpty: Bool
+    ) -> LayerNotice? {
+        // A trip moves the map away by itself, and nobody looks for the layer there, unless they have just switched it on.
+        guard isNear else { return isFaded && wanted != layer ? nil : .tooFar(layer) }
+        if let failure = loader.failure { return .failed(layer, failure) }
+        return loader.isHeld && !isEmpty ? nil : loader.isFresh ? .empty(layer) : .loading(layer)
     }
 
     private var vehicleCount: Int {
@@ -172,10 +179,13 @@ final class LiveLayers {
         return vehicles.others.count { !$0.motion.isLost(at: now) && reach.contains($0.point) }
     }
 
-    /// What is there, for VoiceOver.
+    /// What is there, for VoiceOver. That there is nothing only when it is sure.
     var summary: [String] {
-        (showsVehicles ? [String(localized: "\(vehicleCount) mezzi in tempo reale")] : [])
-            + (showsShared ? [String(localized: "\(shared.count(in: reach)) mezzi condivisi")] : [])
+        let (vehicles, shared) = (vehicleCount, shared.count(in: reach))
+        let areVehiclesKnown = showsVehicles && (vehicles > 0 || vehicleLoader.isFresh)
+        let areSharedKnown = showsShared && (shared > 0 || sharedLoader.isFresh)
+        return (areVehiclesKnown ? [String(localized: "\(vehicles) mezzi in tempo reale")] : [])
+            + (areSharedKnown ? [String(localized: "\(shared) mezzi condivisi")] : [])
     }
 
     // MARK: Touch

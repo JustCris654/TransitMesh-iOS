@@ -111,17 +111,22 @@ final class MapCoordinator: NSObject {
     func setPicking(_ isPicking: Bool) {
         guard isPicking != pin.isInTheMiddle else { return }
         pin.isInTheMiddle = isPicking
-        (markers.isFaded, live.isFaded) = (isFaded, isFaded)
+        fade()
         refreshMarkers()
     }
 
     /// The other stops stand back while a pin or the lines of a trip say something else.
     private var isFaded: Bool { !paths.shown.isEmpty || pin.isInTheMiddle }
 
+    private func fade() {
+        (markers.isFaded, live.isFaded) = (isFaded, isFaded)
+        report()
+    }
+
     func show(_ new: [MapPath]) {
         guard new != paths.shown else { return }
         paths.show(new)
-        (markers.isFaded, live.isFaded) = (isFaded, isFaded)
+        fade()
         replaceDots()
     }
 
@@ -228,7 +233,7 @@ final class MapCoordinator: NSObject {
             // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
             model.mapShows(
                 free.map { Area($0.intersection(.world)) }, isMoving: isMoving, failure: loader.failure,
-                isLoading: loader.isLoading, layerNotice: live.notice)
+                isLoading: loader.isLoading, layerNotices: live.notices)
             guard let free else { return }
             if !free.spans180thMeridian { camera.save(free) }
             map.accessibilityLabel = ([summary(of: free)] + live.summary).joined(separator: ", ")

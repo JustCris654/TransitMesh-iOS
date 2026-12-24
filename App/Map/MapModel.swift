@@ -39,8 +39,8 @@ final class MapModel {
     private(set) var failure: BackendError?
     /// Places of the visible area are missing, and can still come.
     private(set) var isLoading = false
-    /// Why a layer that is on shows nothing.
-    private(set) var layerNotice: LayerNotice?
+    /// Why layers that are on show nothing, one for each. One that has failed is the first.
+    private(set) var layerNotices: [LayerNotice] = []
 
     var onPickPlace: ((Place) -> Void)?
     var onPickLive: ((LiveLayers.Item) -> Void)?
@@ -83,12 +83,12 @@ final class MapModel {
     }
 
     /// `isMoving`: what it shows on its way.
-    func mapShows(_ area: Area?, isMoving: Bool, failure: BackendError?, isLoading: Bool, layerNotice: LayerNotice?) {
+    func mapShows(_ area: Area?, isMoving: Bool, failure: BackendError?, isLoading: Bool, layerNotices: [LayerNotice]) {
         if let area, area != visibleArea { visibleArea = area }
         if isMoving != self.isMoving { self.isMoving = isMoving }
         if failure != self.failure { self.failure = failure }
         if isLoading != self.isLoading { self.isLoading = isLoading }
-        if layerNotice != self.layerNotice { self.layerNotice = layerNotice }
+        if layerNotices != self.layerNotices { self.layerNotices = layerNotices }
     }
 }
 

@@ -14,6 +14,9 @@ struct MapNotice: View {
 
     /// `content` after a while: a short wait says nothing, and a new try does not hide what failed.
     @State private var shown: Content?
+    /// Nothing is wrong, and a layer can be on for days: that it is empty or too far away is said once, until it has shown
+    /// something or was switched on again.
+    @State private var told: Set<LayerNotice> = []
 
     var body: some View {
         ZStack {
@@ -37,21 +40,28 @@ struct MapNotice: View {
             case .loading, .layer(.loading):
                 try? await Task.sleep(for: .seconds(1))
                 if !Task.isCancelled { shown = content }
-            case .layer(.tooFar(let layer)): await tell(Self.tooFar(layer))
-            case .layer(.empty(let layer)): await tell(Self.empty(layer))
+            case .layer(.tooFar(let layer)): await tell(.tooFar(layer), Self.tooFar(layer))
+            case .layer(.empty(let layer)): await tell(.empty(layer), Self.empty(layer))
             case .failed, .layer(.failed), nil: shown = content
             }
+        }
+        .onChange(of: model.layerNotices) { _, new in
+            told = told.filter { old in new.contains { $0.layer == old.layer } }
         }
     }
 
     private var content: Content? {
-        model.isLoading ? .loading : model.failure.map { .failed($0) } ?? model.layerNotice.map { .layer($0) }
+        if model.isLoading { return .loading }
+        if let failure = model.failure { return .failed(failure) }
+        // Nobody sees it, and VoiceOver reads the page.
+        if model.isCovered { return nil }
+        return model.layerNotices.first { !told.contains($0) || shown == .layer($0) }.map { .layer($0) }
     }
 
-    /// Nothing is wrong, and the layer can be on for days: said once, then it goes away.
-    private func tell(_ text: String) async {
-        shown = content
-        AccessibilityNotification.Announcement(text).post()
+    /// Then it goes away.
+    private func tell(_ notice: LayerNotice, _ text: String) async {
+        shown = .layer(notice)
+        if told.insert(notice).inserted { AccessibilityNotification.Announcement(text).post() }
         try? await Task.sleep(for: .seconds(6))
         if !Task.isCancelled { shown = nil }
     }

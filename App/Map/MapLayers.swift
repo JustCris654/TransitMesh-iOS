@@ -42,6 +42,12 @@ nonisolated enum LayerNotice: Hashable {
     case failed(Layer, BackendError)
     case tooFar(Layer)
     case empty(Layer)
+
+    var layer: Layer {
+        switch self {
+        case .loading(let layer), .failed(let layer, _), .tooFar(let layer), .empty(let layer): layer
+        }
+    }
 }
 
 /// Its symbol takes the accent colour while the map is not the usual one. Another symbol would make the button again and
