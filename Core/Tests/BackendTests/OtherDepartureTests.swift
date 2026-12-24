@@ -20,6 +20,17 @@ private let request = JourneyRequest(
     let trip = try await server.client.trip(other.run)
     let taken = try #require(journey.taking(other, forRideAt: 3, trip: trip, at: now))
 
+    // What it costs is known before the traveller takes it, also when it is the first ride that is missed.
+    #expect(journey.arrival(with: other, insteadOfRideAt: 3)?.instant == other.arrival.instant + other.walkAfter)
+    var late = try #require(journey.legs[1].ride?.alternatives.first ?? old.alternatives.first)
+    late.arrival.instant = journey.legs[3].departure.best.instant - late.walkAfter
+    #expect(journey.arrival(with: late, insteadOfRideAt: 1) == journey.arrival)
+    late.arrival.instant += 1
+    let next = try #require(journey.next(insteadOfRideAt: 3, at: now))
+    #expect(journey.arrival(with: late, insteadOfRideAt: 1)?.instant == next.arrival.instant + next.walkAfter)
+    late.arrival.instant += 86400
+    #expect(journey.arrival(with: late, insteadOfRideAt: 1) == nil)
+
     let ride = try #require(taken.legs[3].ride)
     #expect(ride.run == other.run && ride.line == other.line && taken.legs.count == journey.legs.count)
     #expect(ride.passes.map(\.stop) == trip.calls[(other.board + 1)..<other.alight].map(\.stop))
