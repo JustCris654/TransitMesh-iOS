@@ -2,6 +2,9 @@ import Domain
 import Foundation
 
 /// What the guidance says by itself, once each time that it happens. The app writes the sentences.
+///
+/// A new phase does not make it untrue: on a ride of one stop the alert to get off comes before it is sure that the traveller
+/// is on board.
 public enum Message: Hashable, Codable, Sendable {
     /// Time to leave for the ride.
     case leaveNow(NamedRide)
@@ -55,6 +58,13 @@ public struct NamedRide: Hashable, Codable, Sendable {
 
     /// No feed says where a train stops. An underground has no number, and no boards.
     public var hasPlatformOnBoards: Bool { line.mode == .rail && trainNumber != nil }
+}
+
+extension NamedRide {
+    init?(_ leg: Leg) {
+        guard let ride = leg.ride else { return nil }
+        self.init(line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best)
+    }
 }
 
 /// Where to get off the vehicle under way.
@@ -142,9 +152,8 @@ extension Guide {
     var stopKey: Said.StopKey { Said.StopKey(ride: rideKey(leg), stop: currentLeg.to.stop) }
 
     func named(_ index: Int) -> NamedRide {
-        let leg = journey.legs[index]
-        guard let ride = leg.ride else { preconditionFailure("only a ride has a name") }
-        return NamedRide(line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best)
+        guard let name = NamedRide(journey.legs[index]) else { preconditionFailure("only a ride has a name") }
+        return name
     }
 }
 

@@ -64,7 +64,7 @@ extension Guide {
 
     private func isDue(_ index: Int) -> Bool { now >= departure(of: index) - Settings.earlyDeparture }
 
-    private func isGivenUpAtStop(of index: Int) -> Bool {
+    func isGivenUpAtStop(of index: Int) -> Bool {
         givenUp.map { $0.leg.from.stop == journey.legs[index].from.stop } ?? false
     }
 

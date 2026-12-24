@@ -116,7 +116,14 @@ private func betweenStops() throws -> Plan {
 
 @Test func oneInstructionAtEachMoment() throws {
     var lines: [Date: String] = [:]
-    _ = try busPlay().run { lines[$0.now] = $0.words.line }
+    var (screens, needs): ([Screen], [Needs]) = ([], [])
+    _ = try busPlay().run {
+        lines[$0.now] = $0.words.line
+        if $0.phase == .ride, screens.last != $0.screen { screens.append($0.screen) }
+        if needs.last != $0.needs { needs.append($0.needs) }
+    }
+    // Each change wakes the lock screen or asks the backend: not with every second and every position.
+    #expect(screens.count < 15 && needs.count < 10)
     #expect(
         lines[at("16:49:05")]
             == "Arrivo alle 17:12 | Parti tra | 1 min | Il bus 4L passa alle 16:58, la fermata è a 6 min a piedi.")
@@ -170,6 +177,13 @@ private func betweenStops() throws -> Plan {
     #expect(veryLate.ids == ["leave_now", "at_stop", "arriving", "gone", "boarded", "next_off", "off_here", "arrived"])
     #expect(veryLate.first("gone")! == (at("16:40:00"), "Il bus 1 delle 16:35 risulta passato. Il prossimo passa alle 17:45"))
     #expect(veryLate.first("boarded")!.text == "Sei a bordo del bus 1. Scendi a Marco Centro, tra 17 fermate")
+    // Until then the screen says that it can still come, and a moment later who is not on it can say so.
+    guard case .wait(let waiting) = play.run(until: at("16:41:00")).guide.screen.instruction else {
+        Issue.record("not waiting any more")
+        return
+    }
+    #expect(waiting.givenUp?.departure.instant == at("16:35:00"))
+    #expect(play.run(until: veryLate.first("boarded")!.at).guide.screen.answers == [.gotOff, .stillAtStop])
     // The position on the line says when it arrives.
     let arrival = play.run(until: at("16:50:00")).guide.arrival(of: 1)
     #expect((at("17:01:00")...at("17:04:00")).contains(arrival))

@@ -1,7 +1,8 @@
 import Domain
 import Foundation
 
-/// What stands on the screen: one instruction, and what helps to follow it. The app writes the texts.
+/// What stands on the screen: one instruction, and what helps to follow it. The app writes the texts. It changes only when
+/// what is written does, so that a Live Activity can follow it.
 public struct Screen: Hashable, Sendable {
     public var instruction: Instruction
     /// The traveller has to act now.
@@ -90,6 +91,8 @@ public enum Instruction: Hashable, Sendable {
         /// `nil`: it is about to come.
         public var minutes: Int?
         public var vehicle: Approach?
+        /// It did not come in time, and still can: who gets on it is followed all the same.
+        public var givenUp: NamedRide?
         public var later: [Later]
     }
 
@@ -180,11 +183,15 @@ extension Guide {
         case .ride:
             Screen(
                 instruction: .ride(riding),
-                answers: isChangeLost && proposals?.isEmpty == true ? [.gotOff, .search] : [.gotOff])
+                answers: [.gotOff] + (isNearStart ? [.stillAtStop] : [])
+                    + (isChangeLost && proposals?.isEmpty == true ? [.search] : []))
         case .off: Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.gotOff])
         case .walk, .done: walking(to: index)
         }
     }
+
+    /// Who was taken as on board by mistake is not beyond the next stop yet.
+    private var isNearStart: Bool { rideAlong <= track.stops[track.board + 1].along + Settings.passedStop }
 
     private func screen(of loss: Loss) -> Screen {
         let instruction = Instruction.lost(loss, otherWays)
@@ -257,7 +264,7 @@ extension Guide {
         }.prefix(3)
         return Instruction.Waiting(
             stop: leg.from, ride: named(self.leg), minutes: left >= Settings.comingNow ? minutes(left) : nil,
-            vehicle: approach,
+            vehicle: approach, givenUp: isGivenUpAtStop(of: self.leg) ? givenUp.flatMap { NamedRide($0.leg) } : nil,
             later: later.map {
                 .init(departure: $0.departure.best, otherLine: $0.line.label == leg.ride?.line.label ? nil : $0.line)
             })
@@ -308,14 +315,20 @@ extension Guide {
 
     /// The arrival of the journey, on the clock of its end.
     private var arrivalOnClock: ServiceTime {
-        ServiceTime(instant: journeyArrival, offset: journey.legs[journey.legs.count - 1].arrival.best.offset)
+        ServiceTime(instant: journeyArrival, offset: journey.legs[journey.legs.count - 1].arrival.best.offset).onTheMinute
     }
 
     func arrivalOnClock(of index: Int) -> ServiceTime {
-        ServiceTime(instant: arrival(of: index), offset: journey.legs[index].arrival.best.offset)
+        ServiceTime(instant: arrival(of: index), offset: journey.legs[index].arrival.best.offset).onTheMinute
     }
 }
 
 extension ServiceTime {
     func moved(by seconds: TimeInterval) -> ServiceTime { ServiceTime(instant: instant + seconds, offset: offset) }
+
+    /// Nobody reads the seconds, and those of a vehicle under way change with every position.
+    fileprivate var onTheMinute: ServiceTime {
+        let minute = (instant.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60
+        return ServiceTime(instant: Date(timeIntervalSinceReferenceDate: minute), offset: offset)
+    }
 }
