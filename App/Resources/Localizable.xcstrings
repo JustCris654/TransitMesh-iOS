@@ -35,6 +35,7 @@
         }
       }
     },
+    "%@ fa" : {},
     "%@ per %@" : {
       "localizations" : {
         "it" : {
@@ -165,7 +166,6 @@
         }
       }
     },
-    "%lld h fa" : {},
     "%lld mezzi condivisi" : {
       "localizations" : {
         "it" : {
@@ -211,7 +211,6 @@
       }
     },
     "%lld min" : {},
-    "%lld min fa" : {},
     "%lld min, %lld a piedi" : {
       "localizations" : {
         "it" : {
@@ -290,7 +289,6 @@
         }
       }
     },
-    "%lld s fa" : {},
     "%lld scooter" : {},
     "%lld viaggi, il primo parte %@" : {
       "localizations" : {

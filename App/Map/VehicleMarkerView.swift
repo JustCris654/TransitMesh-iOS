@@ -71,7 +71,7 @@ final class VehicleMarkerView: MKAnnotationView {
     override var accessibilityLabel: String? {
         get {
             guard let vehicle = (annotation as? VehicleAnnotation)?.vehicle else { return nil }
-            return [vehicle.line.spokenName, vehicle.motion.age(at: .now)].joined(separator: ", ")
+            return [vehicle.line.spokenName, vehicle.motion.age(at: .now, isSpoken: true)].joined(separator: ", ")
         }
         set {}
     }

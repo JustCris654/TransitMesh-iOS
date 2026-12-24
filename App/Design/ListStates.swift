@@ -123,7 +123,10 @@ struct AgeOfRows: View {
     let receivedAt: Date
 
     var body: some View {
-        Ticking { now in Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))") }
+        Ticking { now in
+            Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))")
+                .accessibilityLabel("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
+        }
     }
 }
 
@@ -132,11 +135,14 @@ struct AgeText: View {
     let receivedAt: Date
 
     var body: some View {
-        Ticking { now in Text("Aggiornato \(Texts.age(of: receivedAt, now: now))") }
-            .monospacedDigit()
-            // It lies on the glass, where the grey of a footer is lost over a coloured map.
-            .foregroundStyle(Color.primary)
-            .frame(maxWidth: .infinity)
+        Ticking { now in
+            Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
+                .accessibilityLabel("Aggiornato \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
+        }
+        .monospacedDigit()
+        // It lies on the glass, where the grey of a footer is lost over a coloured map.
+        .foregroundStyle(Color.primary)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -203,16 +209,20 @@ private struct OldData: View {
 
     var body: some View {
         Ticking { now in
-            let age = Texts.age(of: receivedAt, now: now)
             HStack(spacing: 4) {
                 Image(systemName: failure.symbol).imageScale(.small).accessibilityHidden(true)
-                Text(failure == .offline ? "Offline, aggiornato \(age)" : "Aggiornato \(age)")
+                text(age: Texts.age(of: receivedAt, now: now))
+                    .accessibilityLabel(text(age: Texts.age(of: receivedAt, now: now, isSpoken: true)))
             }
             .font(.footnote.weight(.medium))
             .foregroundStyle(.late)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
+    }
+
+    private func text(age: String) -> Text {
+        Text(failure == .offline ? "Offline, aggiornato \(age)" : "Aggiornato \(age)")
     }
 }
 

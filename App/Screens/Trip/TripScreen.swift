@@ -149,7 +149,7 @@ private struct VehicleRow: View {
     private func spoken(at now: Date) -> String {
         [
             String(localized: "Il mezzo è qui"), next.map { String(localized: "Prossima fermata: \($0.stop.name)") },
-            motion.age(at: now),
+            motion.age(at: now, isSpoken: true),
         ]
         .compactMap(\.self).joined(separator: ", ")
     }

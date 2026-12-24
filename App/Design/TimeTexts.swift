@@ -91,13 +91,16 @@ nonisolated enum Texts {
         Measurement(value: 900..<1000 ~= metres ? 1000 : metres, unit: .meters)
     }
 
-    /// "adesso", "40 s fa", "3 min fa", "2 h fa". Never a clock: the one of the phone can be another than that of the
-    /// stop. Seconds in tens: a number that runs asks for attention.
-    static func age(of moment: Date, now: Date) -> String {
+    /// "adesso", "40 s fa", "3 min fa", "2 h fa", and "2 ore fa" for VoiceOver, which reads the letters of the others.
+    /// Never a clock: the one of the phone can be another than that of the stop. Seconds in tens: a number that runs asks
+    /// for attention.
+    static func age(of moment: Date, now: Date, isSpoken: Bool = false) -> String {
         let seconds = Int(now.timeIntervalSince(moment))
         if seconds < 10 { return String(localized: "adesso") }
-        if seconds < 60 { return String(localized: "\(seconds / 10 * 10) s fa") }
-        if seconds < 3600 { return String(localized: "\(seconds / 60) min fa") }
-        return String(localized: "\(seconds / 3600) h fa")
+        let age = Duration.seconds(seconds < 60 ? seconds / 10 * 10 : seconds).formatted(
+            .units(
+                allowed: [.hours, .minutes, .seconds], width: isSpoken ? .wide : .abbreviated, maximumUnitCount: 1,
+                fractionalPart: .hide(rounded: .down)))
+        return String(localized: "\(age) fa")
     }
 }

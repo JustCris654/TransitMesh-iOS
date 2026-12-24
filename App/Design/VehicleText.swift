@@ -21,8 +21,8 @@ extension VehicleMotion {
     func nextStop(at now: Date) -> Int? { nextStop(at: now, jumps: UIAccessibility.isReduceMotionEnabled) }
 
     /// "Posizione di 40 s fa".
-    func age(at now: Date) -> String {
-        String(localized: "Posizione di \(Texts.age(of: place(at: now).measuredAt, now: now))")
+    func age(at now: Date, isSpoken: Bool = false) -> String {
+        String(localized: "Posizione di \(Texts.age(of: place(at: now).measuredAt, now: now, isSpoken: isSpoken))")
     }
 
     func isLost(at now: Date) -> Bool { now.timeIntervalSince(vehicle.measuredAt) > Vehicle.lostAge }

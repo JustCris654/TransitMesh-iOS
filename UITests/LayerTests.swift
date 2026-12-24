@@ -14,7 +14,7 @@ final class LayerTests: XCTestCase {
                 "-now", "2026-12-24T08:51:00+01:00", "-GetTrip", "trip-followed", "-ListVehiclePositions", "vehicles-of-line",
             ])
         let vehicle = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Il mezzo è qui, Prossima fermata: S. Marcuola' AND label CONTAINS ' s fa'")
+            NSPredicate(format: "label LIKE 'Il mezzo è qui, Prossima fermata: S. Marcuola* secondi fa'")
         ).firstMatch
         XCTAssertTrue(vehicle.waitForExistence(timeout: 10))
         try audit(app, without: .contrast)

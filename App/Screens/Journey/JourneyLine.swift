@@ -222,7 +222,7 @@ private struct RideRow: View {
                         Text(name).foregroundStyle(journey.isBehindOrLost(index, at: model.now) ? .primary : .secondary)
                     }
                     if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
-                    if let age { Text(age) }
+                    if let age = age() { Text(age) }
                     if let motion = model.motions[ride.run] {
                         Text(whereabouts(of: motion))
                         VehicleAge(motion: motion)
@@ -237,8 +237,10 @@ private struct RideRow: View {
     private var more: some View {
         FlowLayout(spacing: 20, lineSpacing: 0) {
             let duration = Texts.duration(.seconds(leg.minutes * 60))
+            let spokenDuration = Texts.spokenDuration(minutes: leg.minutes)
             if ride.passes.isEmpty {
                 Text("\(duration), senza fermate").font(.subheadline).frame(minHeight: 44)
+                    .accessibilityLabel("\(spokenDuration), senza fermate")
             } else {
                 DetailButton(
                     title: String(localized: "\(ride.passes.count) fermate, \(duration)"), detail: .stops(index), model: model)
@@ -283,9 +285,9 @@ private struct RideRow: View {
     }
 
     /// Only when this ride is older than the rest of the page.
-    private var age: String? {
+    private func age(isSpoken: Bool = false) -> String? {
         guard case .unanswered = ride.state else { return nil }
-        return String(localized: "Ultimo dato: \(Texts.age(of: ride.knownAt, now: model.now))")
+        return String(localized: "Ultimo dato: \(Texts.age(of: ride.knownAt, now: model.now, isSpoken: isSpoken))")
     }
 
     private func whereabouts(of motion: VehicleMotion) -> String {
@@ -309,8 +311,8 @@ private struct RideRow: View {
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
         let motion = model.motions[ride.run]
         return [
-            ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age,
-            motion.map(whereabouts), motion?.age(at: model.now),
+            ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age(isSpoken: true),
+            motion.map(whereabouts), motion?.age(at: model.now, isSpoken: true),
         ]
         .compactMap(\.self).joined(separator: ", ")
     }
