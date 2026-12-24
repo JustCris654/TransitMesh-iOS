@@ -11,7 +11,7 @@ struct PlaceScreen: View {
             // The bar cuts a long name, and its end is what tells two stops of the same street apart.
             if model.name.isLongTitle { Text(model.name).font(.headline) }
             // Old rows that have all left say nothing any more.
-            if let content = model.content, model.failure == nil || !content.lines.isEmpty {
+            if let content = model.content, model.failure == nil && content.isRecent || !content.lines.isEmpty {
                 Section {
                     if !content.rows.isEmpty {
                         if let failure = model.failure {
@@ -79,6 +79,8 @@ struct PlaceScreen: View {
     @ViewBuilder private func nothing(in content: PlaceContent) -> some View {
         if let failure = model.failure {
             Notice(failure: failure, retry: model.retry)
+        } else if !content.isRecent {
+            ProgressView().frame(maxWidth: .infinity)
         } else if let gap = content.gaps.first {
             Notice(title: model.feedNames.text(gap), symbol: "exclamationmark.circle", action: model.retry)
         } else {

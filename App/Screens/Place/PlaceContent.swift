@@ -66,6 +66,8 @@ nonisolated struct PlaceContent: Hashable {
     var alerts: [Alert]
     var gaps: [Gap]
     var receivedAt: Date
+    /// See `KnownDepartures`.
+    var isRecent: Bool
     /// How far the departures reach.
     var window: Duration
 
@@ -97,16 +99,22 @@ nonisolated struct PlaceContent: Hashable {
         alerts = known.alerts
         gaps = Self.gaps(of: known, among: coming)
         receivedAt = known.receivedAt
+        isRecent = known.isRecent(at: now)
         window = known.query.window
     }
 
-    static func gaps(of known: KnownDepartures, among coming: [KnownDepartures.Run]) -> [Gap] {
+    /// `feeds`: only about these, `nil` for all of them.
+    static func gaps(
+        of known: KnownDepartures, among coming: [KnownDepartures.Run], in feeds: Set<String>? = nil
+    ) -> [Gap] {
+        let silent = known.silentFeeds.intersection(feeds ?? known.silentFeeds)
+        let expired = known.expiredFeeds.intersection(feeds ?? known.expiredFeeds)
         var gaps: [Gap] = []
-        if !known.silentFeeds.isEmpty {
-            let old = coming.filter { known.silentFeeds.contains($0.departure.stop.feed) }
-            gaps.append(.silent(known.silentFeeds.sorted(), since: old.map(\.seenAt).min()))
+        if !silent.isEmpty {
+            let old = coming.filter { silent.contains($0.departure.stop.feed) }
+            gaps.append(.silent(silent.sorted(), since: old.map(\.seenAt).min()))
         }
-        if !known.expiredFeeds.isEmpty { gaps.append(.expired(known.expiredFeeds.sorted())) }
+        if !expired.isEmpty { gaps.append(.expired(expired.sorted())) }
         return gaps
     }
 

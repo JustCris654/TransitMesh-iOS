@@ -58,6 +58,11 @@ nonisolated struct KnownDepartures {
         receivedAt = now
         self.query = query
     }
+
+    /// Whether the last answer is so new that a stop without runs has none. An old one can have lost them all since.
+    func isRecent(at now: Date) -> Bool {
+        now.timeIntervalSince(receivedAt) < Refresh.liveLimit
+    }
 }
 
 nonisolated extension Departure {

@@ -84,7 +84,7 @@ private struct HomeList: View {
         } else if let places = model.places, let content = model.content {
             Section {
                 if let failure = model.failure {
-                    if let receivedAt = content.receivedAt {
+                    if content.hasDepartures, let receivedAt = content.receivedAt {
                         FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
                     } else {
                         Notice(failure: failure, retry: model.retry)
@@ -140,7 +140,7 @@ private struct PlaceSection: View {
                 HomeRow(row: row, model: model)
                     .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: $model.scroll)
             }
-            if model.content?.receivedAt == nil, model.failure == nil {
+            if model.isLoading(group) {
                 HStack {
                     Text(verbatim: "0000")
                     Text(verbatim: "Una direzione")
@@ -181,11 +181,12 @@ private struct PlaceTitle: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// Why there are no departures under it.
+    /// Why there are no departures under it. After a failure nobody knows, and the row over the list says it.
     private var note: String? {
-        if !group.rows.isEmpty { return nil }
+        if !group.rows.isEmpty || model.isLoading(group) { return nil }
         if group.item.isMissing { return String(localized: "Ora non è negli orari") }
-        return model.content?.receivedAt == nil ? nil : String(localized: "Nessuna partenza nelle prossime 2 ore")
+        if let gap = group.gap { return model.feedNames.text(gap) }
+        return model.failure == nil ? String(localized: "Nessuna partenza nelle prossime 2 ore") : nil
     }
 }
 

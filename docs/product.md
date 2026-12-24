@@ -133,7 +133,7 @@ Walking speed, means to avoid, address of the server (hidden in a developer sect
 | --- | --- |
 | Loading, nothing saved | Rows with the final shape, without text. After 1 s what is being loaded |
 | Loading, something saved | The saved rows with their age |
-| Empty | Why, in words, and what to do. Only when the backend said so |
+| Empty | Why, in words, and what to do. Only when the backend said so less than two minutes ago: when the rows of an old answer have all left, nothing is known any more, and the list loads or has failed |
 | Failed | "Impossibile aggiornare", "Riprova", and the saved rows if there are any. The bar says how old they are, because the list can be scrolled |
 | Offline | The same with "Sei offline". Reloads by itself when the network returns |
 

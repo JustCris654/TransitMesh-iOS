@@ -37,6 +37,8 @@ nonisolated struct HomeContent: Hashable {
         var rows: [PlaceContent.Row]
         /// More than the rows.
         var hasMore = false
+        /// Why nobody knows whether something leaves, when there are no rows.
+        var gap: PlaceContent.Gap?
 
         var id: StopID { item.place.id }
     }
@@ -51,6 +53,8 @@ nonisolated struct HomeContent: Hashable {
     var gaps: [PlaceContent.Gap]
     /// `nil` until the first answer about these places.
     var receivedAt: Date?
+    /// Whether a place without rows has no departures. See `KnownDepartures`.
+    var isRecent = false
 
     var hasDepartures: Bool { groups.contains { !$0.rows.isEmpty } }
 
@@ -85,10 +89,13 @@ nonisolated struct HomeContent: Hashable {
             let rows = Self.first(of: new)
             // Only what can be seen: the others may stop also at the next place.
             listed.formUnion(rows.map(\.id))
-            return Group(item: item, rows: rows, hasMore: new.count > rows.count)
+            let gaps = rows.isEmpty ? PlaceContent.gaps(of: known, among: [], in: Set(stops.map(\.feed))) : []
+            return Group(item: item, rows: rows, hasMore: new.count > rows.count, gap: gaps.first)
         }
         gaps = PlaceContent.gaps(of: known, among: known.runs.filter { !$0.hasLeft(by: now) })
-        receivedAt = known.receivedAt
+        isRecent = known.isRecent(at: now)
+        // Old rows that have all left say nothing any more: it is as before the first answer.
+        receivedAt = isRecent || hasDepartures ? known.receivedAt : nil
         // The nearest place says that it has no departures: the traveller sees it. The others would only take room.
         if isByDistance, hasDepartures { groups = groups.prefix(1) + groups.dropFirst().filter { !$0.rows.isEmpty } }
     }

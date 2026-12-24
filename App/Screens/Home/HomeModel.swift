@@ -75,6 +75,11 @@ final class HomeModel {
     /// More places were asked and are not here yet.
     var isMoreComing: Bool { places.map { $0.hasMore && $0.items.count < count } ?? false }
 
+    /// Whether the departures of a place are on their way.
+    func isLoading(_ group: HomeContent.Group) -> Bool {
+        group.rows.isEmpty && !group.item.isMissing && content?.isRecent == false && failure == nil
+    }
+
     /// Whether a position is allowed and on its way.
     var isWaitingForPosition: Bool {
         location.permission.isGranted && (location.position == nil || location.isPositionOld)
