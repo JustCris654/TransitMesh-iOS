@@ -817,15 +817,11 @@ nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
     set {_uniqueStorage()._alerts = newValue}
   }
 
-  /// Whether the trip takes bicycles.
-  var bicycles: Transitmesh_V1_BicycleRule {
-    get {_storage._bicycles ?? Transitmesh_V1_BicycleRule()}
+  /// As in `Leg.bicycles`.
+  var bicycles: Bool {
+    get {_storage._bicycles}
     set {_uniqueStorage()._bicycles = newValue}
   }
-  /// Returns true if `bicycles` has been explicitly set.
-  var hasBicycles: Bool {_storage._bicycles != nil}
-  /// Clears the value of `bicycles`. Subsequent reads from it will return its default value.
-  mutating func clearBicycles() {_uniqueStorage()._bicycles = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2083,7 +2079,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
     var _geometry: Transitmesh_V1_Polyline? = nil
     var _realtimeState: Transitmesh_V1_RealtimeState = .unspecified
     var _alerts: [Transitmesh_V1_Alert] = []
-    var _bicycles: Transitmesh_V1_BicycleRule? = nil
+    var _bicycles: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2125,7 +2121,7 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._geometry) }()
         case 5: try { try decoder.decodeSingularEnumField(value: &_storage._realtimeState) }()
         case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._alerts) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._bicycles) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._bicycles) }()
         default: break
         }
       }
@@ -2156,9 +2152,9 @@ nonisolated extension Transitmesh_V1_GetTripResponse: SwiftProtobuf.Message, Swi
       if !_storage._alerts.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._alerts, fieldNumber: 6)
       }
-      try { if let v = _storage._bicycles {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
+      if _storage._bicycles != false {
+        try visitor.visitSingularBoolField(value: _storage._bicycles, fieldNumber: 7)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
