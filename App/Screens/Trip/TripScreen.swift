@@ -101,6 +101,11 @@ private struct VehicleRow: View {
     @Environment(MapModel.self) private var map
 
     var body: some View {
+        // Also for the voice: the age goes on when no answer comes any more.
+        Ticking { now in row(at: now) }
+    }
+
+    private func row(at now: Date) -> some View {
         Button {
             map.show(motion.place.coordinate)
             if router.height == .full { router.height = .half }
@@ -136,15 +141,15 @@ private struct VehicleRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+        .accessibilityLabel(spoken(at: now))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Mostra sulla mappa")
     }
 
-    private var spoken: String {
+    private func spoken(at now: Date) -> String {
         [
             String(localized: "Il mezzo è qui"), next.map { String(localized: "Prossima fermata: \($0.stop.name)") },
-            motion.age(at: .now),
+            motion.age(at: now),
         ]
         .compactMap(\.self).joined(separator: ", ")
     }
