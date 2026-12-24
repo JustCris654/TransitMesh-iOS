@@ -301,18 +301,19 @@ extension Transitmesh_V1_RideUpdate {
 @Test func aVehicleThatHasLeft() async throws {
     let planned = try await openJourney()
     let (spare, departure) = (planned.changes[0].spare, planned.legs[3].departure.best.instant)
-    // The seconds to spare, what they mean until the vehicle leaves, and afterwards.
+    // The seconds to spare, what they mean until the vehicle has left, and afterwards.
     let cases: [(TimeInterval, before: Journey.Change.Verdict, after: Journey.Change.Verdict)] = [
         (90, .safe, .safe), (30, .tight, .unsure), (-30, .tight, .unsure), (-90, .lost, .lost),
     ]
     for (left, before, after) in cases {
         let early = left - spare
-        let coming = try await planned.updated(at: departure + early - 40) { try $0.rides[1].delay(by: early) }
+        // The time of a vehicle that has still to come is the one of its last position.
+        let coming = try await planned.updated(at: departure + early + 20) { try $0.rides[1].delay(by: early) }
         #expect(coming.changes[0].verdict == before && coming.maybeMissedRide == nil)
         // On the way it gets late. The same for who looks only now, whatever was predicted long ago.
         let onTime = try await planned.updated(at: departure - 900) { try $0.rides[1].delay(by: 0) }
         for journey in [coming, onTime, planned] {
-            let gone = try await journey.updated(at: departure + early + 20) {
+            let gone = try await journey.updated(at: departure + early + 40) {
                 try $0.rides[1].delay(by: early, 300)
                 // What it costs to miss the vehicle does not matter any more.
                 ($0.rides[1].change.spareS, $0.rides[1].change.verdict) = (Int32(left), .tight)

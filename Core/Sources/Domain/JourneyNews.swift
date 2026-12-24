@@ -170,7 +170,9 @@ extension Leg {
         case .unknown where isOld && isAhead: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
-        ride.isGone = departure.best.instant <= now
+        // For a vehicle that has still to come the backend tells no time before its last position, and that is half a minute
+        // old: a departure of just now can be one of a bus that is a kilometre away.
+        ride.isGone = departure.best.instant + 30 <= now
         if answer != .unanswered {
             // The arrival can still move by about as much as its last prediction looked ahead. Without one nobody knows whether
             // the run is late, or its feed has just lost it.
