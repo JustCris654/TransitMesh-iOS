@@ -80,6 +80,7 @@ extension Transitmesh_V1_RideUpdate {
     // Who leaves now is at the stop ten minutes before the ride.
     #expect(try ServiceTime(rfc3339: question.readyAt).instant == journey.legs[1].departure.best.instant - 600)
     #expect(question.alternatives && question.avoidModes == [.tram] && question.walkSpeedMps == 0.9)
+    #expect(question.to == request.destination.wire && !question.hasToPlace)
 
     // The backend counts in the same way what we count from the times.
     #expect(updated.arrival == (try ServiceTime(rfc3339: recording.arrival)))

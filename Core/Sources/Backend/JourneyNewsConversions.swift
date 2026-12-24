@@ -30,6 +30,8 @@ extension Journey {
             var earliest = max(now, departure.instant - 3600)
             if case .departure(let asked) = request.time { earliest = max(earliest, asked) }
             $0.readyAt = canBeAtStop(of: left[0], leaving: earliest).formatted(.iso8601)
+            $0.to = request.destination.wire
+            if let place = request.destinationPlace { $0.toPlace = place.wire }
             $0.alternatives = alternatives
             $0.avoidModes = request.options.avoidedWire
             $0.walkSpeedMps = request.options.pace.metresPerSecond

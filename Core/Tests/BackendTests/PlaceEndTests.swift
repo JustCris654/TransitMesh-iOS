@@ -48,6 +48,10 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     #expect(journey.departure == journey.legs[1].departure.best && journey.arrival == journey.legs[3].arrival.best)
     #expect(journey.walking == journey.legs[2].duration)
     #expect(plan.journeys.contains { !$0.startsAtStop && $0.endsAtStop })
+
+    // So does a refresh know that nobody has to walk from another pier of San Marco.
+    let refresh = journey.question(of: journey.rides, from: request, alternatives: true, at: journey.departure.instant - 60)
+    #expect(refresh.toPlace == question.toPlace && refresh.to == question.to && refresh.rides.last?.walkAfterS == 0)
 }
 
 /// Whoever starts at a stop leaves with the vehicle, and not at the time of the plan.
