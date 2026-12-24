@@ -152,11 +152,14 @@ extension Leg {
     fileprivate mutating func take(_ answer: JourneyNews.Answer, at now: Date) {
         guard var ride else { return }
         let isOld = now > ride.knownAt + RunState.liveLimit
+        // The backend itself keeps a live run for ten minutes after its feed has lost it. Then it has the timetable, which knows
+        // nothing of a delay: the last live times are better, also for who looks again only later. A canceled or an added run it
+        // does not keep, and an answer does not tell whether the feed has taken it back or is only silent. So before the run has
+        // to leave, what was known counts for ten minutes. Later the feed has only dropped it.
+        let hadNews = ride.wasLive || ride.state == .canceled
         let isAhead = now < (departure.scheduled ?? departure.best).instant
-        // The backend itself keeps a run for ten minutes after its feed has lost it. Then it has the timetable, which knows
-        // nothing of a delay: the last live times are better, also for who looks again only later. A feed drops a canceled run
-        // when it should have left. Before that it has taken the cancellation back.
-        let keepsNews = ride.wasLive || (ride.state == .canceled && !isAhead)
+        let isTakenBack = isAhead && now > ride.knownAt + (hadNews ? 600 : RunState.liveLimit)
+        let keepsNews = ride.wasLive || (ride.state == .canceled && !isTakenBack)
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
             // A feed can drop it for a while: its age tells for how long it counts.
@@ -167,7 +170,7 @@ extension Leg {
         switch answer {
         case .ride(let news) where !(news.isTimetable && keepsNews):
             take(news, for: &ride, at: now)
-        case .unknown where isOld && isAhead: ride.state = .unknown
+        case .unknown where isTakenBack: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
         // For a vehicle that has still to come the backend tells no time before its last position, and that is half a minute
