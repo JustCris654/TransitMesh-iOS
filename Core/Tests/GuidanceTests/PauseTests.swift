@@ -127,6 +127,9 @@ import Testing
     #expect(alerts() == whole)
     play.taps = [(at("16:56:30"), .tap(.boarded))]
     #expect(alerts() == [whole[0] - 90, whole[1]])
+    // Also when the app does not run for a while after it.
+    play.pauses = [at("17:02:00")..<at("17:02:30")]
+    #expect(alerts() == [whole[0] - 90, whole[1]])
 
     // The app did not run for a while, and the last position is forgotten: before the departure, across it, on the train.
     play.taps = []
@@ -141,6 +144,12 @@ import Testing
     play.taps = [(off, .tap(.gotOff))]
     #expect(alerts() == whole)
     play.taps = []
+    // On the first metres of the ride, where they are seen and it is not sure yet.
+    var moving = try busPlay(plan) { $0.stay(80).walk(0).ride(1) }
+    moving.distort = silence(from: at("16:58:12"))
+    moving.pauses = [at("16:58:13")..<at("16:59:10")]
+    let board = moving.run()
+    #expect(board.phases.contains { $0.phase == .board } && board.first("next_off")?.at == whole[0])
     // On the stairs, before they were seen at the stop.
     play.distort = silence(from: at("16:54:50"))
     play.pauses = [at("16:54:55")..<at("16:55:25")]

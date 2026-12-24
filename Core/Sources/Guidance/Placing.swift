@@ -41,9 +41,10 @@ extension Guide {
 
     mutating func settle(_ placement: Placement, waitingAt: Coordinate?) {
         let before = self
-        // Still on the same vehicle: how far it was and how late tell two passes on the same road apart.
-        let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg && progress.along != nil
-        let isSameStop = placement.phase == .wait && phase == .wait && placement.leg == leg
+        // Still on the same vehicle: how far it was and how late tell two passes on the same road apart. Without a signal the
+        // delay is that of "Sono a bordo".
+        let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg
+        let isSameStop = placement.phase == .wait && (phase == .wait || phase == .board) && placement.leg == leg
         // Until a position says something else, they have gone on along the same walk.
         let isSameWalk = placement.phase == .walk && phase == .walk && placement.leg == leg && !hasSignal
         enter(placement.phase, leg: placement.leg)
