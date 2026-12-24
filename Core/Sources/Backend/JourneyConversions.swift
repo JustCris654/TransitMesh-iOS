@@ -26,6 +26,14 @@ extension JourneyRequest {
             $0.walkSpeedMps = options.pace.metresPerSecond
             $0.legAlternatives = true
             $0.walkSteps = true
+            if let onBoard {
+                $0.onBoard = .with {
+                    $0.feedID = onBoard.run.feed
+                    $0.tripID = onBoard.run.trip
+                    $0.serviceDate = onBoard.run.serviceDate
+                    $0.nextIndex = UInt32(clamping: onBoard.nextStop)
+                }
+            }
         }
     }
 }

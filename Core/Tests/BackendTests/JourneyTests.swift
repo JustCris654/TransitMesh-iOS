@@ -90,6 +90,17 @@ import Testing
     #expect(try JSONDecoder().decode(JourneyPlan.self, from: JSONEncoder().encode(plan)) == plan)
 }
 
+@Test func journeysFromOnBoard() async throws {
+    let server = FakeServer(.recorded("journeys"))
+    let venice = Coordinate(latitude: 45.44, longitude: 12.32)
+    var request = JourneyRequest(origin: venice, destination: venice)
+    request.onBoard = .init(run: RunID(feed: "actv-aut", trip: "4L-1", serviceDate: "2026-12-23"), nextStop: 5)
+    _ = try await server.client.journeys(request)
+    let question: Transitmesh_V1_PlanRequest = try server.question(0)
+    #expect(question.onBoard.feedID == "actv-aut" && question.onBoard.tripID == "4L-1")
+    #expect(question.onBoard.serviceDate == "2026-12-23" && question.onBoard.nextIndex == 5)
+}
+
 @Test func journeyByBicycleAndTrain() async throws {
     let server = FakeServer(.recorded("journey-shared"))
     let origin = Coordinate(latitude: 43.7096, longitude: 13.2099)

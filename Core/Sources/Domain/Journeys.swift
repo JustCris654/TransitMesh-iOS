@@ -7,6 +7,18 @@ public struct JourneyRequest: Hashable, Codable, Sendable {
         case arrival(Date)
     }
 
+    /// The vehicle that the traveller is on.
+    public struct OnBoard: Hashable, Codable, Sendable {
+        public var run: RunID
+        /// The next stop, or the one where it stands and they can still get off. In `Trip.calls`, never the first one.
+        public var nextStop: Int
+
+        public init(run: RunID, nextStop: Int) {
+            self.run = run
+            self.nextStop = nextStop
+        }
+    }
+
     public var origin: Coordinate
     public var destination: Coordinate
     /// A stop of the place that the traveller chose as an end, any of them: each stop of that place is then the end
@@ -15,6 +27,9 @@ public struct JourneyRequest: Hashable, Codable, Sendable {
     public var destinationPlace: StopID?
     public var time: Time
     public var options: JourneyOptions
+    /// Every journey then begins with a ride on this vehicle, from where it is at `time`, and not at `origin`. Not for a
+    /// search by arrival.
+    public var onBoard: OnBoard?
     /// How many seconds after `time` to look for departures, or before it for arrivals. `nil`: what the backend does by
     /// itself, enough for a first list.
     package var window: Int?
