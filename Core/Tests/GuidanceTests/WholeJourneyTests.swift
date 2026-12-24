@@ -97,6 +97,23 @@ private func betweenStops() throws -> Plan {
     #expect(play.run().ids == ["at_stop", "arriving", "next_off", "last_stop", "off_here", "arrived"])
 }
 
+/// The plan knows no walk to the stop, but the guide sees where the traveller is.
+@Test func whenToLeaveForAChosenStop() throws {
+    let bus = try Plan(named: "mestre-venezia-4l")
+    var play = try busPlay(betweenStops())
+    play.traveller = Traveller(bus, from: play.start).stay(100).walk(0).ride(1).stay(60)
+    play.find = { _ in [bus.journey] }
+    #expect(play.run().ids == ["leave_now", "rerouted"] + whole.dropFirst())
+    let line = play.run(until: at("16:49:30")).guide.words.line
+    #expect(line.hasSuffix("Il bus 4L passa alle 16:58, la fermata è a 6 min a piedi."))
+
+    // From another town nobody comes on foot.
+    play.distort = { position, _ in
+        Position(coordinate: Coordinate(latitude: 45.41, longitude: 11.88), accuracy: 5, measuredAt: position.measuredAt)
+    }
+    #expect(play.run(until: at("16:55:50")).ids.isEmpty)
+}
+
 @Test func oneInstructionAtEachMoment() throws {
     var lines: [Date: String] = [:]
     _ = try busPlay().run { lines[$0.now] = $0.words.line }

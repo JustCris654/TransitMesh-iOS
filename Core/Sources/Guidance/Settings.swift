@@ -69,14 +69,14 @@ enum Settings {
     /// Of who hurries, for what can still be reached.
     static let hurrySpeed = 2.0
     static let minPace = 0.7
-    /// Without a plan of the walk, as the backend walks.
-    static let plannedPace = 1.3
 
     // MARK: Leaving
 
     /// To spare at the stop. More at a station, which has platforms to find.
     static let busMargin = 120.0
     static let trainMargin = 240.0
+    /// Farther than this from the stop where the plan starts, nobody comes on foot.
+    static let startMax = 2000.0
     static let started = 30.0
     static let startedAlong = 25.0
     static let startedTime = 8.0

@@ -167,12 +167,13 @@ extension Guide {
         return isWalk ? Double(currentLeg.distance) : 0
     }
 
-    /// Metres a second: the traveller's own pace of the last minute once they are under way, else that of the plan.
+    /// Metres a second: the traveller's own pace of the last minute once they are under way, else that of the plan, or the one
+    /// that they chose.
     var pace: Double {
         if let ownPace { return ownPace }
         let leg = currentLeg
         return leg.mode == .walk && leg.distance > 0 && leg.duration > 0
-            ? Double(leg.distance) / leg.duration : Settings.plannedPace
+            ? Double(leg.distance) / leg.duration : request.options.pace.metresPerSecond
     }
 
     /// `nil` until the walk is long enough to say.
@@ -192,7 +193,16 @@ extension Guide {
     /// When to leave for the first ride, with some minutes to spare at the stop.
     func leaveAt(for index: Int) -> Date {
         let spare = journey.legs[index].mode == .rail ? Settings.trainMargin : Settings.busMargin
-        return departure(of: index) - journey.legs[..<index].map(\.duration).reduce(0, +) - spare
+        return departure(of: index) - way(to: index) - spare
+    }
+
+    /// Seconds on foot to the first ride. A plan that starts at its stop has none: then from where the traveller is, unless
+    /// that is too far to walk.
+    func way(to index: Int) -> TimeInterval {
+        let planned = journey.legs[..<index].map(\.duration).reduce(0, +)
+        guard planned == 0, let fix else { return planned }
+        let distance = fix.coordinate.distance(to: journey.legs[index].from.coordinate)
+        return distance > Settings.startMax ? 0 : distance * Settings.detour / pace
     }
 
     // MARK: The end

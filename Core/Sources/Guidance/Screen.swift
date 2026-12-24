@@ -32,7 +32,7 @@ public enum Instruction: Hashable, Sendable {
         /// `nil`: it is time.
         public var minutes: Int?
         public var ride: NamedRide
-        /// On foot to the stop. `nil`: the journey starts there.
+        /// On foot to the stop. `nil`: the traveller is there, or too far away to walk.
         public var walking: Int?
         /// Who leaves now is there just in time.
         public var isTight: Bool
@@ -198,7 +198,7 @@ extension Guide {
 
     private func leaving(for index: Int) -> Instruction.Leaving {
         let left = seconds(until: leaveAt(for: index))
-        let walk = journey.legs[..<index].map(\.duration).reduce(0, +)
+        let walk = way(to: index)
         let corner = left > 0 ? nil : nextCorners.first { $0.step.action != .arrive }
         return Instruction.Leaving(
             arrival: arrivalOnClock, minutes: left > 0 ? minutes(left) : nil, ride: named(index),
