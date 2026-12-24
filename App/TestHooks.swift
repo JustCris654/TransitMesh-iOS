@@ -64,14 +64,19 @@
             "ListVehiclePositions": "vehicles", "Plan": "journeys", "GetPlaces": "places-holding", "GetInfo": "info",
             // Of the first journey of `journeys`.
             "RefreshItinerary": "refresh",
+            "ListRoutes": "lines", "ListSharingVehicles": "shared-vehicles", "ListSharingStations": "sharing-stations",
         ]
         /// Of the address server.
         private static let addressFiles = ["autocomplete": "addresses-german", "reverse": "address-at"]
 
         private static let answered = Mutex<Set<String>>([])
 
-        /// From the time of the recording to now, in whole minutes: the first departure of the board leaves soon.
+        /// From the time of the recording to now, in whole minutes: the first departure of the board leaves soon. Or what the
+        /// test says to be now, with `-now <RFC 3339>`, for answers of another day than the board.
         private static let shift: TimeInterval = {
+            if let now = TestHooks.argument("-now").flatMap({ try? Date($0, strategy: .iso8601) }) {
+                return now.distance(to: .now)
+            }
             guard let board = message("board"), let range = board.firstRange(of: time),
                 let first = try? Date(String(board[range]), strategy: .iso8601)
             else { return 0 }
@@ -106,7 +111,9 @@
             let nothing = method == "GetPlaces" ? "\n\0" : ""
             // `-GetTrip <file>`: another answer than the usual one.
             let file = TestHooks.argument("-\(method)") ?? files[method]
-            guard var message = TestHooks.noStops ? nothing : file.flatMap(message) else { return nil }
+            // Not all of the sharing systems have open data: none is recorded.
+            let isEmpty = TestHooks.noStops || method == "ListSharingSystems"
+            guard var message = isEmpty ? nothing : file.flatMap(message) else { return nil }
             if method == "RefreshItinerary", TestHooks.cancelsRide, let state = message.firstRange(of: "\u{08}\u{01}") {
                 // The state of a ride is a number of one byte.
                 message.replaceSubrange(state, with: "\u{08}\u{03}")
