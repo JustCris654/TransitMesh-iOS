@@ -23,6 +23,7 @@ struct OtherDepartureRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         LineBadge(line: other.line)
+                        if let day = other.departure.day(from: model.now) { Text(day).font(.footnote) }
                         Text(other.departure.clock).fontWeight(.semibold).monospacedDigit()
                         if let number = other.trainNumber { Text(number).font(.footnote).monospacedDigit() }
                     }
@@ -70,8 +71,8 @@ struct OtherDepartureRow: View {
         let isLast = journey.legs[(ride + 1)...].allSatisfy { $0.ride == nil }
         var parts = other.keepsConnections || isLast ? [] : [String(localized: "perdi la coincidenza")]
         if let arrival = journey.arrival(with: other, insteadOfRideAt: ride) {
-            parts.append(
-                isSpoken ? String(localized: "arrivi \(arrival.spokenClock)") : String(localized: "arrivi alle \(arrival.clock)"))
+            let moment = arrival.moment(from: model.now, after: other.departure, isSpoken: isSpoken)
+            parts.append(String(localized: "arrivi \(moment)"))
             // Without an arrival of the journey there is nothing to compare it with.
             let later = journey.arrival.map { arrival.minutes(from: $0) } ?? 0
             let minutes =
@@ -87,8 +88,10 @@ struct OtherDepartureRow: View {
     private var spoken: String {
         var failure: String?
         if case .failed(other.run, let reason) = model.choice { failure = reason.title }
-        return [other.name, other.departure.spokenClock, place(isSpoken: true), cost(isSpoken: true), failure].compactMap(\.self)
-            .joined(separator: ", ")
+        return [
+            other.name, other.departure.moment(from: model.now, isSpoken: true), place(isSpoken: true), cost(isSpoken: true),
+            failure,
+        ].compactMap(\.self).joined(separator: ", ")
     }
 }
 

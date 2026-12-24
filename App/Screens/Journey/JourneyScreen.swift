@@ -148,7 +148,7 @@ private struct DoubtRows: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
                     Group {
-                        if let arrival = journey.arrival { Text("Se sì, arrivi alle \(arrival.clock).") }
+                        if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
                         Text("Se no, la prossima partenza:")
                     }
                     .font(.subheadline)

@@ -494,12 +494,12 @@
     "Dopo questo: %@" : {
 
     },
-    "Dopo questo: %@, arrivi alle %@" : {
+    "Dopo questo: %@, arrivi %@" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Dopo questo: %1$@, arrivi alle %2$@"
+            "value" : "Dopo questo: %1$@, arrivi %2$@"
           }
         }
       }
@@ -1055,7 +1055,7 @@
     "Se no, la prossima partenza:" : {
 
     },
-    "Se sì, arrivi alle %@." : {
+    "Se sì, arrivi %@." : {
 
     },
     "Sei offline" : {
@@ -1272,6 +1272,9 @@
     "alla rotonda" : {
 
     },
+    "alle %@" : {
+
+    },
     "alle %lld" : {
 
     },
@@ -1279,9 +1282,6 @@
 
     },
     "arrivi %@" : {
-
-    },
-    "arrivi alle %@" : {
 
     },
     "arrivi: è %@" : {

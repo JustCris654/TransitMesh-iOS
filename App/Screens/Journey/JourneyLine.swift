@@ -86,6 +86,8 @@ private struct TerminusRow: View {
 /// The name of a stop and its time.
 private struct StopText: View {
     let name: String
+    /// Only when the journey starts on another one.
+    var day: String?
     var note: Text?
     let clock: String
     var delay: Delay?
@@ -95,7 +97,11 @@ private struct StopText: View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).fontWeight(.semibold)
-                note?.font(.footnote)
+                Group {
+                    if let day { Text(day) }
+                    note
+                }
+                .font(.footnote)
             }
             .multilineTextAlignment(.leading)
         } trailing: {
@@ -200,7 +206,8 @@ private struct RideRow: View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenDeparture) {
             VStack(alignment: .leading, spacing: 6) {
                 StopText(
-                    name: leg.from.name, note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
+                    name: leg.from.name, day: leg.departure.best.day(from: model.now, after: journey.departure),
+                    note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
                     delay: ride.delay(of: leg.departure, now: model.now),
                     isCanceled: isCanceled || ride.refusal == .startSkipped)
                 FlowLayout(spacing: 8) {
@@ -279,9 +286,8 @@ private struct RideRow: View {
 
     private var spokenDeparture: String {
         let delay = trouble ?? ride.delay(of: leg.departure, now: model.now)?.spoken ?? String(localized: "da orario")
-        let start =
-            ride.refusal == .startSkipped
-            ? nil : String(localized: "parte da \(leg.from.name) \(leg.departure.best.spokenClock)")
+        let moment = leg.departure.best.moment(from: model.now, after: journey.departure, isSpoken: true)
+        let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
         return [ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age]
             .compactMap(\.self).joined(separator: ", ")
     }
@@ -437,11 +443,11 @@ nonisolated extension Journey.Change {
     /// "Dopo questo: 10:42, arrivi alle 11:20".
     private func next(in journey: Journey, now: Date) -> [String] {
         guard let next = journey.next(insteadOfRideAt: ride, at: now) else { return [] }
-        let clock = next.departure.clock
+        let time = [next.departure.day(from: now), next.departure.clock].compactMap(\.self).joined(separator: " ")
         return [
             journey.arrival(with: next, insteadOfRideAt: ride)
-                .map { String(localized: "Dopo questo: \(clock), arrivi alle \($0.clock)") }
-                ?? String(localized: "Dopo questo: \(clock)")
+                .map { String(localized: "Dopo questo: \(time), arrivi \($0.moment(from: now, after: next.departure))") }
+                ?? String(localized: "Dopo questo: \(time)")
         ]
     }
 }

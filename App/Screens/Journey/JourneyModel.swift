@@ -203,7 +203,9 @@ final class JourneyModel {
             (choice, details, legOnMap, knowsOthers) = (nil, [], nil, false)
             show(new)
             // The row that was tapped is gone.
-            if let arrival = new.arrival { announce(String(localized: "Viaggio cambiato, arrivi \(arrival.spokenClock)")) }
+            if let arrival = new.arrival {
+                announce(String(localized: "Viaggio cambiato, arrivi \(arrival.moment(from: now, isSpoken: true))"))
+            }
             // The other rides, as they stand with it.
             attempt += 1
         } catch is CancellationError {

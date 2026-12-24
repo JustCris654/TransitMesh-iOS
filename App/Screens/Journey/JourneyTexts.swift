@@ -46,11 +46,18 @@ nonisolated extension Journey {
     /// Without the position of the traveller, who sends it to somebody.
     func text(of route: Route, knownAt: Date?) -> String {
         let (start, end) = (route.origin?.nameInText ?? "", route.destination?.nameInText ?? "")
-        let day = departure.instant.formatted(
-            Date.FormatStyle(timeZone: departure.timeZone).weekday(.wide).day().month(.wide))
-        var lines = [String(localized: "Viaggio per \(end)"), day]
+        var lines = [String(localized: "Viaggio per \(end)")]
         if let text = obstacleText() { lines.append(text) }
-        lines += ["", "\(departure.clock) \(start)"]
+        lines.append("")
+        var day: String?
+        /// Under its day, when the time before it is of another one.
+        func add(_ time: ServiceTime, _ place: String) {
+            let own = time.instant.formatted(Date.FormatStyle(timeZone: time.timeZone).weekday(.wide).day().month(.wide))
+            if own != day { lines.append(own) }
+            day = own
+            lines.append("\(time.clock) \(place)")
+        }
+        add(departure, start)
         for leg in legs {
             let vehicle: String
             switch leg.kind {
@@ -62,10 +69,11 @@ nonisolated extension Journey {
             case .ride(let ride): vehicle = ride.name
             case .shared(let rental): vehicle = "\(rental.mode.sharedName), \(rental.systemName)"
             }
-            lines += ["\(leg.departure.best.clock) \(leg.from.name)", vehicle]
-            if !leg.endsAtDestination { lines.append("\(leg.arrival.best.clock) \(leg.to.name)") }
+            add(leg.departure.best, leg.from.name)
+            lines.append(vehicle)
+            if !leg.endsAtDestination { add(leg.arrival.best, leg.to.name) }
         }
-        if let arrival { lines.append("\(arrival.clock) \(end)") }
+        if let arrival { add(arrival, end) }
         if let knownAt {
             // A clock and not an age: it is read later.
             lines += ["", String(localized: "Orari delle \(ServiceTime(instant: knownAt, offset: departure.offset).clock)")]

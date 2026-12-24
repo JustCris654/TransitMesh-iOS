@@ -39,6 +39,18 @@ nonisolated extension ServiceTime {
         }
     }
 
+    /// The same for a time next to `other`, which has already said its own day.
+    func day(from now: Date, after other: ServiceTime) -> String? {
+        let own = day(from: now)
+        return own == other.day(from: now) ? nil : own
+    }
+
+    /// "alle 09:05", "domani alle 09:05", for a sentence. `other`: a time that comes before it there.
+    func moment(from now: Date, after other: ServiceTime? = nil, isSpoken: Bool = false) -> String {
+        let day = other.map { self.day(from: now, after: $0) } ?? self.day(from: now)
+        return [day, isSpoken ? spokenClock : String(localized: "alle \(clock)")].compactMap(\.self).joined(separator: " ")
+    }
+
     /// "31 dicembre", with the year when it is not this one.
     func date(from now: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
