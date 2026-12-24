@@ -49,6 +49,9 @@ struct PanelView: View {
             let name = router.model(for: page) { PointName(addresses: services.addresses) }
             PointScreen(end: end, name: name)
                 .showsOnMap(MapContent(point: end.coordinate), page: page)
+        case .shared(let spot):
+            let model = router.model(for: page) { SharedModel(spot: spot, services: services) }
+            SharedScreen(model: model).showsOnMap(MapContent(point: spot.coordinate), page: page)
         case .search(let goal):
             let model = router.model(for: page) { SearchModel(services: services) }
             SearchScreen(goal: goal, model: model).showsOnMap(page: page)

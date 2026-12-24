@@ -6,7 +6,7 @@ import SwiftUI
 final class MapCoordinator: NSObject {
     private enum Touched {
         case place(Place)
-        case vehicle(MapVehicle)
+        case live(LiveLayers.Item)
     }
 
     let map = ContainedMap()
@@ -46,6 +46,10 @@ final class MapCoordinator: NSObject {
         super.init()
         loader.onNewPlaces = { [weak self] in self?.placesChanged() }
         loader.onNewState = { [weak self] in self?.report() }
+        live.onSharedMarkers = { [weak self] in
+            self?.markers.occupied = $0
+            self?.refreshMarkers()
+        }
         live.onChange = { [weak self] in self?.report() }
         model.onRetry = { [weak self] in
             self?.loader.askAgain(onlyTemporary: false)
@@ -265,11 +269,11 @@ final class MapCoordinator: NSObject {
         guard movedAt < fingerDownAt || isFollowing else { return }
         let finger = gesture.location(in: map)
         // What moves lies over the stops: under the finger it comes first, next to it only when there is no stop.
-        let vehicle = live.vehicle(at: finger)
-        if let vehicle, !vehicle.isBeside {
-            touched = .vehicle(vehicle.vehicle)
+        let item = live.item(at: finger)
+        if let item, !item.isBeside {
+            touched = .live(item.item)
         } else {
-            touched = place(at: finger).map { .place($0) } ?? vehicle.map { .vehicle($0.vehicle) }
+            touched = place(at: finger).map { .place($0) } ?? item.map { .live($0.item) }
         }
         // While the traveller chooses a point they are only where the map goes: nothing is chosen.
         guard !pin.isInTheMiddle else { return }
@@ -277,7 +281,7 @@ final class MapCoordinator: NSObject {
         case .place(let place):
             markers.highlight(place)
             refreshMarkers()
-        case .vehicle(let vehicle): live.highlight(vehicle)
+        case .live(let item): live.highlight(item)
         case nil: break
         }
     }
@@ -302,7 +306,7 @@ final class MapCoordinator: NSObject {
         live.highlight(nil)
         switch touched {
         case .place(let place): model.onPickPlace?(place)
-        case .vehicle(let vehicle): model.onPickLive?(vehicle)
+        case .live(let item): model.onPickLive?(item)
         }
     }
 

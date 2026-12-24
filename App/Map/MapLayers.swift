@@ -7,6 +7,7 @@ nonisolated struct MapLayers: Codable, Hashable {
     /// Means of transport whose stops and vehicles are left out.
     var hiddenModes: Set<Mode> = []
     var showsVehicles = false
+    var showsSharing = false
 
     /// A place goes away only with the last of its means. One whose means are not known stays.
     func hides(_ modes: [Mode]) -> Bool {
@@ -26,12 +27,13 @@ nonisolated struct MapLayers: Codable, Hashable {
 /// Why a layer that is on shows nothing.
 nonisolated enum LayerNotice: Hashable {
     enum Layer: Hashable {
-        case vehicles
+        case vehicles, sharing
 
         /// After "i".
         var name: String {
             switch self {
             case .vehicles: String(localized: "mezzi in tempo reale")
+            case .sharing: String(localized: "mezzi condivisi")
             }
         }
     }
@@ -58,6 +60,7 @@ struct MapLayersMenu: View {
                 Toggle(isOn: $model.layers.showsVehicles) {
                     Label("Mezzi in tempo reale", systemImage: "dot.radiowaves.up.forward")
                 }
+                Toggle(isOn: $model.layers.showsSharing) { Label("Mezzi condivisi", systemImage: "bicycle") }
             }
         } label: {
             Image(systemName: "square.3.layers.3d")
@@ -78,6 +81,7 @@ struct MapLayersMenu: View {
         let layers = model.layers
         return Mode.transit.filter(layers.hiddenModes.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
             + (layers.showsVehicles ? [String(localized: "con i mezzi in tempo reale")] : [])
+            + (layers.showsSharing ? [String(localized: "con i mezzi condivisi")] : [])
     }
 }
 

@@ -45,10 +45,15 @@ final class Router {
         path = [.point(.point(point, near: nil))]
     }
 
-    /// It belongs to the map, also when its page is one to read.
-    func pick(_ vehicle: MapVehicle) {
-        guard let trip = TripReference(vehicle) else { return }
-        path = [.trip(trip)]
+    /// Something that moves, or that can be rented. It belongs to the map also when its page is one to read.
+    func pick(_ item: LiveLayers.Item) {
+        switch item {
+        case .vehicle(let vehicle):
+            guard let trip = TripReference(vehicle) else { return }
+            path = [.trip(trip)]
+        case .shared(let spot):
+            path = [.shared(spot)]
+        }
         if height != .half { height = .half }
     }
 

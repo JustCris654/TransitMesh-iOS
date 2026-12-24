@@ -43,7 +43,7 @@ final class MapModel {
     private(set) var layerNotice: LayerNotice?
 
     var onPickPlace: ((Place) -> Void)?
-    var onPickLive: ((MapVehicle) -> Void)?
+    var onPickLive: ((LiveLayers.Item) -> Void)?
     /// A long press.
     var onPickPoint: ((Coordinate) -> Void)?
 

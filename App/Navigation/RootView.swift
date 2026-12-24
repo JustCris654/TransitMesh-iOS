@@ -110,8 +110,8 @@ struct RootView: View {
         if case .pointPicker = router.path.last { map.show(point) } else { router.pick(point) }
     }
 
-    private func pick(_ vehicle: MapVehicle) {
-        if case .pointPicker = router.path.last { map.show(vehicle.motion.place.coordinate) } else { router.pick(vehicle) }
+    private func pick(_ item: LiveLayers.Item) {
+        if case .pointPicker = router.path.last { map.show(item.coordinate) } else { router.pick(item) }
     }
 
     private var usesSheet: Bool { width == .compact && height == .regular }

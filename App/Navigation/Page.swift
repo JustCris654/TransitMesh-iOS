@@ -9,6 +9,7 @@ nonisolated enum Page: Codable, Hashable {
     case trip(TripReference)
     /// An address, or a point where the finger was held on the map.
     case point(JourneyEnd)
+    case shared(SharedSpot)
     case search(SearchGoal)
     /// The map under a pin, for the same goals as the search.
     case pointPicker(SearchGoal)
@@ -23,7 +24,7 @@ nonisolated enum Page: Codable, Hashable {
     /// Pages to read are full, those that belong to a point of the map leave it visible.
     @MainActor var openingHeight: PanelHeight {
         switch self {
-        case .place, .stop, .point, .pointPicker: .half
+        case .place, .stop, .point, .shared, .pointPicker: .half
         case .journey: .ofJourneys
         case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
         }

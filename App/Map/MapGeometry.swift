@@ -10,7 +10,7 @@ nonisolated enum MapZoom {
     static let namedVehicles = 14.0
     /// From here a dot is large enough for a finger.
     static let tappable = 13.0
-    /// From here icons with a name.
+    /// From here icons with a name, and the shared vehicles.
     static let near = 15.0
 
     static func pointsOfMap(perScreenPoint zoom: Double) -> Double {

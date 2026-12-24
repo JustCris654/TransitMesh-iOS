@@ -2,12 +2,26 @@ import Backend
 import Domain
 import MapKit
 
-/// What lies over the stops and changes by itself: the vehicles of the open page, and all the others in a layer that is
-/// off until the traveller wants it. The stops never wait for them.
+/// What lies over the stops and changes by itself: the vehicles of the open page, and the two layers that are off until the
+/// traveller wants them. The stops never wait for them.
 final class LiveLayers {
+    enum Item: Hashable {
+        case vehicle(MapVehicle)
+        case shared(SharedSpot)
+
+        var coordinate: Coordinate {
+            switch self {
+            case .vehicle(let vehicle): vehicle.motion.place.coordinate
+            case .shared(let spot): Coordinate(spot.point.coordinate)
+            }
+        }
+    }
+
     private let map: ContainedMap
     private let vehicles: VehicleMarkers
+    private let shared: SharedMarkers
     private let vehicleLoader: LayerLoader<[MapVehicle]>
+    private let sharedLoader: LayerLoader<SharedSpot>
 
     private var layers: MapLayers
     /// The panel hides all of the map.
@@ -15,6 +29,8 @@ final class LiveLayers {
     /// Switched on by the traveller while the map was too far away: without a word the switch would seem broken.
     private var isMissed: LayerNotice.Layer?
 
+    /// Other shared vehicles are on the map: no name of a stop goes under them.
+    var onSharedMarkers: (([(point: MKMapPoint, size: CGSize)]) -> Void)?
     /// There is something new on the map, or a layer has failed.
     var onChange: (() -> Void)?
 
@@ -22,10 +38,25 @@ final class LiveLayers {
         self.map = map
         self.layers = layers
         vehicles = VehicleMarkers(map: map)
-        // The feeds have a new position of a vehicle every 30 to 60 seconds.
+        shared = SharedMarkers(map: map)
+        // The feeds have a new position of a vehicle every 30 to 60 seconds, the operators update theirs every minute or two.
         vehicleLoader = LayerLoader(lifetime: .seconds(30), load: Self.vehicles(from: backend))
+        sharedLoader = LayerLoader(lifetime: .seconds(60)) { area in
+            async let vehicles = backend.sharedVehicles(in: area, modes: Set(Mode.shared))
+            let stations = try await backend.sharingStations(in: area, modes: Set(Mode.shared))
+            return SharedSpot(stations: stations, vehicles: try await vehicles, receivedAt: .now)
+        }
+        shared.onChange = { [weak self] in
+            guard let self else { return }
+            onSharedMarkers?(shared.boxes)
+            onChange?()
+        }
         vehicleLoader.onChange = { [weak self] in
             self?.showVehicles()
+            self?.onChange?()
+        }
+        sharedLoader.onChange = { [weak self] in
+            self?.showShared()
             self?.onChange?()
         }
     }
@@ -49,6 +80,7 @@ final class LiveLayers {
 
     func stop() {
         vehicleLoader.stop()
+        sharedLoader.stop()
         vehicles.stop()
     }
 
@@ -57,7 +89,8 @@ final class LiveLayers {
     /// `false`: nothing is new.
     func show(_ new: MapLayers, isCovered: Bool) -> Bool {
         guard new != layers || isCovered != self.isCovered else { return false }
-        isMissed = new.showsVehicles && !layers.showsVehicles ? .vehicles : nil
+        isMissed =
+            new.showsSharing && !layers.showsSharing ? .sharing : new.showsVehicles && !layers.showsVehicles ? .vehicles : nil
         (layers, self.isCovered) = (new, isCovered)
         vehicles.isHidden = isCovered
         mapMoves(isFollowing: false)
@@ -71,23 +104,31 @@ final class LiveLayers {
 
     func retry() {
         vehicleLoader.retry()
+        sharedLoader.retry()
     }
 
     /// The lines of a trip or of a journey say something else.
     var isFaded = false {
-        didSet { vehicles.isFaded = isFaded }
+        didSet { (vehicles.isFaded, shared.isFaded) = (isFaded, isFaded) }
     }
 
     // MARK: What happens on the map
 
     private var showsVehicles: Bool { layers.showsVehicles && map.zoom >= MapZoom.vehicles }
+    private var showsShared: Bool { layers.showsSharing && map.zoom >= MapZoom.near }
 
     /// To be called at each step of a move.
     func mapMoves(isFollowing: Bool) {
-        if showsVehicles { isMissed = nil }
+        if isMissed == .vehicles && showsVehicles || isMissed == .sharing && showsShared { isMissed = nil }
         let visible = isCovered ? nil : map.mapRect(of: map.bounds).intersection(.world)
         vehicleLoader.mapShows(showsVehicles ? visible : nil, isFollowing: isFollowing)
+        sharedLoader.mapShows(showsShared ? visible : nil, isFollowing: isFollowing)
         if vehicles.others.isEmpty == showsVehicles { showVehicles() }
+        showShared()
+    }
+
+    private func showShared() {
+        shared.show(showsShared ? sharedLoader.content : nil, zoom: map.zoom)
     }
 
     /// Those that are known go on from where they are.
@@ -103,20 +144,26 @@ final class LiveLayers {
 
     func looksChanged() {
         vehicles.redraw()
+        shared.redraw()
     }
 
     /// What the traveller sees of the map, once it rests.
     var reach = MKMapRect.null {
-        didSet { vehicles.reach = reach }
+        didSet { (vehicles.reach, shared.reach) = (reach, reach) }
     }
 
     /// Why a layer shows nothing there.
     var notice: LayerNotice? {
         if showsVehicles, let failure = vehicleLoader.failure { return .failed(.vehicles, failure) }
+        if showsShared, let failure = sharedLoader.failure { return .failed(.sharing, failure) }
         if let isMissed { return .tooFar(isMissed) }
         if isCovered { return nil }
         if showsVehicles, !vehicleLoader.isHeld { return .loading(.vehicles) }
+        if showsShared, !sharedLoader.isHeld { return .loading(.sharing) }
         if showsVehicles, vehicleCount == 0 { return .empty(.vehicles) }
+        if showsShared, sharedLoader.content?.parts.contains(where: { reach.contains($0.point) }) != true {
+            return .empty(.sharing)
+        }
         return nil
     }
 
@@ -127,21 +174,27 @@ final class LiveLayers {
 
     /// What is there, for VoiceOver.
     var summary: [String] {
-        showsVehicles ? [String(localized: "\(vehicleCount) mezzi in tempo reale")] : []
+        (showsVehicles ? [String(localized: "\(vehicleCount) mezzi in tempo reale")] : [])
+            + (showsShared ? [String(localized: "\(shared.count(in: reach)) mezzi condivisi")] : [])
     }
 
     // MARK: Touch
 
     /// The one that a finger means. `isBeside`: it is near it, and not on it.
-    func vehicle(at finger: CGPoint) -> (vehicle: MapVehicle, isBeside: Bool)? {
-        vehicles.hit(by: finger).map { ($0.vehicle, $0.hit.isBeside) }
+    func item(at finger: CGPoint) -> (item: Item, isBeside: Bool)? {
+        let vehicle = vehicles.hit(by: finger).map { (item: Item.vehicle($0.vehicle), hit: $0.hit) }
+        let spot = shared.hit(by: finger).map { (item: Item.shared($0.spot), hit: $0.hit) }
+        return [vehicle, spot].compactMap(\.self).min { $0.hit < $1.hit }.map { ($0.item, $0.hit.isBeside) }
     }
 
-    func highlight(_ vehicle: MapVehicle?) {
-        vehicles.touched = vehicle?.id
+    func highlight(_ item: Item?) {
+        if case .vehicle(let vehicle) = item { vehicles.touched = vehicle.id } else { vehicles.touched = nil }
+        if case .shared(let spot) = item { shared.touched = spot } else { shared.touched = nil }
     }
 
-    func view(for annotation: MKAnnotation, onOpen: @escaping (MapVehicle) -> Void) -> MKAnnotationView? {
-        (annotation as? VehicleAnnotation).flatMap { vehicles.view(for: $0, onOpen: onOpen) }
+    func view(for annotation: MKAnnotation, onOpen: @escaping (Item) -> Void) -> MKAnnotationView? {
+        if let vehicle = annotation as? VehicleAnnotation { return vehicles.view(for: vehicle) { onOpen(.vehicle($0)) } }
+        if let spot = annotation as? SharedAnnotation { return shared.view(for: spot) { onOpen(.shared($0)) } }
+        return nil
     }
 }

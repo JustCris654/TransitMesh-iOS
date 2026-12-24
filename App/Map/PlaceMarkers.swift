@@ -12,6 +12,11 @@ final class PlaceMarkers {
     private var namesScale: Double?
     private var nameSizes: [String: CGSize] = [:]
 
+    /// Where other markers lie: no name goes under them.
+    var occupied: [(point: MKMapPoint, size: CGSize)] = [] {
+        didSet { namesScale = nil }
+    }
+
     /// While a path is shown the places step back.
     var isFaded = false {
         didSet {
@@ -113,6 +118,10 @@ final class PlaceMarkers {
             let side = PlaceMarkerView.side(annotation, traits: map.traitCollection)
             let point = annotation.place.point
             return CGRect(x: point.x * scale - side / 2, y: point.y * scale - side / 2, width: side, height: side)
+        }
+        taken += occupied.map { point, size in
+            CGRect(
+                x: point.x * scale - size.width / 2, y: point.y * scale - size.height / 2, width: size.width, height: size.height)
         }
         for (position, annotation) in all.enumerated() {
             let icon = taken[position]
