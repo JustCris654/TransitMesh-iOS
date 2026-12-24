@@ -22,7 +22,7 @@ public struct VehicleMotion: Hashable, Sendable {
 
     /// As the last answer had it.
     public private(set) var vehicle: Vehicle
-    private let track: Track?
+    private var track: Track?
     /// The stop where it goes, or went when it was last on the track: its position in those of the track.
     private var stop: Int
     private var start: Place
@@ -47,6 +47,11 @@ public struct VehicleMotion: Hashable, Sendable {
     }
 
     fileprivate var hasTrack: Bool { track != nil }
+
+    /// From its next position on: the last one was measured before the track.
+    fileprivate mutating func follow(_ new: Track?) {
+        (track, stop, start.length, end.length) = (new, 0, nil, nil)
+    }
 
     /// What a new answer says of the same vehicle, or of another one that runs the trip now.
     public mutating func take(_ new: Vehicle, at now: Date) {
@@ -189,12 +194,15 @@ extension Leg {
     /// to 72 minutes before their vehicle came.
     public func motion(after known: VehicleMotion?, at now: Date) async -> VehicleMotion? {
         guard let ride, let vehicle = ride.vehicle else { return nil }
-        var motion =
-            if let known, known.hasTrack == ride.isGone { known } else {
-                VehicleMotion(known?.vehicle ?? vehicle, track: ride.isGone ? await Track.made(of: path, stops: stops) : nil)
-            }
-        motion.take(vehicle, at: now)
-        return motion
+        if var known, known.hasTrack == ride.isGone {
+            known.take(vehicle, at: now)
+            return known
+        }
+        let track = ride.isGone ? await Track.made(of: path, stops: stops) : nil
+        guard var known else { return VehicleMotion(vehicle, track: track) }
+        known.follow(track)
+        known.take(vehicle, at: now)
+        return known
     }
 }
 
