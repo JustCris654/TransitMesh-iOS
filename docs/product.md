@@ -80,6 +80,7 @@ A map that never goes away, and one panel with all the rest.
 - Refreshes every 30 s while visible, and at once on return. Rows change in place, focus and scroll stay (R 24). Below: "Aggiornato 20 s fa". When the update fails, the old rows stay with their age, and after 2 minutes the live marks go away (R 5): the time stays the last predicted one, with the words "era +3 min". Going back to the timetable would hide a late run that has still to come.
 - A stop that a new timetable has taken away says so and offers the search: "no departures" would send the traveller back tomorrow. The map keeps only the point where it was.
 - A feed that does not answer is named over the list, and its last rows stay with their age, as when the whole update fails. One whose timetable has ended is named under the list, next to the age of the data, on every page that has rows: it says so each day until somebody renews it, and at Milano Centrale it is only a train to France.
+- The page has the name and the point of its stop at once, so the map, "Vai qui" and "Parti da qui" work before the server answers. A favourite begins with its last departures, with their age, also after a launch without a network.
 - Two service days around midnight are merged.
 
 ### 4. Trip page

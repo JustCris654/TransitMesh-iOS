@@ -6,11 +6,12 @@ struct PlaceScreen: View {
 
     @Environment(Router.self) private var router
     @Environment(LocationService.self) private var location
+    @Environment(SavedPlacesModel.self) private var saved
     @Environment(\.isPanelLow) private var isPanelLow
 
     var body: some View {
         PanelList {
-            CutTitle(title: model.name, detail: detail, buttons: 2)
+            CutTitle(title: model.place.name, detail: detail, buttons: 2)
             // Old rows that have all left say nothing any more.
             if let content = model.content, model.failure == nil && content.isRecent || !content.lines.isEmpty {
                 Section {
@@ -37,19 +38,19 @@ struct PlaceScreen: View {
         }
         .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .pageTitle(
-            model.name, detail: detail, failure: model.failure, receivedAt: model.content?.receivedAt
+            model.place.name, detail: detail, failure: model.failure, receivedAt: model.content?.receivedAt
         )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if let place = model.place { FavoriteButton(place: place) }
+                // What is saved is the place, with its town and its means.
+                if !model.isOnlyStop || saved.places.isFavorite(model.place) { FavoriteButton(place: model.place) }
                 if let lines = model.content?.lines, !lines.isEmpty { DepartureMenu(model: model, lines: lines) }
             }
             // Under the departures, which stay the first thing. In words: nobody can tell the two symbols apart.
-            if let end = model.place.map({ JourneyEnd.stop(SavedStop($0)) }) {
-                ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly) }
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-                ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
-            }
+            let end = JourneyEnd.stop(SavedStop(model.place))
+            ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly) }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
         }
         // A low panel has the room of one bar.
         .toolbarVisibility(isPanelLow ? .hidden : .automatic, for: .bottomBar)
@@ -59,8 +60,8 @@ struct PlaceScreen: View {
     }
 
     private var detail: String {
-        let distance = (model.place?.coordinate).flatMap(location.distance)
-        return [model.place?.locality, distance.map(Texts.distance)].compactMap(\.self).joined(separator: " · ")
+        let distance = location.distance(to: model.place.coordinate)
+        return [model.place.locality, distance.map(Texts.distance)].compactMap(\.self).joined(separator: " · ")
     }
 
     @ViewBuilder private func departures(_ content: PlaceContent) -> some View {

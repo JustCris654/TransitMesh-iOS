@@ -256,15 +256,15 @@ final class HomeModel {
     }
 }
 
-/// The one about the favourites is kept for the next launch. Only a cache: when it cannot be read there is none.
+/// Those about the favourites are kept for the next launch. Only a cache: when one cannot be read there is none.
 nonisolated extension HomeAnswer {
     @concurrent
-    fileprivate static func read(from file: URL) async -> HomeAnswer? {
+    static func read(from file: URL) async -> HomeAnswer? {
         (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(HomeAnswer.self, from: $0) }
     }
 
     @concurrent
-    fileprivate func write(to file: URL) async {
+    func write(to file: URL) async {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(self).write(to: file, options: .atomic)
     }

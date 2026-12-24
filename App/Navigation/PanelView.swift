@@ -31,16 +31,11 @@ struct PanelView: View {
     @ViewBuilder private func destination(_ page: Page) -> some View {
         switch page {
         case .place(let place):
-            let model = router.model(for: page) {
-                PlaceModel(place: place, backend: services.backend, feedNames: services.feedNames)
-            }
+            let model = router.model(for: page) { PlaceModel(place: place, services: services) }
             PlaceScreen(model: model).showsOnMap(MapContent(of: model), page: page)
         case .stop(let stop):
-            let model = router.model(for: page) {
-                PlaceModel(stop: stop, backend: services.backend, feedNames: services.feedNames)
-            }
-            PlaceScreen(model: model)
-                .showsOnMap(model.place.map { _ in MapContent(of: model) }, page: page)
+            let model = router.model(for: page) { PlaceModel(stop: stop, services: services) }
+            PlaceScreen(model: model).showsOnMap(MapContent(of: model), page: page)
         case .trip(let trip):
             let model = router.model(for: page) { TripModel(trip: trip, backend: services.backend) }
             TripScreen(model: model)
@@ -91,6 +86,6 @@ struct PanelView: View {
 extension MapContent {
     /// A stop that is gone is only the point where it was.
     fileprivate init(of model: PlaceModel) {
-        self = model.isGone ? MapContent(point: model.place?.coordinate) : MapContent(place: model.place)
+        self = model.isGone ? MapContent(point: model.place.coordinate) : MapContent(place: model.place)
     }
 }

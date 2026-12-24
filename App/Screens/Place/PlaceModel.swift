@@ -13,7 +13,9 @@ final class PlaceModel {
         var attempt = 0
     }
 
-    private(set) var place: Place?
+    private(set) var place: Place
+    /// `place` is only the stop that was tapped: it has a name and a point, but neither its other platforms nor its lines.
+    private(set) var isOnlyStop: Bool
     private(set) var content: PlaceContent?
     private(set) var failure: BackendError?
     /// The timetables do not have the stop any more. "No departures" would sound as if there were some later.
@@ -25,8 +27,8 @@ final class PlaceModel {
     private(set) var chosen: Set<LineKey> = []
     var scroll = ScrollMemory<PlaceContent.Row.ID>()
 
-    private let stop: Stop
     private let backend: BackendClient
+    private let saved: SavedPlacesModel
     let feedNames: FeedNames
     /// Whether the backend has a place with the stop. Without one its feed can also be missing now, and `place` is what the
     /// phone knew. `nil`: not asked yet.
@@ -35,21 +37,22 @@ final class PlaceModel {
     /// Counts the contents that were asked: only the last one is shown.
     @ObservationIgnored private var lastContent = 0
 
-    init(place: Place, backend: BackendClient, feedNames: FeedNames) {
-        stop = place.stops[0]
-        self.backend = backend
-        self.feedNames = feedNames
+    private init(_ place: Place, isOnlyStop: Bool, services: AppServices) {
+        self.place = place
+        self.isOnlyStop = isOnlyStop
+        backend = services.backend
+        saved = services.saved
+        feedNames = services.feedNames
         found(place)
     }
 
-    /// The place that holds the stop is asked first.
-    init(stop: Stop, backend: BackendClient, feedNames: FeedNames) {
-        self.stop = stop
-        self.backend = backend
-        self.feedNames = feedNames
-    }
+    convenience init(place: Place, services: AppServices) { self.init(place, isOnlyStop: false, services: services) }
 
-    var name: String { place?.name ?? stop.name }
+    /// The place that holds the stop is asked first.
+    convenience init(stop: Stop, services: AppServices) {
+        let place = Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
+        self.init(place, isOnlyStop: true, services: services)
+    }
 
     // MARK: Choices
 
@@ -93,7 +96,13 @@ final class PlaceModel {
     func refresh() async -> Duration? {
         let query = query
         do {
-            var place = if let place, hasPlace != false { place } else { try await findPlace() }
+            if known == nil, let lastAnswer, let last = await HomeAnswer.read(from: lastAnswer) {
+                try Task.checkCancellation()
+                known = last.known
+                if isOnlyStop { found(last.places[0]) }
+                await show()
+            }
+            var place = isOnlyStop || hasPlace == false ? try await findPlace() : place
             var board = try await departures(from: place, query)
             // The phone keeps its places for a week: a new timetable can have taken this one away.
             if board.isEmpty, hasPlace == nil, case let found = try await findPlace(), found != place {
@@ -107,6 +116,7 @@ final class PlaceModel {
             isGone = hasPlace == false && board.isEmpty
             await show()
             failure = nil
+            if let lastAnswer { await HomeAnswer(places: [place], known: known).write(to: lastAnswer) }
             if !known.silentFeeds.isEmpty || !known.expiredFeeds.isEmpty { await feedNames.load() }
         } catch is CancellationError {
             return nil
@@ -134,17 +144,24 @@ final class PlaceModel {
         if let new { content = new }
     }
 
+    /// Of a favourite, for when the server is away.
+    private var lastAnswer: URL? {
+        let favorite = saved.places.favorites.first { stop in place.stops.contains { $0.id == stop.id } }
+        return favorite.flatMap { "\($0.id.feed) \($0.id.stop)".addingPercentEncoding(withAllowedCharacters: .alphanumerics) }
+            .map { AppServices.placesFolder.appending(path: "favorite \($0).json") }
+    }
+
     private func departures(from place: Place, _ query: Query) async throws -> DepartureBoard {
         try await backend.departures(from: place.stops.map(\.id), start: nil, window: query.window, perLine: query.perLine)
     }
 
     /// As for a favourite: with a new timetable the stop can have another id.
     private func findPlace() async throws -> Place {
-        let last = place ?? Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
-        let found = try await backend.places(of: [SavedStop(last)]).places.first.flatMap(\.self)
+        let found = try await backend.places(of: [SavedStop(self.place)]).places.first.flatMap(\.self)
         try Task.checkCancellation()
         hasPlace = found != nil
-        let place = found ?? last
+        isOnlyStop = false
+        let place = found ?? self.place
         if place != self.place { self.found(place) }
         return place
     }
@@ -160,7 +177,7 @@ final class PlaceModel {
     }
 
     /// More than about 12 pairs of line and direction: known before the first answer, so that one request is enough.
-    private var isLarge: Bool { (place?.lineCount ?? 0) > 6 }
+    private var isLarge: Bool { place.lineCount > 6 }
     private var orderKey: String { isLarge ? "departures.order.large" : "departures.order.small" }
 }
 
