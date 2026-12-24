@@ -45,12 +45,50 @@ extension Guide {
         if phase == .done || (isRide && phase == .walk) { return }
         let found = place(of: fix, isRide: isRide)
         progress.beside = found.beside.isFinite ? found.beside : nil
-        if isOffLine { return }
-        (progress.along, progress.measuredAt) = (found.along, fix.at)
-        if !trail.isEmpty { trail[trail.count - 1].along = found.along }
-        progress.furthest = max(progress.furthest, found.along)
-        progress.entry = progress.entry ?? Progress.Entry(at: fix.at, along: found.along)
-        if isRide { progress.lag = track.lag(at: found.along, now: fix.at) }
+        if isOffLine {
+            if isRide, let place = placeElsewhere { startAgain(at: place) }
+            return
+        }
+        setProgress(found, fix)
+    }
+
+    private mutating func setProgress(_ place: Projection, _ fix: Fix) {
+        (progress.along, progress.measuredAt) = (place.along, fix.at)
+        if !trail.isEmpty { trail[trail.count - 1].along = place.along }
+        progress.furthest = max(progress.furthest, place.along)
+        progress.entry = progress.entry ?? Progress.Entry(at: fix.at, along: place.along)
+        if currentLeg.ride != nil { progress.lag = track.lag(at: place.along, now: fix.at) }
+    }
+
+    /// Not near the last known place, but on the line, where some positions in a row go along it: one bad position can put
+    /// the vehicle a kilometre away from where it is. `nil` for one of the other direction, that goes back.
+    private var placeElsewhere: Projection? {
+        let last = trail.suffix(Settings.offPositions)
+        guard track.isExact, last.count == Settings.offPositions, last.allSatisfy({ $0.at > progress.measuredAt }) else {
+            return nil
+        }
+        let places = last.map {
+            track.path.pass(
+                of: $0.coordinate, from: track.boardAlong - Settings.follow, to: track.alightAlong + Settings.follow,
+                around: track.along(at: $0.at))
+        }
+        let isAlong = zip(places, places.dropFirst()).allSatisfy { $0.along <= $1.along + Settings.wobble }
+        return isAlong && places.allSatisfy { $0.beside <= Settings.besideLine } ? places.last : nil
+    }
+
+    /// What was said of the stop to get off at came from the wrong place too, and is said again when it is time.
+    private mutating func startAgain(at place: Projection) {
+        guard let fix else { return }
+        if isAboard {
+            if loss?.isPassed == true { forgetOtherWays() }
+            if phase == .off { enter(.ride) }
+            said.subtract([
+                .nextOff(stopKey, isSure: true), .nextOff(stopKey, isSure: false), .lastStop(stopKey, isSure: true),
+                .lastStop(stopKey, isSure: false), .offHere(stopKey),
+            ])
+        }
+        (progress.furthest, progress.beside, progress.entry) = (place.along, place.beside, nil)
+        setProgress(place, fix)
     }
 
     /// Nobody turns back on the way, unless there is nothing ahead.

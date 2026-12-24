@@ -209,6 +209,19 @@ extension Plan {
     let played = play.run()
     #expect(played.ids == whole.dropLast() + ["passed", "arrived"])
     #expect(played.guide.loss == nil)
+
+    // After some seconds without a signal the first positions have the bus where it is only two minutes later.
+    play = try busPlay()
+    let traveller = play.traveller
+    play.distort = { position, now in
+        var position = position
+        if (at("17:03:00")..<at("17:03:10")).contains(now) { return nil }
+        if (at("17:03:10")..<at("17:03:15")).contains(now) {
+            (position.coordinate, position.accuracy) = (traveller.position(at: now + 120), 95)
+        }
+        return position
+    }
+    #expect(play.run().ids == whole)
 }
 
 /// The clock of the phone was twenty minutes ahead, and is set right during the ride.
