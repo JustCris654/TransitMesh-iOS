@@ -72,7 +72,8 @@ private let casa = Address(
     let known = Transitmesh_V1_GetPlacesResponse.with { $0.places = [found.places[1], .init(), .init()] }
     let pages = [FakeServer.Answer.recorded("places-1"), .recorded("places-2")]
     let server = FakeServer(.message(known), pages[0], pages[1], pages[0], pages[1])
-    let places = try await server.client.places(of: saved.favorites + [SavedStop(terme)])
+    let (places, missingFeeds) = try await server.client.places(of: saved.favorites + [SavedStop(terme)])
+    #expect(missingFeeds.isEmpty)
     #expect(places[2]?.name == "Merano, Terme Dir. Periferia")
     let question: Transitmesh_V1_ListPlacesInBboxRequest = try server.question(1)
     #expect(try Area(question.bbox).contains(old.coordinate))
@@ -102,14 +103,16 @@ private let casa = Address(
     var saved = SavedStop(place)
     saved.id = StopID(feed: "missing", stop: "1")
     let complete = FakeServer(.message(none), .message(near))
-    #expect(try await complete.client.places(of: [saved]) == [place])
+    #expect(try await complete.client.places(of: [saved]).places == [place])
     near.unavailableFeeds = ["missing"]
     // One answer says it for all the stops of the feed.
     var other = saved
     other.id.stop = "2"
     none.places.append(.init())
     let server = FakeServer(.message(none), .message(near))
-    #expect(try await server.client.places(of: [saved, other]) == [nil, nil])
+    let answer = try await server.client.places(of: [saved, other])
+    // Not gone: to be asked again.
+    #expect(answer.places == [nil, nil] && answer.missingFeeds == ["missing"])
 }
 
 @Test func whatIsSavedIsThereAtTheNextLaunch() throws {

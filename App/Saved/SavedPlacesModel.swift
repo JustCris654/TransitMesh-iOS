@@ -77,7 +77,7 @@ final class SavedPlacesModel {
         let ends = [places.home, places.work].compactMap(\.self) + places.recents
         var stops = places.favorites
         for case .stop(let stop) in ends where !stops.contains(where: { $0.id == stop.id }) { stops.append(stop) }
-        let now = stops.isEmpty ? [] : try await backend.places(of: stops)
+        let now = stops.isEmpty ? [] : try await backend.places(of: stops).places
         try Task.checkCancellation()
 
         let pairs = zip(stops, now).compactMap { stop, place in place.map { (stop, $0) } }

@@ -72,10 +72,10 @@ public struct BackendClient: Sendable {
     }
 
     /// The place of each saved stop now. When a stop is gone with a new timetable: the place with its name near its
-    /// position, else one with the same means at its very position. `nil`: there is none, or its feed is missing now and
-    /// can be back at any time. In the order of the request.
+    /// position, else one with the same means at its very position. `nil`: there is none, or its feed is one of
+    /// `missingFeeds` and can be back at any time. In the order of the request.
     @concurrent
-    public func places(of saved: [SavedStop]) async throws -> [Place?] {
+    public func places(of saved: [SavedStop]) async throws -> (places: [Place?], missingFeeds: Set<String>) {
         var found = try await places(holding: saved.map(\.id))
         var missing: Set<String> = []
         for (index, stop) in saved.enumerated() where found[index] == nil && !missing.contains(stop.id.feed) {
@@ -92,7 +92,7 @@ public struct BackendClient: Sendable {
                 near.first { SavedStop($0).hasNameAndPosition(of: stop) }
                 ?? near.first { $0.coordinate.distance(to: at) <= 50 && !Set($0.modes).isDisjoint(with: stop.modes) }
         }
-        return found
+        return (found, missing)
     }
 
     /// Places by name or town, the best ones first. `missingFeeds`: as in `Coverage`. What the traveller looks for could
