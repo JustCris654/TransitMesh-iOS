@@ -36,7 +36,10 @@ private struct ShowsOnMap: ViewModifier {
             map.paths = content.paths
             if let area = Area(around: content.paths.flatMap(\.points)) {
                 map.show(area)
-            } else if let point = content.place?.coordinate ?? content.point, map.visibleArea?.contains(point) != true {
+            } else if let point = content.place?.coordinate ?? content.point,
+                // After a path the map is as far away as its length.
+                !shown.paths.isEmpty || map.visibleArea?.contains(point) != true
+            {
                 map.show(point)
             }
         }
