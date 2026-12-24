@@ -16,7 +16,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - The only `glassEffect` of the app is the column, because before iOS 27 no container of the system floats beside a map. Only the regular variant. `presentationPlacement(.leading)` of iOS 27 gives a sheet on the left with the three heights: to be tried again when that is the minimum, because in December 2026 it became opaque at full height and dimmed the map.
 - **Rows have the thick material while they are on glass.** The fill of the system is a thin grey there: over the lagoon a small clock had 3.7:1. The guidelines give the thicker materials to text that needs contrast ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). `PanelList` does it for every page.
 - A message over the map, such as stops that are missing, is content: the regular material, not glass.
-- Text of ours directly on the glass is `Color.primary`: the grey of a footer is lost over a coloured map.
+- Text of ours directly on the glass is `Color.primary`: the grey of a footer is lost over a coloured map. The titles of the sections are prominent, as in the panel of Apple's maps, because their usual grey has 3:1 there. `PanelList` does it for every page.
 
 ## Pages
 
@@ -50,7 +50,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 | Badge of a line | `subheadline`, bold |
 
 - **A time that is still to come is always `.primary`.** Small and large tell times apart, not grey.
-- **The only grey is `.quiet`**, for what can be skipped (town, operator, the prompt of the search) and for what is over (a stop already passed, a journey that has left, a canceled time). Never `.secondary`: it has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)), it often does not follow "Increase contrast", and it takes the blue of a link.
+- **The only grey is `.quiet`**, for what can be skipped (town, operator, the prompt of the search) and for what is over (a stop already passed, a journey that has left, a canceled time). Never `.secondary`: it has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)), it often does not follow "Increase contrast", and it takes the blue of a link. Some parts of the system use the same grey by themselves: the description of a `ContentUnavailableView`, the value of a `LabeledContent` or of a `Picker` on a full sheet. They get `.quiet` too, or `Color.primary` when they are what people look for.
 - At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides.
 - Nothing is wider than its row: a list puts it in the middle and cuts both sides without a sign, so that "11 h 14 min" reads as "1 h 14 min". `fixedSize` only for what is always short, or inside a `ViewThatFits` that ends with a form that can break.
 - An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.

@@ -46,6 +46,8 @@ struct OptionsForm: View {
                 ForEach(1..<4) { Text("Fino a \($0)").tag(Int?.some($0)) }
             }
         }
+        // What is chosen: the grey of the system has 3:1.
+        .tint(.quiet)
         Section("Mezzi condivisi") {
             ForEach(Mode.shared, id: \.self) { mode in
                 Toggle(isOn: $preferences.options.shares(mode)) { Label(mode.sharedNames, systemImage: mode.sharedSymbol) }

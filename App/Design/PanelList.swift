@@ -36,6 +36,8 @@ struct PanelList<Content: View>: View {
             width = $0
         }
         .listSectionSpacing(.compact)
+        // The usual grey of a title has 3:1 on the glass.
+        .headerProminence(.increased)
         .contentMargins(.top, 8, for: .scrollContent)
         // A pushed page puts an opaque background over the glass, the first one does not.
         .containerBackground(.clear, for: .navigation)

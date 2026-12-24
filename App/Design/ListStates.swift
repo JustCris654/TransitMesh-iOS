@@ -74,8 +74,8 @@ struct Notice: View {
                 Image(systemName: symbol)
             }
         } description: {
-            // In a list a detail that has just come can be cut to one line.
-            if let detail { Text(detail).fixedSize(horizontal: false, vertical: true) }
+            // In a list a detail that has just come can be cut to one line. The grey of the system has 3:1.
+            if let detail { Text(detail).fixedSize(horizontal: false, vertical: true).foregroundStyle(.quiet) }
         } actions: {
             let all = (action.map { [Action(title: actionTitle, run: $0)] } ?? []) + others
             ForEach(all.indices, id: \.self) { Button(all[$0].title, action: all[$0].run) }

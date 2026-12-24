@@ -24,7 +24,7 @@ struct SettingsScreen: View {
             }
             Section {
                 NavigationLink("Fonti dei dati", value: Page.sources)
-                LabeledContent("Versione", value: version)
+                LabeledContent("Versione") { Text(version).foregroundStyle(.quiet) }
             }
             Section {
                 ServerField(services: $services)

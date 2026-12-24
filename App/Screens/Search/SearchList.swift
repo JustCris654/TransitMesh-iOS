@@ -238,7 +238,7 @@ private struct ResultSection: View {
             }
             // Larger it leaves no room for a result over the keyboard of an iPad on its side. The font is the one that a
             // header has: without it the list sets its own, at the full size.
-            .font(.headline)
+            .font(.title3.bold())
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
