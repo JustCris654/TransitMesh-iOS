@@ -77,6 +77,7 @@ extension Guide {
             if !hasSignal { boardUnderground() }
             advance()
         }
+        renewAlert()
         defer { outbox = [] }
         return outbox
     }

@@ -82,10 +82,7 @@ extension Guide {
         if isAboard {
             if loss?.isPassed == true { forgetOtherWays() }
             if phase == .off { enter(.ride) }
-            said.subtract([
-                .nextOff(stopKey, isSure: true), .nextOff(stopKey, isSure: false), .lastStop(stopKey, isSure: true),
-                .lastStop(stopKey, isSure: false), .offHere(stopKey),
-            ])
+            takeBackExit()
         }
         (progress.furthest, progress.beside, progress.entry) = (place.along, place.beside, nil)
         setProgress(place, fix)

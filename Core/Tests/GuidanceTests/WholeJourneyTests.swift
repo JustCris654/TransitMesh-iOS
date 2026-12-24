@@ -168,6 +168,51 @@ private func betweenStops() throws -> Plan {
     #expect(try minutes(at: "16:56:20") == 1 && minutes(at: "16:57:30") == 0 && minutes(at: "16:58:30") == nil)
 }
 
+/// The 4L as far as the next stop, 330 m away: the alert to get off comes before it is sure that the traveller is on board.
+@Test func aRideOfOneStop() throws {
+    var plan = try Plan(named: "mestre-venezia-4l")
+    let board = try #require(plan.journey.legs[1].ride).board
+    let (from, to) = (plan.trips[0].calls[board], plan.trips[0].calls[board + 1])
+    (plan.journey.legs[1].to, plan.journey.legs[1].arrival) = (LegEnd(to.stop), to.arrival)
+    plan.journey.legs[1].change { ($0.alight, $0.passes) = (board + 1, []) }
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: 120).stay(90) }
+    var alerts: [(phase: Guide.Phase, alert: Message?)] = []
+    func look(_ guide: Guide) {
+        if alerts.last.map({ $0.phase != guide.phase || $0.alert != guide.alert }) ?? true {
+            alerts.append((guide.phase, guide.alert))
+        }
+    }
+    let played = play.run(look)
+    let nextOff = try #require(played.messages.first { $0.message.id == "next_off" }).message
+    #expect(played.alerts == ["leave_now", "arriving", "next_off"])
+    // It stays on the lock screen until they are off.
+    let last = alerts.drop { $0.alert != nextOff }
+    #expect(last.map(\.phase) == [.board, .off, .walk])
+    #expect(last.map(\.alert) == [nextOff, nextOff, nil])
+    #expect(
+        alerts.contains { $0.phase == .ready && $0.alert?.id == "leave_now" }
+            && !alerts.contains { $0.phase == .walk && $0.alert != nil })
+
+    // The positions go along the road for half a minute and come back, before the bus is there: nobody was on board, and the
+    // alert is given again on the bus.
+    let start = from.departure.best.instant - 10
+    let path = plan.track(1).path
+    let along = plan.track(1).boardAlong
+    play.distort = { position, now in
+        var position = position
+        let seconds = now.timeIntervalSince(start)
+        if (0..<45).contains(seconds) {
+            position.coordinate = path.point(
+                at: along + (seconds < 26 ? min(145, seconds * 7) : max(0, 145 - (seconds - 26) * 8)))!
+        }
+        return position
+    }
+    alerts = []
+    let again = play.run(look)
+    #expect(again.alerts == ["leave_now", "arriving", "next_off", "next_off"])
+    #expect(alerts.contains { $0.phase == .wait && $0.alert == nil })
+}
+
 /// The boat is little faster than a walker.
 @Test func aChangeFromBusToBoat() throws {
     let plan = try Plan(named: "mestre-rialto-4l-boat")

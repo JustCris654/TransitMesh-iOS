@@ -82,6 +82,7 @@ public struct Guide: Codable, Equatable, Sendable {
     var guess: Guess?
     /// What was said, and is not said again.
     var said: Set<Said> = []
+    var standing: StandingAlert?
     /// What the event under way says. Empty between two events.
     var outbox: [Message] = []
 

@@ -30,7 +30,7 @@ extension Guide {
     }
 
     mutating func settle(_ placement: Placement, waitingAt: Coordinate?) {
-        let before = (progress: progress, loss: loss, search: search, proposals: proposals, isWayNeeded: isWayNeeded)
+        let before = self
         // Still on the same vehicle: how far it was and how late tell two passes on the same road apart.
         let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg && progress.along != nil
         enter(placement.phase, leg: placement.leg)

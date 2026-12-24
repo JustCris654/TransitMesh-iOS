@@ -157,10 +157,13 @@ extension Plan {
     // Who stays on board hears of each stop only on the screen, with one search for each.
     play = Play(plan, from: at("16:28:00")) { $0.stay(80).walk(0).ride(1, stopsMore: 3) }
     play.find = { _ in [found] }
-    let further = play.run()
+    var alerts: Set<Message> = []
+    let further = play.run { if $0.loss != nil, let alert = $0.alert { alerts.insert(alert) } }
     #expect(further.ids.filter { $0 == "passed" }.count == 1)
     let named = further.searches.compactMap { $0.onBoard?.nextStop }
     #expect(named.count > 1 && named == Array(Set(named)).sorted())
+    // The lock screen always has the next one.
+    #expect(alerts.count == named.count && alerts.allSatisfy { $0.id == "passed" })
 }
 
 @Test func offTheRoute() throws {

@@ -113,7 +113,10 @@ extension Guide {
         if loss?.isPassed == true { return takeBackPassed() }
         guard let fix, hasSignal, loss == nil, !checkPassed() else { return }
         // The alert came by the clock: from now on the position says when it is time.
-        if marks.contains(.toldByClock), isOnLine { return enter(.ride) }
+        if marks.contains(.toldByClock), isOnLine {
+            takeBackExit()
+            return enter(.ride)
+        }
         let stop = currentLeg.to
         let distance = fix.coordinate.distance(to: stop.coordinate)
         if distance <= Settings.offHere || (isOnLine && progress.along ?? 0 >= track.alightAlong - Settings.offHere) {

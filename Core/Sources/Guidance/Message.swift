@@ -1,10 +1,8 @@
 import Domain
 import Foundation
 
-/// What the guidance says by itself, once each time that it happens. The app writes the sentences.
-///
-/// A new phase does not make it untrue: on a ride of one stop the alert to get off comes before it is sure that the traveller
-/// is on board.
+/// What the guidance says by itself, once each time that it happens. The app writes the sentences. How long an alert stays
+/// true says `Guide.alert`.
 public enum Message: Hashable, Codable, Sendable {
     /// Time to leave for the ride.
     case leaveNow(NamedRide)
@@ -144,13 +142,71 @@ enum Said: Hashable, Codable, Sendable {
     case nextOff(StopKey, isSure: Bool), lastStop(StopKey, isSure: Bool), offHere(StopKey)
 }
 
+/// The last alert that was given, while it is true.
+struct StandingAlert: Codable, Equatable, Sendable {
+    var message: Message
+    /// `nil` for one that is not said once.
+    var topic: Said?
+}
+
 extension Guide {
+    /// The last message of level `alert` that is still true, for the lock screen. It can change without a message, and then
+    /// nothing is heard: the next stop to get off at after `passed`, or an alert that was taken back by mistake.
+    public var alert: Message? { standing?.message }
+
     /// For what happens once each time.
-    mutating func say(_ message: Message) { outbox.append(message) }
+    mutating func say(_ message: Message) {
+        outbox.append(message)
+        if message.level == .alert { standing = StandingAlert(message: message) }
+    }
 
     /// For what stays true for a while.
     mutating func say(_ message: Message, once topic: Said) {
-        if said.insert(topic).inserted { outbox.append(message) }
+        let isNew = said.insert(topic).inserted
+        if isNew { outbox.append(message) }
+        if message.level == .alert, isNew || standing == nil { standing = StandingAlert(message: message, topic: topic) }
+    }
+
+    mutating func renewAlert() {
+        guard let alert = standing else { return }
+        if case .passed = alert.message, case .passed(let next) = loss {
+            standing?.message = .passed(next: next?.name)
+        } else if !isTrue(alert) {
+            // Back at the stop: they had not left with the vehicle that seemed to be theirs.
+            if !isAboard { takeBackExit() }
+            standing = nil
+        }
+    }
+
+    /// The alert to get off was wrong. It is given again when it is time.
+    mutating func takeBackExit() {
+        said.subtract([
+            .nextOff(stopKey, isSure: true), .nextOff(stopKey, isSure: false), .lastStop(stopKey, isSure: true),
+            .lastStop(stopKey, isSure: false), .offHere(stopKey),
+        ])
+        switch standing?.message {
+        case .nextOff, .lastStop: standing = nil
+        default: break
+        }
+    }
+
+    private func isTrue(_ alert: StandingAlert) -> Bool {
+        switch alert.message {
+        // Until they have left, for a ride at that time.
+        case .leaveNow: return phase == .ready && rideIndex.map { alert.topic == .leaveNow(timeKey($0)) } ?? false
+        case .arriving:
+            return (phase == .wait || phase == .board) && alert.topic == .arriving(timeKey(leg))
+        // On a ride of one stop from before it is sure that they are on board.
+        case .nextOff(let exit, _), .lastStop(let exit, _):
+            return (phase == .board || isAboard) && loss == nil && exit.stop.stop == currentLeg.to.stop
+        case .passed: return loss?.isPassed == true
+        case .offRoute: return loss == .offRoute
+        case .givenUp(let ride, let reason, let next):
+            if isAboard, leg >= ride.leg { return false }
+            // At the stop the ride can come after all.
+            return next != nil || reason == .canceled || reason == .changeLost || loss == .missed
+        case .lateRisk, .rerouted, .turn, .atStop, .delay, .boarded, .changeRisk, .stayOn, .offHere, .arrived: return false
+        }
     }
 
     func rideKey(_ index: Int) -> Said.RideKey { Said.RideKey(leg: index, run: journey.legs[index].ride?.run) }
