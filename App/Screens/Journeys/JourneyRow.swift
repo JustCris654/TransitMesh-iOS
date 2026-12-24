@@ -61,9 +61,10 @@ nonisolated struct JourneySummary: Hashable {
         if let label { times.append(label.text) }
         let vehicles = steps.compactMap(\.spoken).joined(separator: String(localized: ", poi "))
         let walk = journey.minutesOnFoot
+        // Not what has just been said: a shared vehicle by its name, and the minutes of who only walks.
         let details = [
-            vehicles.isEmpty ? nil : vehicles, journey.changeFact,
-            walk > 0 ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
+            vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 },
+            walk > 0 && !vehicles.isEmpty ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
         ]
         let sentences =
             [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")] + states.map(\.spoken)
