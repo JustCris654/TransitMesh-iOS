@@ -18,6 +18,12 @@ final class MapModel {
     /// The part of the map that the panel covers, from the edges of the screen. The map adds the safe area by itself.
     var margins = EdgeInsets()
 
+    // MARK: Set by the traveller
+
+    var layers = MapLayers.saved {
+        didSet { MapLayers.saved = layers }
+    }
+
     // MARK: Told by the map
 
     /// What the traveller sees, without the part under the panel. `nil` until the map is on the screen.

@@ -117,7 +117,7 @@ nonisolated extension Mode {
         }
     }
 
-    fileprivate var transitName: String {
+    var transitName: String {
         switch self {
         case .rail: String(localized: "Treni e metro")
         case .tram: String(localized: "Tram")

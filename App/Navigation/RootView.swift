@@ -52,7 +52,10 @@ struct RootView: View {
                         ListAreaButton(model: home, map: map, router: router)
                     }
                     .frame(maxWidth: .infinity)
-                    MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
+                    VStack(spacing: 12) {
+                        MyPositionButton(model: map, location: services.location, isExplaining: $isExplainingPosition)
+                        MapLayersMenu(model: map)
+                    }
                 }
                 .padding()
             }

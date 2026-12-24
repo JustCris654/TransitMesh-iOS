@@ -60,6 +60,12 @@ final class PlaceLoader {
         return cellsInSight.contains { index.cells[$0] == nil && failures[$0] == nil }
     }
 
+    func show(_ layers: MapLayers) {
+        guard layers.hiddenModes != index.layers.hiddenModes else { return }
+        index.layers = layers
+        onNewPlaces?()
+    }
+
     /// To be called at each step of a move. What is missing is asked when the map rests. A map that follows the
     /// traveller never does: it asks on the way.
     func mapMoves(to rect: MKMapRect, zoom: Double, isFollowing: Bool) {

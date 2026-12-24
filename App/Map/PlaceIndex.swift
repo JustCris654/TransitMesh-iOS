@@ -78,8 +78,11 @@ nonisolated struct OverviewArea: Sendable {
 nonisolated struct PlaceIndex: Sendable {
     var cells: [Cell: PlaceGrid] = [:]
     var overview: (places: PlaceGrid, area: OverviewArea)?
+    /// The traveller does not want to see some of them.
+    var layers = MapLayers()
 
     func forEach(in rect: MKMapRect, zoom: Double, _ body: (MapPlace) -> Void) {
+        let body = { (place: MapPlace) in if !layers.hides(place.place.modes) { body(place) } }
         if zoom < MapZoom.allPlaces {
             forEachImportant(in: rect, zoom: zoom, body)
             return

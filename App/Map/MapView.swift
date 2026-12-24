@@ -9,8 +9,8 @@ struct MapView: View {
     var body: some View {
         MapCanvas(
             model: model, services: services, selectedPlace: model.selectedPlace, pin: model.pin, isPicking: model.isPicking,
-            paths: model.paths, margins: model.margins, request: model.request, isFollowing: model.isFollowing,
-            hasPosition: services.location.permission.isGranted
+            paths: model.paths, layers: model.layers, margins: model.margins, request: model.request,
+            isFollowing: model.isFollowing, hasPosition: services.location.permission.isGranted
         )
         .ignoresSafeArea()
     }
@@ -24,6 +24,7 @@ private struct MapCanvas: UIViewRepresentable {
     let pin: Coordinate?
     let isPicking: Bool
     let paths: [MapPath]
+    let layers: MapLayers
     let margins: EdgeInsets
     let request: (number: Int, target: MapModel.Target)?
     let isFollowing: Bool
@@ -44,6 +45,7 @@ private struct MapCanvas: UIViewRepresentable {
         coordinator.show(pin: pin)
         coordinator.setPicking(isPicking)
         coordinator.show(paths)
+        coordinator.show(layers)
         if let request { coordinator.move(request) }
         coordinator.setPosition(isShown: hasPosition, isFollowed: isFollowing)
     }

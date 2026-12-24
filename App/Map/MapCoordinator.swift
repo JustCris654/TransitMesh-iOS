@@ -109,6 +109,10 @@ final class MapCoordinator: NSObject {
         replaceDots()
     }
 
+    func show(_ layers: MapLayers) {
+        loader.show(layers)
+    }
+
     func move(_ request: (number: Int, target: MapModel.Target)) {
         guard request.number != handledRequest else { return }
         handledRequest = request.number

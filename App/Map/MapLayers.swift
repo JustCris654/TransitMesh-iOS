@@ -1,0 +1,66 @@
+import Domain
+import SwiftUI
+
+/// What lies on the streets of the map, as the traveller chose it. It says nothing of the journeys: their options are in
+/// `Preferences`.
+nonisolated struct MapLayers: Codable, Hashable {
+    /// Means of transport whose stops and vehicles are left out.
+    var hiddenModes: Set<Mode> = []
+
+    /// A place goes away only with the last of its means. One whose means are not known stays.
+    func hides(_ modes: [Mode]) -> Bool {
+        !hiddenModes.isEmpty && !modes.isEmpty && hiddenModes.isSuperset(of: modes)
+    }
+
+    private static let key = "map layers"
+
+    @MainActor static var saved: MapLayers {
+        get {
+            AppServices.settings.data(forKey: key).flatMap { try? JSONDecoder().decode(MapLayers.self, from: $0) } ?? MapLayers()
+        }
+        set { AppServices.settings.set(try? JSONEncoder().encode(newValue), forKey: key) }
+    }
+}
+
+/// Its symbol takes the accent colour while the map is not the usual one. Another symbol would make the button again and
+/// close the menu at the first choice.
+struct MapLayersMenu: View {
+    @Bindable var model: MapModel
+
+    var body: some View {
+        Menu {
+            Section("Fermate e mezzi") {
+                ForEach(Mode.transit, id: \.self) { mode in
+                    Toggle(isOn: $model.layers.shows(mode)) { Label(mode.transitName, systemImage: mode.mapSymbol) }
+                }
+            }
+        } label: {
+            Image(systemName: "square.3.layers.3d")
+                .font(.title3)
+                .frame(minWidth: 32, minHeight: 32)
+                .foregroundStyle(changes.isEmpty ? AnyShapeStyle(.foreground) : AnyShapeStyle(.tint))
+        }
+        .menuActionDismissBehavior(.disabled)
+        // The order of the code, also when it opens upwards.
+        .menuOrder(.fixed)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel("Livelli della mappa")
+        .accessibilityValue(changes.joined(separator: ", "))
+    }
+
+    private var changes: [String] {
+        let layers = model.layers
+        return Mode.transit.filter(layers.hiddenModes.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
+    }
+}
+
+extension Binding<MapLayers> {
+    fileprivate func shows(_ mode: Mode) -> Binding<Bool> {
+        Binding<Bool> {
+            !wrappedValue.hiddenModes.contains(mode)
+        } set: { isOn in
+            if isOn { wrappedValue.hiddenModes.remove(mode) } else { wrappedValue.hiddenModes.insert(mode) }
+        }
+    }
+}
