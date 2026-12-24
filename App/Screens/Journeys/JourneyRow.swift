@@ -41,7 +41,9 @@ nonisolated struct JourneySummary: Hashable {
     private var isFromTimetable: Bool
 
     var spoken: String {
-        (sentences + states.map(\.spoken) + (isFromTimetable ? [String(localized: "Da orario")] : [])).filter { !$0.isEmpty }
+        // What ends the journey comes first: who listens to a list goes on at once.
+        let ordered = states.filter(\.isEnd).map(\.spoken) + sentences + states.filter { !$0.isEnd }.map(\.spoken)
+        return (ordered + (isFromTimetable ? [String(localized: "Da orario")] : [])).filter { !$0.isEmpty }
             .joined(separator: ". ")
     }
 
@@ -245,6 +247,14 @@ nonisolated extension Journey.Obstacle {
 }
 
 nonisolated extension JourneySummary.State {
+    /// Nobody can make the journey any more.
+    fileprivate var isEnd: Bool {
+        switch self {
+        case .left, .broken: true
+        case .tightChange, .unsure, .live, .alerts: false
+        }
+    }
+
     fileprivate var spoken: String {
         switch self {
         case .left: String(localized: "Troppo tardi")
