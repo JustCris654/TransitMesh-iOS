@@ -55,6 +55,16 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(last.ids.suffix(4) == ["change_lost", "next_off", "last_stop", "off_here"])
     #expect(last.guide.phase == .wait && last.guide.loss == .missed && last.guide.isWayNeeded)
 
+    // Known before the bus is there: they wait for it all the same, and read which ride is lost.
+    let early = try latePlay(withoutOtherBoats(plan), 600)
+    let waits = early.run(until: at("17:07:30")).guide
+    guard case .wait(let waiting) = waits.screen.instruction, case .lost(let boat, .nothingFound) = waiting.change else {
+        Issue.record("not waiting with a change that is lost")
+        return
+    }
+    #expect(waiting.minutes == 0 && waiting.otherWays == nil && boat.departure.instant == at("17:22:00"))
+    #expect(waits.screen.answers == [.aboard, .search])
+
     // One answer can be wrong.
     var wrong = try latePlay(plan, 0)
     wrong.answer = { now in

@@ -283,6 +283,7 @@ extension Instruction.Waiting {
             details.append("Il \(givenUp.ride.vehicle) delle \(givenUp.ride.clock) \(state): ti seguo lo stesso.")
         }
         if otherWays != nil { details += ["Non trovo altre partenze in tempo."] + otherWays.details }
+        details += change?.details ?? []
         return Words(
             context: stop.named.capitalizedFirst, title: "Aspetta", figure: minutes.map(wait) ?? "in arrivo",
             details: details)

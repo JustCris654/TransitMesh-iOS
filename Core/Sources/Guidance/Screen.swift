@@ -98,6 +98,8 @@ public enum Instruction: Hashable, Sendable {
         public var later: [Later]
         /// Once the ride itself may not come any more, and nothing else leaves in time.
         public var otherWays: OtherWays?
+        /// Of a ride after this one.
+        public var change: ChangeWarning?
     }
 
     public struct Riding: Hashable, Sendable {
@@ -188,6 +190,8 @@ extension Guide {
             return Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.aboard, .stillAtStop])
         }
         guard let index = rideIndex else { return walking(to: nil) }
+        // Nothing was found: they can try again.
+        let search: [Answer] = isWayNeeded && proposals?.isEmpty == true ? [.search] : []
         if isAboardUnknown {
             return Screen(
                 instruction: .askAboard(named(index)),
@@ -195,13 +199,12 @@ extension Guide {
         }
         return switch phase {
         case .ready: Screen(instruction: .leave(leaving(for: index)), answers: [.alreadyAboard, .atStop])
-        case .wait: Screen(instruction: .wait(waiting), answers: [.aboard])
+        case .wait: Screen(instruction: .wait(waiting), answers: [.aboard] + search)
         case .board: Screen(instruction: .wait(waiting), answers: [.aboard, .stillAtStop])
         case .ride:
             Screen(
                 instruction: .ride(riding),
-                answers: [.gotOff] + (isNearStart ? [.stillAtStop] : [])
-                    + (isRestLost && proposals?.isEmpty == true ? [.search] : []))
+                answers: [.gotOff] + (isNearStart ? [.stillAtStop] : []) + search)
         case .off: Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.gotOff])
         case .walk, .done: walking(to: index)
         }
@@ -288,7 +291,7 @@ extension Guide {
                 } : nil,
             later: later.map {
                 .init(departure: $0.departure.best, otherLine: $0.line.label == leg.ride?.line.label ? nil : $0.line)
-            }, otherWays: isWayNeeded ? otherWays : nil)
+            }, otherWays: isWayNeeded && !isChangeLost ? otherWays : nil, change: changeWarning)
     }
 
     /// `nil` once the vehicle is there, or unknown.
