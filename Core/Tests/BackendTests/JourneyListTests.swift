@@ -152,3 +152,17 @@ private func choice(_ journeys: [Journey], _ time: JourneyRequest.Time = .depart
     // A journey that leaves before the time of the search is not what was asked.
     #expect(choice(trains, .departure(noon + 3600)).1 == 1)
 }
+
+@Test func whoIsBoundToNoTimetableLeavesLater() throws {
+    // 40 seconds after noon, for six minutes and a half: 12:00 to 12:07.
+    let onFoot = journey(1, at: 40.0 / 60, ("w", 6.5))
+    #expect(onFoot.moved(to: noon + 59) == nil)
+    let later = try #require(onFoot.moved(to: noon + 7 * 60 + 5))
+    #expect(later.departure.minutes(from: onFoot.departure) == 7 && later.minutes == onFoot.minutes && later.id == onFoot.id)
+
+    let bicycle = try #require(journey(2, at: 0, ("w", 2), ("i", 10), ("w", 3)).moved(to: noon + 60))
+    #expect(bicycle.legs.map { $0.departure.best.instant } == [1, 3, 13].map { noon + $0 * 60 })
+    #expect(bicycle.arrival?.instant == noon + 16 * 60)
+
+    #expect(journey(3, at: 0, ("w", 2), ("b", 10)).moved(to: noon + 60) == nil)
+}

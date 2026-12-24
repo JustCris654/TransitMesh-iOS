@@ -115,6 +115,19 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     /// How long it takes, from one clock to the other. `nil` as `arrival`.
     public var minutes: Int? { arrival.map { $0.minutes(from: departure) } }
 
+    /// The journey for who leaves at `now`, when its departure has passed and no timetable binds it: on foot, or with a
+    /// shared vehicle. Else `nil`. By whole minutes, so that its duration stays the same as it is written.
+    public func moved(to now: Date) -> Journey? {
+        let late = ServiceTime(instant: now, offset: 0).minutes(from: departure)
+        guard rides.isEmpty, late > 0 else { return nil }
+        var journey = self
+        for index in legs.indices {
+            journey.legs[index].departure.best.instant += Double(late * 60)
+            journey.legs[index].arrival.best.instant += Double(late * 60)
+        }
+        return journey
+    }
+
     /// Time on foot.
     public var walking: TimeInterval { legs.filter { $0.mode == .walk }.map(\.duration).reduce(0, +) }
 
