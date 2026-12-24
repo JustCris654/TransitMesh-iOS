@@ -7,6 +7,7 @@ struct SourcesScreen: View {
     let backend: BackendClient
 
     @State private var coverage: Coverage?
+    @State private var systems: [SharingSystem] = []
     @State private var failure: BackendError?
     @State private var attempt = 0
 
@@ -24,6 +25,13 @@ struct SourcesScreen: View {
                     ForEach(sources.groups, id: \.name) { LicenceGroup(group: $0) }
                 } header: {
                     Text("Orari")
+                }
+                if !systems.isEmpty {
+                    Section {
+                        ForEach(systems) { SystemRow(system: $0) }
+                    } header: {
+                        Text("Mezzi condivisi")
+                    }
                 }
             } else if let failure {
                 Notice(failure: failure) { attempt += 1 }
@@ -51,7 +59,8 @@ struct SourcesScreen: View {
 
     private func load() async -> Duration? {
         do {
-            coverage = try await backend.coverage()
+            if coverage == nil { coverage = try await backend.coverage() }
+            systems = try await backend.sharingSystems()
             return nil
         } catch is CancellationError {
             return nil
@@ -92,6 +101,21 @@ private struct AddressSource {
             owner: "Who's On First, GeoNames, Quattroshapes", data: String(localized: "Comuni e quartieri"), licence: "CC BY 4.0",
             url: URL(string: "https://whosonfirst.org/docs/licenses/")!),
     ]
+}
+
+private struct SystemRow: View {
+    let system: SharingSystem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(system.name)
+            if let licence = system.licence {
+                Text([licence.name, licence.attribution].filter { !$0.isEmpty }.joined(separator: ". "))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// Tens of feeds share a few licences: one closed group for each licence.
