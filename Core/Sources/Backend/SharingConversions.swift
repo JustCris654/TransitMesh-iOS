@@ -14,8 +14,8 @@ extension Rental {
     init(_ wire: Transitmesh_V1_RentalVehicle) throws {
         self.init(
             systemID: wire.systemID, systemName: wire.systemName, mode: try Mode(wire.mode), vehicleID: wire.vehicleID.orNil,
-            typeName: wire.typeName.orNil, isMotorized: wire.motorized, range: wire.hasRangeM ? Int(wire.rangeM) : nil,
-            link: wire.iosURL.link ?? wire.webURL.link, price: wire.price.orNil)
+            isMotorized: wire.motorized, range: wire.hasRangeM ? Int(wire.rangeM) : nil,
+            link: wire.iosURL.link ?? wire.webURL.link, price: wire.price.contains(where: \.isNumber) ? wire.price : nil)
     }
 }
 

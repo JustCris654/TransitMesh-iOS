@@ -95,7 +95,6 @@ private struct VehicleRows: View {
 
     var body: some View {
         Group {
-            if let type = rental.typeName { LabeledContent("Modello") { Text(type) } }
             if let range = rental.rangeText { LabeledContent("Autonomia") { Text(range) } }
             // In the words, and in the language, of the operator.
             if let price = rental.price { LabeledContent("Prezzo") { Text(price) } }

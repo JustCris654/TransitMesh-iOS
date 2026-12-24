@@ -27,24 +27,22 @@ public struct Rental: Hashable, Codable, Sendable {
     public var mode: Mode
     /// `nil` at a station.
     public var vehicleID: String?
-    public var typeName: String?
     public var isMotorized: Bool
     /// Metres that it can still go.
     public var range: Int?
     /// Opens the vehicle in the app of the operator, else on its site.
     public var link: URL?
-    /// As the operator describes it.
+    /// As the operator describes it. `nil` also when that tells no number, such as "Visit our website".
     public var price: String?
 
     public init(
-        systemID: String, systemName: String, mode: Mode, vehicleID: String?, typeName: String?, isMotorized: Bool, range: Int?,
-        link: URL?, price: String?
+        systemID: String, systemName: String, mode: Mode, vehicleID: String?, isMotorized: Bool, range: Int?, link: URL?,
+        price: String?
     ) {
         self.systemID = systemID
         self.systemName = systemName
         self.mode = mode
         self.vehicleID = vehicleID
-        self.typeName = typeName
         self.isMotorized = isMotorized
         self.range = range
         self.link = link

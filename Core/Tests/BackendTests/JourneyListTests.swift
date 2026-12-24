@@ -93,7 +93,7 @@ private func journey(_ number: Int, at start: Double, _ legs: (Character, Double
                 case "i":
                     .shared(
                         Rental(
-                            systemID: "s", systemName: "", mode: .bicycle, vehicleID: nil, typeName: nil, isMotorized: false,
+                            systemID: "s", systemName: "", mode: .bicycle, vehicleID: nil, isMotorized: false,
                             range: nil, link: nil, price: nil))
                 default: nil
                 }
