@@ -26,9 +26,10 @@ struct SourcesScreen: View {
                 } header: {
                     Text("Orari")
                 }
-                if !systems.isEmpty {
+                if !systems.isEmpty || failure != nil {
                     Section {
                         ForEach(systems) { SystemRow(system: $0) }
+                        if let failure { Notice(failure: failure) { attempt += 1 } }
                     } header: {
                         Text("Mezzi condivisi")
                     }
@@ -61,6 +62,7 @@ struct SourcesScreen: View {
         do {
             if coverage == nil { coverage = try await backend.coverage() }
             systems = try await backend.sharingSystems()
+            failure = nil
             return nil
         } catch is CancellationError {
             return nil
