@@ -124,6 +124,8 @@ struct JourneysScreen: View {
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
                 JourneyLink(journey: journey, model: model)
+                    // From the ends of the journey to the answer in one step.
+                    .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
                     .reportsScroll(journey.id, to: $model.scroll)
             }
             MoreRow(side: .later, model: model)

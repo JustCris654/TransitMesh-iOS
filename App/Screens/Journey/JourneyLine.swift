@@ -190,7 +190,7 @@ private struct RideRow: View {
         let color = journey.isBehind(index, at: model.now) ? Color(.systemGray3) : Color(ride.line.badgeColor)
         let ring = Rail.Ring(color: color, isFilled: true)
         switch row {
-        case .leg: departure.on(Rail(above: .walk, ring: ring, below: .vehicle(color)))
+        case .leg: departure.accessibilityAddTraits(.isHeader).on(Rail(above: .walk, ring: ring, below: .vehicle(color)))
         case .arrival: arrival.on(Rail(above: .vehicle(color), ring: ring, below: .walk))
         case .pass(_, let pass):
             PassRow(pass: ride.passes[pass], now: model.now)
@@ -517,7 +517,7 @@ private struct SharedRow: View {
     var body: some View {
         let ring = Rail.Ring(color: Color(.systemGray2), isFilled: true)
         switch row {
-        case .leg: departure.on(Rail(above: .walk, ring: ring, below: .shared))
+        case .leg: departure.accessibilityAddTraits(.isHeader).on(Rail(above: .walk, ring: ring, below: .shared))
         case .more:
             let site = model.sites[rental.systemID]
             if rental.link != nil || site != nil {
