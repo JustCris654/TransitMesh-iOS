@@ -27,6 +27,8 @@ extension XCTestCase {
         app.launchArguments = ["-open pages", "", "-departures.order.large", order] + arguments
         app.resetAuthorizationStatus(for: .location)
         if let page { app.launchArguments += ["-openPage", page] }
+        // A flow that stopped before can have left the phone on its side.
+        XCUIDevice.shared.orientation = .portrait
         app.launch()
         return app
     }

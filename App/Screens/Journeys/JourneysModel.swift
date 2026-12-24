@@ -275,7 +275,8 @@ final class JourneysModel {
             let longer = plan.adding(answer)
             let isLonger = longer.journeys.count > plan.journeys.count
             if isLonger { added.append(side) }
-            if side == .earlier { scroll.addsRows(above: plan.journeys[0].id) }
+            // The list stays at its top when nothing comes over its first row.
+            if let first = plan.journeys.first?.id, longer.journeys.first?.id != first { scroll.addsRows(above: first) }
             set(isLonger ? .offered : .ended, on: side)
             show(longer, for: request)
         } catch is CancellationError {

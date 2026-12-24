@@ -59,7 +59,7 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
                 }
                 .onChange(of: rows, initial: true) { old, new in
                     guard !new.isEmpty else { return }
-                    defer { movement.hasOpened = true }
+                    defer { (movement.hasOpened, memory.anchor) = (true, .top) }
                     guard !memory.isAtTop, let first = memory.first else { return }
                     guard movement.hasOpened else { return list.scrollTo(first, anchor: .top) }
                     // Under a moving finger a jump would be worse.
@@ -68,7 +68,6 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
                     if let row = old[index...].first(where: kept.contains), new.firstIndex(of: row) != index {
                         list.scrollTo(row, anchor: memory.anchor)
                     }
-                    memory.anchor = .top
                 }
         }
     }

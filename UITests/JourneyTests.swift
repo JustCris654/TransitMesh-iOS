@@ -13,6 +13,13 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(journeys.firstMatch.waitForExistence(timeout: 10))
         try audit(app)
 
+        // The answer is always the same one: nothing comes before it, and the list stays at its top.
+        app.buttons["Viaggi prima"].tap()
+        XCTAssertTrue(app.staticTexts["Nessun altro viaggio nelle 12 ore prima"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["Partenza"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCUIDevice.shared.orientation = .portrait
+
         app.buttons["Opzioni"].tap()
         let buses = app.switches["Bus"]
         XCTAssertTrue(buses.waitForExistence(timeout: 5))
@@ -22,7 +29,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["Opzioni: senza bus"].waitForExistence(timeout: 5))
         XCTAssertTrue(journeys.firstMatch.waitForExistence(timeout: 5))
 
-        // The answer is always the same one: nothing comes after it.
+        // Nothing comes after it either.
         let later = app.buttons["Viaggi dopo"]
         for _ in 0..<5 where !later.isHittable { app.swipeUp() }
         later.tap()
