@@ -123,8 +123,10 @@ final class Router {
 
     var saved: Data? {
         get {
+            // A journey as it stands now: the traveller can have chosen another departure.
+            let pages = path.map { (models[$0] as? JourneyModel)?.page ?? $0 }
             // The text of the search is not kept, nor is its height.
-            var saved = Saved(path: path, height: height, heightsBefore: heightsBefore)
+            var saved = Saved(path: pages, height: height, heightsBefore: heightsBefore)
             if let heightBeforeSearch {
                 if path.isEmpty { saved.height = heightBeforeSearch } else { saved.heightsBefore[0] = heightBeforeSearch }
             }
