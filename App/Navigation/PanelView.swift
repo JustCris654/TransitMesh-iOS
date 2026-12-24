@@ -67,8 +67,9 @@ struct PanelView: View {
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
         case .options:
-            PanelList { OptionsForm(preferences: services.preferences) }
+            PanelList { OptionsForm(preferences: services.preferences, feedNames: services.feedNames) }
                 .navigationTitle("Opzioni dei viaggi")
+                .task { await services.feedNames.load() }
                 .showsOnMap(page: page)
         case .settings:
             SettingsScreen(services: $services).showsOnMap(page: page)

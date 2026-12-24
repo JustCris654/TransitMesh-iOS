@@ -126,7 +126,7 @@ final class SharedMarkerView: MKAnnotationView {
         let available = spot.available
         let count = available.map(\.count).reduce(0, +)
         let look = Look(
-            symbol: (available.first?.mode ?? .bicycle).sharedSymbol, count: spot.stations.isEmpty && count == 1 ? nil : count,
+            symbol: (available.first?.mode ?? .bicycle).vehicleSymbol, count: spot.stations.isEmpty && count == 1 ? nil : count,
             height: UIFontMetrics(forTextStyle: .caption1).scaledValue(for: 24, compatibleWith: traits.forMap).rounded(),
             isDark: traits.userInterfaceStyle == .dark)
         if let image = drawn[look] { return image }

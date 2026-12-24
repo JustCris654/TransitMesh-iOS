@@ -79,10 +79,10 @@ private struct StationRows: View {
         // The accent colour is for what can be tapped.
         Group {
             if spot.available.isEmpty {
-                Label(spot.facts[0], systemImage: (system?.modes.first ?? .bicycle).sharedSymbol)
+                Label(spot.facts[0], systemImage: (system?.modes.first ?? .bicycle).vehicleSymbol)
             }
             ForEach(spot.available, id: \.mode) { mode, count in
-                Label(mode.shared(count), systemImage: mode.sharedSymbol)
+                Label(mode.shared(count), systemImage: mode.vehicleSymbol)
             }
             if let docks = station.docks { Label(docks, systemImage: "parkingsign") }
         }
@@ -119,7 +119,7 @@ private struct PartRow: View {
                 .font(.footnote).foregroundStyle(.quiet)
             }
         } icon: {
-            Image(systemName: (rental?.mode ?? spot.available.first?.mode ?? .bicycle).sharedSymbol)
+            Image(systemName: (rental?.mode ?? spot.available.first?.mode ?? .bicycle).vehicleSymbol)
         }
         .accessibilityElement(children: .combine)
     }

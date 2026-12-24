@@ -10,6 +10,8 @@ final class FeedNames {
     private var feeds: [String: Coverage.Feed]?
     /// Where a journey can start or end. `nil` while it is not known.
     private(set) var area: Area?
+    /// What a search can do with an own vehicle. `nil` while it is not known.
+    private(set) var ownVehicles: [Mode: Set<OwnVehicle.Use>]?
     private let backend: BackendClient
 
     init(backend: BackendClient) {
@@ -73,9 +75,18 @@ final class FeedNames {
         return first...last
     }
 
+    /// Without the own vehicle where the server does not know it.
+    func possible(_ options: JourneyOptions) -> JourneyOptions {
+        guard let own = options.own, let ownVehicles else { return options }
+        let uses = own.uses.intersection(ownVehicles[own.mode] ?? [])
+        var options = options
+        if uses.isEmpty { options.own = nil } else { options.own?.uses = uses }
+        return options
+    }
+
     func load() async {
         guard feeds == nil, let coverage = try? await backend.coverage() else { return }
-        area = coverage.area
+        (area, ownVehicles) = (coverage.area, coverage.ownVehicles)
         feeds = Dictionary(coverage.feeds.map { ($0.id, $0) }) { first, _ in first }
     }
 }

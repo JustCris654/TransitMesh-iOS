@@ -62,6 +62,11 @@ nonisolated extension ServiceTime {
     }
 }
 
+nonisolated extension String {
+    /// With a capital at its start.
+    var asSentence: String { prefix(1).uppercased() + dropFirst() }
+}
+
 nonisolated enum Texts {
     /// "8 min", "4 h 14 min".
     static func duration(_ duration: Duration) -> String {

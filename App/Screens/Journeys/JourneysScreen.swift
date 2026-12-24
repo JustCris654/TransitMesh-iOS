@@ -29,7 +29,7 @@ struct JourneysScreen: View {
         .onDisappear { model.views.removeAll { $0 == id } }
         .sheet(item: sheet.only { $0 == .options || !hasRoom }) { sheet in
             if sheet == .options {
-                OptionsSheet(preferences: model.preferences)
+                OptionsSheet(preferences: model.preferences, feedNames: model.feedNames)
             } else {
                 TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
             }
@@ -395,7 +395,7 @@ private struct ChoicesRow: View {
         Button {
             model.sheet = .options
         } label: {
-            let changes = model.preferences.options.changes
+            let changes = model.wanted.changes
             label(
                 changes.isEmpty ? String(localized: "Opzioni") : String(localized: "Opzioni: \(changes.joined(separator: ", "))"),
                 symbol: "slider.horizontal.3")

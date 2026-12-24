@@ -41,6 +41,7 @@ public enum Mode: String, Codable, CaseIterable, Sendable {
 
     public static let transit: [Mode] = [.rail, .tram, .bus, .ferry]
     public static let shared: [Mode] = [.bicycle, .scooter, .moped, .car]
+    public static let own: [Mode] = [.bicycle, .scooter, .car]
 }
 
 /// Where vehicles pick up passengers: a platform, one side of the road.

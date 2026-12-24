@@ -27,6 +27,8 @@ final class JourneyModel {
         case more(Int)
         case pass(Int, Int), direction(Int, Int, WalkDirection), other(Int, RunID), noOther(Int), allOperators(Int)
         case arrival(Int)
+        /// Where the own vehicle is left, or was.
+        case parking(Int)
         case end
     }
 
@@ -197,6 +199,13 @@ final class JourneyModel {
             case .shared:
                 rows += [.leg(index), .more(index)]
                 if !leg.endsAtDestination { rows.append(.arrival(index)) }
+            case .own:
+                if leg.from.isVehiclePlace { rows.append(.parking(index)) }
+                rows.append(.leg(index))
+                if details.contains(.directions(index)) {
+                    rows += leg.directions.enumerated().map { .direction(index, $0, $1) }
+                }
+                if leg.to.isVehiclePlace { rows.append(.parking(index)) }
             }
         }
         return journey.endsAtStop ? rows : rows + [.end]

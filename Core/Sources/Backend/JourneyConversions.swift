@@ -24,6 +24,7 @@ extension JourneyRequest {
             $0.avoidModes = options.avoidedWire
             if let maxChanges = options.maxChanges { $0.maxTransfers = UInt32(clamping: maxChanges) }
             $0.walkSpeedMps = options.pace.metresPerSecond
+            if let own = options.own { $0.ownVehicle = own.wire(for: own.uses) }
             $0.legAlternatives = true
             $0.walkSteps = true
             if let onBoard {
@@ -55,6 +56,8 @@ extension JourneyPlan {
 extension Journey {
     init(_ wire: Transitmesh_V1_Itinerary, receivedAt: Date) throws {
         guard !wire.legs.isEmpty else { throw BackendError.broken("journey without legs") }
+        let use = OwnVehicle.Use(wire.vehicleUse)
+        guard use != nil || wire.vehicleUse == .unspecified else { throw BackendError.broken("use \(wire.vehicleUse.rawValue)") }
         self.init(
             legs: try wire.legs.indices.map { index in
                 // Only the ride on a shared vehicle names its system: the walks to and from a station take it from there.
@@ -65,14 +68,17 @@ extension Journey {
                 return try Leg(
                     wire.legs[index], receivedAt: receivedAt, fromSystem: own ?? system(at: index - 1),
                     toSystem: own ?? system(at: index + 1))
-            })
+            }, use: use)
     }
 }
 
 extension Leg {
     fileprivate init(_ wire: Transitmesh_V1_Leg, receivedAt: Date, fromSystem: String?, toSystem: String?) throws {
+        let path = [Coordinate](polyline: wire.geometry.points)
         let kind: Kind =
-            if wire.hasRental {
+            if wire.hasOwnVehicle {
+                .own(try OwnRide(wire, points: path.count))
+            } else if wire.hasRental {
                 .shared(try Rental(wire.rental))
             } else if wire.mode == .walk {
                 .walk(wire.steps.map(WalkStep.init))
@@ -86,12 +92,12 @@ extension Leg {
             kind: kind, from: try LegEnd(wire.from, system: fromSystem), to: try LegEnd(wire.to, system: toSystem),
             departure: try RunTime(wire.departure, scheduled: wire.scheduledDeparture, state),
             arrival: try RunTime(wire.arrival, scheduled: wire.scheduledArrival, state), distance: Int(wire.distanceM),
-            path: [Coordinate](polyline: wire.geometry.points))
+            path: path)
     }
 }
 
 extension RunTime {
-    /// Of a ride with this `state`, `nil` for a walk. Without real-time data the backend leaves out the time of the
+    /// Of a ride with this `state`, `nil` for any other leg. Without real-time data the backend leaves out the time of the
     /// timetable: it is the same.
     fileprivate init(_ best: String, scheduled: String, _ state: Ride.State?) throws {
         let best = try ServiceTime(rfc3339: best)
@@ -102,7 +108,7 @@ extension RunTime {
 
 extension WalkStep {
     /// The contract can get new values: an unknown one goes on along the way.
-    fileprivate init(_ wire: Transitmesh_V1_WalkStep) {
+    init(_ wire: Transitmesh_V1_WalkStep) {
         self.init(
             action: Action(wire.maneuver), direction: Direction(wire.direction), way: Way(wire.way), name: wire.name.orNil,
             isNameOfStreetAlongside: wire.nameSource == .streetAlongside, crossedStreet: wire.crossedStreet.orNil,
@@ -160,7 +166,9 @@ extension WalkStep.Way {
 extension LegEnd {
     fileprivate init(_ wire: Transitmesh_V1_Place, system: String?) throws {
         let kind: Kind =
-            if wire.hasStopID {
+            if wire.hasParking {
+                .parking(Parking(wire.parking))
+            } else if wire.hasStopID {
                 .stop(StopID(feed: wire.feedID, stop: wire.stopID))
             } else if wire.hasStationID {
                 .station(SharingStation.ID(system: try required(system, "system of the station"), station: wire.stationID))

@@ -141,12 +141,18 @@ public struct Coverage: Hashable, Codable, Sendable {
     public var missingFeeds: [String]
     /// Texts that a map of this data must show.
     public var attributions: [String]
+    /// What a search can do with an own vehicle: nothing with one that is not here.
+    public var ownVehicles: [Mode: Set<OwnVehicle.Use>]
 
-    public init(area: Area, timeZone: TimeZone, feeds: [Feed], missingFeeds: [String], attributions: [String]) {
+    public init(
+        area: Area, timeZone: TimeZone, feeds: [Feed], missingFeeds: [String], attributions: [String],
+        ownVehicles: [Mode: Set<OwnVehicle.Use>]
+    ) {
         self.area = area
         self.timeZone = timeZone
         self.feeds = feeds
         self.missingFeeds = missingFeeds
         self.attributions = attributions
+        self.ownVehicles = ownVehicles
     }
 }

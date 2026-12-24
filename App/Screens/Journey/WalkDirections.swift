@@ -1,32 +1,65 @@
 import Domain
 import Foundation
 
-/// A step of a walk in words, that say only what the data knows: a way without a name stays without.
+/// A step of a walk, or of a way on the own vehicle, in words that say only what the data knows: a way without a name stays
+/// without.
 nonisolated struct WalkDirection: Hashable {
     var text: String
     /// Metres.
     var distance: Int
+    /// "con la bici a mano per 40 m".
+    var pushed: String?
 }
 
 nonisolated extension Leg {
-    private var steps: [WalkStep] { if case .walk(let steps) = kind { steps } else { [] } }
+    private var steps: [WalkStep] {
+        switch kind {
+        case .walk(let steps): steps
+        case .own(let ride): ride.steps
+        case .ride, .shared: []
+        }
+    }
+
+    /// Metres between two points of the path where the own vehicle is pushed.
+    func pushed(from start: Int, to end: Int) -> Int {
+        guard case .own(let ride) = kind else { return 0 }
+        let parts = ride.pushed.map { part in
+            let (first, last) = (max(part.lowerBound, start), min(part.upperBound, end))
+            guard first < last else { return 0.0 }
+            return zip(path[first..<last], path[(first + 1)...last]).map { $0.distance(to: $1) }.reduce(0, +)
+        }
+        return Int(parts.reduce(0, +))
+    }
+
+    /// "con la bici a mano per 40 m", for these metres of a way of `distance`. `nil` when they are not worth a word.
+    func pushedText(_ metres: Int, of distance: Int) -> String? {
+        if metres < 10 { return nil }
+        // The backend measures the path a little otherwise.
+        return metres * 10 > distance * 9
+            ? String(localized: "con \(mode.ownShortName) a mano")
+            : String(localized: "con \(mode.ownShortName) a mano per \(Texts.distance(Double(metres)))")
+    }
 
     /// Not a short walk to a platform, nor one where nothing has to be done.
     var needsDirections: Bool { distance >= 100 && steps.contains { $0.action != .depart && $0.action != .arrive } }
 
     var directions: [WalkDirection] {
         var directions: [WalkDirection] = []
-        var (texts, distance) = ([String](), 0)
+        var (texts, distance, pushed) = ([String](), 0, 0)
         for (index, step) in steps.enumerated() {
             // The stop is in the row after the steps: that the walk ends there is no news.
             if step.action == .arrive, step.side == nil, texts.isEmpty { continue }
             texts.append(step.parts.joined(separator: " "))
             distance += step.distance
+            pushed += self.pushed(from: step.start, to: index + 1 < steps.count ? steps[index + 1].start : path.count - 1)
             // Too short to look at the phone again before the next one. More than three nobody remembers.
             if step.distance < 20, index < steps.count - 1, texts.count < 3 { continue }
             let text = texts.joined(separator: String(localized: ", poi "))
-            directions.append(WalkDirection(text: text.prefix(1).uppercased() + text.dropFirst(), distance: distance))
-            (texts, distance) = ([], 0)
+            directions.append(
+                WalkDirection(
+                    text: text.asSentence, distance: distance,
+                    pushed: pushedText(pushed, of: distance)))
+            (texts, distance, pushed) = ([], 0, 0)
         }
         return directions
     }

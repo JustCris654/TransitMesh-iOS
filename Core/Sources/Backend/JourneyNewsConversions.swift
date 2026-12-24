@@ -28,6 +28,8 @@ extension Journey {
             $0.readyAt = readyAt?.formatted(.iso8601) ?? ""
             $0.to = request.destination.wire
             if let place = request.destinationPlace { $0.toPlace = place.wire }
+            // The whole way has no rides to ask for.
+            if let use, let own = request.options.own { $0.ownVehicle = own.wire(for: [use]) }
             $0.alternatives = alternatives
             $0.avoidModes = request.options.avoidedWire
             $0.walkSpeedMps = request.options.pace.metresPerSecond

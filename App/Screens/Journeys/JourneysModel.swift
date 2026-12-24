@@ -102,9 +102,12 @@ final class JourneysModel {
     var query: Query {
         let usesPosition = route.origin == .ownPosition || route.destination == .ownPosition
         // What is changed in the open sheet is one search, when it closes.
-        let options = sheet == .options ? options : preferences.options
+        let options = sheet == .options ? options : wanted
         return Query(options: options, isPositionAllowed: !usesPosition || location.permission.isGranted, attempt: attempt)
     }
+
+    /// The options of the traveller, without what the server cannot do.
+    var wanted: JourneyOptions { feedNames.possible(preferences.options) }
 
     /// The traveller waits for an answer.
     var isSearching: Bool { query.isPositionAllowed && query != settled && query != failed }
@@ -116,6 +119,10 @@ final class JourneysModel {
     }
 
     func search() async -> Duration? {
+        // The rows of its options, and the names of who has no timetable, must not push away what is there already.
+        let coverage = Task { await feedNames.load() }
+        // Whether the server knows an own vehicle at all.
+        if preferences.options.own != nil { await coverage.value }
         let query = query
         if query.options != options {
             options = query.options
@@ -147,8 +154,6 @@ final class JourneysModel {
             if request.time.hasPassed(at: .now) { request.time = time }
             // Nobody goes on reading what has left.
             if isTooLate { added = [] }
-            // On another day somebody can have no timetable. Named after the list has come, they would push it away.
-            if time != .now { Task { await feedNames.load() } }
             let plan = try await list(for: request)
             try check(query)
             (problem, settled) = (nil, query)
@@ -246,7 +251,7 @@ final class JourneysModel {
 
     // MARK: The list
 
-    /// Too late to start. Who only walks, or takes a shared vehicle, leaves when they want.
+    /// Too late to start. Who only walks, or takes a shared or an own vehicle, leaves when they want.
     func hasLeft(_ journey: Journey) -> Bool {
         // A minute more, as for a departure: some people run.
         journey.isTimed && journey.departure.instant <= now.addingTimeInterval(-60)
@@ -389,6 +394,11 @@ nonisolated extension Journey {
             case .walk: MapPath(id: index, points: points, style: .walk)
             case .ride(let ride): MapPath(id: index, points: points, style: .ride(ride.line.color), stops: ends)
             case .shared: MapPath(id: index, points: points, style: .ride(nil), stops: ends)
+            case .own:
+                MapPath(
+                    id: index, points: points, style: .own,
+                    // Where none is known the sign would promise one.
+                    parking: [leg.from, leg.to].first { $0.isVehiclePlace && !$0.isWithoutParking }?.coordinate)
             }
         }
     }

@@ -29,24 +29,27 @@ private struct LineRow: View {
         case .start:
             TerminusRow(
                 end: model.open.route.origin, time: legs[0].departure.best, isStart: true, now: model.now,
-                isFree: legs.allSatisfy { $0.ride == nil })
+                isFree: legs.allSatisfy { $0.ride == nil }, line: legs[0].isOnOwnVehicle ? .own : .walk)
         case .end:
             let last = legs[legs.count - 1]
             TerminusRow(
                 end: model.open.route.destination, time: last.arrival.best, isStart: false, now: model.now,
-                isCanceled: journey.obstacle != nil, line: last.mode != .walk && last.endsAtDestination ? .shared : .walk)
+                isCanceled: journey.obstacle != nil,
+                line: last.isOnOwnVehicle ? .own : last.mode != .walk && last.endsAtDestination ? .shared : .walk)
         case .change(let ride):
             if let change = journey.change(before: ride) {
                 ChangeText(change: change, journey: journey, now: model.now)
                     .padding(.vertical, Rail.padding).on(Rail(below: .walk))
             }
-        case .direction(_, _, let direction): DirectionRow(direction: direction)
+        case .direction(let index, _, let direction):
+            DirectionRow(direction: direction, line: legs[index].isOnOwnVehicle ? .own : .walk)
         case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
-            .noOther(let index), .allOperators(let index):
+            .noOther(let index), .allOperators(let index), .parking(let index):
             switch legs[index].kind {
             case .walk: WalkRow(index: index, journey: journey, model: model)
             case .ride(let ride): RideRow(row: row, index: index, ride: ride, journey: journey, model: model)
             case .shared(let rental): SharedRow(row: row, index: index, rental: rental, journey: journey, model: model)
+            case .own(let ride): OwnVehicleRow(row: row, index: index, ride: ride, journey: journey, model: model)
             }
         case .summary, .warning, .doubt, .alerts: EmptyView()
         }
@@ -84,7 +87,7 @@ private struct TerminusRow: View {
 }
 
 /// The name of a stop and its time.
-private struct StopText: View {
+struct StopText: View {
     let name: String
     /// Only when what comes before it is of another one.
     var day: String?
@@ -112,7 +115,7 @@ private struct StopText: View {
 }
 
 /// Shows a leg on the map, and at the second tap the whole journey again.
-private struct LegButton<Content: View>: View {
+struct LegButton<Content: View>: View {
     let index: Int
     let journey: Journey
     let model: JourneyModel
@@ -138,7 +141,7 @@ private struct LegButton<Content: View>: View {
 }
 
 /// Next to the leg that the map shows, as in the list of the journeys.
-private struct OnMapMark: View {
+struct OnMapMark: View {
     let isShown: Bool
 
     @Environment(\.isOnGlass) private var isMapInSight
@@ -149,7 +152,7 @@ private struct OnMapMark: View {
 }
 
 /// Opens what a leg has more, under it.
-private struct DetailButton: View {
+struct DetailButton: View {
     let title: String
     /// Tells it apart from those of the other legs, and starts as `title` does, for Voice Control.
     let spoken: String
@@ -424,16 +427,20 @@ private struct WalkRow: View {
 
 private struct DirectionRow: View {
     let direction: WalkDirection
+    let line: Rail.Stroke
 
     var body: some View {
         PairLayout(alignment: .firstTextBaseline) {
-            Text(direction.text)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(direction.text)
+                if let pushed = direction.pushed { Text(pushed).font(.footnote) }
+            }
         } trailing: {
             Text(Texts.distance(Double(direction.distance))).font(.footnote).monospacedDigit()
         }
         .font(.subheadline)
         .padding(.vertical, 6)
-        .on(Rail(below: .walk))
+        .on(Rail(below: line))
         .accessibilityElement(children: .combine)
     }
 }
@@ -540,7 +547,7 @@ private struct SharedRow: View {
                 // In the street there is nothing but the vehicle.
                 StopText(name: leg.from.placeName ?? rental.kind, clock: leg.departure.best.clock)
                 FlowLayout {
-                    Image(systemName: rental.mode.sharedSymbol)
+                    Image(systemName: rental.mode.vehicleSymbol)
                     Text(verbatim: leg.from.placeName == nil ? rental.systemName : "\(rental.kind), \(rental.systemName)")
                     OnMapMark(isShown: model.legOnMap == index)
                 }

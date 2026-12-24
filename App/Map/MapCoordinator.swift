@@ -401,6 +401,7 @@ extension MapCoordinator: MKMapViewDelegate {
     }
 
     func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        if let parking = MapPaths.view(for: annotation) { return parking }
         if annotation is MKPointAnnotation { return pin.view(for: annotation) }
         if annotation is MKUserLocation {
             let view = MKUserLocationView(annotation: annotation, reuseIdentifier: nil)

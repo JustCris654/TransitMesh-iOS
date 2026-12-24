@@ -62,6 +62,7 @@ extension Journey {
     ///
     /// Who has not left yet starts where the journey does, because the way to the first stop has to change too. Who has is
     /// at one stop, also of a place that they chose as the origin: to its other stops they have to walk, so it is a point.
+    /// Their own vehicle is not there with them.
     public func search(
         fromRideAt index: Int, toCatch alternative: Ride.Alternative?, of request: JourneyRequest, at now: Date
     ) -> JourneyRequest {
@@ -71,6 +72,7 @@ extension Journey {
         if index != rides.first || hasLeft(at: now) {
             let ready = readyAt(index).instant
             (search.origin, search.originPlace) = (legs[index].from.coordinate, nil)
+            search.options.own = vehicle(atRide: index, of: request)
             search.time = .departure(max(now, ready, catching ?? ready))
         } else if let catching {
             search.time = .departure(max(now, catching))

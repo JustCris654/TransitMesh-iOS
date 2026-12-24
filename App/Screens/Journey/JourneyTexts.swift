@@ -67,6 +67,12 @@ nonisolated extension Journey {
                     lines.append([walk, self.start(ofWalk: index)].compactMap(\.self).joined(separator: " "))
                 }
                 continue
+            case .own(let ride):
+                if let place = leg.from.isVehiclePlace ? leg.from.placeName : nil { add(leg.departure.best, place) }
+                let way = String(localized: "\(Texts.duration(.seconds(leg.minutes * 60))) con \(ride.mode.nameInText)")
+                lines.append(ride.mode == .car ? String(localized: "\(way), senza traffico") : way)
+                if let place = leg.to.isVehiclePlace ? leg.to.placeName : nil { add(leg.arrival.best, place) }
+                continue
             case .ride(let ride): vehicle = ride.name
             case .shared(let rental): vehicle = "\(rental.mode.sharedName), \(rental.systemName)"
             }
@@ -89,13 +95,44 @@ nonisolated extension Journey {
 }
 
 nonisolated extension Leg {
+    var isOnOwnVehicle: Bool { if case .own = kind { true } else { false } }
+
     /// Of the journey: a shared vehicle can be left there. Its name is the one of the route, the backend has none.
     var endsAtDestination: Bool { to.kind == .requested }
 }
 
 nonisolated extension LegEnd {
-    /// `nil` in the street, where a shared vehicle is taken or left: only the vehicle is there.
-    var placeName: String? { kind == .street ? nil : name }
+    /// `nil` in the street, where a shared vehicle is taken or left: only the vehicle is there. And where an own one is left
+    /// without a parking place.
+    var placeName: String? {
+        switch kind {
+        case .street: nil
+        case .parking(let parking): name.isEmpty ? isWithoutParking ? nil : parking.kindText : name
+        case .requested, .stop, .station: name
+        }
+    }
+
+    /// Of an own vehicle at a stop where no parking place is known.
+    var isWithoutParking: Bool { if case .parking(let parking) = kind { parking.kind == .noneKnown } else { false } }
+
+    /// Where the own vehicle stands, or is left.
+    var isVehiclePlace: Bool {
+        switch kind {
+        case .street, .parking: true
+        case .requested, .stop, .station: false
+        }
+    }
+}
+
+nonisolated extension Mode {
+    /// Of the traveller who writes: "la mia bici".
+    fileprivate var nameInText: String {
+        switch self {
+        case .bicycle: String(localized: "la mia bici")
+        case .scooter: String(localized: "il mio monopattino")
+        default: String(localized: "la mia auto")
+        }
+    }
 }
 
 nonisolated extension Route.End {

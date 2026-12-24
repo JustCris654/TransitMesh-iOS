@@ -44,7 +44,7 @@ extension Journey {
         public var reason: Reason
     }
 
-    /// One less than the rides by public transport. A shared vehicle is not a change. For what to take when one is missed
+    /// One less than the rides by public transport. A shared or an own vehicle is not a change. For what to take when one is missed
     /// see `next(insteadOfRideAt:at:)`.
     public var changes: [Change] {
         zip(rides, rides.dropFirst()).map { before, ride in

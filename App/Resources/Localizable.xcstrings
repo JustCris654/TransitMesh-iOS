@@ -4,6 +4,16 @@
     "%@ a piedi" : {},
     "%@ cancellata" : {},
     "%@ cancellate" : {},
+    "%@ con %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ con %2$@"
+          }
+        }
+      }
+    },
     "%@ delle %@" : {
       "localizations" : {
         "it" : {
@@ -50,6 +60,7 @@
     "%@, cancellata" : {},
     "%@, da impostare" : {},
     "%@, fermata preferita" : {},
+    "%@, senza traffico" : {},
     "%@. Ci sono fino a %@." : {
       "localizations" : {
         "it" : {
@@ -254,6 +265,28 @@
       }
     },
     "%lld operatori" : {},
+    "%lld posti in tutto" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posto in tutto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posti in tutto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld posti liberi" : {
       "localizations" : {
         "it" : {
@@ -338,6 +371,7 @@
     "Aperto" : {},
     "Approssimativa, entro %@" : {},
     "Apri in %@" : {},
+    "Apri in Mappe" : {},
     "Apri la fermata" : {},
     "Arriva %@ entro le %@" : {
       "localizations" : {
@@ -366,6 +400,7 @@
     "Bici" : {},
     "Bici condivisa" : {},
     "Bici elettrica condivisa" : {},
+    "Bicicletta" : {},
     "Bus" : {},
     "Cambi" : {},
     "Cambia il viaggio" : {},
@@ -421,6 +456,7 @@
     "Dopo" : {},
     "Dopo questo, con lo stesso operatore: %@" : {},
     "Dove abiti?" : {},
+    "Dove hai lasciato %@" : {},
     "Dove lavori?" : {},
     "Dove vuoi andare?" : {},
     "Fermata" : {},
@@ -438,6 +474,8 @@
       }
     },
     "Fino a %lld" : {},
+    "Fino a un parcheggio, poi mezzi pubblici" : {},
+    "Fino alla fermata, poi parcheggio" : {},
     "Fonti dei dati" : {},
     "Forti ritardi" : {},
     "Funivia %@" : {},
@@ -455,13 +493,18 @@
     "Il mezzo è sulla mappa" : {},
     "Il server non risponde" : {},
     "Il server si sta avviando" : {},
+    "Il tuo mezzo" : {},
     "Il viaggio si interrompe a %@." : {},
     "Impossibile aggiornare" : {},
     "Imposta %@" : {},
     "Impostazioni" : {},
+    "In auto fino al parcheggio" : {},
+    "In bici fino alla fermata" : {},
+    "In monopattino fino alla fermata" : {},
     "In questa zona" : {},
     "In tempo reale" : {},
     "Indicazioni" : {},
+    "Indicazioni con %@" : {},
     "Indicazioni per %@" : {},
     "Indirizzi e luoghi" : {},
     "Indirizzo" : {},
@@ -474,6 +517,16 @@
     "La posizione serve a trovare le fermate intorno a te, solo mentre usi l'app." : {},
     "La prossima dello stesso operatore" : {},
     "La tua fermata" : {},
+    "Lascia %@: %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lascia %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Lascia il mezzo" : {},
     "Lascia il mezzo a %@" : {},
     "Lavoro" : {},
@@ -522,9 +575,11 @@
     "Mezzi" : {},
     "Mezzi condivisi" : {},
     "Mezzi in tempo reale" : {},
+    "Mezzo" : {},
     "Modifica" : {},
     "Modifica i luoghi salvati" : {},
     "Monopattini" : {},
+    "Monopattino" : {},
     "Monopattino condiviso" : {},
     "Mostra %lld risultati" : {
       "localizations" : {
@@ -561,6 +616,7 @@
     "Nessun altro viaggio nelle 12 ore prima" : {},
     "Nessun indirizzo con questo nome" : {},
     "Nessun mezzo disponibile" : {},
+    "Nessun parcheggio bici noto" : {},
     "Nessun posto libero" : {},
     "Nessun risultato" : {},
     "Nessun viaggio trovato" : {},
@@ -614,6 +670,10 @@
     "Ordine e linee" : {},
     "Ormai è tardi per questa corsa" : {},
     "Ormai è tardi per queste corse" : {},
+    "Parcheggio" : {},
+    "Parcheggio bici" : {},
+    "Parcheggio di interscambio" : {},
+    "Parcheggio pubblico vicino alla stazione" : {},
     "Partenza" : {},
     "Partenza e arrivo sono quasi lo stesso punto" : {},
     "Partenza incerta" : {},
@@ -639,6 +699,7 @@
     "Per ora c'è solo l'Italia." : {},
     "Per orario" : {},
     "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare." : {},
+    "Per tutto il tragitto" : {},
     "Per vedere dove sei, consenti la posizione a TransitMesh nelle Impostazioni." : {},
     "Percorso deviato" : {},
     "Posizione approssimativa" : {},
@@ -661,6 +722,16 @@
     "Qui non ci sono %@" : {},
     "Recenti" : {},
     "Rimuovi" : {},
+    "Riprendi %@: %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Riprendi %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Riprova" : {},
     "Riprovo da solo quando torna la rete." : {},
     "Salute" : {},
@@ -738,6 +809,7 @@
     "a %@" : {},
     "a destra" : {},
     "a mezzanotte" : {},
+    "a pagamento" : {},
     "a piedi fino a %@" : {},
     "a sinistra" : {},
     "adesso" : {},
@@ -776,9 +848,25 @@
     "bus" : {},
     "cancellata la corsa %@" : {},
     "cancellate le corse %@" : {},
+    "cerca dove legarla" : {},
+    "cerca dove legarlo" : {},
+    "chiuso" : {},
     "con %@" : {},
+    "con %@ a mano" : {},
+    "con %@ a mano per %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "con %1$@ a mano per %2$@"
+          }
+        }
+      }
+    },
     "con i mezzi condivisi" : {},
     "con i mezzi in tempo reale" : {},
+    "coperto" : {},
+    "custodito" : {},
     "da %@" : {},
     "da orario" : {},
     "da scegliere" : {},
@@ -786,10 +874,15 @@
     "domani" : {},
     "e prosegui" : {},
     "era %@" : {},
+    "festivi" : {},
     "gira" : {},
     "gira quasi indietro a destra" : {},
     "gira quasi indietro a sinistra" : {},
     "già passata" : {},
+    "gratuito" : {},
+    "il mio monopattino" : {},
+    "il monopattino" : {},
+    "il tuo monopattino" : {},
     "in %@" : {},
     "in anticipo di %lld minuti" : {
       "localizations" : {
@@ -838,8 +931,58 @@
       }
     },
     "in tempo reale" : {},
+    "inclusi %lld min per parcheggiare" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "incluso %lld min per parcheggiare"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "inclusi %lld min per parcheggiare"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inclusi %lld min per partire" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "incluso %lld min per partire"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "inclusi %lld min per partire"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "l'auto" : {},
+    "la bici" : {},
+    "la mia auto" : {},
+    "la mia bici" : {},
     "la mia posizione" : {},
     "la strada" : {},
+    "la tua auto" : {},
+    "la tua bici" : {},
     "la tua fermata" : {},
     "leggermente a destra" : {},
     "leggermente a sinistra" : {},
@@ -851,6 +994,8 @@
     "mezzi in tempo reale" : {},
     "nella piazza" : {},
     "nella via pedonale" : {},
+    "non coperto" : {},
+    "non custodito" : {},
     "non ferma qui" : {},
     "ora" : {},
     "parte da %@ %@" : {
@@ -876,11 +1021,13 @@
     "prendi le scale" : {},
     "prosegui" : {},
     "prosegui dritto" : {},
+    "sempre aperto" : {},
     "senza %@" : {},
     "senza cambi" : {},
     "stazione di mezzi condivisi" : {},
     "sul %@" : {},
     "sul sentiero" : {},
+    "tempo senza traffico" : {},
     "tra %lld minuti" : {
       "localizations" : {
         "it" : {

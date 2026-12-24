@@ -153,7 +153,7 @@ extension Coverage {
                     area: feed.hasBbox ? try? Area(feed.bbox) : nil, licence: feed.hasLicence ? Licence(feed.licence) : nil,
                     modes: kept(feed.modes, Mode.init))
             },
-            missingFeeds: wire.unavailableFeeds, attributions: wire.attributions)
+            missingFeeds: wire.unavailableFeeds, attributions: wire.attributions, ownVehicles: [Mode: Set<OwnVehicle.Use>](wire))
     }
 }
 

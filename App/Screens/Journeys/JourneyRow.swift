@@ -12,6 +12,7 @@ nonisolated struct JourneySummary: Hashable {
     enum Step: Hashable {
         case walk(minutes: Int)
         case shared(Mode, minutes: Int)
+        case own(Mode, minutes: Int)
         case ride(Line)
     }
 
@@ -81,7 +82,7 @@ nonisolated struct JourneySummary: Hashable {
         let walk = journey.minutesOnFoot
         // Not what has just been said: a shared vehicle by its name, and the minutes of who only walks.
         let details = [
-            vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 },
+            vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 }, journey.traffic,
             walk > 0 && !vehicles.isEmpty ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
         ]
         sentences = [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")]
@@ -110,6 +111,7 @@ nonisolated extension JourneySummary.Step {
             self = .walk(minutes: minutes)
         case .ride(let ride): self = .ride(ride.line)
         case .shared(let rental): self = .shared(rental.mode, minutes: minutes)
+        case .own(let ride): self = .own(ride.mode, minutes: minutes)
         }
     }
 
@@ -117,6 +119,7 @@ nonisolated extension JourneySummary.Step {
         switch self {
         case .walk: nil
         case .shared(let mode, let minutes): String(localized: "\(mode.sharedName) per \(Texts.spokenDuration(minutes: minutes))")
+        case .own(let mode, let minutes): String(localized: "\(mode.ownName) per \(Texts.spokenDuration(minutes: minutes))")
         case .ride(let line): line.spokenName
         }
     }
@@ -139,12 +142,23 @@ nonisolated extension Journey {
             isOnFoot
             ? Texts.distance(Double(legs.map(\.distance).reduce(0, +)))
             : String(localized: "\(Texts.duration(.seconds(walk * 60))) a piedi")
-        return [changeFact, walk > 0 ? onFoot : nil].compactMap(\.self)
+        // By name: the symbol of the row is that of a shared one too.
+        let own = ownRide.map { String(localized: "con \($0.mode.ownName)") }
+        let whole = use == .wholeWay ? legs.first(where: \.isOnOwnVehicle).map { Texts.distance(Double($0.distance)) } : nil
+        var facts = [changeFact, own, whole, traffic, walk > 0 ? onFoot : nil].compactMap(\.self)
+        if let first = facts.first { facts[0] = first.asSentence }
+        return facts
     }
 
-    /// How many changes, or that no vehicle leaves at a fixed time.
+    private var ownRide: OwnRide? { legs.lazy.compactMap { if case .own(let ride) = $0.kind { ride } else { nil } }.first }
+
+    /// What the time of a car does not count.
+    fileprivate var traffic: String? { ownRide?.mode == .car ? String(localized: "tempo senza traffico") : nil }
+
+    /// How many changes, or that no vehicle leaves at a fixed time. `nil` for the whole way on the own vehicle.
     fileprivate var changeFact: String? {
-        let vehicles = legs.filter { $0.mode != .walk }
+        if use == .wholeWay { return nil }
+        let vehicles = legs.filter { $0.mode != .walk && !$0.isOnOwnVehicle }
         let shared = vehicles.first { $0.ride == nil }?.mode
         if vehicles.isEmpty { return String(localized: "Tutto a piedi") }
         if !changes.isEmpty { return String(localized: "\(changes.count) cambi") }
@@ -371,7 +385,7 @@ private struct StepView: View {
                 LineBadge(line: line).hidden().background(.quaternary, in: .rect(cornerRadius: 6))
             }
         case .walk(let minutes): own(symbol: "figure.walk", minutes: minutes)
-        case .shared(let mode, let minutes): own(symbol: mode.sharedSymbol, minutes: minutes)
+        case .shared(let mode, let minutes), .own(let mode, let minutes): own(symbol: mode.vehicleSymbol, minutes: minutes)
         }
     }
 

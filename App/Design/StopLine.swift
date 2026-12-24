@@ -8,6 +8,8 @@ struct Rail: View {
     enum Stroke: Hashable {
         case vehicle(Color)
         case walk
+        /// On the own vehicle.
+        case own
     }
 
     struct Ring: Hashable {
@@ -53,7 +55,8 @@ struct Rail: View {
         switch stroke {
         case .vehicle(let color):
             Rectangle().fill(color).frame(width: 4).background { Self.edge.padding(.horizontal, -0.5) }
-        case .walk: Dots().fill(Color(.systemGray))
+        case .walk: Dots(length: 4, distance: 8).fill(Color(.systemGray))
+        case .own: Dots(length: 11, distance: 16).fill(Color(.systemGray))
         case nil: Color.clear
         }
     }
@@ -71,14 +74,21 @@ extension View {
     }
 }
 
-/// About 8 points apart, as many as fit: so the parts of two rows join without a jump.
+/// Dots, or dashes, at about this distance, as many as fit: so the parts of two rows join without a jump.
 private nonisolated struct Dots: Shape {
+    let length: CGFloat
+    let distance: CGFloat
+
     func path(in rect: CGRect) -> Path {
-        let count = max(1, (rect.height / 8).rounded())
+        let count = max(1, (rect.height / distance).rounded())
+        // The part of a row over its ring can be shorter than a dash.
+        let length = min(length, rect.height)
         return Path { path in
             for index in stride(from: 0.5, to: count, by: 1) {
-                path.addEllipse(
-                    in: CGRect(x: rect.midX - 2, y: rect.minY + index * rect.height / count - 2, width: 4, height: 4))
+                let middle = rect.minY + index * rect.height / count
+                path.addRoundedRect(
+                    in: CGRect(x: rect.midX - 2, y: middle - length / 2, width: 4, height: length),
+                    cornerSize: CGSize(width: 2, height: min(2, length / 2)))
             }
         }
     }

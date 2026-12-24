@@ -4,11 +4,12 @@ import SwiftUI
 /// The options of every search, over the journeys. They count when it closes: any number of changes is one search.
 struct OptionsSheet: View {
     let preferences: Preferences
+    let feedNames: FeedNames
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            PanelList { OptionsForm(preferences: preferences) }
+            PanelList { OptionsForm(preferences: preferences, feedNames: feedNames) }
                 .navigationTitle("Opzioni")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -23,8 +24,12 @@ struct OptionsSheet: View {
 /// Sections of a list: the same ones over the journeys and in the page of the settings.
 struct OptionsForm: View {
     @Bindable var preferences: Preferences
+    let feedNames: FeedNames
 
     var body: some View {
+        if let vehicles = feedNames.ownVehicles, !vehicles.isEmpty {
+            OwnVehicleSection(preferences: preferences, vehicles: vehicles)
+        }
         Section("Mezzi") {
             ForEach(Mode.transit, id: \.self) { mode in
                 Toggle(isOn: $preferences.options.uses(mode)) { Label(mode.transitName, systemImage: mode.transitSymbol) }
@@ -50,16 +55,87 @@ struct OptionsForm: View {
         .tint(.quiet)
         Section("Mezzi condivisi") {
             ForEach(Mode.shared, id: \.self) { mode in
-                Toggle(isOn: $preferences.options.shares(mode)) { Label(mode.sharedNames, systemImage: mode.sharedSymbol) }
+                Toggle(isOn: $preferences.options.shares(mode)) { Label(mode.sharedNames, systemImage: mode.vehicleSymbol) }
             }
         }
-        if !preferences.options.changes.isEmpty {
+        if !feedNames.possible(preferences.options).changes.isEmpty {
             Section { Button("Torna alle opzioni normali") { preferences.options = JourneyOptions() } }
         }
     }
 }
 
+/// What the traveller has with them, and what the journeys may do with it: only what the server can.
+private struct OwnVehicleSection: View {
+    @Bindable var preferences: Preferences
+    let vehicles: [Mode: Set<OwnVehicle.Use>]
+
+    var body: some View {
+        Section("Il tuo mezzo") {
+            Picker("Mezzo", selection: $preferences.options.vehicle(of: vehicles)) {
+                Text("Nessuno").tag(Mode?.none)
+                ForEach(Mode.own.filter { vehicles[$0] != nil }, id: \.self) { Text($0.ownKind).tag(Mode?.some($0)) }
+            }
+            .tint(.quiet)
+            if let own = preferences.options.own, let uses = vehicles[own.mode] {
+                ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
+                    Toggle(use.name(with: own.mode), isOn: $preferences.options.has(use, of: uses))
+                }
+                if own.uses.contains(.park) {
+                    Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
+                        ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
+                    }
+                    .tint(.quiet)
+                }
+            }
+        }
+    }
+}
+
+nonisolated extension OwnVehicle {
+    /// Seconds: from the least to the most that the backend takes.
+    fileprivate static let rides = [300, 600, 900, 1200, 1800, 2700, 3600]
+}
+
+nonisolated extension OwnVehicle.Use {
+    fileprivate func name(with mode: Mode) -> String {
+        switch self {
+        case .wholeWay: String(localized: "Per tutto il tragitto")
+        case .park:
+            mode == .car
+                ? String(localized: "Fino a un parcheggio, poi mezzi pubblici")
+                : String(localized: "Fino alla fermata, poi parcheggio")
+        }
+    }
+}
+
 extension Binding<JourneyOptions> {
+    /// A new one with all that the server can do with it.
+    fileprivate func vehicle(of vehicles: [Mode: Set<OwnVehicle.Use>]) -> Binding<Mode?> {
+        Binding<Mode?> {
+            wrappedValue.own?.mode
+        } set: { mode in
+            wrappedValue.own = mode.map { OwnVehicle(mode: $0, uses: vehicles[$0] ?? []) }
+        }
+    }
+
+    /// Without the last use there is no vehicle.
+    fileprivate func has(_ use: OwnVehicle.Use, of uses: Set<OwnVehicle.Use>) -> Binding<Bool> {
+        Binding<Bool> {
+            wrappedValue.own?.uses.contains(use) == true
+        } set: { isOn in
+            if isOn { wrappedValue.own?.uses.insert(use) } else { wrappedValue.own?.uses.remove(use) }
+            if wrappedValue.own?.uses.isDisjoint(with: uses) == true { wrappedValue.own = nil }
+        }
+    }
+
+    fileprivate var maxRide: Binding<Int> {
+        Binding<Int> {
+            wrappedValue.own?.maxRide ?? 0
+        } set: {
+            wrappedValue.own?.maxRide = $0
+        }
+    }
+
     fileprivate func uses(_ mode: Mode) -> Binding<Bool> {
         Binding<Bool> {
             !wrappedValue.avoided.contains(mode)
@@ -84,7 +160,8 @@ nonisolated extension JourneyOptions {
     /// What is on, in words: "senza bus", "al massimo 1 cambio".
     var changes: [String] {
         let usual = JourneyOptions()
-        var changes = Mode.transit.filter(avoided.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
+        var changes = own.map { [String(localized: "con \($0.mode.ownName)")] } ?? []
+        changes += Mode.transit.filter(avoided.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
         changes += Mode.shared.filter(shared.contains).map { String(localized: "con \($0.sharedNames.lowercased())") }
         if let maxChanges {
             changes.append(
@@ -101,6 +178,14 @@ nonisolated extension JourneyOptions {
 }
 
 nonisolated extension Mode {
+    fileprivate var rideToStop: String {
+        switch self {
+        case .bicycle: String(localized: "In bici fino alla fermata")
+        case .scooter: String(localized: "In monopattino fino alla fermata")
+        default: String(localized: "In auto fino al parcheggio")
+        }
+    }
+
     var sharedName: String {
         switch self {
         case .bicycle: String(localized: "Bici condivisa")
@@ -110,7 +195,7 @@ nonisolated extension Mode {
         }
     }
 
-    var sharedSymbol: String {
+    var vehicleSymbol: String {
         switch self {
         case .bicycle: "bicycle"
         case .scooter: "scooter"

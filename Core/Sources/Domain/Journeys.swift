@@ -59,6 +59,7 @@ public struct JourneyOptions: Hashable, Codable, Sendable {
     public var avoided: Set<Mode>
     /// Shared vehicles that the journey may use.
     public var shared: Set<Mode>
+    public var own: OwnVehicle?
     /// `nil`: no limit.
     public var maxChanges: Int?
     /// Metres to the first stop, and from the last one.
@@ -101,6 +102,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
         enum Vehicle: Hashable, Codable, Sendable {
             case run(RunID)
             case shared(Mode)
+            case own(Mode)
         }
 
         let vehicles: [Vehicle]
@@ -108,10 +110,13 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
 
     /// Never empty. Each one starts where the one before ends; a gap in time is waiting.
     public var legs: [Leg]
+    /// How it uses the own vehicle of its search. `nil`: it does not.
+    public var use: OwnVehicle.Use?
 
-    public init(legs: [Leg]) {
+    public init(legs: [Leg], use: OwnVehicle.Use? = nil) {
         precondition(!legs.isEmpty, "a journey has at least one leg")
         self.legs = legs
+        self.use = use
     }
 
     public var id: ID {
@@ -121,6 +126,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
                 case .walk: nil
                 case .ride(let ride): .run(ride.run)
                 case .shared(let rental): .shared(rental.mode)
+                case .own(let ride): .own(ride.mode)
                 }
             })
     }
@@ -135,7 +141,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     public var minutes: Int? { arrival.map { $0.minutes(from: departure) } }
 
     /// The journey for who leaves at `now`, when its departure has passed and no timetable binds it: on foot, or with a
-    /// shared vehicle. Else `nil`. By whole minutes, so that its duration stays the same as it is written.
+    /// shared or an own vehicle. Else `nil`. By whole minutes, so that its duration stays the same as it is written.
     public func moved(to now: Date) -> Journey? {
         let late = ServiceTime(instant: now, offset: 0).minutes(from: departure)
         guard rides.isEmpty, late > 0 else { return nil }
@@ -173,6 +179,7 @@ public struct Leg: Hashable, Codable, Sendable {
         case walk([WalkStep])
         case ride(Ride)
         case shared(Rental)
+        case own(OwnRide)
     }
 
     public var kind: Kind
@@ -205,7 +212,7 @@ public struct Leg: Hashable, Codable, Sendable {
     /// From a stop to itself, 0 metres in 0 seconds: nothing to show.
     public var isNoWalk: Bool { mode == .walk && distance == 0 && duration == 0 }
 
-    /// `nil` on foot and on a shared vehicle.
+    /// `nil` on foot, and on a shared or an own vehicle.
     public var ride: Ride? { if case .ride(let ride) = kind { ride } else { nil } }
 
     public var mode: Mode {
@@ -213,6 +220,7 @@ public struct Leg: Hashable, Codable, Sendable {
         case .walk: .walk
         case .ride(let ride): ride.line.mode
         case .shared(let rental): rental.mode
+        case .own(let ride): ride.mode
         }
     }
 }
@@ -271,8 +279,9 @@ public struct LegEnd: Hashable, Codable, Sendable {
         case requested
         case stop(StopID)
         case station(SharingStation.ID)
-        /// A shared vehicle in the street.
+        /// A shared vehicle in the street. Or an own one, where the server knows no parking place.
         case street
+        case parking(Parking)
     }
 
     public struct Platform: Hashable, Codable, Sendable {
@@ -289,7 +298,7 @@ public struct LegEnd: Hashable, Codable, Sendable {
     }
 
     public var kind: Kind
-    /// Empty in the street.
+    /// Empty in the street, and for a parking place without a name.
     public var name: String
     public var coordinate: Coordinate
     /// Where the vehicle stops instead of at the platform of the timetable. Where it is on the map is not known.

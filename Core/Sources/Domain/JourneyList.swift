@@ -29,10 +29,11 @@ extension JourneyPlan {
         let possible = journeys.filter { $0.obstacle == nil }
         // Less than five minutes are not worth a choice, nor five in a journey of hours.
         give(.fastest, among: possible, by: { $0.minutes ?? 0 }, noticed: { max(5, $0 / 20) })
-        // That a journey on foot has no changes and most walking is no news.
+        // That a journey on foot has no changes and most walking is no news, nor that one by bicycle has no walking.
         give(.fewestChanges, among: possible.filter { !$0.rides.isEmpty }, by: { $0.rides.count }, noticed: { _ in 1 })
         give(
-            .leastWalking, among: possible.filter { !$0.id.vehicles.isEmpty }, by: { Int(($0.walking / 60).rounded()) },
+            .leastWalking, among: possible.filter { !$0.id.vehicles.isEmpty && $0.use != .wholeWay },
+            by: { Int(($0.walking / 60).rounded()) },
             noticed: { _ in 5 })
         return labels
     }
@@ -76,7 +77,7 @@ extension JourneyPlan {
     /// It looks over twelve hours, the most that the backend allows, so that after the last bus of the evening come those
     /// of the morning. Where many leave it costs no more: the answer is full with the next ones.
     public func request(for side: Side, of request: JourneyRequest) -> JourneyRequest? {
-        // A walk or a shared vehicle leaves at any time: it says nothing about where the list ends.
+        // A walk, a shared or an own vehicle leaves at any time: it says nothing about where the list ends.
         let timed = journeys.filter { !$0.rides.isEmpty }
         let ends = timed.isEmpty ? journeys : timed
         var next = request
@@ -138,7 +139,7 @@ extension Journey {
             let waiting = index == 0 ? 0 : leg.departure.best.instant.timeIntervalSince(legs[index - 1].arrival.best.instant)
             felt += waiting * 1.8 + leg.duration * (leg.mode == .walk ? 1.7 : 1)
             guard leg.mode != .walk else { continue }
-            // To take or leave a shared vehicle is a bother too.
+            // To take or leave a shared or an own vehicle is a bother too.
             if let last { felt += (last.isTrain && leg.isTrain ? 13 : 5) * 60 }
             last = leg
         }

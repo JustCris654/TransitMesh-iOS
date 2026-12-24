@@ -97,6 +97,8 @@ nonisolated struct MapPath: Hashable, Identifiable {
     nonisolated enum Style: Hashable {
         case ride(LineColor?)
         case walk
+        /// On the own vehicle.
+        case own
     }
 
     var id: Int
@@ -104,4 +106,6 @@ nonisolated struct MapPath: Hashable, Identifiable {
     var style: Style
     /// Drawn as small rings on the line.
     var stops: [Coordinate] = []
+    /// Where the own vehicle is left, or was.
+    var parking: Coordinate?
 }

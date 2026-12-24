@@ -1,11 +1,13 @@
 import Domain
 import MapKit
 
-/// Draws the lines of a trip or of a journey: under all of them their edges, then the colours, then the stops.
+/// Draws the lines of a trip or of a journey: under all of them their edges, then the colours, then the stops. And the place
+/// where the own vehicle is left.
 final class MapPaths {
     private let map: MKMapView
     private(set) var shown: [MapPath] = []
     private var overlays: [MKOverlay] = []
+    private var parkings: [ParkingAnnotation] = []
 
     init(map: MKMapView) {
         self.map = map
@@ -15,6 +17,9 @@ final class MapPaths {
         guard paths != shown else { return }
         shown = paths
         redraw()
+        map.removeAnnotations(parkings)
+        parkings = paths.compactMap(\.parking).map { ParkingAnnotation(coordinate: $0.location) }
+        map.addAnnotations(parkings)
     }
 
     func redraw() {
@@ -23,8 +28,8 @@ final class MapPaths {
         let looks = shown.map { PathLook($0.style, isDark: isDark) }
         let drawn = zip(shown, looks).filter { $0.0.points.count > 1 }
         let lines =
-            drawn.map { PathLine($0, color: $1.edge, width: $0.style == .walk ? 8 : 9) }
-            + drawn.map { PathLine($0, color: $1.color, width: $0.style == .walk ? 5 : 6) }
+            drawn.map { PathLine($0, color: $1.edge, width: $0.style.isRide ? 9 : 8) }
+            + drawn.map { PathLine($0, color: $1.color, width: $0.style.isRide ? 6 : 5) }
         let stops = zip(shown, looks).filter { !$0.0.stops.isEmpty }.map { PathStops($0, look: $1) }
         map.addOverlays(lines, level: .aboveRoads)
         map.addOverlays(stops, level: .aboveLabels)
@@ -42,9 +47,29 @@ final class MapPaths {
         renderer.lineWidth = line.width
         renderer.lineCap = .round
         renderer.lineJoin = .round
-        if line.isDotted { renderer.lineDashPattern = [0.1, 9] }
+        renderer.lineDashPattern = line.dashes
         return renderer
     }
+
+    /// `nil` for what is not the place of a vehicle.
+    static func view(for annotation: MKAnnotation) -> MKAnnotationView? {
+        guard annotation is ParkingAnnotation else { return nil }
+        let view = MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: nil)
+        view.glyphImage = UIImage(systemName: "parkingsign")
+        view.markerTintColor = .systemGray
+        view.displayPriority = .required
+        // The list says all of it, and there is nothing to open.
+        view.isAccessibilityElement = false
+        view.isEnabled = false
+        return view
+    }
+}
+
+private nonisolated final class ParkingAnnotation: MKPointAnnotation {}
+
+nonisolated extension MapPath.Style {
+    /// Of a vehicle that is not of the traveller: a whole line, thicker than the ways between.
+    fileprivate var isRide: Bool { if case .ride = self { true } else { false } }
 }
 
 /// The colour of a path, and that of its edge: for a line darker on the light map and lighter on the dark one,
@@ -75,13 +100,19 @@ private struct PathLook {
 private nonisolated final class PathLine: MKPolyline {
     private(set) var color = UIColor.clear
     private(set) var width = 0.0
-    private(set) var isDotted = false
+    /// The dots of a walk, the dashes of the own vehicle. The round ends make them longer by the width of the line.
+    private(set) var dashes: [NSNumber]?
 
     convenience init(_ path: MapPath, color: UIColor, width: Double) {
         self.init(coordinates: path.points.map(\.location), count: path.points.count)
         self.color = color
         self.width = width
-        isDotted = path.style == .walk
+        dashes =
+            switch path.style {
+            case .walk: [0.1, 9]
+            case .own: [9, 12]
+            case .ride: nil
+            }
     }
 }
 
