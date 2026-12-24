@@ -144,6 +144,7 @@ final class HomeModel {
         guard let subject else { return nil }
         askedAt = .now
         let isOfFavorites = if case .favorites = subject { true } else { false }
+        var found: HomePlaces?
         do {
             if isOfFavorites {
                 let isOther = subject != places?.subject
@@ -158,6 +159,7 @@ final class HomeModel {
             let new = try await find(subject)
             try Task.checkCancellation()
             begin(new)
+            found = new
             if !new.items.isEmpty {
                 let question = PlaceModel.Query(perLine: 3)
                 let stops = new.items.flatMap { $0.place.stops.map(\.id) }
@@ -179,6 +181,15 @@ final class HomeModel {
             return nil
         } catch {
             failure = error as? BackendError ?? .broken("\(error)")
+            if var found {
+                // The traveller can have walked, and the phone still knows which stops are near.
+                let answered = Set((places?.items ?? []).filter(\.isAnswered).map(\.place.id))
+                for index in found.items.indices where !answered.contains(found.items[index].place.id) {
+                    found.items[index].isAnswered = false
+                }
+                places = found
+                await show()
+            }
         }
         return Refresh.pause(after: failure)
     }
@@ -186,7 +197,9 @@ final class HomeModel {
     /// Another list than before, or one far from it: the names of its places come at once, the departures in a moment.
     private func begin(_ new: HomePlaces) {
         let old = Set((places?.items ?? []).map(\.place.id))
-        guard new.subject != places?.subject || !new.items.isEmpty && !new.items.contains(where: { old.contains($0.place.id) })
+        guard
+            known == nil || new.subject != places?.subject
+                || !new.items.isEmpty && !new.items.contains(where: { old.contains($0.place.id) })
         else { return }
         known = nil
         lastContent += 1
@@ -235,11 +248,7 @@ final class HomeModel {
             return found
         }
         found.hasMore = nearest.count > count
-        // An area has its places from its middle: their distances from the traveller would look out of order.
-        let point = subject == .around && location.permission == .precise ? found.center : nil
-        found.items = nearest.prefix(count).map { place in
-            HomePlaces.Item(place: place, distance: point.map(place.coordinate.distance))
-        }
+        found.items = nearest.prefix(count).map { HomePlaces.Item(place: $0) }
         return found
     }
 }

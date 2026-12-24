@@ -172,8 +172,9 @@ private struct PlaceTitle: View {
     @Environment(LocationService.self) private var location
 
     var body: some View {
-        // Not while the traveller can be somewhere else.
-        let distance = location.isPositionOld ? nil : group.item.distance
+        // From where the traveller is now, also when the list is of before. An area has its places from its middle: there
+        // the distances would look out of order.
+        let distance = model.places?.subject == .around ? location.distance(to: group.item.place.coordinate) : nil
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.item.place.name).font(.headline)

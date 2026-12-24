@@ -12,8 +12,8 @@ nonisolated struct HomePlaces: Hashable, Codable {
 
     struct Item: Hashable, Codable {
         var place: Place
-        /// Metres from the traveller when it was found, `nil` when it is not known exactly or is not the order of the list.
-        var distance: Double?
+        /// `false`: it came into the list while the server did not answer, and nobody knows what leaves there.
+        var isAnswered = true
         /// The timetables do not have the stop now.
         var isGone = false
     }
@@ -99,7 +99,9 @@ nonisolated struct HomeContent: Hashable {
         // Old rows that have all left say nothing any more: it is as before the first answer.
         receivedAt = isRecent || hasDepartures ? known.receivedAt : nil
         // The nearest place says that it has no departures: the traveller sees it. The others would only take room.
-        if isByDistance, hasDepartures { groups = groups.prefix(1) + groups.dropFirst().filter { !$0.rows.isEmpty } }
+        if isByDistance, hasDepartures {
+            groups = groups.prefix(1) + groups.dropFirst().filter { !$0.rows.isEmpty || !$0.item.isAnswered }
+        }
     }
 
     /// Those that leave first, in the order that they had.
