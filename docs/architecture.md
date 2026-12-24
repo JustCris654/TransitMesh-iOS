@@ -50,12 +50,13 @@ The backend sends absolute times with the offset of the feed. `Domain` keeps bot
 
 ### Vehicles that have left
 
-What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, so the app takes the times as they come: a departure before now is one of a vehicle that is gone. It keeps a time of its own only where an answer knows less than the phone:
+What an open journey says depends on when a vehicle left a stop. Feeds drop the prediction of a stop that was passed, but the backend keeps the last one, so the app takes the times as they come: a departure before now is one of a vehicle that is gone. That is not enough in three cases:
 
-- for two minutes after a feed has dropped a run, and always when that had to leave already. In Rome a run is gone from the data when it ends, once half an hour before its timetable;
-- for a stop that was passed and has only the timetable again. The backend loses the predictions of two of three stops behind the buses of ACTV (December 2026). When it does not, this can go.
+- **A run that its feed has dropped** keeps its last times for two minutes, and always when it had to leave already. In Rome a run is gone from the data when it ends, once half an hour before its timetable.
+- **A stop that was passed** keeps the last prediction that the app has seen. The backend loses most of them behind the buses of ACTV, and gives the timetable or an earlier time again (December 2026, its correction is on the way): a change that was lost became safe. When it does not, this has no effect and can go.
+- **A vehicle that still waits.** Sources predict a stop for a moment ago, or not any more, while the bus stands at its terminal. While its position is before the stop it is not gone, the ride does not end, and the time there is at least that of the position.
 
-Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: of 227 stops that 20 vehicles passed in a night in Rome and Venice, 217 were passed less than that before or after the time that the app knows, by the positions of the vehicles. A third of the time that a prediction looked ahead comes on top, when no answer has confirmed it since: 19 of 20 were better than that.
+Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: of 227 stops that 20 vehicles passed in a night in Rome and Venice, 217 were passed less than that before or after the time that the app knows, by the positions of the vehicles. A third of the time that a prediction looked ahead comes on top, when no answer has confirmed it since: 19 of 20 were better than that. A stop that nobody has ever predicted, of a run that is live, is always in doubt.
 
 ## Backend client
 
