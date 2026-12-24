@@ -54,6 +54,8 @@ struct DepartureRow: View {
         .multilineTextAlignment(.leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(departure.spoken)
+        // Voice Control knows a row by what is written on it, and the sentence changes with each minute.
+        .accessibilityInputLabels([departure.line.name, "\(departure.line.name) \(departure.direction)"])
     }
 
     @ViewBuilder private var trainNumber: some View {

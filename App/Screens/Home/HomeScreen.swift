@@ -163,6 +163,7 @@ private struct PlaceSection: View {
             }
             if group.hasMore {
                 NavigationLink("Tutte le partenze", value: Page.place(group.item.place))
+                    .accessibilityLabel("Tutte le partenze di \(group.item.place.name)")
             }
         }
     }

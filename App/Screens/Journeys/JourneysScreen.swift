@@ -283,6 +283,7 @@ private struct EndLink: View {
         .buttonStyle(.plain)
         .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityLabel(role)
+        .accessibilityInputLabels([end.map { Text($0.title) } ?? Text(missing), Text(role)])
         .accessibilityValue([end?.title ?? String(localized: "da scegliere"), detail].compactMap(\.self).joined(separator: ", "))
     }
 

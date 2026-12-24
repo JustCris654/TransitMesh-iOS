@@ -151,6 +151,8 @@ private struct OnMapMark: View {
 /// Opens what a leg has more, under it.
 private struct DetailButton: View {
     let title: String
+    /// Tells it apart from those of the other legs, and starts as `title` does, for Voice Control.
+    let spoken: String
     let detail: JourneyModel.Detail
     let model: JourneyModel
 
@@ -168,7 +170,7 @@ private struct DetailButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(title)
+        .accessibilityLabel(spoken)
         .accessibilityValue(isOpen ? "Aperto" : "Chiuso")
     }
 }
@@ -243,10 +245,15 @@ private struct RideRow: View {
                     .accessibilityLabel("\(spokenDuration), senza fermate")
             } else {
                 DetailButton(
-                    title: String(localized: "\(ride.passes.count) fermate, \(duration)"), detail: .stops(index), model: model)
+                    title: String(localized: "\(ride.passes.count) fermate, \(duration)"),
+                    spoken: String(localized: "\(ride.passes.count) fermate, \(spokenDuration)"), detail: .stops(index),
+                    model: model)
             }
             if !journey.isBehind(index, at: model.now) {
-                DetailButton(title: String(localized: "Altre partenze"), detail: .departures(index), model: model)
+                DetailButton(
+                    title: String(localized: "Altre partenze"),
+                    spoken: String(localized: "Altre partenze, \(ride.line.spokenName)"),
+                    detail: .departures(index), model: model)
             }
         }
     }
@@ -385,7 +392,11 @@ private struct WalkRow: View {
             }
         } trailing: {
             if leg.needsDirections {
-                DetailButton(title: String(localized: "Indicazioni"), detail: .directions(index), model: model)
+                let title = String(localized: "Indicazioni")
+                let end = leg.endsAtDestination ? model.open.route.destination?.nameInText : leg.to.placeName
+                DetailButton(
+                    title: title, spoken: end.map { String(localized: "Indicazioni per \($0)") } ?? title,
+                    detail: .directions(index), model: model)
             }
         }
         .on(Rail(below: .walk))
