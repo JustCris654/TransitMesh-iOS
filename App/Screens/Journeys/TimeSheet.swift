@@ -6,30 +6,64 @@ struct TimeSheet: View {
     let title: LocalizedStringKey
     @Binding var date: Date
     let choose: () -> Void
+    @State private var wheels = Wheels.Reference()
+    @State private var isConfirmed = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            // Within a year, so that a day needs no year.
-            DatePicker(title, selection: $date, in: .now ... .now.addingTimeInterval(360 * 86400))
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .environment(\.timeZone, .italy)
+            Wheels(date: $date, reference: wheels)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(role: .confirm) {
-                            choose()
-                            dismiss()
-                        }
+                        Button(role: .confirm) { isConfirmed = true }
                     }
+                }
+                .task(id: isConfirmed) {
+                    guard isConfirmed else { return }
+                    // The traveller has seen where the wheel goes, and not that it still turns.
+                    while wheels.picker?.isTurning == true, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+                    guard !Task.isCancelled else { return }
+                    date = wheels.picker?.date ?? date
+                    choose()
+                    dismiss()
                 }
         }
         .frame(minWidth: 320, minHeight: 280)
         .presentationDetents([.medium])
+    }
+}
+
+/// Those of UIKit: a `DatePicker` has the time of a wheel only when it rests, and does not tell that it still turns.
+private struct Wheels: UIViewRepresentable {
+    final class Reference { weak var picker: UIDatePicker? }
+
+    @Binding var date: Date
+    let reference: Reference
+
+    func makeUIView(context: Context) -> UIDatePicker {
+        let picker = UIDatePicker()
+        reference.picker = picker
+        picker.preferredDatePickerStyle = .wheels
+        picker.timeZone = .italy
+        // Within a year, so that a day needs no year.
+        picker.minimumDate = .now
+        picker.maximumDate = .now.addingTimeInterval(360 * 86400)
+        picker.date = date
+        picker.addAction(UIAction { date = ($0.sender as? UIDatePicker)?.date ?? date }, for: .valueChanged)
+        return picker
+    }
+
+    func updateUIView(_: UIDatePicker, context: Context) {}
+}
+
+extension UIView {
+    /// Whether something in it is moved by a finger, or goes on after it.
+    fileprivate var isTurning: Bool {
+        (self as? UIScrollView).map { $0.isTracking || $0.isDecelerating } == true || subviews.contains(where: \.isTurning)
     }
 }
 
