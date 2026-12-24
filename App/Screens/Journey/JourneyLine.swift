@@ -31,9 +31,10 @@ private struct LineRow: View {
                 end: model.open.route.origin, time: legs[0].departure.best, isStart: true, now: model.now,
                 isFree: legs.allSatisfy { $0.ride == nil })
         case .end:
+            let last = legs[legs.count - 1]
             TerminusRow(
-                end: model.open.route.destination, time: legs[legs.count - 1].arrival.best, isStart: false, now: model.now,
-                isCanceled: journey.obstacle != nil)
+                end: model.open.route.destination, time: last.arrival.best, isStart: false, now: model.now,
+                isCanceled: journey.obstacle != nil, line: last.mode != .walk && last.endsAtDestination ? .shared : .walk)
         case .change(let ride):
             if let change = journey.change(before: ride) {
                 ChangeText(change: change, journey: journey, now: model.now)
@@ -62,12 +63,14 @@ private struct TerminusRow: View {
     /// No timetable binds it: its times are those of who leaves now.
     var isFree = false
     var isCanceled = false
+    /// That it is joined to.
+    var line = Rail.Stroke.walk
 
     var body: some View {
         let ring = Rail.Ring(color: Color(.systemGray), isFilled: !isStart)
         StopText(name: end?.title ?? "", note: note.map(Text.init(verbatim:)), clock: time.clock, isCanceled: isCanceled)
             .padding(.vertical, Rail.padding)
-            .on(isStart ? Rail(ring: ring, below: .walk) : Rail(above: .walk, ring: ring))
+            .on(isStart ? Rail(ring: ring, below: line) : Rail(above: line, ring: ring))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
     }
@@ -414,6 +417,10 @@ nonisolated extension Journey.Change {
 
 // MARK: Shared vehicles
 
+extension Rail.Stroke {
+    fileprivate static let shared = Self.vehicle(Color(.systemGray2))
+}
+
 private struct SharedRow: View {
     let row: JourneyModel.Row
     let index: Int
@@ -427,13 +434,12 @@ private struct SharedRow: View {
     private var leg: Leg { journey.legs[index] }
 
     var body: some View {
-        let line = Rail.Stroke.vehicle(Color(.systemGray2))
         let ring = Rail.Ring(color: Color(.systemGray2), isFilled: true)
         switch row {
-        case .leg: departure.on(Rail(above: .walk, ring: ring, below: line))
+        case .leg: departure.on(Rail(above: .walk, ring: ring, below: .shared))
         case .more:
-            if let link = rental.link ?? model.sites[rental.systemID] { button(to: link).on(Rail(below: line)) }
-        default: arrival.on(Rail(above: line, ring: ring, below: .walk))
+            if let link = rental.link ?? model.sites[rental.systemID] { button(to: link).on(Rail(below: .shared)) }
+        default: arrival.on(Rail(above: .shared, ring: ring, below: .walk))
         }
     }
 

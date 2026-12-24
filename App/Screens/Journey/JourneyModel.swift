@@ -148,7 +148,8 @@ final class JourneyModel {
                 }
                 rows.append(.arrival(index))
             case .shared:
-                rows += [.leg(index), .more(index), .arrival(index)]
+                rows += [.leg(index), .more(index)]
+                if !leg.endsAtDestination { rows.append(.arrival(index)) }
             }
         }
         return rows + [.end]
