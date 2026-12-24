@@ -47,9 +47,7 @@ struct Rail: View {
     @ViewBuilder private func line(_ stroke: Stroke?) -> some View {
         switch stroke {
         case .vehicle(let color): Rectangle().fill(color).frame(width: 4)
-        case .walk:
-            VerticalLine().stroke(
-                Color(.systemGray), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [0.1, 8], dashPhase: -4))
+        case .walk: Dots().fill(Color(.systemGray))
         case nil: Color.clear
         }
     }
@@ -65,11 +63,15 @@ extension View {
     }
 }
 
-private nonisolated struct VerticalLine: Shape {
+/// About 8 points apart, as many as fit: so the parts of two rows join without a jump.
+private nonisolated struct Dots: Shape {
     func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        let count = max(1, (rect.height / 8).rounded())
+        return Path { path in
+            for index in stride(from: 0.5, to: count, by: 1) {
+                path.addEllipse(
+                    in: CGRect(x: rect.midX - 2, y: rect.minY + index * rect.height / count - 2, width: 4, height: 4))
+            }
         }
     }
 }

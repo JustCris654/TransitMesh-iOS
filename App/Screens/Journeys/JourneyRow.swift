@@ -20,6 +20,8 @@ nonisolated struct JourneySummary: Hashable {
         /// It cannot be made any more, and why.
         case broken(String)
         case tightChange(String)
+        /// A vehicle that the traveller may have missed.
+        case unsure(String)
         /// `line`: of which ride, when there are several.
         case live(Delay, line: String?)
         case alerts(Int)
@@ -144,13 +146,13 @@ nonisolated extension Journey {
     fileprivate func states(hasLeft: Bool, now: Date) -> [JourneySummary.State] {
         var states: [JourneySummary.State] = []
         if hasLeft { states.append(.left) }
-        if let obstacleText { states.append(.broken(obstacleText)) }
+        if let text = obstacleText(\.name) { states.append(.broken(text)) }
         if let tight = changes.filter({ $0.verdict == .tight }).min(by: { $0.spare < $1.spare }) {
             states.append(.tightChange(String(localized: "Cambio stretto: \(tight.minutes)")))
         }
         if let ride = doubtfulRide(at: now) {
             let isFirst = legs[..<ride].allSatisfy { $0.ride == nil }
-            states.append(.tightChange(isFirst ? String(localized: "Partenza incerta") : String(localized: "Cambio incerto")))
+            states.append(.unsure(isFirst ? String(localized: "Partenza incerta") : String(localized: "Cambio incerto")))
         }
         // The one that is late the most: the times of the row count them all.
         let delays = legs.compactMap { leg in
@@ -165,10 +167,10 @@ nonisolated extension Journey {
 
     private var rides: [Ride] { legs.compactMap(\.ride) }
 
-    /// Why it cannot be made any more.
-    var obstacleText: String? {
+    /// Why it cannot be made any more. `name`: how to call the line, by its number alone where there is little room.
+    func obstacleText(_ name: KeyPath<Line, String> = \.spokenName) -> String? {
         obstacle.flatMap { obstacle in
-            legs[obstacle.ride].ride.map { obstacle.text(line: $0.line.name, isFirst: rides.first?.run == $0.run) }
+            legs[obstacle.ride].ride.map { obstacle.text(line: $0.line[keyPath: name], isFirst: rides.first?.run == $0.run) }
         }
     }
 
@@ -185,8 +187,10 @@ nonisolated extension Journey {
 nonisolated extension Journey.Change {
     /// "8 min, 5 a piedi": eight minutes do not look tight to who does not know that five of them are on foot.
     var minutes: String {
-        let (minutes, walk) = (Int((available / 60).rounded(.down)), Int((walking / 60).rounded(.up)))
-        return walk > 0 ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min")
+        let (minutes, walk) = (Int((available / 60).rounded(.down)), Int((walking / 60).rounded()))
+        if walk == 0 { return String(localized: "\(minutes) min") }
+        return walk < minutes
+            ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min, tutti a piedi")
     }
 }
 
@@ -218,7 +222,7 @@ nonisolated extension JourneySummary.State {
     fileprivate var spoken: String {
         switch self {
         case .left: String(localized: "Troppo tardi")
-        case .broken(let text), .tightChange(let text): text
+        case .broken(let text), .tightChange(let text), .unsure(let text): text
         case .live(let delay, let line): [line, delay.spoken].compactMap(\.self).joined(separator: " ")
         case .alerts(let count): String(localized: "\(count) avvisi")
         }
@@ -350,7 +354,7 @@ private struct StateView: View {
         switch state {
         case .left: Text("Troppo tardi").fontWeight(.semibold)
         case .broken(let text): Text(text).fontWeight(.semibold).foregroundStyle(.canceled)
-        case .tightChange(let text): Text(text).fontWeight(.medium).foregroundStyle(.late)
+        case .tightChange(let text), .unsure(let text): Text(text).fontWeight(.medium).foregroundStyle(.late)
         case .live(let delay, let line):
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 if !delay.isOld { LiveSymbol() }

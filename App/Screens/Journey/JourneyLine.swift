@@ -1,0 +1,499 @@
+import Domain
+import SwiftUI
+
+/// The legs of a journey on one vertical line, as rows of a list. A tap on a leg shows it on the map.
+struct JourneyLine: View {
+    @Bindable var model: JourneyModel
+
+    var body: some View {
+        // One view for each row: a list finds only those when it has to scroll to one.
+        ForEach(model.rows, id: \.self) { row in
+            LineRow(row: row, model: model).reportsScroll(row, to: $model.scroll)
+        }
+        .listRowInsets(.vertical, 0)
+        .listRowSeparator(.hidden)
+    }
+}
+
+private struct LineRow: View {
+    let row: JourneyModel.Row
+    let model: JourneyModel
+
+    var body: some View {
+        let legs = model.journey.legs
+        switch row {
+        case .start:
+            TerminusRow(
+                end: model.open.route.origin, time: legs[0].departure.best, isStart: true, now: model.now,
+                isFree: legs.allSatisfy { $0.ride == nil })
+        case .end:
+            TerminusRow(
+                end: model.open.route.destination, time: legs[legs.count - 1].arrival.best, isStart: false, now: model.now,
+                isCanceled: model.journey.obstacle != nil)
+        case .change(let ride):
+            if let change = model.change(before: ride) {
+                ChangeText(change: change, model: model).padding(.vertical, Rail.padding).on(Rail(below: .walk))
+                    .accessibilityElement(children: .combine)
+            }
+        case .direction(_, _, let direction): DirectionRow(direction: direction)
+        case .leg(let index), .more(let index), .arrival(let index), .pass(let index, _), .other(let index, _),
+            .noOther(let index):
+            switch legs[index].kind {
+            case .walk: WalkRow(index: index, leg: legs[index], model: model)
+            case .ride(let ride): RideRow(row: row, index: index, leg: legs[index], ride: ride, model: model)
+            case .shared(let rental): SharedRow(row: row, index: index, leg: legs[index], rental: rental, model: model)
+            }
+        case .summary: EmptyView()
+        }
+    }
+}
+
+/// Where the journey starts, or ends, by the name that the traveller gave it.
+private struct TerminusRow: View {
+    let end: Route.End?
+    let time: ServiceTime
+    let isStart: Bool
+    let now: Date
+    /// No timetable binds it: its times are those of who leaves now.
+    var isFree = false
+    var isCanceled = false
+
+    var body: some View {
+        let ring = Rail.Ring(color: Color(.systemGray), isFilled: !isStart)
+        StopText(name: end?.title ?? "", note: note.map(Text.init(verbatim:)), clock: time.clock, isCanceled: isCanceled)
+            .padding(.vertical, Rail.padding)
+            .on(isStart ? Rail(ring: ring, below: .walk) : Rail(above: .walk, ring: ring))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+    }
+
+    private var note: String? { isFree ? String(localized: "Parti quando vuoi") : time.day(from: now) }
+
+    private var spoken: String {
+        let clock = isCanceled ? nil : time.spokenClock
+        return [isStart ? String(localized: "Partenza") : String(localized: "Arrivo"), end?.title, note, clock]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+}
+
+/// The name of a stop and its time.
+private struct StopText: View {
+    let name: String
+    var note: Text?
+    let clock: String
+    var delay: Delay?
+    var isCanceled = false
+
+    var body: some View {
+        PairLayout(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).fontWeight(.semibold)
+                note?.font(.footnote)
+            }
+            .multilineTextAlignment(.leading)
+        } trailing: {
+            StopTime(clock: clock, delay: delay, isLive: delay?.isOld == false, isBold: true, isCanceled: isCanceled)
+        }
+    }
+}
+
+/// Shows a leg on the map, and at the second tap the whole journey again.
+private struct LegButton<Content: View>: View {
+    let index: Int
+    let model: JourneyModel
+    let spoken: String
+    @ViewBuilder let content: Content
+
+    @Environment(Router.self) private var router
+    @Environment(MapModel.self) private var map
+
+    var body: some View {
+        let isOnMap = model.legOnMap == index
+        Button {
+            model.showOnMap(isOnMap ? nil : index, map, router)
+        } label: {
+            content.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(model.isBehindOrLost(index) ? .secondary : .primary)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(isOnMap ? .isSelected : [])
+        .accessibilityHint(isOnMap ? "Mostra tutto il viaggio" : "Mostra sulla mappa")
+    }
+}
+
+/// Next to the leg that the map shows, as in the list of the journeys.
+private struct OnMapMark: View {
+    let isShown: Bool
+
+    @Environment(\.isOnGlass) private var isMapInSight
+
+    var body: some View {
+        if isShown, isMapInSight { Image(systemName: "map.fill").font(.footnote) }
+    }
+}
+
+/// Opens what a leg has more, under it.
+private struct DetailButton: View {
+    let title: String
+    let detail: JourneyModel.Detail
+    let model: JourneyModel
+
+    var body: some View {
+        let isOpen = model.details.contains(detail)
+        Button {
+            withAnimation { model.toggle(detail) }
+        } label: {
+            HStack(spacing: 4) {
+                Text(title).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0))
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(title)
+        .accessibilityValue(isOpen ? "Aperto" : "Chiuso")
+    }
+}
+
+// MARK: Rides
+
+private struct RideRow: View {
+    let row: JourneyModel.Row
+    let index: Int
+    let leg: Leg
+    let ride: Ride
+    let model: JourneyModel
+
+    var body: some View {
+        let color = model.isBehind(index) ? Color(.systemGray3) : Color(ride.line.badgeColor)
+        let ring = Rail.Ring(color: color, isFilled: true)
+        switch row {
+        case .leg: departure.on(Rail(above: .walk, ring: ring, below: .vehicle(color)))
+        case .arrival: arrival.on(Rail(above: .vehicle(color), ring: ring, below: .walk))
+        case .pass(_, let pass):
+            PassRow(pass: ride.passes[pass], now: model.now)
+                .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
+        case .other(_, let run):
+            if let other = model.others(forRideAt: index).first(where: { $0.run == run }) {
+                OtherDepartureRow(other: other, ride: index, model: model).on(Rail(below: .vehicle(color)))
+            }
+        case .noOther: Text("Nessun'altra partenza conosciuta").font(.footnote).on(Rail(below: .vehicle(color)))
+        default: more.on(Rail(below: .vehicle(color)))
+        }
+    }
+
+    private var departure: some View {
+        LegButton(index: index, model: model, spoken: spokenDeparture) {
+            VStack(alignment: .leading, spacing: 6) {
+                StopText(
+                    name: leg.from.name, note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
+                    delay: ride.delay(of: leg.departure, now: model.now), isCanceled: isCanceled)
+                FlowLayout(spacing: 8) {
+                    LineBadge(line: ride.line)
+                    if let number = ride.trainNumber { Text(number).font(.footnote).monospacedDigit() }
+                    if let direction = ride.direction { Text(direction) }
+                    OnMapMark(isShown: model.legOnMap == index)
+                }
+                Group {
+                    if let name = ride.line.operatorName { Text(name).foregroundStyle(.secondary) }
+                    if let trouble { Text(trouble).fontWeight(.semibold).foregroundStyle(.canceled) }
+                    if let age { Text(age) }
+                }
+                .font(.footnote)
+            }
+            .padding(.top, Rail.padding)
+        }
+    }
+
+    private var more: some View {
+        FlowLayout(spacing: 20, lineSpacing: 0) {
+            let duration = Texts.duration(.seconds(leg.minutes * 60))
+            if ride.passes.isEmpty {
+                Text("\(duration), senza fermate").font(.subheadline).frame(minHeight: 44)
+            } else {
+                DetailButton(
+                    title: String(localized: "\(ride.passes.count) fermate, \(duration)"), detail: .stops(index), model: model)
+            }
+            if leg.arrival.best.instant > model.now {
+                DetailButton(title: String(localized: "Altre partenze"), detail: .departures(index), model: model)
+            }
+        }
+    }
+
+    private var arrival: some View {
+        LegButton(index: index, model: model, spoken: spokenArrival) {
+            StopText(
+                name: leg.to.name, note: newPlatform(of: leg.to), clock: leg.arrival.best.clock,
+                delay: ride.delay(of: leg.arrival, now: model.now), isCanceled: isCanceled
+            )
+            .padding(.vertical, Rail.padding)
+        }
+    }
+
+    private func newPlatform(of end: LegEnd) -> Text? {
+        end.newPlatform.map { Text(verbatim: $0.text(of: ride.line)).fontWeight(.semibold).foregroundStyle(.late) }
+    }
+
+    private var isCanceled: Bool { ride.state == .canceled || ride.state == .unknown }
+
+    /// Why nobody can take it. The one that leaves too early is a change that is lost.
+    private var trouble: String? {
+        if ride.state == .canceled { return String(localized: "Corsa cancellata") }
+        if ride.state == .unknown { return String(localized: "Corsa non più negli orari") }
+        guard let obstacle = model.journey.obstacle, obstacle.ride == index else { return nil }
+        return switch obstacle.reason {
+        case .startSkipped: String(localized: "Non ferma a \(leg.from.name)")
+        case .endSkipped: String(localized: "Non ferma a \(leg.to.name)")
+        case .missed: model.change(before: index) == nil ? String(localized: "Ormai è tardi per questa corsa") : nil
+        case .canceled, .unknown: nil
+        }
+    }
+
+    /// Only when this ride is older than the rest of the page.
+    private var age: String? {
+        guard case .unanswered = ride.state else { return nil }
+        return String(localized: "Ultimo dato: \(Texts.age(of: ride.knownAt, now: model.now))")
+    }
+
+    private var spokenDeparture: String {
+        let delay = trouble ?? ride.delay(of: leg.departure, now: model.now)?.spoken ?? String(localized: "da orario")
+        let start = String(localized: "parte da \(leg.from.name) \(leg.departure.best.spokenClock)")
+        return [ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+
+    private var spokenArrival: String {
+        let delay = ride.delay(of: leg.arrival, now: model.now)?.spoken ?? String(localized: "da orario")
+        let end = String(localized: "Scendi a \(leg.to.name)")
+        return (isCanceled ? [end] : [end, leg.arrival.best.spokenClock, delay, leg.to.newPlatform?.text(of: ride.line)])
+            .compactMap(\.self).joined(separator: ", ")
+    }
+}
+
+private struct PassRow: View {
+    let pass: Ride.Pass
+    let now: Date
+
+    var body: some View {
+        PairLayout(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pass.stop.name).strikethrough(pass.isSkipped).multilineTextAlignment(.leading)
+                if pass.isSkipped { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
+            }
+        } trailing: {
+            StopTime(clock: pass.departure.clock, isLive: false, isBold: false, isCanceled: pass.isSkipped)
+        }
+        .padding(.vertical, Rail.padding)
+        .foregroundStyle(pass.isSkipped || pass.departure.instant < now ? .secondary : .primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            [pass.stop.name, pass.isSkipped ? String(localized: "non ferma qui") : pass.departure.spokenClock]
+                .joined(separator: ", "))
+    }
+}
+
+// MARK: Walks and changes
+
+private struct WalkRow: View {
+    let index: Int
+    let leg: Leg
+    let model: JourneyModel
+
+    var body: some View {
+        let change = model.change(at: index)
+        PairLayout {
+            LegButton(index: index, model: model, spoken: spoken(change)) {
+                VStack(alignment: .leading, spacing: 3) {
+                    if let change { ChangeText(change: change, model: model) }
+                    FlowLayout {
+                        Image(systemName: "figure.walk")
+                        Text("\(leg.minutes) min a piedi")
+                        Text(Texts.distance(Double(leg.distance))).padding(.leading, 4)
+                        OnMapMark(isShown: model.legOnMap == index)
+                    }
+                    .font(change == nil ? .body : .footnote)
+                }
+                .padding(.vertical, Rail.padding)
+            }
+        } trailing: {
+            if leg.needsDirections {
+                DetailButton(title: String(localized: "Indicazioni"), detail: .directions(index), model: model)
+            }
+        }
+        .on(Rail(below: .walk))
+    }
+
+    private func spoken(_ change: Journey.Change?) -> String {
+        let walk = String(localized: "\(Texts.spokenDuration(minutes: leg.minutes)) a piedi")
+        let distance = Texts.distance(Double(leg.distance))
+        return ((change.map { $0.lines(in: model.journey, now: model.now) } ?? []) + [walk, distance]).joined(separator: ", ")
+    }
+}
+
+private struct DirectionRow: View {
+    let direction: WalkDirection
+
+    var body: some View {
+        PairLayout(alignment: .firstTextBaseline) {
+            Text(direction.text)
+        } trailing: {
+            Text(Texts.distance(Double(direction.distance))).font(.footnote).monospacedDigit()
+        }
+        .font(.subheadline)
+        .padding(.vertical, 6)
+        .on(Rail(below: .walk))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// How much time a change leaves, and in words when it is little.
+private struct ChangeText: View {
+    let change: Journey.Change
+    let model: JourneyModel
+
+    var body: some View {
+        let lines = change.lines(in: model.journey, now: model.now)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(lines[0]).fontWeight(.medium).foregroundStyle(style)
+            ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.footnote) }
+        }
+        .monospacedDigit()
+    }
+
+    private var style: AnyShapeStyle {
+        switch change.verdict {
+        case .tight, .unsure: AnyShapeStyle(.late)
+        case .lost: AnyShapeStyle(.canceled)
+        case .safe, nil: AnyShapeStyle(.foreground)
+        }
+    }
+}
+
+nonisolated extension Journey.Change {
+    fileprivate func lines(in journey: Journey, now: Date) -> [String] {
+        let minutes = Int((available / 60).rounded(.down))
+        switch verdict {
+        case .safe: return [String(localized: "Cambio: \(minutes) min")]
+        case .tight: return [String(localized: "Cambio stretto: \(minutes) min")] + next(in: journey, now: now)
+        case .lost:
+            let late = max(1, Int((-spare / 60).rounded(.up)))
+            return [String(localized: "Coincidenza persa: arrivi \(late) min dopo la partenza")]
+        case .unsure: return [String(localized: "Cambio incerto")]
+        // One of the two rides does not take place.
+        case nil: return [String(localized: "Cambio")]
+        }
+    }
+
+    /// "Dopo questo: 10:42, arrivi alle 11:20".
+    private func next(in journey: Journey, now: Date) -> [String] {
+        guard let next = journey.next(insteadOfRideAt: ride, at: now) else { return [] }
+        let clock = next.departure.clock
+        return [
+            journey.arrival(with: next, insteadOfRideAt: ride)
+                .map { String(localized: "Dopo questo: \(clock), arrivi alle \($0.clock)") }
+                ?? String(localized: "Dopo questo: \(clock)")
+        ]
+    }
+}
+
+// MARK: Shared vehicles
+
+private struct SharedRow: View {
+    let row: JourneyModel.Row
+    let index: Int
+    let leg: Leg
+    let rental: Rental
+    let model: JourneyModel
+
+    @Environment(\.openURL) private var openURL
+    @State private var isAppMissing = false
+
+    var body: some View {
+        let line = Rail.Stroke.vehicle(Color(.systemGray2))
+        let ring = Rail.Ring(color: Color(.systemGray2), isFilled: true)
+        switch row {
+        case .leg: departure.on(Rail(above: .walk, ring: ring, below: line))
+        case .more:
+            if let link = rental.link ?? model.sites[rental.systemID] { button(to: link).on(Rail(below: line)) }
+        default: arrival.on(Rail(above: line, ring: ring, below: .walk))
+        }
+    }
+
+    private var departure: some View {
+        LegButton(index: index, model: model, spoken: spoken) {
+            VStack(alignment: .leading, spacing: 6) {
+                StopText(name: leg.from.name, clock: leg.departure.best.clock)
+                FlowLayout {
+                    Image(systemName: rental.mode.sharedSymbol)
+                    Text(verbatim: "\(kind), \(rental.systemName)")
+                    OnMapMark(isShown: model.legOnMap == index)
+                }
+                Text(verbatim: "\(Texts.duration(.seconds(leg.minutes * 60))), \(Texts.distance(Double(leg.distance)))")
+                    .font(.subheadline)
+                ForEach(facts, id: \.self) { Text($0).font(.footnote) }
+            }
+            .padding(.top, Rail.padding)
+        }
+    }
+
+    private func button(to link: URL) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                open(link)
+            } label: {
+                Text("Apri in \(rental.systemName)").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            if isAppMissing { Text("Serve l'app di \(rental.systemName)").font(.footnote) }
+        }
+    }
+
+    private var arrival: some View {
+        LegButton(index: index, model: model, spoken: spokenEnd) {
+            StopText(name: leg.to.name, note: docks.map(Text.init(verbatim:)), clock: leg.arrival.best.clock)
+                .padding(.vertical, Rail.padding)
+        }
+    }
+
+    /// The link of a vehicle can be one that only the app of the operator knows.
+    private func open(_ link: URL) {
+        openURL(link) { isOpen in
+            guard !isOpen else { return }
+            if let site = model.sites[rental.systemID], site != link { openURL(site) } else { isAppMissing = true }
+        }
+    }
+
+    private var kind: String {
+        rental.isMotorized && rental.mode == .bicycle ? String(localized: "Bici elettrica condivisa") : rental.mode.sharedName
+    }
+
+    private var range: String? {
+        rental.range.map { String(localized: "Autonomia: \(Texts.distance(Double($0)))") }
+    }
+
+    private var docks: String? {
+        guard case .station(let id) = leg.to.kind, let station = model.stations[id] else { return nil }
+        guard station.isReturning else { return String(localized: "Ora non accetta riconsegne") }
+        return station.freeDocks.map {
+            $0 == 0 ? String(localized: "Nessun posto libero") : String(localized: "\($0) posti liberi")
+        }
+    }
+
+    private var facts: [String] { [rental.typeName, range, rental.price].compactMap(\.self) }
+
+    private var spoken: String {
+        ([
+            kind, rental.systemName, String(localized: "da \(leg.from.name)"),
+            Texts.spokenDuration(minutes: leg.minutes), Texts.distance(Double(leg.distance)),
+        ] + facts).joined(separator: ", ")
+    }
+
+    private var spokenEnd: String {
+        [String(localized: "Lascia il mezzo a \(leg.to.name)"), leg.arrival.best.spokenClock, docks]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+}

@@ -1,0 +1,91 @@
+import Domain
+import SwiftUI
+
+/// Another departure of a ride. A tap takes it in the place of the ride. When it breaks the connections, it looks for how to go on.
+struct OtherDepartureRow: View {
+    let other: Ride.Alternative
+    /// The position of the ride in the journey.
+    let ride: Int
+    let model: JourneyModel
+
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button {
+            if other.keepsConnections {
+                model.take(other, forRideAt: ride)
+            } else {
+                model.search(fromRideAt: ride, toCatch: other, router)
+            }
+        } label: {
+            PairLayout {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        LineBadge(line: other.line)
+                        Text(other.departure.clock).fontWeight(.semibold).monospacedDigit()
+                        if let number = other.trainNumber { Text(number).font(.footnote).monospacedDigit() }
+                    }
+                    Group {
+                        if let place { Text(place) }
+                        Text(cost()).monospacedDigit()
+                        if case .failed(other.run, let failure) = model.choice {
+                            Text(failure.title).foregroundStyle(.canceled)
+                        }
+                    }
+                    .font(.footnote)
+                }
+                .foregroundStyle(Color.primary)
+                .multilineTextAlignment(.leading)
+            } trailing: {
+                if model.choice == .coming(other.run) {
+                    ProgressView()
+                } else {
+                    Text(other.keepsConnections ? "Prendi" : "Cerca").foregroundStyle(.tint)
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken)
+    }
+
+    private var leg: Leg { model.journey.legs[ride] }
+
+    /// What is not as in the ride: another direction, another stop.
+    private var place: String? {
+        let parts = [
+            other.headsign == leg.ride?.headsign ? nil : other.direction,
+            other.from.name == leg.from.name ? nil : String(localized: "da \(other.from.name)"),
+        ].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// "Perdi la coincidenza, arrivi alle 11:49, 14 min dopo".
+    private func cost(isSpoken: Bool = false) -> String {
+        let journey = model.journey
+        let isLast = journey.legs[(ride + 1)...].allSatisfy { $0.ride == nil }
+        var parts = other.keepsConnections || isLast ? [] : [String(localized: "perdi la coincidenza")]
+        if let arrival = journey.arrival(with: other, insteadOfRideAt: ride) {
+            parts.append(
+                isSpoken ? String(localized: "arrivi \(arrival.spokenClock)") : String(localized: "arrivi alle \(arrival.clock)"))
+            // Without an arrival of the journey there is nothing to compare it with.
+            let later = journey.arrival.map { arrival.minutes(from: $0) } ?? 0
+            let minutes =
+                isSpoken ? Texts.spokenDuration(minutes: abs(later)) : Texts.duration(.seconds(abs(later) * 60))
+            if later != 0 {
+                parts.append(later > 0 ? String(localized: "\(minutes) dopo") : String(localized: "\(minutes) prima"))
+            }
+        }
+        let text = parts.joined(separator: ", ")
+        return isSpoken ? text : text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    private var spoken: String {
+        var failure: String?
+        if case .failed(other.run, let reason) = model.choice { failure = reason.title }
+        return [other.name, other.departure.spokenClock, place, cost(isSpoken: true), failure].compactMap(\.self)
+            .joined(separator: ", ")
+    }
+}

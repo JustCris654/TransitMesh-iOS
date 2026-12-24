@@ -10,6 +10,29 @@
     "%@ cancellate" : {
 
     },
+    "%@ delle %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ delle %2$@"
+          }
+        }
+      }
+    },
+    "%@ delle %@: sei a bordo?" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ delle %2$@: sei a bordo?"
+          }
+        }
+      }
+    },
+    "%@ dopo" : {
+
+    },
     "%@ e %lld" : {
       "localizations" : {
         "it" : {
@@ -30,6 +53,9 @@
         }
       }
     },
+    "%@ prima" : {
+
+    },
     "%@, cancellata" : {
 
     },
@@ -37,6 +63,9 @@
 
     },
     "%@, fermata preferita" : {
+
+    },
+    "%@, senza fermate" : {
 
     },
     "%@: corsa cancellata" : {
@@ -105,6 +134,28 @@
         }
       }
     },
+    "%lld fermate, %@" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld fermata, %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld fermate, %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld fonti" : {
       "localizations" : {
         "it" : {
@@ -152,8 +203,43 @@
     "%lld min fa" : {
 
     },
+    "%lld min, %lld a piedi" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld min, %2$lld a piedi"
+          }
+        }
+      }
+    },
+    "%lld min, tutti a piedi" : {
+
+    },
     "%lld operatori" : {
 
+    },
+    "%lld posti liberi" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posto libero"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posti liberi"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld s fa" : {
 
@@ -188,10 +274,19 @@
     "Alcuni orari non rispondono" : {
 
     },
+    "Altre partenze" : {
+
+    },
     "Annulla" : {
 
     },
+    "Aperto" : {
+
+    },
     "Approssimativa, entro %@" : {
+
+    },
+    "Apri in %@" : {
 
     },
     "Apri la fermata" : {
@@ -225,6 +320,9 @@
     "Auto condivisa" : {
 
     },
+    "Autonomia: %@" : {
+
+    },
     "Avvicina la mappa per scegliere un punto" : {
 
     },
@@ -246,6 +344,9 @@
     "Bici condivisa" : {
 
     },
+    "Bici elettrica condivisa" : {
+
+    },
     "Bus" : {
 
     },
@@ -258,21 +359,20 @@
     "Cambia la partenza" : {
 
     },
+    "Cambio" : {
+
+    },
     "Cambio incerto" : {
+
+    },
+    "Cambio stretto: %@" : {
 
     },
     "Cambio stretto: %lld min" : {
 
     },
-    "Cambio stretto: %lld min, %lld a piedi" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Cambio stretto: %1$lld min, %2$lld a piedi"
-          }
-        }
-      }
+    "Cambio: %lld min" : {
+
     },
     "Cammina fino a %@" : {
 
@@ -296,6 +396,15 @@
 
     },
     "Casa" : {
+
+    },
+    "Cerca" : {
+
+    },
+    "Cerca altri viaggi" : {
+
+    },
+    "Cerca da %@" : {
 
     },
     "Cerca in questa zona" : {
@@ -325,7 +434,13 @@
     "Chiudi" : {
 
     },
+    "Chiuso" : {
+
+    },
     "Coincidenza persa: %@" : {
+
+    },
+    "Coincidenza persa: arrivi %lld min dopo la partenza" : {
 
     },
     "Comuni e quartieri" : {
@@ -334,10 +449,16 @@
     "Con più cambi" : {
 
     },
+    "Condividi il viaggio" : {
+
+    },
     "Controlla come è scritto, o cerca il nome della via." : {
 
     },
     "Corsa cancellata" : {
+
+    },
+    "Corsa non più negli orari" : {
 
     },
     "Corse in più" : {
@@ -363,6 +484,19 @@
     },
     "Dopo" : {
 
+    },
+    "Dopo questo: %@" : {
+
+    },
+    "Dopo questo: %@, arrivi alle %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Dopo questo: %1$@, arrivi alle %2$@"
+          }
+        }
+      }
     },
     "Dove abiti?" : {
 
@@ -437,7 +571,7 @@
     "Il server si sta avviando" : {
 
     },
-    "Il viaggio arriva presto" : {
+    "Il viaggio si interrompe a %@." : {
 
     },
     "Impossibile aggiornare" : {
@@ -453,6 +587,9 @@
 
     },
     "In tempo reale" : {
+
+    },
+    "Indicazioni" : {
 
     },
     "Indirizzi e luoghi" : {
@@ -483,6 +620,9 @@
 
     },
     "La tua fermata" : {
+
+    },
+    "Lascia il mezzo a %@" : {
 
     },
     "Lavoro" : {
@@ -625,6 +765,9 @@
     "Mostra tutte" : {
 
     },
+    "Mostra tutto il viaggio" : {
+
+    },
     "Negozio o locale" : {
 
     },
@@ -637,10 +780,16 @@
     "Nessun indirizzo con questo nome" : {
 
     },
+    "Nessun posto libero" : {
+
+    },
     "Nessun risultato" : {
 
     },
     "Nessun viaggio trovato" : {
+
+    },
+    "Nessun'altra partenza conosciuta" : {
 
     },
     "Nessuna fermata a meno di 1 km. Le più vicine:" : {
@@ -673,6 +822,9 @@
     "Non consentita: apri le Impostazioni" : {
 
     },
+    "Non ferma a %@" : {
+
+    },
     "Non ferma qui" : {
 
     },
@@ -697,6 +849,12 @@
     "Numeri civici" : {
 
     },
+    "Nuova fermata: %@" : {
+
+    },
+    "Nuovo binario: %@" : {
+
+    },
     "Offline, aggiornato %@" : {
 
     },
@@ -718,10 +876,16 @@
     "Ora mancano le fermate di alcuni operatori" : {
 
     },
+    "Ora non accetta riconsegne" : {
+
+    },
     "Ora non è negli orari" : {
 
     },
     "Orari" : {
+
+    },
+    "Orari delle %@" : {
 
     },
     "Orari: %@ - %@" : {
@@ -740,6 +904,9 @@
     "Ordine e linee" : {
 
     },
+    "Ormai è tardi per questa corsa" : {
+
+    },
     "Ormai è tardi per queste corse" : {
 
     },
@@ -747,6 +914,9 @@
 
     },
     "Partenza e arrivo sono quasi lo stesso punto" : {
+
+    },
+    "Partenza incerta" : {
 
     },
     "Parti %@" : {
@@ -777,6 +947,9 @@
     "Parti ora" : {
 
     },
+    "Parti quando vuoi" : {
+
+    },
     "Passo" : {
 
     },
@@ -802,6 +975,9 @@
 
     },
     "Preferiti" : {
+
+    },
+    "Prendi" : {
 
     },
     "Prima" : {
@@ -861,10 +1037,19 @@
     "Scegli un altro punto, o consentila a TransitMesh nelle Impostazioni." : {
 
     },
+    "Scendi a %@" : {
+
+    },
     "Scooter" : {
 
     },
     "Scooter condiviso" : {
+
+    },
+    "Se no, la prossima partenza è questa:" : {
+
+    },
+    "Se sì, arrivi alle %@." : {
 
     },
     "Sei offline" : {
@@ -880,6 +1065,9 @@
 
     },
     "Senza numero civico" : {
+
+    },
+    "Serve l'app di %@" : {
 
     },
     "Serve la tua posizione" : {
@@ -963,10 +1151,16 @@
     "Tutto a piedi" : {
 
     },
+    "Tutto il viaggio" : {
+
+    },
     "Ufficio pubblico" : {
 
     },
     "Ultimo aggiornamento: %@" : {
+
+    },
+    "Ultimo dato: %@" : {
 
     },
     "Usa la mia posizione" : {
@@ -1008,6 +1202,12 @@
     "Viaggio" : {
 
     },
+    "Viaggio cambiato, arrivi %@" : {
+
+    },
+    "Viaggio per %@" : {
+
+    },
     "Vicino a %@" : {
 
     },
@@ -1020,10 +1220,16 @@
     "a %@" : {
 
     },
+    "a destra" : {
+
+    },
     "a mezzanotte" : {
 
     },
     "a piedi fino a %@" : {
+
+    },
+    "a sinistra" : {
 
     },
     "adesso" : {
@@ -1051,13 +1257,31 @@
         }
       }
     },
+    "al semaforo" : {
+
+    },
     "all'una" : {
+
+    },
+    "alla rotonda" : {
 
     },
     "alle %lld" : {
 
     },
+    "arrivi" : {
+
+    },
     "arrivi %@" : {
+
+    },
+    "arrivi alle %@" : {
+
+    },
+    "arrivi: è %@" : {
+
+    },
+    "attraversa" : {
 
     },
     "battello" : {
@@ -1075,6 +1299,9 @@
     "con %@" : {
 
     },
+    "da %@" : {
+
+    },
     "da orario" : {
 
     },
@@ -1084,10 +1311,25 @@
     "domani" : {
 
     },
+    "e prosegui" : {
+
+    },
     "era %@" : {
 
     },
+    "gira" : {
+
+    },
+    "gira quasi indietro a destra" : {
+
+    },
+    "gira quasi indietro a sinistra" : {
+
+    },
     "già passata" : {
+
+    },
+    "in %@" : {
 
     },
     "in anticipo di %lld minuti" : {
@@ -1143,7 +1385,25 @@
     "in tempo reale" : {
 
     },
+    "la mia posizione" : {
+
+    },
+    "la strada" : {
+
+    },
     "la tua fermata" : {
+
+    },
+    "leggermente a destra" : {
+
+    },
+    "leggermente a sinistra" : {
+
+    },
+    "lungo %@" : {
+
+    },
+    "lungo la ciclabile" : {
 
     },
     "meno a piedi" : {
@@ -1152,10 +1412,32 @@
     "meno cambi" : {
 
     },
+    "nella piazza" : {
+
+    },
+    "nella via pedonale" : {
+
+    },
     "non ferma qui" : {
 
     },
     "ora" : {
+
+    },
+    "parte da %@ %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "parte da %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "parti" : {
+
+    },
+    "passa il ponte pedonale" : {
 
     },
     "passo lento" : {
@@ -1167,16 +1449,40 @@
     "per %@" : {
 
     },
+    "perdi la coincidenza" : {
+
+    },
     "più veloce" : {
 
     },
     "poi %@" : {
 
     },
+    "prendi il sottopasso" : {
+
+    },
+    "prendi l'ascensore" : {
+
+    },
+    "prendi le scale" : {
+
+    },
+    "prosegui" : {
+
+    },
+    "prosegui dritto" : {
+
+    },
     "senza %@" : {
 
     },
     "senza cambi" : {
+
+    },
+    "sul %@" : {
+
+    },
+    "sul sentiero" : {
 
     },
     "tra %lld minuti" : {
@@ -1205,6 +1511,15 @@
 
     },
     "treno o metro" : {
+
+    },
+    "un punto sulla mappa" : {
+
+    },
+    "un punto vicino a %@" : {
+
+    },
+    "verso %@" : {
 
     },
     "−%lld min" : {

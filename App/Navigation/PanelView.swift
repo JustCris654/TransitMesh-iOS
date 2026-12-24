@@ -60,8 +60,11 @@ struct PanelView: View {
             JourneysScreen(model: model)
                 .showsOnMap(MapContent(paths: model.paths), page: page)
         case .journey(let open):
-            JourneyScreen(open: open, list: journeys(of: open.route))
-                .showsOnMap(MapContent(paths: open.journey.mapPaths), page: page)
+            let model = router.model(for: page) {
+                JourneyModel(open: open, list: journeys(of: open.route), backend: services.backend)
+            }
+            JourneyScreen(model: model)
+                .showsOnMap(MapContent(paths: model.paths), page: page)
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
         case .options:

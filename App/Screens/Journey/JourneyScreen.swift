@@ -1,20 +1,139 @@
 import Domain
 import SwiftUI
 
-/// Holds the place of a journey.
-///
-/// How the journey stands now belongs to a model of this page, made from `open` and kept in the `Router`. Not to the list:
-/// after a relaunch it has no journeys yet, and it knows another departure by another id.
+/// A journey as a list: how it stands, what threatens it, and its legs on one line. A tap on a leg shows it on the map.
 struct JourneyScreen: View {
-    let open: OpenJourney
-    /// Takes a copy of each new form, for who goes back: `replace(_:with:)`.
-    let list: JourneysModel
+    @Bindable var model: JourneyModel
+
+    @Environment(Router.self) private var router
+    @Environment(MapModel.self) private var map
 
     var body: some View {
-        PanelList {
-            JourneyRow(journey: JourneySummary(open.journey, label: nil, hasLeft: false, now: .now))
-            Text("Il viaggio arriva presto")
+        ScrollViewReader { list in
+            PanelList {
+                Section {
+                    // A list scrolls only to the rows of a `ForEach`.
+                    ForEach([JourneyModel.Row.summary], id: \.self) { row in
+                        JourneyRow(journey: summary).reportsScroll(row, to: $model.scroll)
+                    }
+                    if let failure = model.failure, let receivedAt = model.receivedAt {
+                        FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
+                    }
+                    ForEach(model.journey.warnings(at: model.now), id: \.topic) { WarningRows(warning: $0, model: model) }
+                    if let ride = model.journey.doubtfulRide(at: model.now) { DoubtRows(ride: ride, model: model) }
+                    AlertRows(alerts: model.journey.alerts)
+                }
+                Section {
+                    JourneyLine(model: model)
+                } footer: {
+                    if model.failure == nil, let receivedAt = model.receivedAt { AgeText(receivedAt: receivedAt) }
+                }
+            }
+            // The panel has another height at once, the list a moment later. What was tapped can be under its edge.
+            .task(id: model.rowToShow) {
+                guard let row = model.rowToShow else { return }
+                try? await Task.sleep(for: .milliseconds(100))
+                // As far up as it goes: the first row has a margin over it.
+                withAnimation { list.scrollTo(row, anchor: row == .summary ? .bottom : .top) }
+                model.rowToShow = nil
+            }
         }
-        .navigationTitle("Viaggio")
+        .remembersScroll($model.scroll, rows: [.summary] + model.rows)
+        .environment(\.defaultMinListRowHeight, 1)
+        .pageTitle(
+            String(localized: "Viaggio"), detail: model.journey.obstacleText() ?? destination, failure: model.failure,
+            receivedAt: model.receivedAt
+        )
+        .toolbar {
+            if model.legOnMap != nil {
+                Button("Tutto il viaggio", systemImage: "list.bullet") { model.showOnMap(nil, map, router) }
+            }
+            ShareLink(item: model.journey.text(of: model.open.route, knownAt: model.receivedAt)) {
+                Label("Condividi il viaggio", systemImage: "square.and.arrow.up")
+            }
+            // The bar at the bottom is kept for "Avvia", the start of the live guidance.
+        }
+        .onChange(of: router.height) { if $1 == .full { model.hidesMap(map) } }
+        .whileVisible { model.tick() }
+        .whileVisible(id: model.attempt) { await model.refresh() }
+        .whileVisible { await model.loadSharing() }
+    }
+
+    private var destination: String? {
+        model.open.route.destination.map { String(localized: "per \($0.nameInText)") }
+    }
+
+    /// Without what the rows under it say.
+    private var summary: JourneySummary {
+        var summary = JourneySummary(model.journey, label: nil, hasLeft: false, now: model.now)
+        summary.states.removeAll { state in
+            switch state {
+            case .broken, .unsure, .alerts: true
+            case .left, .tightChange, .live: false
+            }
+        }
+        return summary
+    }
+}
+
+/// What nobody may miss, and what can be done.
+private struct WarningRows: View {
+    let warning: JourneyWarning
+    let model: JourneyModel
+
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(warning.topic.title).font(.headline)
+                Text(warning.detail).font(.subheadline)
+            }
+        } icon: {
+            switch warning.kind {
+            case .broken: Image(systemName: "xmark.circle.fill").foregroundStyle(.canceled)
+            case .newPlatform: Image(systemName: "signpost.right.fill").foregroundStyle(.late)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        if case .broken(let ride) = warning.kind {
+            if let next = model.journey.next(insteadOfRideAt: ride, at: model.now) {
+                OtherDepartureRow(other: next, ride: ride, model: model)
+            }
+            Button {
+                model.search(fromRideAt: ride, toCatch: nil, router)
+            } label: {
+                Label(
+                    model.searchesFromStop(ofRideAt: ride)
+                        ? "Cerca da \(model.journey.legs[ride].from.name)" : "Cerca altri viaggi", systemImage: "magnifyingglass")
+            }
+        }
+    }
+}
+
+/// The vehicle left about when the traveller got to the stop. Only they know whether they are on it: both answers.
+private struct DoubtRows: View {
+    let ride: Int
+    let model: JourneyModel
+
+    var body: some View {
+        let leg = model.journey.legs[ride]
+        if let line = leg.ride?.line {
+            let next = model.journey.next(insteadOfRideAt: ride, at: model.now)
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
+                    Group {
+                        if let arrival = model.journey.arrival { Text("Se sì, arrivi alle \(arrival.clock).") }
+                        if next != nil { Text("Se no, la prossima partenza è questa:") }
+                    }
+                    .font(.subheadline)
+                }
+            } icon: {
+                Image(systemName: "questionmark.circle").foregroundStyle(.late)
+            }
+            .accessibilityElement(children: .combine)
+            if let next { OtherDepartureRow(other: next, ride: ride, model: model) }
+        }
     }
 }

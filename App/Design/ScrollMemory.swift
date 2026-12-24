@@ -14,6 +14,9 @@ nonisolated struct ScrollMemory<ID: Hashable> {
         isAtTop = row == nil
     }
 
+    /// `nil` at the top.
+    var firstVisible: ID? { isAtTop ? nil : first }
+
     /// To call together with rows that the traveller has asked for above `row`, the first one. Who still looks at it sees
     /// them over it, and not in its place.
     mutating func addsRows(above row: ID) {
