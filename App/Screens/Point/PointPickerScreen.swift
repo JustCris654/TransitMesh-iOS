@@ -39,6 +39,7 @@ struct PointPickerScreen: View {
             map.isFollowing = false
             if point == nil, let position = location.position { map.show(position.coordinate) }
         }
+        .task { await location.keepUpdating() }
         .task(id: point) {
             if let point { await name.find(at: point) }
         }
