@@ -63,7 +63,7 @@ extension Guide {
     /// The time of a ride is long past, and nobody has seen it pass. The next departure takes its place. Without one, who
     /// was there in time goes on waiting: the timetable alone does not take the last bus away. Other ways are looked for all
     /// the same.
-    private mutating func passOver(_ index: Int) {
+    mutating func passOver(_ index: Int) {
         if loss != nil { return }
         if nextDeparture(after: index, ready: earliestAtStop) != nil {
             replaceRide(index, .overdue)

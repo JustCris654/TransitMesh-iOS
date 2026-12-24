@@ -148,6 +148,23 @@ extension Plan {
     #expect(late.ids == ["missed"] && late.guide.phase == .wait && late.guide.loss == .missed)
 }
 
+/// The bus has left without them, and the next one leaves in an hour: a coffee 200 m down its road, and back.
+@Test func aCoffeeDownTheRoad() throws {
+    var play = try timetablePlay()
+    play.traveller = Traveller(play.plan, from: play.start).stay(150).walk(0).stay(400).walk(along: 1, 220).stay(3000)
+        .walk(to: play.plan.journey.legs[1].from.coordinate).ride(1, late: 4200).walk(2).stay(60)
+    let played = play.run()
+    #expect(played.ids == ["leave_now", "at_stop", "arriving", "gone"] + longHop[2...])
+    // Once on the way along the road, and once with the next bus.
+    #expect(played.phases.filter { $0.phase == .board }.count == 2)
+    let coffee = play.run(until: at("17:00:00")).guide
+    guard case .goBack(_, let ride, _, by: _) = coffee.screen.instruction else {
+        Issue.record("not away from the stop")
+        return
+    }
+    #expect(ride.departure.instant == at("17:45:00") && coffee.givenUp == nil)
+}
+
 @Test func aMissedStop() throws {
     let plan = try Plan(named: "rovereto-marco-1")
     let (stops, alight) = (plan.trips[0].calls.map(\.stop), try #require(plan.journey.legs[1].ride).alight)

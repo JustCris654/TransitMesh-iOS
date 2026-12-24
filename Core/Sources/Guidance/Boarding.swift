@@ -51,7 +51,7 @@ extension Guide {
         guard hasDeparted(index), !place.isBeside,
             track.lag(at: track.boardAlong + place.ridden, now: fix.at) < Settings.latest
         else { return false }
-        return lineSpeed(index, over: Settings.footWindow).map { $0 >= Settings.minWalkSpeed } ?? (question == nil)
+        return lineSpeed(index, over: Settings.jamWindow).map { $0 >= Settings.minWalkSpeed } ?? (question == nil)
     }
 
     /// Whether somebody who was not seen at the stop goes along the line as its vehicle does.
@@ -127,6 +127,8 @@ extension Guide {
         // Not on the move for a while: it was a bad position, or a walk.
         enter(.wait)
         progress.waitingAt = progress.waitingAt ?? track.stops[track.board].coordinate
+        // One that was given up before gives way again.
+        if said.contains(.givenUp(rideKey(leg))) { passOver(leg) }
     }
 
     /// Nobody sees a traveller underground, from the way down to the street: by the clock they are on the train that has left,

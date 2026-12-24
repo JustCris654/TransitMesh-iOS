@@ -64,6 +64,8 @@ enum Settings {
     static let boatWindow = 45.0
     static let stillSpeed = 0.5
     static let footWindow = 20.0
+    /// A vehicle in a jam goes on over a minute. In less time the positions of who stands still wander as far.
+    static let jamWindow = 60.0
     static let minWalkSpeed = 0.5
     static let maxWalkSpeed = 2.5
     /// Of who hurries, for what can still be reached.
