@@ -69,6 +69,18 @@ extension Plan {
     #expect(
         play.run(until: at("16:57:30")).messages.filter { $0.message.id == "canceled" }.map(\.message.sentence)
             == ["Il bus 4L delle 16:58 è soppresso. Cerco un altro percorso"])
+
+    // Told to miss it, they have run and are there in time: that it does not come after all is news again.
+    play = Play(try Plan(named: "rovereto-marco-1"), from: at("16:30:00")) { $0.stay(220).walk(0, speed: 2.9).stay(300) }
+    let trips = play.plan.trips
+    play.answer = { now in
+        var bus = trips[0].predicted(late: 0)
+        if now > at("16:34:50") { bus.state = .canceled }
+        return ([bus] + trips.dropFirst(), [])
+    }
+    let ran = play.run(until: at("16:36:00"))
+    #expect(ran.ids == ["leave_now", "missed", "at_stop", "arriving", "canceled"])
+    #expect(ran.alerts == ["leave_now", "arriving", "canceled"])
 }
 
 @Test func aMissedRide() throws {

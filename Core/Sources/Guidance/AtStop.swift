@@ -30,12 +30,14 @@ extension Guide {
             forgetOtherWays()
         } else if loss == .missed, canStillCome(index) {
             loss = nil
+            if now < departure(of: index), !isChangeLost { forgetOtherWays() }
         }
         (progress.waitingAt, atStopSince) = (place, now)
         // The walk here is not the start of a ride.
         trail = trail.suffix(1)
         let stop = currentLeg.from
         if loss == nil, !isTooLate(index, since: now) {
+            countAgain(index)
             say(.atStop(stop, named(index)), once: .atStop(leg: index, stop.stop))
         }
     }
@@ -54,11 +56,15 @@ extension Guide {
         let isOverdue = !isVehicleComing(index) && now >= departure(of: index) + Settings.goneAfter
         if isOverdue || isTooLate(index, since: atStopSince ?? now) {
             passOver(index)
-        } else if now < departure(of: index), loss == nil, isWayNeeded, !isChangeLost {
+        } else if now < departure(of: index), loss == nil {
             // They can take it after all, or its feed says now that it is late.
-            forgetOtherWays()
+            countAgain(index)
+            if isWayNeeded, !isChangeLost { forgetOtherWays() }
         }
     }
+
+    /// They wait for a ride that they were told to miss: what happens to it is news again.
+    private mutating func countAgain(_ index: Int) { said.remove(.givenUp(rideKey(index))) }
 
     /// The time of a ride is long past, and nobody has seen it pass. The next departure takes its place. Without one, who
     /// was there in time goes on waiting: the timetable alone does not take the last bus away. Other ways are looked for all
