@@ -6,6 +6,7 @@ struct JourneysScreen: View {
     @Environment(Router.self) private var router
     /// Confirmed on the wheels, for when they are gone: the new time makes this page again.
     @State private var chosenTime: JourneyRequest.Time?
+    @State private var id = UUID()
 
     var body: some View {
         PanelList {
@@ -24,7 +25,9 @@ struct JourneysScreen: View {
                 Button("Aggiorna", action: model.searchAgain)
             }
         }
-        .sheet(item: $model.sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in
+        .onAppear { model.views.append(id) }
+        .onDisappear { model.views.removeAll { $0 == id } }
+        .sheet(item: sheet, onDismiss: { if let chosenTime { show(chosenTime) } }) { sheet in
             switch sheet {
             case .options: OptionsSheet(preferences: model.preferences)
             case .departure: TimeSheet(title: "Parti alle", date: $model.draft) { chosenTime = .departure(model.draft) }
@@ -38,6 +41,16 @@ struct JourneysScreen: View {
         // The one that the traveller opens is on the map also after coming back.
         .onChange(of: router.path.last) { _, page in
             if case .journey(let open) = page { model.showOnMap(open.journey.id) }
+        }
+    }
+
+    private var sheet: Binding<JourneysModel.Sheet?> {
+        Binding {
+            model.sheet
+        } set: {
+            // The phone was turned, and nobody has closed the sheet: the new view shows it again.
+            let isReplaced = model.views.contains(id) && model.views.last != id
+            if !isReplaced { model.sheet = $0 }
         }
     }
 

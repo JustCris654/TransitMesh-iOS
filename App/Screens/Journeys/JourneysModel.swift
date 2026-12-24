@@ -56,9 +56,10 @@ final class JourneysModel {
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
     var sheet: Sheet? {
-        // Not when the sheet has gone: turning the phone on its side takes it away without a word to the page.
         didSet { if sheet == nil { takeOptions() } }
     }
+    /// The views of the page, the newest one last: turning the phone makes one before it takes the old one away.
+    @ObservationIgnored var views: [UUID] = []
     /// The time on the wheels, not chosen yet.
     var draft = Date.now
 
