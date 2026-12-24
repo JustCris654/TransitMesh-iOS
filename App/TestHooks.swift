@@ -17,6 +17,9 @@
         /// `-answersOnce`: the server answers each question once, then it cannot be reached.
         nonisolated static let answersOnce = ProcessInfo.processInfo.arguments.contains("-answersOnce")
 
+        /// `-cancelsRide`: the first ride of the open journey is canceled.
+        nonisolated static let cancelsRide = ProcessInfo.processInfo.arguments.contains("-cancelsRide")
+
         /// `-noStops`: the timetables of the server have nothing any more.
         nonisolated static let noStops = ProcessInfo.processInfo.arguments.contains("-noStops")
 
@@ -59,6 +62,8 @@
             // The one place of `board`: its message has the same form.
             "ListDepartures": "board", "GetTrip": "trip", "ListPlacesInBbox": "places-holding", "SearchStops": "search",
             "ListVehiclePositions": "vehicles", "Plan": "journeys", "GetPlaces": "places-holding", "GetInfo": "info",
+            // Of the first journey of `journeys`.
+            "RefreshItinerary": "refresh",
         ]
         /// Of the address server.
         private static let addressFiles = ["autocomplete": "addresses-german", "reverse": "address-at"]
@@ -99,7 +104,13 @@
             if let addresses = addressFiles[method].flatMap({ TestHooks.answers?[$0] }) { return ("application/json", addresses) }
             // Empty messages, but for the place of the one stop that was asked, which is there and empty.
             let nothing = method == "GetPlaces" ? "\n\0" : ""
-            guard let message = TestHooks.noStops ? nothing : files[method].flatMap(message) else { return nil }
+            // `-GetTrip <file>`: another answer than the usual one.
+            let file = TestHooks.argument("-\(method)") ?? files[method]
+            guard var message = TestHooks.noStops ? nothing : file.flatMap(message) else { return nil }
+            if method == "RefreshItinerary", TestHooks.cancelsRide, let state = message.firstRange(of: "\u{08}\u{01}") {
+                // The state of a ride is a number of one byte.
+                message.replaceSubrange(state, with: "\u{08}\u{03}")
+            }
             // A time keeps its length, so the message stays valid.
             let current = message.replacing(time) { match in
                 guard let date = try? Date(String(match.output), strategy: .iso8601) else { return String(match.output) }

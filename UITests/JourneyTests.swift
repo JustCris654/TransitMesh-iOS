@@ -77,6 +77,56 @@ final class JourneyTests: XCTestCase {
         try audit(app)
     }
 
+    /// The first journey of the list is a train and a boat.
+    func testAnotherDepartureInAnOpenJourney() throws {
+        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", "", "-GetTrip", "trip-other"])
+        let journey = journeys(in: app).firstMatch
+        XCTAssertTrue(journey.waitForExistence(timeout: 10))
+        let old = journey.label
+        journey.tap()
+        let boat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello ' AND label CONTAINS ' parte da '"))
+        XCTAssertTrue(boat.firstMatch.waitForExistence(timeout: 5))
+        try audit(app)
+
+        // On the map and back: the list is where it was.
+        let place = boat.firstMatch.frame
+        boat.firstMatch.tap()
+        let back = app.buttons["Tutto il viaggio"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(boat.firstMatch.frame, place)
+
+        let departure = boat.firstMatch.label
+        let others = app.buttons.matching(identifier: "Altre partenze")
+        others.element(boundBy: others.count - 1).tap()
+        let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello ' AND label CONTAINS ' dopo'"))
+        XCTAssertTrue(other.firstMatch.waitForExistence(timeout: 5))
+        other.firstMatch.tap()
+        XCTAssertTrue(other.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(boat.firstMatch.label, departure)
+
+        // The list behind it has the same journey.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons[old].exists)
+    }
+
+    func testACanceledRideSaysWhatToDo() throws {
+        let app = launch(page: Self.mestreToLido, arguments: ["-journeyOptions", "", "-cancelsRide"])
+        let journey = journeys(in: app).firstMatch
+        XCTAssertTrue(journey.waitForExistence(timeout: 10))
+        journey.tap()
+        let warning = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Il viaggio si interrompe a '")).firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        try audit(app)
+
+        // The traveller is still at home: the same search again, whose list is the page before.
+        app.buttons["Cerca altri viaggi"].tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+        XCTAssertTrue(journey.waitForExistence(timeout: 5))
+    }
+
     private func journeys(in app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
     }
