@@ -90,6 +90,9 @@ final class MapCamera {
     private var farthest: CLLocationDistance? {
         didSet {
             guard farthest != oldValue else { return }
+            // At the closest zoom the limit itself moves the map.
+            isMoving = true
+            defer { isMoving = false }
             map.cameraZoomRange = farthest.flatMap { MKMapView.CameraZoomRange(maxCenterCoordinateDistance: $0) }
         }
     }
