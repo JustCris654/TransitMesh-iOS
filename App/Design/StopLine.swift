@@ -36,6 +36,7 @@ struct Rail: View {
                 Circle()
                     .fill(ring.isFilled ? ring.color : .clear)
                     .strokeBorder(ring.color, lineWidth: 3)
+                    .strokeBorder(Self.edge, lineWidth: 0.5)
                     .frame(width: 14, height: 14)
             }
             line(below)
@@ -44,9 +45,13 @@ struct Rail: View {
         .accessibilityHidden(true)
     }
 
+    /// As on a badge: a yellow line on a white panel, a black one on a black panel.
+    private static let edge = Color.primary.opacity(0.2)
+
     @ViewBuilder private func line(_ stroke: Stroke?) -> some View {
         switch stroke {
-        case .vehicle(let color): Rectangle().fill(color).frame(width: 4)
+        case .vehicle(let color):
+            Rectangle().fill(color).frame(width: 4).background { Self.edge.padding(.horizontal, -0.5) }
         case .walk: Dots().fill(Color(.systemGray))
         case nil: Color.clear
         }
