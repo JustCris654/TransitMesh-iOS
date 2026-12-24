@@ -13,6 +13,7 @@ let package = Package(
     products: [
         .library(name: "Domain", targets: ["Domain"]),
         .library(name: "Backend", targets: ["Backend"]),
+        .library(name: "Guidance", targets: ["Guidance"]),
     ],
     dependencies: [
         // Without its optional parts (field masks, delimited streams): nothing here uses them.
@@ -25,6 +26,7 @@ let package = Package(
             dependencies: ["Domain", .product(name: "SwiftProtobuf", package: "swift-protobuf")],
             swiftSettings: settings
         ),
+        .target(name: "Guidance", dependencies: ["Domain"], swiftSettings: settings),
         .testTarget(
             name: "BackendTests",
             dependencies: ["Backend", "Domain", .product(name: "SwiftProtobuf", package: "swift-protobuf")],
