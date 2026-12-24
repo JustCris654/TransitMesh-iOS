@@ -40,15 +40,21 @@ extension Guide {
         let before = self
         // Still on the same vehicle: how far it was and how late tell two passes on the same road apart.
         let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg && progress.along != nil
+        let isSameStop = placement.phase == .wait && phase == .wait && placement.leg == leg
+        // Until a position says something else, they have gone on along the same walk.
+        let isSameWalk = placement.phase == .walk && phase == .walk && placement.leg == leg && !hasSignal
         enter(placement.phase, leg: placement.leg)
-        (progress, placingSince) = (Progress(), nil)
+        (progress, placingSince) = (isSameWalk ? before.progress : Progress(), nil)
         if isSameRide {
             let old = before.progress
             (progress.along, progress.measuredAt, progress.furthest) = (old.along, old.measuredAt, old.furthest)
             progress.lag = old.lag
         }
         if placement.phase == .wait {
-            (progress.waitingAt, atStopSince) = (waitingAt ?? currentLeg.from.coordinate, now)
+            // Who was there before the pause has not come only now: a train that left meanwhile can be theirs.
+            (progress.waitingAt, atStopSince) = (
+                waitingAt ?? currentLeg.from.coordinate, isSameStop ? before.atStopSince ?? now : now
+            )
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
         if isSameRide, before.loss == nil {

@@ -189,7 +189,10 @@ extension Guide {
     }
 
     /// When the walk under way is over at the pace of the traveller. Without a signal nobody sees it, and it can be past.
-    var walkEnd: Date { (fixOfPhase?.at ?? phaseSince) + walkLeft / pace }
+    var walkEnd: Date {
+        let seen = progress.along != nil && !isOffLine ? progress.measuredAt : fixOfPhase?.at
+        return (seen ?? phaseSince) + walkLeft / pace
+    }
 
     /// The same, also for who would leave now.
     var earliestEnd: Date { phase == .walk ? max(now, walkEnd) : now + walkLeft / pace }

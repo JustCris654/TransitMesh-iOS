@@ -102,7 +102,10 @@ import Testing
         let waits = $0.stay(80).walk(0)
         return waits.stay(end.timeIntervalSince(waits.now)).walk(4).stay(60)
     }
-    play.distort = { position, now in (at("16:56:00")..<end + 60).contains(now) ? nil : position }
+    func silence(from start: Date) -> (Position, Date) -> Position? {
+        { position, now in (start..<end + 60).contains(now) ? nil : position }
+    }
+    play.distort = silence(from: at("16:56:00"))
     func alerts() -> [Date] { play.run().messages.filter { $0.message.id == "next_off" }.map(\.at) }
     let whole = alerts()
     #expect(whole.count == 2)
@@ -124,6 +127,24 @@ import Testing
     #expect(alerts() == whole)
     play.taps = [(at("16:56:30"), .tap(.boarded))]
     #expect(alerts() == [whole[0] - 90, whole[1]])
+
+    // The app did not run for a while, and the last position is forgotten: before the departure, across it, on the train.
+    play.taps = []
+    for pause in [at("16:57:00")..<at("16:57:30"), at("16:57:50")..<at("16:59:10"), at("17:02:00")..<at("17:02:30")] {
+        play.pauses = [pause]
+        #expect(alerts() == whole)
+    }
+    // On the stairs, before they were seen at the stop.
+    play.distort = silence(from: at("16:54:50"))
+    play.pauses = [at("16:54:55")..<at("16:55:25")]
+    #expect(alerts() == whole)
+    play.distort = silence(from: at("16:56:00"))
+
+    // The guidance begins on the platform.
+    play.pauses = []
+    play.start = at("16:56:00")
+    play.taps = [(at("16:56:10"), .tap(.atStop))]
+    #expect(alerts() == whole)
 }
 
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
