@@ -127,24 +127,41 @@ extension Guide {
     }
 
     /// Nobody sees a traveller underground, from the way down to the street: by the clock they are on the train that has left,
-    /// else the alert to get off would not come. The first position looks again from where they were.
+    /// or on the next one, else the alert to get off would not come. The first position looks again from where they were.
     mutating func boardUnderground() {
-        guard let fix, loss == nil, let index = ride(after: isAboard ? leg : leg - 1), isUnderground(index),
-            now >= departure(of: index) + Settings.arriving
+        // Also of who was told that they do not make it, and went down all the same.
+        guard let fix, loss == nil || loss == .missed, let index = ride(after: isAboard ? leg : leg - 1),
+            isUnderground(index), !isCanceled(index), notOn != rideKey(index), now >= departure(of: index) + Settings.arriving
         else { return }
-        // There was time to be at the stop. Not for who has just said that they still wait there.
+        // Of who has not left, nobody knows that they did, unless they are there.
+        let stop = journey.legs[index].from.coordinate
+        if phase == .ready, fix.coordinate.distance(to: stop) > Settings.missedFrom { return }
+        // When they can be at the stop. Who has just said that they still wait there takes the next train.
         let ready =
-            if isAboard {
-                arrival(of: leg) + walk(after: leg)
-            } else {
-                phase == .wait ? atStopSince ?? now : fix.at + walkLeft / pace
+            switch phase {
+            case .ride, .off: arrival(of: leg) + walk(after: leg)
+            case .wait: atStopSince ?? now
+            // Past the stop already.
+            case .board: departure(of: index)
+            case .ready, .walk, .done: fix.at + walkLeft / pace
             }
-        guard ready <= departure(of: index) + Settings.arriving else { return }
+        if ready > departure(of: index) + Settings.arriving { return takeNextUnderground(index, ready: ready) }
         let before = Guess(phase: phase, leg: leg, progress: progress)
         let options = [Placement(phase: .ride, leg: index), Placement(phase: .wait, leg: index)]
         settle(options[0], waitingAt: nil)
         guess = guess ?? before
         question = Question(askedAt: now, options: options, isClear: true)
+    }
+
+    /// A position that is too coarse to follow somebody can still say that they are not on the train that has left.
+    mutating func noteAbsence(_ fix: Fix) {
+        guard let index = rideIndex, isUnderground(index), fix.at >= departure(of: index) else { return }
+        let track = tracks[index]
+        let found = track.path.nearest(to: fix.coordinate, from: track.boardAlong, to: track.alightAlong)
+        guard found.beside > besideLimit(of: index, for: fix) else { return }
+        notOn = rideKey(index)
+        // The clock alone had put them on it.
+        if let guess, isAboard { takeBack(guess) }
     }
 
     /// Trains have a number, and most of their stations a signal.

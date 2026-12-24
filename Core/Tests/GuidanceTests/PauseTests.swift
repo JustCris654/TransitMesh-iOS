@@ -55,6 +55,42 @@ import Testing
     #expect(play.run(until: at("09:41:00", day: 24)).guide.phase == .wait)
 }
 
+/// Who comes too late for a train of the underground takes the next one, and who does not come takes none.
+@Test func theNextTrainOfTheUnderground() throws {
+    var plan = try Plan(named: "trento-rovereto-train")
+    plan.journey.legs[1].change {
+        $0.trainNumber = nil
+        // Too late for what would come after it: nobody sees which train they take.
+        ($0.alternatives[0].trainNumber, $0.alternatives[0].keepsConnections) = (nil, false)
+    }
+    let next = try #require(plan.journey.legs[1].ride?.alternatives.first)
+    let stop = plan.journey.legs[1].from.coordinate
+    // At the stop a minute and a half after the train has left, without a signal since the stairs.
+    var play = Play(plan, from: at("09:25:00", day: 24)) { $0.stay(161).walk(0).ride(1, late: 1140).walk(2).stay(60) }
+    play.distort = { position, now in now > at("09:38:10", day: 24) ? nil : position }
+    let played = play.run(until: next.arrival.best.instant)
+    #expect(played.ids == ["leave_now", "late_risk", "missed", "next_off"] && played.alerts == ["leave_now", "next_off"])
+    #expect(try #require(played.first("missed")).text.hasSuffix("Il prossimo passa alle 09:56"))
+    #expect(try #require(played.first("next_off")).at > at("10:09:00", day: 24))
+
+    // Still at home, where the phone has given no position for a while.
+    play.traveller = Traveller(plan, from: play.start).stay(4000)
+    play.distort = { position, now in now > at("09:28:00", day: 24) ? nil : position }
+    #expect(play.run().alerts == ["leave_now"])
+
+    // For a coffee on the way, 400 m before the stop, and only coarse positions come from there.
+    play.traveller = Traveller(plan, from: play.start).walk(0, until: 450).stay(3000)
+    play.distort = { position, now in
+        var position = position
+        if now > at("09:31:00", day: 24) { position.accuracy = 120 }
+        // The first one comes only when the train has left, and the clock has put them on it.
+        return (at("09:31:00", day: 24)..<at("09:39:00", day: 24)).contains(now) ? nil : position
+    }
+    let coffee = play.run()
+    #expect(coffee.guide.fix.map { $0.coordinate.distance(to: stop) > 300 } == true)
+    #expect(coffee.alerts == ["leave_now"] && coffee.phases.contains { $0.phase == .ride })
+}
+
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
 @Test func aPositionAfterAGuessByTheClock() throws {
     func played(_ way: (Traveller) -> Traveller, back: String, _ taps: [(at: Date, event: Event)] = []) throws -> Play {

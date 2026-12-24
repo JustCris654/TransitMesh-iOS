@@ -115,7 +115,8 @@ extension Guide {
         guard let fix, hasSignal, loss == nil, !checkPassed() else { return }
         // The alert came by the clock: from now on the position says when it is time.
         if marks.contains(.toldByClock), isOnLine {
-            takeBackExit()
+            // Heard again only when it was a stop too early: rare positions and the clock can take turns.
+            if case .nextOff(let exit, _) = alert, exit.stopsLeft < stopsLeft { takeBackExit() } else { endExitAlert() }
             return enter(.ride)
         }
         let stop = currentLeg.to

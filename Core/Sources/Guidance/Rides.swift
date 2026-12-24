@@ -87,23 +87,38 @@ extension Guide {
     ///
     /// Not `Journey.alternatives(forRideAt:at:)`: that one does not know where the traveller is, and drops all of them when
     /// the ride before has another arrival than the one that they were asked for.
-    func nextDeparture(after index: Int, ready: Date) -> Ride.Alternative? {
+    func nextDeparture(after index: Int, ready: Date, keepsConnections: Bool = true) -> Ride.Alternative? {
         let leg = journey.legs[index]
         guard let ride = leg.ride else { return nil }
         let earliest = max(ready, leg.departure.best.instant)
         return ride.alternatives.first {
-            $0.keepsConnections && $0.state != .canceled && $0.from.kind == leg.from.kind
+            ($0.keepsConnections || !keepsConnections) && $0.state != .canceled && $0.from.kind == leg.from.kind
                 && $0.line.label == ride.line.label && $0.departure.best.instant > earliest
         }
     }
 
     /// `false` when there is no next departure.
     private mutating func takeNext(_ index: Int, _ reason: Message.GivingUp, ready: Date) -> Bool {
-        let leg = journey.legs[index]
         let next = nextDeparture(after: index, ready: ready)
         // Once for a ride, also when it was taken back for a moment.
         say(.givenUp(named(index), reason, next: next?.departure.best), once: .givenUp(rideKey(index)))
         guard let next else { return false }
+        take(next, insteadOfRideAt: index, reason)
+        return true
+    }
+
+    /// The first train that they can be in time for. Which one they take nobody sees, so it counts also when it is too late
+    /// for the change after it: that is lost then, and told with the next news.
+    mutating func takeNextUnderground(_ index: Int, ready: Date) {
+        guard let next = nextDeparture(after: index, ready: ready, keepsConnections: false) else { return }
+        say(.givenUp(named(index), .missed, next: next.departure.best), once: .givenUp(rideKey(index)))
+        take(next, insteadOfRideAt: index, .missed)
+        loss = nil
+        if index == rideIndex { toldDeparture = departure(of: index) }
+    }
+
+    private mutating func take(_ next: Ride.Alternative, insteadOfRideAt index: Int, _ reason: Message.GivingUp) {
+        let leg = journey.legs[index]
         if reason != .canceled {
             givenUp = GivenUpRide(leg: leg, track: tracks[index], wasSeen: hasVehiclePassed(index))
         }
@@ -115,7 +130,6 @@ extension Guide {
             progress = Progress()
             progress.waitingAt = waitingAt
         }
-        return true
     }
 
     // MARK: The next change

@@ -26,9 +26,11 @@ extension Guide {
     public var hasSignal: Bool { fix.map { seconds(since: $0.at) <= Settings.noSignal } ?? false }
 
     /// How far beside its line the current leg still counts as followed.
-    var besideLimit: Double {
-        guard track.isExact else { return .infinity }
-        let limit = currentLeg.mode == .walk ? Settings.offPath : Settings.besideLine
+    var besideLimit: Double { besideLimit(of: leg, for: fix) }
+
+    func besideLimit(of index: Int, for fix: Fix?) -> Double {
+        guard tracks[index].isExact else { return .infinity }
+        let limit = journey.legs[index].mode == .walk ? Settings.offPath : Settings.besideLine
         return max(limit, Settings.besideAccuracy * (fix?.accuracy ?? 0) + Settings.besideRoad)
     }
 

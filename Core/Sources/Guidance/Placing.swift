@@ -23,6 +23,13 @@ extension Guide {
         question = Question(askedAt: now, options: likely.map(\.placement), isClear: isClear)
     }
 
+    /// Back to where the traveller was before the clock alone placed them.
+    mutating func takeBack(_ guess: Guess) {
+        enter(guess.phase, leg: guess.leg)
+        progress = guess.progress
+        self.guess = nil
+    }
+
     /// Nobody corrected a likely guess, or the way since then has answered.
     func isAnswered(_ question: Question) -> Bool {
         if let along = progress.along, let entry = progress.entry, along - entry.along >= Settings.boarded { return true }

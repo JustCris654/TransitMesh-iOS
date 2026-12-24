@@ -176,7 +176,7 @@ extension Guide {
             standing?.message = .passed(next: next?.name)
         } else if !isTrue(alert) {
             // Back at the stop: they had not left with the vehicle that seemed to be theirs.
-            if !isAboard { takeBackExit() }
+            if phase == .wait || phase == .walk { takeBackExit() }
             standing = nil
         }
     }
@@ -187,6 +187,10 @@ extension Guide {
             .nextOff(stopKey, isSure: true), .nextOff(stopKey, isSure: false), .lastStop(stopKey, isSure: true),
             .lastStop(stopKey, isSure: false), .offHere(stopKey),
         ])
+        endExitAlert()
+    }
+
+    mutating func endExitAlert() {
         switch standing?.message {
         case .nextOff, .lastStop: standing = nil
         default: break
@@ -199,9 +203,9 @@ extension Guide {
         case .leaveNow: return phase == .ready && rideIndex.map { alert.topic == .leaveNow(timeKey($0)) } ?? false
         case .arriving:
             return (phase == .wait || phase == .board) && alert.topic == .arriving(timeKey(leg))
-        // On a ride of one stop from before it is sure that they are on board.
+        // On a ride of one stop from before it is sure that they are on board, also of one that was given up.
         case .nextOff(let exit, _), .lastStop(let exit, _):
-            return (phase == .board || isAboard) && loss == nil && exit.stop.stop == currentLeg.to.stop
+            return (phase == .board || isAboard) && (loss == nil || loss == .missed) && exit.stop.stop == currentLeg.to.stop
         case .passed: return loss?.isPassed == true
         case .exitSkipped: return isAboard && (skippedExit != nil || loss == .missed)
         case .offRoute: return loss == .offRoute

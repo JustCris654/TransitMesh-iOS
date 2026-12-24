@@ -9,11 +9,11 @@ extension Guide {
         guard abs(seconds(since: position.measuredAt)) <= Settings.maxPositionAge, position.accuracy >= 0,
             position.coordinate.latitude.isFinite, position.coordinate.longitude.isFinite
         else { return }
-        guard position.accuracy <= Settings.maxAccuracy else {
-            coarseAt = position.measuredAt
-            return
-        }
         let fix = Fix(coordinate: position.coordinate, accuracy: position.accuracy, at: position.measuredAt)
+        guard position.accuracy <= Settings.maxAccuracy else {
+            coarseAt = fix.at
+            return noteAbsence(fix)
+        }
         if let last = trail.last, last.at >= fix.at { return }
         let silence = fix.at.timeIntervalSince(trail.last?.at ?? phaseSince)
         let limit = phase == .walk || phase == .ready ? Settings.maxFootSpeed : Settings.maxVehicleSpeed

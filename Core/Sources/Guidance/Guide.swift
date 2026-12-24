@@ -40,8 +40,10 @@ public struct Guide: Codable, Equatable, Sendable {
     var trail: [Fix] = []
     /// Jumps that wait for others to agree.
     var doubtful: [Fix] = []
-    /// When a position last came that is too coarse to be used.
+    /// When a position last came that is too coarse to follow somebody.
     var coarseAt: Date?
+    /// The train of the underground that left while such a position was elsewhere.
+    var notOn: Said.RideKey?
     /// Where the traveller was at the start.
     var origin: Coordinate?
     /// How many positions in a row were at the speed of a vehicle.

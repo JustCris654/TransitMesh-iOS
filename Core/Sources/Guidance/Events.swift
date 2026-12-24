@@ -66,8 +66,7 @@ extension Guide {
             guess = nil
         }
         if let guess, hasSignal {
-            (phase, leg, progress) = (guess.phase, guess.leg, guess.progress)
-            self.guess = nil
+            takeBack(guess)
             placingSince = now
         }
         if let placingSince { place(since: placingSince) }
