@@ -90,7 +90,6 @@ nonisolated extension ServiceTime {
 
 nonisolated extension JourneyRequest.Time {
     var isDeparture: Bool { if case .departure = self { true } else { false } }
-    var isArrival: Bool { if case .arrival = self { true } else { false } }
 
     var date: Date {
         switch self {

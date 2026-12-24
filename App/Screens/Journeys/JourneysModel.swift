@@ -224,7 +224,7 @@ final class JourneysModel {
         // One more can come while this waits.
         while index < added.count {
             if let next = plan.request(for: added[index], of: request), let more = try await more(for: next) {
-                plan = plan.adding(more)
+                plan = plan.adding(more, on: added[index])
             }
             index += 1
         }
@@ -358,12 +358,14 @@ final class JourneysModel {
                 try Task.checkCancellation()
                 // After an update in the meantime the list can end somewhere else.
                 guard let plan, self.request == request, plan.request(for: side, of: request) == next else { continue }
-                let longer = answer.map(plan.adding) ?? plan
+                let longer = answer.map { plan.adding($0, on: side) } ?? plan
                 let isLonger = longer.journeys.count > plan.journeys.count
-                if isLonger { added.append(side) }
+                // It can have moved on without a new one: then it goes on by itself.
+                let isEnded = !isLonger && longer.request(for: side, of: request) == next
+                if !isEnded { added.append(side) }
                 // The list stays at its top when nothing comes over its first row.
                 if let first = plan.journeys.first?.id, longer.journeys.first?.id != first { scroll.addsRows(above: first) }
-                set(isLonger ? .offered : .ended, on: side)
+                if isLonger { set(.offered, on: side) } else if isEnded { set(.ended, on: side) }
                 show(longer, for: request)
             }
         } catch is CancellationError {
@@ -380,14 +382,10 @@ final class JourneysModel {
     /// departure, which makes it another journey with another id. Without a list, as after a relaunch, there is nothing to
     /// do: the search that comes is newer.
     func replace(_ id: Journey.ID, with journey: Journey) {
-        guard let plan, let request, plan.journeys.contains(where: { $0.id == id }) else { return }
-        let others = plan.journeys.filter { $0.id != id && $0.id != journey.id }
+        guard var plan, let request, plan.journeys.contains(where: { $0.id == id }) else { return }
+        plan.replace(id, with: journey)
         if shown == id { shown = journey.id }
-        show(
-            JourneyPlan(
-                journeys: others + [journey], silentFeeds: plan.silentFeeds, expiredFeeds: plan.expiredFeeds,
-                receivedAt: plan.receivedAt),
-            for: request)
+        show(plan, for: request)
     }
 
     /// Shows on the map the journey that the traveller has touched or opened.

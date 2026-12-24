@@ -95,6 +95,8 @@ A way on it is a kind of leg of its own (`Leg.Kind.own`), next to walk, ride and
 
 With `onBoard` a way on the bicycle can stand between two rides. It is a part of the change, as a walk is, and moves with the rides and to their platforms.
 
+The journeys of each use come on top of the others, up to five of each kind, and the backend looks for each kind by itself: five metros in half an hour, and five trains that take a bicycle in two hours. So a list is complete only as far as the kind that ends first. `JourneyPlan` keeps these two limits, and "Prima" and "Dopo" go on from there and not from the last journey of all.
+
 Which vehicles and uses there are is in `Coverage.ownVehicles`. `FeedNames.possible` leaves out of the options what the server cannot do, and an app that is older than its server leaves out a use that it does not know. So the choice of the traveller stays saved, and is only not used while the server is without it.
 
 Where the vehicle is comes from three places, and `JourneysModel.wanted` puts them into the question, which is the only time that the position leaves the phone:

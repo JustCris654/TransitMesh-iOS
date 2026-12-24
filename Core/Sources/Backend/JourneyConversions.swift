@@ -17,7 +17,7 @@ extension JourneyRequest {
                 $0.arriveBy = true
             }
             // The most that the backend gives.
-            $0.maxItineraries = 5
+            $0.maxItineraries = UInt32(JourneyPlan.most)
             if let window { $0.searchWindowS = UInt32(clamping: window) }
             $0.maxAccessM = UInt32(clamping: options.maxWalk)
             $0.sharingModes = Mode.shared.filter(options.shared.contains).map(\.wire)
@@ -44,12 +44,13 @@ extension JourneyOptions {
 }
 
 extension JourneyPlan {
-    init(_ wire: Transitmesh_V1_PlanResponse) throws {
+    init(_ wire: Transitmesh_V1_PlanResponse, to request: JourneyRequest) throws {
         let now = Date()
         self.init(
             journeys: try answered(wire.itineraries) { try Journey($0, receivedAt: now) },
             silentFeeds: wire.warnings.filter { $0.code == .graphUnavailable }.compactMap(\.feedID.orNil),
-            expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil), receivedAt: now)
+            expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil), receivedAt: now,
+            side: request.time.isArrival ? .earlier : .later)
     }
 }
 

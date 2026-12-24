@@ -5,6 +5,8 @@ public struct JourneyRequest: Hashable, Codable, Sendable {
         case now
         case departure(Date)
         case arrival(Date)
+
+        public var isArrival: Bool { if case .arrival = self { true } else { false } }
     }
 
     /// The vehicle that the traveller is on.
@@ -83,9 +85,17 @@ public struct JourneyPlan: Hashable, Codable, Sendable {
     public var silentFeeds: [String]
     public var expiredFeeds: [String]
     public var receivedAt: Date
+    /// Between them nothing is missing: `start` is an arrival, `end` a departure. See `limit(of:on:hasLooked:)`.
+    var start: Date?
+    var end: Date?
 
-    public init(journeys: [Journey], silentFeeds: [String], expiredFeeds: [String], receivedAt: Date) {
+    /// - Parameter side: where the search has looked, from its time on.
+    public init(
+        journeys: [Journey], silentFeeds: [String], expiredFeeds: [String], receivedAt: Date, side: Side = .later
+    ) {
         self.journeys = journeys.sorted(by: Self.timetableOrder)
+        start = Self.limit(of: journeys, on: .earlier, hasLooked: side == .earlier)
+        end = Self.limit(of: journeys, on: .later, hasLooked: side == .later)
         self.silentFeeds = silentFeeds
         self.expiredFeeds = expiredFeeds
         self.receivedAt = receivedAt

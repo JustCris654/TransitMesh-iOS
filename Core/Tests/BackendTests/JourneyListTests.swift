@@ -25,7 +25,7 @@ import Testing
         time: .arrival(try ServiceTime(rfc3339: times[2].1).instant), options: JourneyOptions(maxChanges: 2))
     var plan = try await server.client.journeys(request)
     for side in [JourneyPlan.Side.earlier, .later] {
-        plan = plan.adding(try await server.client.journeys(try #require(plan.request(for: side, of: request))))
+        plan = plan.adding(try await server.client.journeys(try #require(plan.request(for: side, of: request))), on: side)
     }
 
     let earlier: Transitmesh_V1_PlanRequest = try server.question(1)
@@ -40,7 +40,7 @@ import Testing
     #expect(plan.journeys.map(\.departure) == plan.journeys.map(\.departure).sorted())
     #expect(plan.journeys.count == 6 && Set(plan.journeys.map(\.id)).count == 6)
     // Nothing new on this side: the page can take the button away.
-    #expect(plan.adding(try await server.client.journeys(request)).journeys.count == 6)
+    #expect(plan.adding(try await server.client.journeys(request), on: .later).journeys.count == 6)
 }
 
 @Test func nothingFoundLooksFurther() async throws {
@@ -63,6 +63,54 @@ import Testing
         #expect(plan.horizon(of: after) == evening + sign * 27 * 3600)
         #expect(after.wire.searchWindowS == 43200 && after.wire.arriveBy == (sign < 0))
     }
+}
+
+/// The backend looks for the journeys without the own bicycle and for those that take it along by themselves, five of each.
+@Test func moreOfAListWithTheOwnBicycle() throws {
+    // Every ten minutes, but not for twelve hours of the night.
+    let buses = (Array(0..<48) + Array(121..<130)).map { journey($0, at: Double($0 * 10), ("b", 20)) }
+    // Every hour.
+    let trains = (0..<24).map { number in
+        var train = journey(200 + number, at: Double(number * 60 + 5), ("t", 25))
+        train.use = .onBoard
+        return train
+    }
+    func answer(to request: JourneyRequest) -> JourneyPlan {
+        let window = TimeInterval(request.window ?? 10800)
+        func found(_ journeys: [Journey]) -> [Journey] {
+            switch request.time {
+            case .now: []
+            case .departure(let start):
+                Array(journeys.filter { (0...window) ~= $0.departure.instant.timeIntervalSince(start) }.prefix(5))
+            case .arrival(let end):
+                journeys.filter { (0...window) ~= end.timeIntervalSince($0.legs[0].arrival.best.instant) }.suffix(5)
+            }
+        }
+        return JourneyPlan(
+            journeys: found(buses) + found(trains), silentFeeds: [], expiredFeeds: [], receivedAt: noon,
+            side: request.time.isArrival ? .earlier : .later)
+    }
+    func list(_ time: JourneyRequest.Time, longer side: JourneyPlan.Side) throws -> [Journey] {
+        let request = JourneyRequest(
+            origin: Coordinate(latitude: 45, longitude: 12), destination: Coordinate(latitude: 46, longitude: 12), time: time)
+        var plan = answer(to: request)
+        #expect(plan.journeys.count == 8)
+        for _ in 0..<14 {
+            plan = plan.adding(answer(to: try #require(plan.request(for: side, of: request))), on: side)
+        }
+        return plan.journeys
+    }
+
+    // Nothing is missing before the last bus, also where only trains leave.
+    let later = try list(.departure(noon), longer: .later)
+    let last = try #require(later.last { $0.use == nil }).departure
+    #expect(last.instant > noon + 20 * 3600)
+    let all = (buses + trains).sorted { $0.departure < $1.departure }
+    #expect(later.filter { $0.departure <= last }.map(\.id) == all.filter { $0.departure <= last }.map(\.id))
+
+    let evening = noon + 470 * 60
+    let earlier = try list(.arrival(evening), longer: .earlier)
+    #expect(earlier.map(\.id) == all.filter { $0.legs[0].arrival.best.instant <= evening }.map(\.id))
 }
 
 private let noon = Date(timeIntervalSince1970: 1_798_110_000)

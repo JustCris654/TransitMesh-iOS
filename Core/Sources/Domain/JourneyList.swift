@@ -56,7 +56,7 @@ extension JourneyPlan {
         switch request.time {
         case .now: journey.departure.instant.timeIntervalSince(receivedAt)
         case .departure(let earliest): journey.departure.instant.timeIntervalSince(earliest)
-        case .arrival(let latest): latest.timeIntervalSince(journey.legs[journey.legs.count - 1].arrival.best.instant)
+        case .arrival(let latest): latest.timeIntervalSince(journey.lastArrival)
         }
     }
 
@@ -71,20 +71,35 @@ extension JourneyPlan {
         return order(first) < order(second)
     }
 
+    /// The most journeys of one kind in an answer: those without the own vehicle, and those of each of its uses.
+    package static let most = 5
+
+    /// How far an answer is complete on a side: the last departure, or the first arrival, of the kind that ends first. The
+    /// backend fills each kind by itself, so the metros of the next half hour come with trains for the bicycle that leave
+    /// hours later. `nil`: no timetable says where the list ends.
+    static func limit(of journeys: [Journey], on side: Side, hasLooked: Bool) -> Date? {
+        let kinds = Dictionary(grouping: journeys, by: \.use).values
+        // One that has room for more has no others, as far as the search has looked.
+        let full = kinds.filter { $0.count >= most }
+        let limits = (hasLooked && !full.isEmpty ? full : Array(kinds)).compactMap { kind in
+            // A walk, a shared or an own vehicle leaves at any time: it says nothing about where the list ends.
+            let timed = kind.filter { !$0.rides.isEmpty }
+            return side == .earlier ? timed.map(\.lastArrival).min() : timed.map(\.departure.instant).max()
+        }
+        return side == .earlier ? limits.max() : limits.min()
+    }
+
     /// The question whose answer continues this list on one side, for `adding(_:)`. `nil` when there is nothing to
     /// continue: an empty list has only the side where its search looked.
     ///
     /// It looks over twelve hours, the most that the backend allows, so that after the last bus of the evening come those
     /// of the morning. Where many leave it costs no more: the answer is full with the next ones.
     public func request(for side: Side, of request: JourneyRequest) -> JourneyRequest? {
-        // A walk, a shared or an own vehicle leaves at any time: it says nothing about where the list ends.
-        let timed = journeys.filter { !$0.rides.isEmpty }
-        let ends = timed.isEmpty ? journeys : timed
         var next = request
         next.window = 43200
         switch side {
         case .earlier:
-            if let first = ends.compactMap(\.legs.last?.arrival.best.instant).min() {
+            if let first = start ?? journeys.map(\.lastArrival).min() {
                 next.time = .arrival(first - 1)
             } else if case .arrival = request.time {
                 next.time = .arrival(horizon(of: request))
@@ -92,7 +107,7 @@ extension JourneyPlan {
                 return nil
             }
         case .later:
-            if let last = ends.map(\.departure.instant).max() {
+            if let last = end ?? journeys.map(\.departure.instant).max() {
                 next.time = .departure(last + 1)
             } else if case .arrival = request.time {
                 return nil
@@ -115,19 +130,36 @@ extension JourneyPlan {
         }
     }
 
-    /// The list with the journeys of `more` that it does not have yet. As many as before: within twelve hours there are no
-    /// others on that side.
-    public func adding(_ more: JourneyPlan) -> JourneyPlan {
+    /// The list with the journeys of `more`, the answer to `request(for:of:)`, that it does not have yet. When there are none
+    /// it can still have moved on, over those of the kind that reached farther. When the next question is the same as before,
+    /// there are no others within twelve hours.
+    public func adding(_ more: JourneyPlan, on side: Side) -> JourneyPlan {
+        var longer = self
         var known = Set(journeys.map(\.id))
-        return JourneyPlan(
-            journeys: journeys + more.journeys.filter { known.insert($0.id).inserted },
-            silentFeeds: silentFeeds + more.silentFeeds.filter { !silentFeeds.contains($0) },
-            expiredFeeds: expiredFeeds + more.expiredFeeds.filter { !expiredFeeds.contains($0) },
-            receivedAt: min(receivedAt, more.receivedAt))
+        longer.journeys += more.journeys.filter { known.insert($0.id).inserted }
+        longer.journeys.sort(by: Self.timetableOrder)
+        longer.silentFeeds += more.silentFeeds.filter { !silentFeeds.contains($0) }
+        longer.expiredFeeds += more.expiredFeeds.filter { !expiredFeeds.contains($0) }
+        longer.receivedAt = min(receivedAt, more.receivedAt)
+        switch side {
+        case .earlier: longer.start = [start, more.start].compactMap(\.self).min()
+        case .later: longer.end = [end, more.end].compactMap(\.self).max()
+        }
+        return longer
+    }
+
+    /// Puts `journey` in the place of the one with `id`.
+    public mutating func replace(_ id: Journey.ID, with journey: Journey) {
+        journeys.removeAll { $0.id == id || $0.id == journey.id }
+        journeys.append(journey)
+        journeys.sort(by: Self.timetableOrder)
     }
 }
 
 extension Journey {
+    /// Also of one that cannot be made any more.
+    fileprivate var lastArrival: Date { legs[legs.count - 1].arrival.best.instant }
+
     /// The duration in seconds on board, with the weights of docs/research/similar-apps-and-ux.md, section 3.3.
     ///
     /// They are averages, those of a change British and from before 1995, and people differ much. Good enough to pick

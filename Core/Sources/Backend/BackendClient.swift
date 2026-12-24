@@ -159,7 +159,7 @@ public struct BackendClient: Sendable {
 
     @concurrent
     public func journeys(_ request: JourneyRequest) async throws -> JourneyPlan {
-        try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20))
+        try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20), to: request)
     }
 
     /// The way on foot between two places of a journey, leaving now. For `Journey.taking`, which moves it to its time.
