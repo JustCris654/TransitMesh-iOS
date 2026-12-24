@@ -14,10 +14,13 @@ extension Guide {
         guard let chosen else { return }
         // Phases that follow each other sort themselves out. Whether they got off a ride only the traveller knows.
         let isClear = chosen == 0 && likely.enumerated().allSatisfy { $1.order == likely[0].order + $0 }
-        let before = Guess(phase: phase, leg: leg, progress: progress)
+        let before = self
         let placement = likely[chosen].placement
         settle(placement, waitingAt: nil)
-        if !hasSignal { guess = guess ?? before }
+        if !hasSignal {
+            guess = guess ?? Guess(phase: before.phase, leg: before.leg, progress: before.progress)
+            begin(asSince: before)
+        }
         // Still where the journey starts: there is nothing to ask.
         if placement.phase == .ready, isClear { return }
         question = Question(askedAt: now, options: likely.map(\.placement), isClear: isClear)
@@ -59,6 +62,17 @@ extension Guide {
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
         if isSameRide, before.loss == nil {
             (search, proposals, isWayNeeded) = (before.search, before.proposals, before.isWayNeeded)
+        }
+    }
+
+    /// Placed by the clock alone: nobody saw when this walk or this wait began. If it began now, they would come too late for
+    /// a train that has left meanwhile. It is as old as before the pause, or as the arrival of the vehicle before it.
+    private mutating func begin(asSince before: Guide) {
+        if phase == .walk, before.phase == .walk, leg == before.leg {
+            phaseSince = before.phaseSince
+        } else if phase == .walk || phase == .wait, let ride = ride(before: leg), ride >= before.leg {
+            phaseSince = min(now, before.arrival(of: ride))
+            if phase == .wait { atStopSince = min(now, phaseSince + walk(after: ride)) }
         }
     }
 

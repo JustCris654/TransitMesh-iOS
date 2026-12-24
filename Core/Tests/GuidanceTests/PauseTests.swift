@@ -134,6 +134,13 @@ import Testing
         play.pauses = [pause]
         #expect(alerts() == whole)
     }
+    // Across the second departure: they are not on the walk to it only since then, whether they have said that they got off
+    // or not.
+    play.pauses = [at("17:21:40")..<at("17:22:50")]
+    #expect(alerts() == whole)
+    play.taps = [(off, .tap(.gotOff))]
+    #expect(alerts() == whole)
+    play.taps = []
     // On the stairs, before they were seen at the stop.
     play.distort = silence(from: at("16:54:50"))
     play.pauses = [at("16:54:55")..<at("16:55:25")]
