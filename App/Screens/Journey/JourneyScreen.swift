@@ -143,13 +143,12 @@ private struct DoubtRows: View {
     var body: some View {
         let leg = journey.legs[ride]
         if let line = leg.ride?.line {
-            let next = journey.next(insteadOfRideAt: ride, at: model.now)
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
                     Group {
                         if let arrival = journey.arrival { Text("Se sì, arrivi alle \(arrival.clock).") }
-                        if next != nil { Text("Se no, la prossima partenza è questa:") }
+                        Text("Se no, la prossima partenza:")
                     }
                     .font(.subheadline)
                 }
@@ -157,7 +156,12 @@ private struct DoubtRows: View {
                 Image(systemName: "questionmark.circle").foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
-            if let next { OtherDepartureRow(other: next, ride: ride, journey: journey, model: model) }
+            if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
+                OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
+            } else {
+                NoOtherDeparture(model: model)
+            }
+            SearchRow(ride: ride, journey: journey, model: model)
         }
     }
 }
