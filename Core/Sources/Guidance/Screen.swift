@@ -150,6 +150,7 @@ public enum Instruction: Hashable, Sendable {
         /// The vehicle does not call at this stop any more. The exit of the instruction is another one.
         case exitSkipped(LegEnd, OtherWays?)
         case tight(ChangeTime)
+        /// Or without one of the two stops of the traveller: the refusal of the ride in its leg tells which.
         case canceled(NamedRide, OtherWays?)
         case lost(NamedRide, OtherWays?)
     }

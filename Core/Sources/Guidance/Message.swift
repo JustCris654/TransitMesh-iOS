@@ -46,8 +46,13 @@ public enum Message: Hashable, Codable, Sendable {
         /// Its time is long past and nobody has seen it: it can still come.
         case overdue
         case canceled
+        /// The vehicle runs, but without the stop to get on at, or without the one to get off at.
+        case startSkipped, endSkipped
         /// The vehicle that the traveller is on arrives too late for it.
         case changeLost
+
+        /// It can still be taken, if it is later than anybody knows.
+        var isByTime: Bool { self == .missed || self == .gone || self == .overdue }
     }
 }
 
@@ -101,12 +106,11 @@ extension Message {
 
     public var level: Level {
         switch self {
-        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .exitSkipped, .offRoute, .givenUp(_, .canceled, _),
-            .givenUp(_, .changeLost, _), .givenUp(_, _, next: nil):
-            .alert
-        case .turn, .boarded, .offHere, .rerouted: .touch
+        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .exitSkipped, .offRoute: .alert
         // The next departure is on the screen already.
-        case .givenUp, .atStop, .delay, .lateRisk, .changeRisk, .stayOn, .arrived: .written
+        case .givenUp(_, let reason, let next): next == nil || !reason.isByTime ? .alert : .written
+        case .turn, .boarded, .offHere, .rerouted: .touch
+        case .atStop, .delay, .lateRisk, .changeRisk, .stayOn, .arrived: .written
         }
     }
 
@@ -212,7 +216,7 @@ extension Guide {
         case .givenUp(let ride, let reason, let next):
             if isAboard, leg >= ride.leg { return false }
             // At the stop the ride can come after all.
-            return next != nil || reason == .canceled || reason == .changeLost || loss == .missed
+            return next != nil || !reason.isByTime || loss == .missed
         case .lateRisk, .rerouted, .turn, .atStop, .delay, .boarded, .changeRisk, .stayOn, .offHere, .arrived: return false
         }
     }

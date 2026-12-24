@@ -52,6 +52,7 @@ extension Message {
         case .lateRisk: "late_risk"
         case .givenUp(_, .changeLost, _): "change_lost"
         case .givenUp(_, .overdue, _): "gone"
+        case .givenUp(_, .startSkipped, _), .givenUp(_, .endSkipped, _): "canceled"
         case .givenUp(_, let reason, _): reason.rawValue
         case .rerouted: "rerouted"
         case .turn: "turn"
@@ -80,6 +81,8 @@ extension Message.GivingUp {
         case .gone: "Il \(ride) risulta passato"
         case .overdue: "Il \(ride) doveva già passare"
         case .canceled: "Il \(ride) è soppresso"
+        case .startSkipped: "Il \(ride) salta questa fermata"
+        case .endSkipped: "Il \(ride) salta la fermata a cui scendi"
         case .changeLost: "Perdi il \(ride)"
         }
     }

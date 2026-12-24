@@ -58,6 +58,16 @@ extension Plan {
     #expect(played.first("canceled")!.text == "Il bus 4L delle 16:58 è soppresso. Il prossimo passa alle 17:08")
     #expect(played.guide.phase == .wait)
 
+    // It runs, but without the stop to get off at.
+    var short = plan.trips[0].predicted(late: 0)
+    short.calls[try #require(plan.journey.legs[1].ride).alight].state = .canceled
+    play.answer = { [short] _ in ([short, plan.trips[1]], []) }
+    let skipped = play.run(until: at("16:56:00"))
+    #expect(
+        skipped.first("canceled")!.text
+            == "Il bus 4L delle 16:58 salta la fermata a cui scendi. Il prossimo passa alle 17:08")
+    #expect(skipped.alerts.first == "canceled")
+
     // The whole line is suspended: nobody hears of each of its departures.
     let runs = [plan.trips[0].run] + (plan.journey.legs[1].ride?.alternatives.map(\.run) ?? [])
     let suspended = runs.map { run in

@@ -103,7 +103,7 @@ extension Guide {
         // Once for a ride, also when it was taken back for a moment.
         say(.givenUp(named(index), reason, next: next?.departure.best), once: .givenUp(rideKey(index)))
         guard let next else { return false }
-        take(next, insteadOfRideAt: index, reason)
+        take(next, insteadOfRideAt: index)
         return true
     }
 
@@ -112,14 +112,14 @@ extension Guide {
     mutating func takeNextUnderground(_ index: Int, ready: Date) {
         guard let next = nextDeparture(after: index, ready: ready, keepsConnections: false) else { return }
         say(.givenUp(named(index), .missed, next: next.departure.best), once: .givenUp(rideKey(index)))
-        take(next, insteadOfRideAt: index, .missed)
+        take(next, insteadOfRideAt: index)
         loss = nil
         if index == rideIndex { toldDeparture = departure(of: index) }
     }
 
-    private mutating func take(_ next: Ride.Alternative, insteadOfRideAt index: Int, _ reason: Message.GivingUp) {
+    private mutating func take(_ next: Ride.Alternative, insteadOfRideAt index: Int) {
         let leg = journey.legs[index]
-        if reason != .canceled {
+        if !isCanceled(index) {
             givenUp = GivenUpRide(leg: leg, track: tracks[index], wasSeen: hasVehiclePassed(index))
         }
         journey.legs[index] = leg.taking(next)
@@ -154,7 +154,7 @@ extension Guide {
             if search == nil, proposals == nil { searchJourney(before: nil) }
             return
         }
-        let hasNext = takeNext(index, problem.kind == .canceled ? .canceled : .changeLost, ready: readyAt(index))
+        let hasNext = takeNext(index, refusal(of: index) ?? .changeLost, ready: readyAt(index))
         if hasNext { change = nil } else { lostChange = rideKey(index) }
         searchJourney(before: hasNext ? journeyArrival - Settings.better : nil)
     }

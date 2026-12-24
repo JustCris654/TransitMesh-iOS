@@ -49,14 +49,18 @@ extension Guide {
 
     // MARK: Rides
 
-    /// Nobody can take the ride. One that its feed does not have any more is not of these: with a new timetable its vehicle
+    /// Why nobody can take the ride. That its feed does not have it any more is no reason: with a new timetable its vehicle
     /// still comes, under another id.
-    func isCanceled(_ index: Int) -> Bool {
+    func refusal(of index: Int) -> Message.GivingUp? {
         switch journey.legs[index].ride?.refusal {
-        case .canceled, .startSkipped, .endSkipped: true
-        case .unknown, .missed, nil: false
+        case .canceled: .canceled
+        case .startSkipped: .startSkipped
+        case .endSkipped: .endSkipped
+        case .unknown, .missed, nil: nil
         }
     }
+
+    func isCanceled(_ index: Int) -> Bool { refusal(of: index) != nil }
 
     func departure(of index: Int) -> Date { journey.legs[index].departure.best.instant }
 

@@ -126,7 +126,7 @@ extension Guide {
 
     /// Canceled, or moved by some minutes.
     mutating func followRide(_ index: Int) {
-        if isCanceled(index) { return replaceRide(index, .canceled) }
+        if let refusal = refusal(of: index) { return replaceRide(index, refusal) }
         let departure = departure(of: index)
         // Back to the timetable is no news of the vehicle.
         let told = journey.legs[index].ride?.state == .timetable ? departure : toldDeparture ?? departure
