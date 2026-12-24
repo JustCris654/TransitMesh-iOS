@@ -153,6 +153,32 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `onBoard`. Subsequent reads from it will return its default value.
   mutating func clearOnBoard() {_uniqueStorage()._onBoard = nil}
 
+  /// `from` or `to` is a place: a station, or the stops that a traveller sees as
+  /// one. It is named by any of its stops, best the first one of
+  /// `StopPlace.stops`, and has all those that `GetPlaces` gives for it. Each of
+  /// them is the end itself: a journey starts or ends there without a walk. The
+  /// walks to other stops, the whole way on foot and the shared vehicles count from
+  /// the coordinates, best the `position` of the place. With a stop that is not
+  /// known, or is not part of any place, only the coordinates count.
+  /// `from_place` is not used with `on_board`.
+  var fromPlace: Transitmesh_V1_StopRef {
+    get {_storage._fromPlace ?? Transitmesh_V1_StopRef()}
+    set {_uniqueStorage()._fromPlace = newValue}
+  }
+  /// Returns true if `fromPlace` has been explicitly set.
+  var hasFromPlace: Bool {_storage._fromPlace != nil}
+  /// Clears the value of `fromPlace`. Subsequent reads from it will return its default value.
+  mutating func clearFromPlace() {_uniqueStorage()._fromPlace = nil}
+
+  var toPlace: Transitmesh_V1_StopRef {
+    get {_storage._toPlace ?? Transitmesh_V1_StopRef()}
+    set {_uniqueStorage()._toPlace = newValue}
+  }
+  /// Returns true if `toPlace` has been explicitly set.
+  var hasToPlace: Bool {_storage._toPlace != nil}
+  /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
+  mutating func clearToPlace() {_uniqueStorage()._toPlace = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -983,6 +1009,32 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
 
+  /// Seconds to `from` from where the ride before ends, or from the origin: to
+  /// another stop it is not the walk before the leg. A refresh does not know the
+  /// origin: for its first ride they count from the stop of that ride, where the
+  /// traveller is at `ready_at`.
+  ///
+  /// One rule says in a plan and in a refresh whether the traveller catches this one:
+  /// `departure` is at least so long after they set out. That is at the `arrival` of
+  /// the ride before; for the first ride when they leave the origin, in a refresh at
+  /// `ready_at`; and now, when that is later. After a ride the list has only those
+  /// that leave at least 60 seconds later still, the time to change vehicles, or what
+  /// is left of it for who is at the stop already.
+  ///
+  /// A ride whose arrival is over can still be in a refresh, because the vehicle may be
+  /// late. Who is on board of it, with an empty `ready_at`, gets off now at the
+  /// earliest. Else the traveller is on the way to the stop of the ride after it, or
+  /// there: these are then the seconds left to that stop, and to another one those on
+  /// from there, or back to where the ride ends and from there, whichever is shorter.
+  var walkBeforeS: UInt32 {
+    get {_storage._walkBeforeS ?? 0}
+    set {_uniqueStorage()._walkBeforeS = newValue}
+  }
+  /// Returns true if `walkBeforeS` has been explicitly set.
+  var hasWalkBeforeS: Bool {_storage._walkBeforeS != nil}
+  /// Clears the value of `walkBeforeS`. Subsequent reads from it will return its default value.
+  mutating func clearWalkBeforeS() {_uniqueStorage()._walkBeforeS = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -995,11 +1047,13 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Name of the stop or sharing station, "Origin" and "Destination" for the points
-  /// of the request. Empty where a shared vehicle is taken or left in the street:
+  /// Name of the stop or sharing station, "Origin" and "Destination" for the ends of
+  /// the request. Empty where a shared vehicle is taken or left in the street:
   /// `rental` of its leg says what stands there.
   var name: String = String()
 
+  /// Of the stop, or as in the request. An end that is a place is where the stop
+  /// of the ride there is, with a walk of 0 metres and 0 seconds between the two.
   var lat: Double = 0
 
   var lon: Double = 0
@@ -1223,8 +1277,8 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// When the traveller can be at the stop where the first ride starts, as
   /// `PlanRequest.departure`. Who is there already sends the time when they got
   /// there, not the present one: with that the ride would be lost as soon as its
-  /// timetable is over, and the vehicle may just be late. None of the `alternatives`
-  /// of that ride has left before now. Empty: on board of the first ride already.
+  /// timetable is over, and the vehicle may just be late. Empty: on board of the
+  /// first ride already.
   var readyAt: String = String()
 
   /// Also list the `alternatives` of the rides that have not begun. It costs the
@@ -1245,11 +1299,36 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// Clears the value of `walkSpeedMps`. Subsequent reads from it will return its default value.
   mutating func clearWalkSpeedMps() {self._walkSpeedMps = nil}
 
+  /// Where the journey ends, as in `PlanRequest`: with them the `walk_after_s` of the
+  /// other departures of the last ride goes straight there, and is 0 at a stop of
+  /// `to_place`. Without them it goes from another stop by way of that of the ride, and
+  /// so it does when that is shorter, maybe with a shared vehicle that stands there.
+  /// The `walk_after_s` of the ride itself stays, also in the `arrival`.
+  var to: Transitmesh_V1_LatLon {
+    get {_to ?? Transitmesh_V1_LatLon()}
+    set {_to = newValue}
+  }
+  /// Returns true if `to` has been explicitly set.
+  var hasTo: Bool {self._to != nil}
+  /// Clears the value of `to`. Subsequent reads from it will return its default value.
+  mutating func clearTo() {self._to = nil}
+
+  var toPlace: Transitmesh_V1_StopRef {
+    get {_toPlace ?? Transitmesh_V1_StopRef()}
+    set {_toPlace = newValue}
+  }
+  /// Returns true if `toPlace` has been explicitly set.
+  var hasToPlace: Bool {self._toPlace != nil}
+  /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
+  mutating func clearToPlace() {self._toPlace = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _walkSpeedMps: Double? = nil
+  fileprivate var _to: Transitmesh_V1_LatLon? = nil
+  fileprivate var _toPlace: Transitmesh_V1_StopRef? = nil
 }
 
 /// A ride of the journey, with the names it has in its `Leg`.
@@ -1430,9 +1509,12 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   mutating func clearChange() {_uniqueStorage()._change = nil}
 
   /// Other departures between the two places, up to two hours after the end of the
-  /// last ride of the request, as in `Leg.alternatives`. For a ride that has not begun, also a canceled one, when it
-  /// is known from when the traveller can take another: from `ready_at` or now, the
-  /// later one, or after the ride before.
+  /// last ride of the request, as in `Leg.alternatives`: those that the traveller can
+  /// still catch, by `LegAlternative.walk_before_s`. For a ride that has not begun,
+  /// also a canceled one. None when the ride before cannot be taken or is not known:
+  /// when the traveller is there depends on what they take instead of that one. When
+  /// its change is VERDICT_LOST, those here are for who gets on it all the same: ask
+  /// again with what the traveller takes instead.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
@@ -1723,7 +1805,7 @@ fileprivate nonisolated let _protobuf_package = "transitmesh.v1"
 
 nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PlanRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{3}walk_steps\0\u{3}on_board\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{3}max_itineraries\0\u{3}search_window_s\0\u{3}max_access_m\0\u{3}arrive_by\0\u{3}sharing_modes\0\u{3}max_transfers\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{3}leg_alternatives\0\u{3}walk_steps\0\u{3}on_board\0\u{3}from_place\0\u{3}to_place\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_LatLon? = nil
@@ -1740,6 +1822,8 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
     var _legAlternatives: Bool = false
     var _walkSteps: Bool = false
     var _onBoard: Transitmesh_V1_OnBoard? = nil
+    var _fromPlace: Transitmesh_V1_StopRef? = nil
+    var _toPlace: Transitmesh_V1_StopRef? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1764,6 +1848,8 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       _legAlternatives = source._legAlternatives
       _walkSteps = source._walkSteps
       _onBoard = source._onBoard
+      _fromPlace = source._fromPlace
+      _toPlace = source._toPlace
     }
   }
 
@@ -1796,6 +1882,8 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._legAlternatives) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._walkSteps) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._onBoard) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._fromPlace) }()
+        case 16: try { try decoder.decodeSingularMessageField(value: &_storage._toPlace) }()
         default: break
         }
       }
@@ -1850,6 +1938,12 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       try { if let v = _storage._onBoard {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
       } }()
+      try { if let v = _storage._fromPlace {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
+      try { if let v = _storage._toPlace {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1873,6 +1967,8 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
         if _storage._legAlternatives != rhs_storage._legAlternatives {return false}
         if _storage._walkSteps != rhs_storage._walkSteps {return false}
         if _storage._onBoard != rhs_storage._onBoard {return false}
+        if _storage._fromPlace != rhs_storage._fromPlace {return false}
+        if _storage._toPlace != rhs_storage._toPlace {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2411,7 +2507,7 @@ nonisolated extension Transitmesh_V1_WalkStep.NameSource: SwiftProtobuf._ProtoNa
 
 nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LegAlternative"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0\u{3}walk_before_s\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_Place? = nil
@@ -2430,6 +2526,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
     var _realtimeState: Transitmesh_V1_RealtimeState = .unspecified
     var _scheduledDeparture: String? = nil
     var _scheduledArrival: String? = nil
+    var _walkBeforeS: UInt32? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2456,6 +2553,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       _realtimeState = source._realtimeState
       _scheduledDeparture = source._scheduledDeparture
       _scheduledArrival = source._scheduledArrival
+      _walkBeforeS = source._walkBeforeS
     }
   }
 
@@ -2490,6 +2588,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         case 14: try { try decoder.decodeSingularEnumField(value: &_storage._realtimeState) }()
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._scheduledDeparture) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._scheduledArrival) }()
+        case 17: try { try decoder.decodeSingularUInt32Field(value: &_storage._walkBeforeS) }()
         default: break
         }
       }
@@ -2550,6 +2649,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       try { if let v = _storage._scheduledArrival {
         try visitor.visitSingularStringField(value: v, fieldNumber: 16)
       } }()
+      try { if let v = _storage._walkBeforeS {
+        try visitor.visitSingularUInt32Field(value: v, fieldNumber: 17)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2575,6 +2677,7 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         if _storage._realtimeState != rhs_storage._realtimeState {return false}
         if _storage._scheduledDeparture != rhs_storage._scheduledDeparture {return false}
         if _storage._scheduledArrival != rhs_storage._scheduledArrival {return false}
+        if _storage._walkBeforeS != rhs_storage._walkBeforeS {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2818,7 +2921,7 @@ nonisolated extension Transitmesh_V1_GraphTiming.Status: SwiftProtobuf._ProtoNam
 
 nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".RefreshItineraryRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{3}ready_at\0\u{1}alternatives\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rides\0\u{3}ready_at\0\u{1}alternatives\0\u{3}avoid_modes\0\u{3}walk_speed_mps\0\u{1}to\0\u{3}to_place\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2831,6 +2934,8 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
       case 3: try { try decoder.decodeSingularBoolField(value: &self.alternatives) }()
       case 4: try { try decoder.decodeRepeatedEnumField(value: &self.avoidModes) }()
       case 5: try { try decoder.decodeSingularDoubleField(value: &self._walkSpeedMps) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._to) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._toPlace) }()
       default: break
       }
     }
@@ -2856,6 +2961,12 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
     try { if let v = self._walkSpeedMps {
       try visitor.visitSingularDoubleField(value: v, fieldNumber: 5)
     } }()
+    try { if let v = self._to {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._toPlace {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2865,6 +2976,8 @@ nonisolated extension Transitmesh_V1_RefreshItineraryRequest: SwiftProtobuf.Mess
     if lhs.alternatives != rhs.alternatives {return false}
     if lhs.avoidModes != rhs.avoidModes {return false}
     if lhs._walkSpeedMps != rhs._walkSpeedMps {return false}
+    if lhs._to != rhs._to {return false}
+    if lhs._toPlace != rhs._toPlace {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
