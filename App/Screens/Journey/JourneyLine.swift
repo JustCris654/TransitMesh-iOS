@@ -247,14 +247,14 @@ private struct RideRow: View {
         FlowLayout(spacing: 20, lineSpacing: 0) {
             let duration = Texts.duration(.seconds(leg.minutes * 60))
             let spokenDuration = Texts.spokenDuration(minutes: leg.minutes)
+            // As people count under the ground: the one where they get off is the last.
+            let stops = ride.passes.count { !$0.isSkipped } + 1
+            let title = String(localized: "\(stops) fermate, \(duration)")
+            let spoken = String(localized: "\(stops) fermate, \(spokenDuration)")
             if ride.passes.isEmpty {
-                Text("\(duration), senza fermate").font(.subheadline).frame(minHeight: 44)
-                    .accessibilityLabel("\(spokenDuration), senza fermate")
+                Text(title).font(.subheadline).frame(minHeight: 44).accessibilityLabel(spoken)
             } else {
-                DetailButton(
-                    title: String(localized: "\(ride.passes.count) fermate, \(duration)"),
-                    spoken: String(localized: "\(ride.passes.count) fermate, \(spokenDuration)"), detail: .stops(index),
-                    model: model)
+                DetailButton(title: title, spoken: spoken, detail: .stops(index), model: model)
             }
             if !journey.isBehindOrLost(index, at: model.now) {
                 DetailButton(
