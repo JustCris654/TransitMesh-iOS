@@ -56,6 +56,8 @@ nonisolated struct PlaceContent: Hashable {
         /// `since`: how old the rows of these feeds are, when there are some.
         case silent([String], since: Date?)
         case expired([String])
+
+        var isSilent: Bool { if case .silent = self { true } else { false } }
     }
 
     /// Of all the departures, also when only some lines are chosen.

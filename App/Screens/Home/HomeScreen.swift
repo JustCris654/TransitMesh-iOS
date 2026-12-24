@@ -93,7 +93,7 @@ private struct HomeList: View {
                         Notice(failure: failure, retry: model.retry)
                     }
                 }
-                ForEach(content.gaps, id: \.self) { GapRow(gap: $0, feedNames: model.feedNames) }
+                GapRows(gaps: content.gaps.filter(\.isSilent), feedNames: model.feedNames)
                 // Only next to words that say there is none: the missing operators can be of another region.
                 if !places.isWhole, places.isFar || places.items.isEmpty {
                     Label {
@@ -131,6 +131,7 @@ private struct HomeList: View {
                 } else if places.hasMore, content.receivedAt != nil {
                     Button("Mostra altre fermate", action: model.showMore)
                 }
+                GapRows(gaps: content.gaps.filter { !$0.isSilent }, feedNames: model.feedNames)
             } footer: {
                 if model.failure == nil, let receivedAt = content.receivedAt { AgeText(receivedAt: receivedAt) }
             }

@@ -122,7 +122,7 @@ struct JourneysScreen: View {
             if let failure {
                 FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
             }
-            GapRows(plan: plan, feedNames: model.feedNames)
+            if !plan.silentFeeds.isEmpty { MissingRow(text: model.feedNames.silence(of: plan.silentFeeds)) }
             if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
@@ -132,6 +132,10 @@ struct JourneysScreen: View {
                     .reportsScroll(journey.id, to: $model.scroll)
             }
             MoreRow(side: .later, model: model)
+            // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
+            if !plan.expiredFeeds.isEmpty {
+                MissingRow(text: model.feedNames.absence(of: plan.expiredFeeds))
+            }
         } footer: {
             if model.problem == nil { AgeText(receivedAt: plan.receivedAt) }
         }
@@ -511,26 +515,16 @@ private struct MoreRow: View {
 }
 
 /// Quiet: the journeys that are here are right, but others can be missing.
-private struct GapRows: View {
-    let plan: JourneyPlan
-    let feedNames: FeedNames
+private struct MissingRow: View {
+    let text: String
 
     var body: some View {
-        ForEach(texts, id: \.self) { text in
-            Label {
-                Text(text).font(.footnote)
-            } icon: {
-                Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
-            }
-            .labelStyle(.aligned)
+        Label {
+            Text(text).font(.footnote)
+        } icon: {
+            Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
         }
-    }
-
-    private var texts: [String] {
-        [
-            plan.silentFeeds.isEmpty ? nil : feedNames.silence(of: plan.silentFeeds),
-            plan.expiredFeeds.isEmpty ? nil : feedNames.absence(of: plan.expiredFeeds),
-        ].compactMap(\.self)
+        .labelStyle(.aligned)
     }
 }
 

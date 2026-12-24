@@ -18,7 +18,7 @@ struct PlaceScreen: View {
                         if let failure = model.failure {
                             FailureRow(failure: failure, receivedAt: content.receivedAt, retry: model.retry)
                         }
-                        ForEach(content.gaps, id: \.self) { GapRow(gap: $0, feedNames: model.feedNames) }
+                        GapRows(gaps: content.gaps.filter(\.isSilent), feedNames: model.feedNames)
                     }
                     AlertRows(alerts: content.alerts)
                 }
@@ -73,6 +73,7 @@ struct PlaceScreen: View {
         } else if model.canShowMore {
             Button("Mostra altre partenze", action: model.showMore)
         }
+        GapRows(gaps: content.gaps.filter { !$0.isSilent }, feedNames: model.feedNames)
     }
 
     private func rows(_ rows: ArraySlice<PlaceContent.Row>) -> some View {
@@ -123,19 +124,22 @@ struct DepartureLink: View {
     }
 }
 
-/// Why some departures can be missing, and how old those that stay are.
-struct GapRow: View {
-    let gap: PlaceContent.Gap
+/// Why some departures can be missing, and how old those that stay are. A feed that does not answer now is over the
+/// departures. A timetable that has ended is under them: it says so every day, and can be of trains that nobody waits for.
+struct GapRows: View {
+    let gaps: [PlaceContent.Gap]
     let feedNames: FeedNames
 
     var body: some View {
-        Label {
-            Text(feedNames.text(gap))
-            if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
-        } icon: {
-            Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
+        ForEach(gaps, id: \.self) { gap in
+            Label {
+                Text(feedNames.text(gap)).font(gap.isSilent ? .body : .footnote)
+                if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
+            } icon: {
+                Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
+            }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
