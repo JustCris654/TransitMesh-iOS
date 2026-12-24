@@ -86,7 +86,7 @@ All the stops of one departure with predicted times, passed ones in grey, opened
 - Results from the second letter, 200 ms after the last key. The old list stays until the new one comes, late answers are thrown away.
 - Two sections with a title, "Fermate e stazioni" and "Indirizzi e luoghi", because they come from two servers: each one fills its own place, and a slow or silent one never moves the rows of the other. The stops come first, unless the text looks like an address: a number after a word, or a kind of street at the start (via, piazza, corso, calle, ...). At most 5 rows each, then "Mostra altri". A section without results is left out when the other one has some, one that failed says so and "Riprova".
 - What is near comes first: near the traveller, else near the middle of the map, but only while it shows less than 100 km. Addresses come only from where the backend has timetables.
-- A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step: the map moves under a pin, and the page says the address next to it.
+- A tap is the choice, with no map to confirm. "Scegli sulla mappa" is a row, not a step: the map moves under a pin, and the page says the address next to it. While the map moves nothing can be chosen: the last address is that of another point.
 - From the home, a result opens the journeys from the own position. A small button on the row opens the page of the stop, or of the address, instead.
 - The search for Casa, for Lavoro and for one end of an open journey is a page of its own, with the same field and the same list. The end that is already chosen is not offered again.
 

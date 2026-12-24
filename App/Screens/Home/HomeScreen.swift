@@ -289,6 +289,8 @@ struct ListAreaButton: View {
                 if router.height == .low { router.height = .half }
             }
             .buttonStyle(.glass)
+            // The area on its way is not the one that the traveller will see.
+            .disabled(map.isMoving)
             // Larger it would hide the map that it is about.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityShowsLargeContentViewer()

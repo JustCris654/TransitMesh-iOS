@@ -23,6 +23,8 @@ final class MapModel {
     /// What the traveller sees, without the part under the panel. `nil` until the map is on the screen.
     /// It changes when the map stops, and stays as it is while the panel covers everything.
     private(set) var visibleArea: Area?
+    /// The map is on its way: `visibleArea` is not yet the one where it stops.
+    private(set) var isMoving = false
     /// Why places of the visible area are missing. The map asks again by itself.
     private(set) var failure: BackendError?
     /// Places of the visible area are missing, and can still come.
@@ -63,8 +65,14 @@ final class MapModel {
         request = ((request?.number ?? 0) + 1, target)
     }
 
-    func mapStopped(at area: Area?, failure: BackendError?, isLoading: Bool) {
+    func mapStarts() {
+        if !isMoving { isMoving = true }
+    }
+
+    /// `isMoving`: what it shows on its way.
+    func mapShows(_ area: Area?, isMoving: Bool, failure: BackendError?, isLoading: Bool) {
         if let area, area != visibleArea { visibleArea = area }
+        if isMoving != self.isMoving { self.isMoving = isMoving }
         if failure != self.failure { self.failure = failure }
         if isLoading != self.isLoading { self.isLoading = isLoading }
     }

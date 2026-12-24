@@ -20,6 +20,8 @@ final class MapCoordinator: NSObject {
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
     private var touched: Place?
+    /// Between the start and the end of a move, as MapKit tells them.
+    private var isMoving = false
     /// The last step of a move, and the last time that a finger came down.
     private var movedAt = ContinuousClock.now
     private var fingerDownAt = ContinuousClock.now
@@ -186,8 +188,9 @@ final class MapCoordinator: NSObject {
             camera.rested()
             let free = camera.freeRect
             // The part beyond the edge of the world is empty for us, and nobody comes back to an ocean.
-            model.mapStopped(
-                at: free.map { Area($0.intersection(.world)) }, failure: loader.failure, isLoading: loader.isLoading)
+            model.mapShows(
+                free.map { Area($0.intersection(.world)) }, isMoving: isMoving, failure: loader.failure,
+                isLoading: loader.isLoading)
             guard let free else { return }
             if !free.spans180thMeridian { camera.save(free) }
             map.accessibilityLabel = summary(of: free)
@@ -283,6 +286,8 @@ extension MapCoordinator: UIGestureRecognizerDelegate {
 
 extension MapCoordinator: MKMapViewDelegate {
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
+        isMoving = true
+        model.mapStarts()
         let isByHand = camera.moveStarts()
         if isByHand, !isFollowing, model.isFollowing { model.isFollowing = false }
         forgetTouched()
@@ -295,6 +300,7 @@ extension MapCoordinator: MKMapViewDelegate {
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        isMoving = false
         camera.moveEnded()
         follow()
         report()
