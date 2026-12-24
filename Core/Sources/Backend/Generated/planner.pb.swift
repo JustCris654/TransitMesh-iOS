@@ -457,10 +457,12 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `serviceDate`. Subsequent reads from it will return its default value.
   mutating func clearServiceDate() {_uniqueStorage()._serviceDate = nil}
 
-  /// Transit legs, with `leg_alternatives`: other departures of any line between
-  /// the two stops or their stations, by departure. Up to 3 that fit between the
-  /// legs before and after this one, and the next one after this leg's. A train is
-  /// there once, and never when it is the one of this leg.
+  /// Transit legs, with `leg_alternatives`: other departures of any line of the feed
+  /// between the two stops, or others of the same places (`StopPlace`: a pier, a
+  /// platform, the other side of the road), by departure. Up to 3 that fit between the
+  /// legs before and after this one, and the next one after this leg's. A departure
+  /// is there once, and never when it is the one of this leg, also when the feed has
+  /// it as two trips.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
@@ -853,7 +855,7 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Can be another platform of the station than in the leg, as `to`.
+  /// Can be another stop of the place than in the leg, as `to`: a client says which.
   var from: Transitmesh_V1_Place {
     get {_storage._from ?? Transitmesh_V1_Place()}
     set {_uniqueStorage()._from = newValue}
@@ -945,8 +947,8 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   }
 
   /// Seconds from `arrival` to the stop of the next ride, or to the destination:
-  /// what `ItineraryRide.walk_after_s` is for who takes this one. At another
-  /// platform it is not the walk after the leg.
+  /// what `ItineraryRide.walk_after_s` is for who takes this one. From another
+  /// stop it is not the walk after the leg.
   var walkAfterS: UInt32 {
     get {_storage._walkAfterS ?? 0}
     set {_uniqueStorage()._walkAfterS = newValue}
@@ -955,6 +957,31 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   var hasWalkAfterS: Bool {_storage._walkAfterS != nil}
   /// Clears the value of `walkAfterS`. Subsequent reads from it will return its default value.
   mutating func clearWalkAfterS() {_uniqueStorage()._walkAfterS = nil}
+
+  /// As in the leg, also in a refresh: whether `departure` and `arrival` are
+  /// predicted, and with real-time data the times of the timetable.
+  var realtimeState: Transitmesh_V1_RealtimeState {
+    get {_storage._realtimeState}
+    set {_uniqueStorage()._realtimeState = newValue}
+  }
+
+  var scheduledDeparture: String {
+    get {_storage._scheduledDeparture ?? String()}
+    set {_uniqueStorage()._scheduledDeparture = newValue}
+  }
+  /// Returns true if `scheduledDeparture` has been explicitly set.
+  var hasScheduledDeparture: Bool {_storage._scheduledDeparture != nil}
+  /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledDeparture() {_uniqueStorage()._scheduledDeparture = nil}
+
+  var scheduledArrival: String {
+    get {_storage._scheduledArrival ?? String()}
+    set {_uniqueStorage()._scheduledArrival = newValue}
+  }
+  /// Returns true if `scheduledArrival` has been explicitly set.
+  var hasScheduledArrival: Bool {_storage._scheduledArrival != nil}
+  /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
+  mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -968,7 +995,9 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Stop name, or "Origin" and "Destination" for the points of the request.
+  /// Name of the stop or sharing station, "Origin" and "Destination" for the points
+  /// of the request. Empty where a shared vehicle is taken or left in the street:
+  /// `rental` of its leg says what stands there.
   var name: String = String()
 
   var lat: Double = 0
@@ -1203,8 +1232,8 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   var alternatives: Bool = false
 
   /// As in `PlanRequest`, and best the same as in the plan of the journey: the
-  /// other departures are none of these modes, and the walks between the platforms
-  /// of a station take as long as at this speed. The rides stay as they are.
+  /// other departures are none of these modes, and the walks between the stops of a
+  /// place take as long as at this speed. The rides stay as they are.
   var avoidModes: [Transitmesh_V1_Mode] = []
 
   var walkSpeedMps: Double {
@@ -1400,9 +1429,8 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `change`. Subsequent reads from it will return its default value.
   mutating func clearChange() {_uniqueStorage()._change = nil}
 
-  /// Other departures of any line between the two stops or their stations, up to
-  /// two hours after the end of the last ride of the request, as in
-  /// `Leg.alternatives`. For a ride that has not begun, also a canceled one, when it
+  /// Other departures between the two places, up to two hours after the end of the
+  /// last ride of the request, as in `Leg.alternatives`. For a ride that has not begun, also a canceled one, when it
   /// is known from when the traveller can take another: from `ready_at` or now, the
   /// later one, or after the ride before.
   var alternatives: [Transitmesh_V1_LegAlternative] {
@@ -2383,7 +2411,7 @@ nonisolated extension Transitmesh_V1_WalkStep.NameSource: SwiftProtobuf._ProtoNa
 
 nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LegAlternative"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}departure\0\u{1}arrival\0\u{1}route\0\u{3}trip_id\0\u{3}service_date\0\u{1}headsign\0\u{3}keeps_connections\0\u{3}trip_short_name\0\u{3}from_index\0\u{3}to_index\0\u{3}walk_after_s\0\u{3}realtime_state\0\u{3}scheduled_departure\0\u{3}scheduled_arrival\0")
 
   fileprivate class _StorageClass {
     var _from: Transitmesh_V1_Place? = nil
@@ -2399,6 +2427,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
     var _fromIndex: UInt32 = 0
     var _toIndex: UInt32 = 0
     var _walkAfterS: UInt32? = nil
+    var _realtimeState: Transitmesh_V1_RealtimeState = .unspecified
+    var _scheduledDeparture: String? = nil
+    var _scheduledArrival: String? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2422,6 +2453,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       _fromIndex = source._fromIndex
       _toIndex = source._toIndex
       _walkAfterS = source._walkAfterS
+      _realtimeState = source._realtimeState
+      _scheduledDeparture = source._scheduledDeparture
+      _scheduledArrival = source._scheduledArrival
     }
   }
 
@@ -2453,6 +2487,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         case 11: try { try decoder.decodeSingularUInt32Field(value: &_storage._fromIndex) }()
         case 12: try { try decoder.decodeSingularUInt32Field(value: &_storage._toIndex) }()
         case 13: try { try decoder.decodeSingularUInt32Field(value: &_storage._walkAfterS) }()
+        case 14: try { try decoder.decodeSingularEnumField(value: &_storage._realtimeState) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._scheduledDeparture) }()
+        case 16: try { try decoder.decodeSingularStringField(value: &_storage._scheduledArrival) }()
         default: break
         }
       }
@@ -2504,6 +2541,15 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
       try { if let v = _storage._walkAfterS {
         try visitor.visitSingularUInt32Field(value: v, fieldNumber: 13)
       } }()
+      if _storage._realtimeState != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._realtimeState, fieldNumber: 14)
+      }
+      try { if let v = _storage._scheduledDeparture {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 15)
+      } }()
+      try { if let v = _storage._scheduledArrival {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 16)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2526,6 +2572,9 @@ nonisolated extension Transitmesh_V1_LegAlternative: SwiftProtobuf.Message, Swif
         if _storage._fromIndex != rhs_storage._fromIndex {return false}
         if _storage._toIndex != rhs_storage._toIndex {return false}
         if _storage._walkAfterS != rhs_storage._walkAfterS {return false}
+        if _storage._realtimeState != rhs_storage._realtimeState {return false}
+        if _storage._scheduledDeparture != rhs_storage._scheduledDeparture {return false}
+        if _storage._scheduledArrival != rhs_storage._scheduledArrival {return false}
         return true
       }
       if !storagesAreEqual {return false}
