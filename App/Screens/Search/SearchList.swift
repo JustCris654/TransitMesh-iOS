@@ -236,6 +236,10 @@ private struct ResultSection: View {
                 Text(section.source == .stops ? "Fermate e stazioni" : "Indirizzi e luoghi")
                 if section.isLate { ProgressView().controlSize(.small) }
             }
+            // Larger it leaves no room for a result over the keyboard of an iPad on its side. The font is the one that a
+            // header has: without it the list sets its own, at the full size.
+            .font(.headline)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 
