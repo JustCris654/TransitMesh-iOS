@@ -34,7 +34,14 @@ nonisolated struct JourneySummary: Hashable {
     var facts: [String]
     var label: String?
     var states: [State]
-    var spoken: String
+    /// What VoiceOver says before the states.
+    private var sentences: [String]
+    private var isFromTimetable: Bool
+
+    var spoken: String {
+        (sentences + states.map(\.spoken) + (isFromTimetable ? [String(localized: "Da orario")] : [])).filter { !$0.isEmpty }
+            .joined(separator: ". ")
+    }
 
     init(_ journey: Journey, label: Journey.Label?, hasLeft: Bool, now: Date) {
         let day = journey.departure.day(from: now)
@@ -66,10 +73,8 @@ nonisolated struct JourneySummary: Hashable {
             vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 },
             walk > 0 && !vehicles.isEmpty ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
         ]
-        let sentences =
-            [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")] + states.map(\.spoken)
-            + [journey.isFromTimetable ? String(localized: "Da orario") : ""]
-        spoken = sentences.filter { !$0.isEmpty }.joined(separator: ". ")
+        sentences = [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")]
+        isFromTimetable = journey.isFromTimetable
     }
 }
 
@@ -80,7 +85,7 @@ nonisolated extension JourneySummary {
     private init() {
         (departure, arrival, duration) = (End(clock: "00:00"), End(clock: "00:00"), "00 min")
         steps = [.walk(minutes: 5), .ride(Line(id: LineID(feed: "", route: ""), shortName: "00", mode: .bus, routeType: 3))]
-        (facts, states, spoken) = (["Una riga di testo"], [], "")
+        (facts, states, sentences, isFromTimetable) = (["Una riga di testo"], [], [], false)
     }
 }
 
@@ -108,7 +113,7 @@ nonisolated extension JourneySummary.Step {
 
 nonisolated extension Leg {
     /// From one clock to the other, so that the parts of a journey are never longer than the whole.
-    fileprivate var minutes: Int { arrival.best.minutes(from: departure.best) }
+    var minutes: Int { arrival.best.minutes(from: departure.best) }
 }
 
 nonisolated extension Journey {
@@ -139,19 +144,14 @@ nonisolated extension Journey {
     fileprivate func states(hasLeft: Bool, now: Date) -> [JourneySummary.State] {
         var states: [JourneySummary.State] = []
         if hasLeft { states.append(.left) }
-        if let obstacle, let ride = legs[obstacle.ride].ride {
-            states.append(.broken(obstacle.text(line: ride.line.name, isFirst: rides.first?.run == ride.run)))
-        }
+        if let obstacleText { states.append(.broken(obstacleText)) }
         if let tight = changes.filter({ $0.verdict == .tight }).min(by: { $0.spare < $1.spare }) {
-            // Eight minutes do not look tight to who does not know that five of them are on foot.
-            let (minutes, walk) = (Int((tight.available / 60).rounded(.down)), Int((tight.walking / 60).rounded(.up)))
-            states.append(
-                .tightChange(
-                    walk > 0
-                        ? String(localized: "Cambio stretto: \(minutes) min, \(walk) a piedi")
-                        : String(localized: "Cambio stretto: \(minutes) min")))
+            states.append(.tightChange(String(localized: "Cambio stretto: \(tight.minutes)")))
         }
-        if changes.contains(where: { $0.verdict == .unsure }) { states.append(.tightChange(String(localized: "Cambio incerto"))) }
+        if let ride = doubtfulRide(at: now) {
+            let isFirst = legs[..<ride].allSatisfy { $0.ride == nil }
+            states.append(.tightChange(isFirst ? String(localized: "Partenza incerta") : String(localized: "Cambio incerto")))
+        }
         // The one that is late the most: the times of the row count them all.
         let delays = legs.compactMap { leg in
             leg.ride.flatMap { ride in ride.delay(of: leg.departure, now: now).map { ($0, ride.line.shortLabel) } }
@@ -164,6 +164,30 @@ nonisolated extension Journey {
     }
 
     private var rides: [Ride] { legs.compactMap(\.ride) }
+
+    /// Why it cannot be made any more.
+    var obstacleText: String? {
+        obstacle.flatMap { obstacle in
+            legs[obstacle.ride].ride.map { obstacle.text(line: $0.line.name, isFirst: rides.first?.run == $0.run) }
+        }
+    }
+
+    /// The position in `legs` of the ride that the traveller may have missed, for as long as it helps to say so: after a
+    /// quarter of an hour they know.
+    func doubtfulRide(at now: Date) -> Int? {
+        maybeMissedRide.flatMap { index in
+            let leg = legs[index]
+            return now < min(leg.arrival.best.instant, leg.departure.best.instant + 900) ? index : nil
+        }
+    }
+}
+
+nonisolated extension Journey.Change {
+    /// "8 min, 5 a piedi": eight minutes do not look tight to who does not know that five of them are on foot.
+    var minutes: String {
+        let (minutes, walk) = (Int((available / 60).rounded(.down)), Int((walking / 60).rounded(.up)))
+        return walk > 0 ? String(localized: "\(minutes) min, \(walk) a piedi") : String(localized: "\(minutes) min")
+    }
 }
 
 nonisolated extension Ride {
