@@ -26,6 +26,8 @@ final class PlaceModel {
     private let stop: Stop
     private let backend: BackendClient
     let feedNames: FeedNames
+    /// The backend has no place with the stop: its feed can be missing now, and `place` is only the stop.
+    @ObservationIgnored private var isPlaceUnknown = false
     @ObservationIgnored private var known: KnownDepartures?
     /// Counts the contents that were asked: only the last one is shown.
     @ObservationIgnored private var lastContent = 0
@@ -124,12 +126,12 @@ final class PlaceModel {
     }
 
     private func findPlace() async throws -> Place {
-        if let place { return place }
-        let place =
-            try await backend.places(holding: [stop.id]).first.flatMap(\.self)
-            ?? Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
+        if let place, !isPlaceUnknown { return place }
+        let found = try await backend.places(holding: [stop.id]).first.flatMap(\.self)
         try Task.checkCancellation()
-        found(place)
+        isPlaceUnknown = found == nil
+        let place = found ?? Place(name: stop.name, coordinate: stop.coordinate, modes: [], stops: [stop], lineCount: 0)
+        if place != self.place { self.found(place) }
         return place
     }
 
