@@ -156,11 +156,11 @@ final class Router {
 
         var isOld: Bool { -date.timeIntervalSinceNow >= Router.savedLimit }
 
-        /// Who has a journey open makes it, or will: it is needed until an hour after its end, however long it takes.
-        var hasOpenJourney: Bool {
+        /// Who has a journey open makes it: it is needed from an hour before it to an hour after it, however long it takes.
+        var hasPresentJourney: Bool {
             path.contains { page in
                 guard case .journey(let open) = page, let end = open.journey.legs.last?.arrival.best.instant else { return false }
-                return .now < end + Router.savedLimit
+                return open.journey.departure.instant - Router.savedLimit <= .now && .now < end + Router.savedLimit
             }
         }
     }
@@ -182,7 +182,7 @@ final class Router {
         set {
             guard let newValue, let saved = try? JSONDecoder().decode(Saved.self, from: newValue) else { return }
             isBackLate = saved.isOld
-            guard !saved.isOld || saved.hasOpenJourney else { return }
+            guard !saved.isOld || saved.hasPresentJourney else { return }
             path = saved.path
             (height, heightsBefore) = (saved.height, saved.heightsBefore)
         }
