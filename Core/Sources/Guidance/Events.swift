@@ -62,7 +62,7 @@ extension Guide {
             guess = nil
         case .place(let placement):
             guard question?.options.contains(placement) == true else { break }
-            settle(placement, waitingAt: fix?.coordinate)
+            settle(placement, waitingAt: placeNow)
             guess = nil
         }
         if let guess, hasSignal {

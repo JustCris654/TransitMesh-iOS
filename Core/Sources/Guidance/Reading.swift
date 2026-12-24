@@ -25,6 +25,11 @@ extension Guide {
 
     public var hasSignal: Bool { fix.map { seconds(since: $0.at) <= Settings.noSignal } ?? false }
 
+    var placeNow: Coordinate? { hasSignal ? fix?.coordinate : nil }
+
+    /// The last position, unless it is older than this phase: then a ride without a signal can be between the two.
+    var fixOfPhase: Fix? { fix.flatMap { $0.at >= phaseSince - Settings.noSignal ? $0 : nil } }
+
     /// How far beside its line the current leg still counts as followed.
     var besideLimit: Double { besideLimit(of: leg, for: fix) }
 
@@ -175,13 +180,19 @@ extension Guide {
         progress.isBehind && progress.furthest - (progress.entry?.along ?? 0) < Settings.turnBack
     }
 
-    /// Metres left of the current walk.
+    /// Metres left of the current walk. All of it before the first position on it.
     var walkLeft: Double {
         let isWalk = currentLeg.mode == .walk
         if phase == .walk, isWalk, let along = progress.along, !isOffLine { return track.path.length - along }
-        if phase == .walk, let fix { return fix.coordinate.distance(to: goal.coordinate) * Settings.detour }
+        if phase == .walk, let fixOfPhase { return fixOfPhase.coordinate.distance(to: goal.coordinate) * Settings.detour }
         return isWalk ? Double(currentLeg.distance) : 0
     }
+
+    /// When the walk under way is over at the pace of the traveller. Without a signal nobody sees it, and it can be past.
+    var walkEnd: Date { (fixOfPhase?.at ?? phaseSince) + walkLeft / pace }
+
+    /// The same, also for who would leave now.
+    var earliestEnd: Date { phase == .walk ? max(now, walkEnd) : now + walkLeft / pace }
 
     /// Metres a second: the traveller's own pace of the last minute once they are under way, else that of the plan, or the one
     /// that they chose.
@@ -204,7 +215,7 @@ extension Guide {
     }
 
     /// Seconds from the arrival at the stop to the departure of a ride to come.
-    func margin(before index: Int) -> TimeInterval { seconds(until: departure(of: index)) - walkLeft / pace }
+    func margin(before index: Int) -> TimeInterval { departure(of: index).timeIntervalSince(earliestEnd) }
 
     /// When to leave for the first ride.
     func leaveAt(for index: Int) -> Date { departure(of: index) - way(to: index) - spareAtStop(of: index) }
@@ -218,8 +229,8 @@ extension Guide {
     /// that is too far to walk.
     func way(to index: Int) -> TimeInterval {
         let planned = journey.legs[..<index].map(\.duration).reduce(0, +)
-        guard planned == 0, let fix else { return planned }
-        let distance = fix.coordinate.distance(to: journey.legs[index].from.coordinate)
+        guard planned == 0, let fixOfPhase else { return planned }
+        let distance = fixOfPhase.coordinate.distance(to: journey.legs[index].from.coordinate)
         return distance > Settings.startMax ? 0 : distance * Settings.detour / pace
     }
 
@@ -232,8 +243,10 @@ extension Guide {
         for index in leg..<journey.legs.count {
             if journey.legs[index].ride != nil {
                 time = max(time, arrival(of: index))
+            } else if index == leg {
+                time = phase == .walk ? earliestEnd : time + walkLeft / pace
             } else {
-                time += index == leg ? walkLeft / pace : journey.legs[index].duration
+                time += journey.legs[index].duration
             }
         }
         return time

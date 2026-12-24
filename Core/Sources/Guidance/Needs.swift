@@ -41,7 +41,7 @@ extension Guide {
     public var readyAt: Date? {
         if isAboard { return nil }
         // Who waits was there since then: with the present time a late bus would be lost.
-        return isWaiting ? atStopSince ?? now : now + walkLeft / pace
+        return isWaiting ? atStopSince ?? now : earliestEnd
     }
 
     private var isWaiting: Bool { phase == .wait || phase == .board }

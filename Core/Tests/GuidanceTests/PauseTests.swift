@@ -91,6 +91,35 @@ import Testing
     #expect(coffee.alerts == ["leave_now"] && coffee.phases.contains { $0.phase == .ride })
 }
 
+/// Two lines of an underground, with a walk between them and no signal from the first platform to the street. The answers of
+/// the traveller must not take away the alert to get off.
+@Test func fromOneUndergroundToTheNext() throws {
+    var plan = try Plan(named: "mestre-rialto-4l-boat")
+    for leg in plan.journey.rides { plan.journey.legs[leg].change { $0.line.mode = .rail } }
+    let rides = plan.journey.rides.map { plan.journey.legs[$0] }
+    let end = rides[1].arrival.best.instant
+    var play = try busPlay(plan) {
+        let waits = $0.stay(80).walk(0)
+        return waits.stay(end.timeIntervalSince(waits.now)).walk(4).stay(60)
+    }
+    play.distort = { position, now in (at("16:57:00")..<end + 60).contains(now) ? nil : position }
+    func alerts() -> [Date] { play.run().messages.filter { $0.message.id == "next_off" }.map(\.at) }
+    let whole = alerts()
+    #expect(whole.count == 2)
+    for (alert, ride) in zip(whole, rides) { #expect((30...240).contains(ride.arrival.best.instant.timeIntervalSince(alert))) }
+
+    // The walk counts from there, not from the last position, that is from before the first ride.
+    let off = rides[0].arrival.best.instant + 20
+    play.taps = [(off, .tap(.gotOff))]
+    let walks = play.run(until: off + 60).guide
+    guard case .walk(let walking) = walks.screen.instruction, case .stop(_, _, _, .early) = walking.goal else {
+        Issue.record("not on the way to the next train")
+        return
+    }
+    #expect(abs(walking.metres - plan.journey.legs[2].distance) <= 5)
+    #expect(alerts() == whole)
+}
+
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
 @Test func aPositionAfterAGuessByTheClock() throws {
     func played(_ way: (Traveller) -> Traveller, back: String, _ taps: [(at: Date, event: Event)] = []) throws -> Play {

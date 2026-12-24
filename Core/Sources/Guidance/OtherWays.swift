@@ -26,7 +26,14 @@ extension Guide {
         // Not any stop of the place where they started. That of the destination stays.
         request.originPlace = nil
         request.origin =
-            next.map { track.stops[$0].coordinate } ?? fix?.coordinate ?? progress.waitingAt ?? currentLeg.from.coordinate
+            if let next {
+                track.stops[next].coordinate
+            } else if isOnVehicle, !hasSignal {
+                // By the clock, at the end of its line.
+                currentLeg.to.coordinate
+            } else {
+                fixOfPhase?.coordinate ?? progress.waitingAt ?? currentLeg.from.coordinate
+            }
         request.onBoard = nil
         if let next, let ride = currentLeg.ride {
             request.onBoard = JourneyRequest.OnBoard(run: ride.run, nextStop: track.isWhole ? next : ride.board + next)
@@ -147,7 +154,7 @@ extension Guide {
         let before = self
         let staysAboard = beginsAboard(other)
         self = Guide(following: staysAboard ? joined(to: other) : other, from: request, at: now)
-        (trail, reroutes, origin) = (before.trail, before.reroutes, before.fix?.coordinate)
+        (trail, reroutes, origin) = (before.trail, before.reroutes, before.fixOfPhase?.coordinate)
         if staysAboard {
             stayOnBoard(from: before)
         } else if before.isAboard || before.phase == .board {

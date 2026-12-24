@@ -130,12 +130,12 @@ extension Guide {
     /// or on the next one, else the alert to get off would not come. The first position looks again from where they were.
     mutating func boardUnderground() {
         // Also of who was told that they do not make it, and went down all the same.
-        guard let fix, loss == nil || loss == .missed, let index = ride(after: isAboard ? leg : leg - 1),
+        guard fix != nil, loss == nil || loss == .missed, let index = ride(after: isAboard ? leg : leg - 1),
             isUnderground(index), !isCanceled(index), notOn != rideKey(index), now >= departure(of: index) + Settings.arriving
         else { return }
         // Of who has not left, nobody knows that they did, unless they are there.
         let stop = journey.legs[index].from.coordinate
-        if phase == .ready, fix.coordinate.distance(to: stop) > Settings.missedFrom { return }
+        if phase == .ready, fix.map({ $0.coordinate.distance(to: stop) > Settings.missedFrom }) ?? true { return }
         // When they can be at the stop. Who has just said that they still wait there takes the next train.
         let ready =
             switch phase {
@@ -143,7 +143,7 @@ extension Guide {
             case .wait: atStopSince ?? now
             // Past the stop already.
             case .board: departure(of: index)
-            case .ready, .walk, .done: fix.at + walkLeft / pace
+            case .ready, .walk, .done: walkEnd
             }
         if ready > departure(of: index) + Settings.arriving { return takeNextUnderground(index, ready: ready) }
         let before = Guess(phase: phase, leg: leg, progress: progress)

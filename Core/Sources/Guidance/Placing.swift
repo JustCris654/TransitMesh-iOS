@@ -151,7 +151,7 @@ extension Guide {
         case .atStop:
             guard let index = rideIndex else { return }
             let isForNext = isAboardUnknown && canWaitForNext(index)
-            arriveAtStop(index, at: fix?.coordinate ?? journey.legs[index].from.coordinate)
+            arriveAtStop(index, at: placeNow ?? journey.legs[index].from.coordinate)
             if isForNext { replaceRide(index, .overdue) }
         case .boarded:
             // On the last walk, they are still on the ride before it.
