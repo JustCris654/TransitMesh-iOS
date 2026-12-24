@@ -116,6 +116,32 @@ extension Guide {
         progress.waitingAt = progress.waitingAt ?? track.stops[track.board].coordinate
     }
 
+    /// Nobody sees a traveller underground, from the way down to the street: by the clock they are on the train that has left,
+    /// else the alert to get off would not come. The first position looks again from where they were.
+    mutating func boardUnderground() {
+        guard let fix, loss == nil, let index = ride(after: isAboard ? leg : leg - 1), isUnderground(index),
+            now >= departure(of: index) + Settings.arriving
+        else { return }
+        // There was time to be at the stop. Not for who has just said that they still wait there.
+        let ready =
+            if isAboard {
+                arrival(of: leg) + walk(after: leg)
+            } else {
+                phase == .wait ? atStopSince ?? now : fix.at + walkLeft / pace
+            }
+        guard ready <= departure(of: index) + Settings.arriving else { return }
+        let before = Guess(phase: phase, leg: leg, progress: progress)
+        let options = [Placement(phase: .ride, leg: index), Placement(phase: .wait, leg: index)]
+        settle(options[0], waitingAt: nil)
+        guess = guess ?? before
+        question = Question(askedAt: now, options: options, isClear: true)
+    }
+
+    /// Trains have a number, and most of their stations a signal.
+    private func isUnderground(_ index: Int) -> Bool {
+        journey.legs[index].mode == .rail && journey.legs[index].ride?.trainNumber == nil
+    }
+
     /// Who walks along the canal is little slower than a boat. Before its time, only what no walker does counts.
     private var isOnBoat: Bool {
         (sureSpeed(over: Settings.boardedBoatWindow) ?? 0)

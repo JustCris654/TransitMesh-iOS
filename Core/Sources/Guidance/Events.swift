@@ -74,6 +74,7 @@ extension Guide {
         if let question, isAnswered(question) { self.question = nil }
         if placingSince == nil, phase != .done {
             dropGone()
+            if !hasSignal { boardUnderground() }
             advance()
         }
         defer { outbox = [] }

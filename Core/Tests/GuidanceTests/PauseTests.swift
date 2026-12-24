@@ -35,6 +35,26 @@ import Testing
     #expect(home.first("leave_now")! == (at("16:50:15"), "Parti ora per il bus 4L delle 16:58"))
 }
 
+/// The signal goes on the way down to the train, and comes back in the street: the clock says when to get off.
+@Test func underground() throws {
+    var plan = try Plan(named: "trento-rovereto-train")
+    plan.journey.legs[1].change { $0.trainNumber = nil }
+    var play = Play(plan, from: at("09:20:00", day: 24)) { $0.stay(150).walk(0).ride(1).walk(2).stay(60) }
+    play.distort = { position, now in
+        (at("09:30:00", day: 24)..<at("09:53:00", day: 24)).contains(now) ? nil : position
+    }
+    var questions: Set<[Placement]> = []
+    let played = play.run { if let question = $0.question { questions.insert(question.options) } }
+    #expect(played.ids == ["leave_now", "next_off", "arrived"])
+    #expect(
+        played.first("next_off")!.text == "La tua fermata, Rovereto, dovrebbe essere la prossima: controlla il nome")
+    #expect(questions.contains([Placement(phase: .ride, leg: 1), Placement(phase: .wait, leg: 1)]))
+
+    // Who says that they still wait is not put on the train again.
+    play.taps = [(at("09:38:10", day: 24), .tap(.atStop))]
+    #expect(play.run(until: at("09:41:00", day: 24)).guide.phase == .wait)
+}
+
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
 @Test func aPositionAfterAGuessByTheClock() throws {
     func played(_ way: (Traveller) -> Traveller, back: String, _ taps: [(at: Date, event: Event)] = []) throws -> Play {
