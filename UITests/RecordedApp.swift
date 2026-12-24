@@ -18,8 +18,11 @@ extension XCTestCase {
         var issues: [String] = []
         try app.performAccessibilityAudit(for: .all.subtracting([.dynamicType, .textClipped, skipped])) { issue in
             let label = issue.element?.label ?? "?"
+            // A text that the edge of the screen cuts is a pale one for the audit. What is there changes with the hour: a
+            // journey after midnight has more lines.
+            let isCut = issue.auditType == .contrast && issue.element.map { !app.frame.contains($0.frame) } == true
             // The link that Apple puts on its map.
-            if label != "Avvisi legali" { issues.append("\(issue.compactDescription): \(label)") }
+            if label != "Avvisi legali", !isCut { issues.append("\(issue.compactDescription): \(label)") }
             return true
         }
         XCTAssertEqual(issues, [])

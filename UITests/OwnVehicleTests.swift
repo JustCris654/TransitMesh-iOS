@@ -29,13 +29,11 @@ final class OwnVehicleTests: XCTestCase {
             NSPredicate(format: "label CONTAINS ' la tua bici per ' AND label CONTAINS ' Treno '")
         ).firstMatch
         XCTAssertTrue(journey.waitForExistence(timeout: 10))
-        // With these journeys the edge of the screen cuts a clock, which the audit takes for a pale one. `JourneyTests` has
-        // the contrast of both pages.
-        try audit(app, without: .contrast)
+        try audit(app)
         journey.tap()
         let memory = app.switches["Ricorda che la bici è qui"]
         XCTAssertTrue(memory.waitForExistence(timeout: 5))
-        try audit(app, without: .contrast)
+        try audit(app)
         memory.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
 
         // The list was one for who has the bicycle with them. The next one goes by where it is, and says so.
@@ -43,7 +41,7 @@ final class OwnVehicleTests: XCTestCase {
         let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'La tua bici è vicino a Spinea, dalle '"))
         XCTAssertTrue(place.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(journey.waitForExistence(timeout: 5))
-        try audit(app, without: .contrast)
+        try audit(app)
         app.buttons["È con me"].tap()
         XCTAssertTrue(place.firstMatch.waitForNonExistence(timeout: 5))
     }
