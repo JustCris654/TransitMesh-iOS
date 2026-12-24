@@ -57,4 +57,18 @@ final class HomeTests: XCTestCase {
         favorite.tap()
         XCTAssertTrue(app.navigationBars["P.le Roma"].waitForExistence(timeout: 5))
     }
+
+    func testAnotherPointTakesThePlaceOfTheFirst() throws {
+        let app = launch()
+        XCTAssertTrue(app.navigationBars["Vicino a te"].waitForExistence(timeout: 10))
+        for x in [0.4, 0.6] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.3)).press(forDuration: 1)
+            // The address next to each of the two: until it is there the title is "Punto sulla mappa".
+            XCTAssertTrue(app.navigationBars["Via Piave 11"].waitForExistence(timeout: 5))
+        }
+        // The pin can cover the name of a town on Apple's map, which is then a text that nobody can read.
+        try audit(app, without: [.contrast, .elementDetection])
+        app.buttons["Vai qui"].tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+    }
 }

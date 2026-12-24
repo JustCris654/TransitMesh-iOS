@@ -15,6 +15,9 @@ struct PanelView: View {
                 .showsOnMap(page: nil)
                 .navigationDestination(for: Page.self) { page in
                     destination(page)
+                        // A page can take the place of another one in the path, as after a second tap on the map: without
+                        // it the stack keeps the state and the tasks of the first.
+                        .id(page)
                         // On every page: without it a page takes the style of the one before.
                         .navigationBarTitleDisplayMode(.inline)
                 }
