@@ -150,19 +150,17 @@ struct JourneysScreen: View {
         switch problem {
         case .positionNotFound:
             Notice(
-                title: String(localized: "Non trovo la tua posizione"),
+                title: problem.title,
                 detail: String(localized: "Al chiuso o sotto terra può succedere."), symbol: "location.slash",
                 action: model.searchAgain, others: [.init(title: "Scegli un altro punto", run: choosePosition)])
         case .sameEnds:
             Notice(
-                title: String(localized: "Partenza e arrivo sono quasi lo stesso punto"),
+                title: problem.title,
                 detail: String(localized: "Tra i due ci sono meno di 50 metri."), symbol: "mappin.and.ellipse",
                 actionTitle: "Cambia la destinazione", action: chooseDestination)
         case .failed(.outsideCoverage(let end?)):
             Notice(
-                title: end == .origin
-                    ? String(localized: "La partenza è fuori dalla zona coperta")
-                    : String(localized: "L'arrivo è fuori dalla zona coperta"),
+                title: problem.title,
                 detail: String(localized: "Per ora c'è solo l'Italia."), symbol: "map",
                 actionTitle: end == .origin ? "Cambia la partenza" : "Cambia la destinazione",
                 action: end == .origin ? chooseOrigin : chooseDestination)
@@ -532,18 +530,18 @@ private struct NothingFound: View {
     let leaveNow: () -> Void
 
     var body: some View {
-        // Without the timetables of someone "no journey" would not be true.
+        let title = model.feedNames.nothing(in: plan)
         if !plan.silentFeeds.isEmpty {
             Notice(
-                title: model.feedNames.silence(of: plan.silentFeeds), detail: BackendError.timetablesUnavailable.detail,
+                title: title, detail: BackendError.timetablesUnavailable.detail,
                 symbol: "exclamationmark.circle", action: model.searchAgain, others: wider)
         } else if !plan.expiredFeeds.isEmpty {
             Notice(
-                title: model.feedNames.absence(of: plan.expiredFeeds), detail: reach, symbol: "calendar",
+                title: title, detail: reach, symbol: "calendar",
                 others: atOnce + further + wider)
         } else {
             Notice(
-                title: String(localized: "Nessun viaggio trovato"), detail: reach, symbol: "clock",
+                title: title, detail: reach, symbol: "clock",
                 others: further + atOnce + wider)
         }
     }

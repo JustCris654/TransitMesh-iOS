@@ -28,6 +28,13 @@ final class FeedNames {
             ?? String(localized: "Mancano alcuni orari per questo giorno")
     }
 
+    /// Why there is no journey: without the timetables of someone "no journey" would not be true.
+    func nothing(in plan: JourneyPlan) -> String {
+        if !plan.silentFeeds.isEmpty { return silence(of: plan.silentFeeds) }
+        if !plan.expiredFeeds.isEmpty { return absence(of: plan.expiredFeeds) }
+        return String(localized: "Nessun viaggio trovato")
+    }
+
     /// A long journey can miss ten of them: their names would take the place of the journeys.
     private func few(_ feeds: [String]) -> String? {
         feeds.count > 3 ? String(localized: "\(feeds.count) operatori") : list(feeds)

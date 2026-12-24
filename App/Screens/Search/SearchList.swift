@@ -205,13 +205,10 @@ private struct ResultSection: View {
                 ForEach(0..<SearchModel.Section.fewRows, id: \.self) { _ in
                     EndRow(end: .placeholder, distance: nil).redacted(reason: .placeholder).accessibilityHidden(true)
                 }
-            } else if let failure = section.failure {
+            } else if let failure = section.failure, let title = section.failureTitle {
                 PairLayout {
                     Label {
-                        Text(
-                            failure == .offline
-                                ? "Sei offline"
-                                : section.source == .stops ? "Le fermate non rispondono" : "Gli indirizzi non rispondono")
+                        Text(title)
                     } icon: {
                         Image(systemName: failure.symbol).foregroundStyle(.late)
                     }

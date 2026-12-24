@@ -139,7 +139,7 @@ final class JourneyModel {
         list.replace(old, with: new)
         let new = new.mapPaths
         if new != paths { paths = new }
-        for warning in journey.warnings(at: now) where announced.insert(warning.topic).inserted { announce(warning.spoken) }
+        for warning in journey.warnings(at: now) where announced.insert(warning.topic).inserted { VoiceOver.say(warning.spoken) }
     }
 
     // MARK: The vehicles
@@ -159,12 +159,6 @@ final class JourneyModel {
         }
         new = new.filter { !$0.value.isLost(at: now) }
         if new != motions { motions = new }
-    }
-
-    private func announce(_ text: String) {
-        var text = AttributedString(text)
-        text.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(text).post()
     }
 
     // MARK: What the page shows
@@ -256,7 +250,7 @@ final class JourneyModel {
             show(new)
             // The row that was tapped is gone.
             if let arrival = new.arrival {
-                announce(String(localized: "Viaggio cambiato, arrivi \(arrival.moment(from: now, isSpoken: true))"))
+                VoiceOver.say(String(localized: "Viaggio cambiato, arrivi \(arrival.moment(from: now, isSpoken: true))"))
             }
             // The other rides, as they stand with it.
             attempt += 1
@@ -264,7 +258,7 @@ final class JourneyModel {
         } catch {
             let failure = error as? BackendError ?? .broken("\(error)")
             choice = .failed(other.run, failure)
-            announce(failure.title)
+            VoiceOver.say(failure.title)
         }
     }
 

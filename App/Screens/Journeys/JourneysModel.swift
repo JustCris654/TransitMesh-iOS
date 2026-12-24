@@ -19,6 +19,16 @@ final class JourneysModel {
         /// There is nowhere to go.
         case sameEnds
         case failed(BackendError)
+
+        var title: String {
+            switch self {
+            case .positionNotFound: String(localized: "Non trovo la tua posizione")
+            case .sameEnds: String(localized: "Partenza e arrivo sono quasi lo stesso punto")
+            case .failed(.outsideCoverage(.origin?)): String(localized: "La partenza è fuori dalla zona coperta")
+            case .failed(.outsideCoverage(.destination?)): String(localized: "L'arrivo è fuori dalla zona coperta")
+            case .failed(let failure): failure.title
+            }
+        }
     }
 
     /// What the list has on one of its sides.
@@ -119,13 +129,14 @@ final class JourneysModel {
             try check(query)
             guard let start, let end else {
                 // It goes on looking: who comes out of a station is found again.
-                (problem, failed) = (.positionNotFound, query)
+                fail(.positionNotFound, query)
                 return .seconds(5)
             }
             guard start.distance(to: end) > 50 else {
                 // There is nothing to ask. An older list was for a traveller who was somewhere else.
                 forget()
-                (problem, settled) = (.sameEnds, query)
+                fail(.sameEnds, query)
+                settled = query
                 return nil
             }
             if time.hasPassed(at: .now) { time = .now }
@@ -142,18 +153,35 @@ final class JourneysModel {
             if earlier != .loading { earlier = .offered }
             if later != .loading { later = .offered }
             show(plan, for: request)
+            sayAnswer()
             if shown.flatMap(journey) == nil { shown = remaining.shownFirst(for: request)?.id }
         } catch is CancellationError {
             return nil
         } catch {
             guard query == self.query else { return nil }
             let failure = error as? BackendError ?? .broken("\(error)")
-            (problem, failed) = (.failed(failure), query)
+            fail(.failed(failure), query)
             let pause = Refresh.pause(after: failure)
             if pause == nil { settled = query }
             return pause
         }
         return nil
+    }
+
+    /// The first time VoiceOver says it, not at each new try.
+    private func fail(_ problem: Problem, _ query: Query) {
+        if failed != query { VoiceOver.say(problem.title) }
+        (self.problem, failed) = (problem, query)
+    }
+
+    /// Who does not see the list does not know that it is there: the focus is on the ends of the journey.
+    private func sayAnswer() {
+        guard let plan else { return }
+        guard let first = remaining.journeys.first ?? plan.journeys.first else {
+            return VoiceOver.say(feedNames.nothing(in: plan))
+        }
+        let moment = first.departure.moment(from: now, isSpoken: true)
+        VoiceOver.say(String(localized: "\(plan.journeys.count) viaggi, il primo parte \(moment)"))
     }
 
     /// As long as the traveller had made it, so that an update takes away nothing that they read.

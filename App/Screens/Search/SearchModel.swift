@@ -40,6 +40,15 @@ final class SearchModel {
         fileprivate var isEmpty: Bool { results?.isEmpty == true && failure == nil && missingFeeds.isEmpty }
         var visible: ArraySlice<Result> { (results ?? []).prefix(limit) }
         var hiddenCount: Int { (results ?? []).count - visible.count }
+        var failureTitle: String? {
+            switch failure {
+            case nil: nil
+            case .offline: BackendError.offline.title
+            default:
+                source == .stops
+                    ? String(localized: "Le fermate non rispondono") : String(localized: "Gli indirizzi non rispondono")
+            }
+        }
 
         private var rowCount: Int {
             guard results != nil else { return Self.fewRows }
@@ -127,15 +136,30 @@ final class SearchModel {
         settled = []
         await ask(order, order: order, text: query.text, near: near)
         Self.signposter.endInterval("Query to results", interval)
+        var isSaid = false
         while !Task.isCancelled {
             if sections.contains(where: { !$0.missingFeeds.isEmpty }) { await feedNames.load() }
             // What failed is asked again by itself, as in every list.
             let failed = sections.filter { $0.failure != nil }
-            guard !failed.isEmpty else { return answered = query }
+            if failed.isEmpty { answered = query }
+            if !isSaid {
+                // Not while the traveller types: the next letter cancels it.
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { VoiceOver.say(spokenAnswer) }
+                isSaid = true
+            }
             guard let pause = failed.compactMap({ Refresh.pause(after: $0.failure) }).min() else { return }
             try? await Task.sleep(for: pause)
             if !Task.isCancelled { await ask(failed.map(\.source), order: order, text: query.text, near: near) }
         }
+    }
+
+    private var spokenAnswer: String {
+        let count = sections.reduce(0) { $0 + ($1.results ?? []).count }
+        // Offline both servers say the same.
+        var parts = Set(sections.compactMap(\.failureTitle)).sorted()
+        if count > 0 { parts.append(String(localized: "\(count) risultati")) }
+        return parts.isEmpty ? String(localized: "Nessun risultato") : parts.joined(separator: ", ")
     }
 
     private func ask(_ sources: [Source], order: [Source], text: String, near: Coordinate?) async {
