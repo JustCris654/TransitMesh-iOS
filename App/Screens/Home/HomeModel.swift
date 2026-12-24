@@ -16,8 +16,6 @@ final class HomeModel {
 
     /// The map area that the traveller chose instead of their position.
     private(set) var area: Area?
-    private(set) var places: HomePlaces?
-    /// Of `places`.
     private(set) var content: HomeContent?
     private(set) var failure: BackendError?
     /// For the minutes left. Only the rows read it: it changes more often than the rest of the page.
@@ -37,7 +35,11 @@ final class HomeModel {
     private let saved: SavedPlacesModel
     /// It goes away with the places when another server is chosen.
     private let lastFavorites = AppServices.placesFolder.appending(path: "favorites.json")
-    @ObservationIgnored private var known: KnownDepartures?
+    /// What is listed, or will be in a moment: `content` is made of it.
+    @ObservationIgnored private var places: HomePlaces?
+    /// The last answer about each kind of list. Its places can be others by now: it is still all that the phone knows of
+    /// those that stay, while the next answer is on its way or does not come.
+    @ObservationIgnored private var answers: [HomePlaces.Subject.Kind: HomeAnswer] = [:]
     /// Where the traveller was at the last question.
     @ObservationIgnored private var askedFrom: LocationService.Position?
     @ObservationIgnored private var askedAt = Date.distantPast
@@ -70,16 +72,16 @@ final class HomeModel {
         case nil: true
         // They are on the phone.
         case .favorites: false
-        case let subject: subject != places?.subject
+        case let subject: subject != content?.places.subject
         }
     }
 
     /// More places were asked and are not here yet.
-    var isMoreComing: Bool { places.map { $0.hasMore && $0.items.count < count } ?? false }
+    var isMoreComing: Bool { content.map { $0.places.hasMore && $0.places.items.count < count } ?? false }
 
     /// Whether the departures of a place are on their way.
     func isLoading(_ group: HomeContent.Group) -> Bool {
-        group.rows.isEmpty && !group.item.isGone && content?.isRecent == false && failure == nil
+        group.rows.isEmpty && !group.item.isGone && !(group.isAnswered && content?.isRecent == true) && failure == nil
     }
 
     /// Whether a position is allowed and on its way.
@@ -115,7 +117,7 @@ final class HomeModel {
     func canList(_ area: Area) -> Bool {
         guard area.diagonal < 15_000 else { return false }
         if case .favorites = subject { return true }
-        return places?.center.map { !area.contains($0) } ?? false
+        return content?.places.center.map { !area.contains($0) } ?? false
     }
 
     // MARK: Refresh
@@ -143,50 +145,46 @@ final class HomeModel {
     func refresh() async -> Duration? {
         guard let subject else { return nil }
         askedAt = .now
-        let isOfFavorites = if case .favorites = subject { true } else { false }
+        let kind = subject.kind
         var found: HomePlaces?
         do {
-            if isOfFavorites {
-                let isOther = subject != places?.subject
-                begin(try await find(subject))
-                if isOther, let last = await LastFavorites.read(from: lastFavorites), last.places.subject == subject {
+            if kind == .favorites {
+                if answers[kind] == nil {
+                    let last = await HomeAnswer.read(from: lastFavorites)
                     try Task.checkCancellation()
-                    (places, known) = (last.places, last.known)
-                    await show()
+                    answers[kind] = last
                 }
+                await begin(try await find(subject))
                 try await saved.findStops(with: backend)
             }
             let new = try await find(subject)
             try Task.checkCancellation()
-            begin(new)
+            await begin(new)
             found = new
             if !new.items.isEmpty {
                 let question = PlaceModel.Query(perLine: 3)
-                let stops = new.items.flatMap { $0.place.stops.map(\.id) }
+                let asked = new.items.map(\.place)
                 let board = try await backend.departures(
-                    from: stops, start: nil, window: question.window, perLine: question.perLine)
-                known = await KnownDepartures.after(known, board, query: question)
+                    from: asked.flatMap { $0.stops.map(\.id) }, start: nil, window: question.window, perLine: question.perLine)
+                let known = await KnownDepartures.after(answers[kind]?.known, board, query: question)
                 try Task.checkCancellation()
+                answers[kind] = HomeAnswer(places: asked, known: known)
             }
             places = new
             await show()
             failure = nil
             if content?.gaps.isEmpty == false { await feedNames.load() }
-            if !isOfFavorites {
+            if kind == .favorites {
+                await answers[kind]?.write(to: lastFavorites)
+            } else {
                 try? await saved.findStops(with: backend)
-            } else if let known {
-                await LastFavorites(places: new, known: known).write(to: lastFavorites)
             }
         } catch is CancellationError {
             return nil
         } catch {
             failure = error as? BackendError ?? .broken("\(error)")
-            if var found {
+            if let found {
                 // The traveller can have walked, and the phone still knows which stops are near.
-                let answered = Set((places?.items ?? []).filter(\.isAnswered).map(\.place.id))
-                for index in found.items.indices where !answered.contains(found.items[index].place.id) {
-                    found.items[index].isAnswered = false
-                }
                 places = found
                 await show()
             }
@@ -194,16 +192,16 @@ final class HomeModel {
         return Refresh.pause(after: failure)
     }
 
-    /// Another list than before, or one far from it: the names of its places come at once, the departures in a moment.
-    private func begin(_ new: HomePlaces) {
+    /// Another list than before, or one far from it: the names of its places come at once, with the departures that are
+    /// already known. The others come in a moment.
+    private func begin(_ new: HomePlaces) async {
         let old = Set((places?.items ?? []).map(\.place.id))
         guard
-            known == nil || new.subject != places?.subject
+            answers[new.subject.kind] == nil || new.subject != places?.subject
                 || !new.items.isEmpty && !new.items.contains(where: { old.contains($0.place.id) })
         else { return }
-        known = nil
-        lastContent += 1
-        (places, content) = (new, HomeContent(new))
+        places = new
+        await show()
     }
 
     /// Minutes go by also without an answer.
@@ -213,11 +211,11 @@ final class HomeModel {
     }
 
     private func show() async {
-        guard let known, let places else { return }
+        guard let places else { return }
         lastContent += 1
         let number = lastContent
         let now = Date.now
-        let new = await HomeContent.made(of: places, known, now: now, unless: content)
+        let new = await HomeContent.made(of: places, answers[places.subject.kind], now: now, unless: content)
         guard number == lastContent else { return }
         self.now = now
         if let new { content = new }
@@ -242,8 +240,11 @@ final class HomeModel {
             found.center = area.center
             (nearest, found.isWhole) = try await store.places(in: area)
         case .favorites(let stops):
+            // After a launch, until the server says it again: the place of the last answer has all the platforms.
+            let last = answers[.favorites]?.places ?? []
             found.items = stops.map { stop in
-                HomePlaces.Item(place: saved.found[stop.id] ?? Place(stop), isGone: saved.gone.contains(stop.id))
+                let place = saved.found[stop.id] ?? last.first { $0.stops.contains { $0.id == stop.id } } ?? Place(stop)
+                return HomePlaces.Item(place: place, isGone: saved.gone.contains(stop.id))
             }
             return found
         }
@@ -253,18 +254,15 @@ final class HomeModel {
     }
 }
 
-/// The last answer about the favourites, for the next launch. Only a cache: when it cannot be read there is none.
-private nonisolated struct LastFavorites: Codable {
-    var places: HomePlaces
-    var known: KnownDepartures
-
+/// The one about the favourites is kept for the next launch. Only a cache: when it cannot be read there is none.
+nonisolated extension HomeAnswer {
     @concurrent
-    static func read(from file: URL) async -> LastFavorites? {
-        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(LastFavorites.self, from: $0) }
+    fileprivate static func read(from file: URL) async -> HomeAnswer? {
+        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(HomeAnswer.self, from: $0) }
     }
 
     @concurrent
-    func write(to file: URL) async {
+    fileprivate func write(to file: URL) async {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(self).write(to: file, options: .atomic)
     }

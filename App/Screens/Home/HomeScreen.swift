@@ -81,7 +81,8 @@ private struct HomeList: View {
             } else {
                 LoadingRows(text: model.query.subject == nil ? "Cerco dove sei" : "Cerco le fermate")
             }
-        } else if let places = model.places, let content = model.content {
+        } else if let content = model.content {
+            let places = content.places
             Section {
                 if let failure = model.failure {
                     if content.hasDepartures, let receivedAt = content.receivedAt {
@@ -102,11 +103,12 @@ private struct HomeList: View {
                 if places.isFar, !places.items.isEmpty { Text("Nessuna fermata a meno di 1 km. Le più vicine:") }
             }
             ForEach(content.groups) { PlaceSection(group: $0, model: model) }
-            end(places, content)
+            end(content)
         }
     }
 
-    @ViewBuilder private func end(_ places: HomePlaces, _ content: HomeContent) -> some View {
+    @ViewBuilder private func end(_ content: HomeContent) -> some View {
+        let places = content.places
         if places.items.isEmpty, model.failure == nil {
             switch places.subject {
             case .around:
@@ -174,7 +176,7 @@ private struct PlaceTitle: View {
     var body: some View {
         // From where the traveller is now, also when the list is of before. An area has its places from its middle: there
         // the distances would look out of order.
-        let distance = model.places?.subject == .around ? location.distance(to: group.item.place.coordinate) : nil
+        let distance = model.content?.places.subject == .around ? location.distance(to: group.item.place.coordinate) : nil
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.item.place.name).font(.headline)

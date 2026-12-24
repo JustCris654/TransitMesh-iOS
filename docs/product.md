@@ -53,6 +53,7 @@ A map that never goes away, and one panel with all the rest.
 - Only the approximate position is allowed: no distances, because they would be wrong by kilometres, and a button for the exact one.
 - With the location denied or not asked yet: favourites with their next departures (at a launch the last known ones, with their age, until the new ones come), recents and one button "Mostra le partenze vicino a te", with one sentence of reason. Nothing else is missing (R 13). The app never asks at launch.
 - When the map is moved away, the list keeps the places near the traveller. A button "Cerca in questa zona" over the map lists those in the visible area, from its middle outwards and without distances, and a row at the top goes back.
+- A list that comes back, and that of the favourites after a change, begins with the departures that the phone already has. The new ones take their place. When they do not come, the old ones stay with their age.
 - Order on opening: map and saved stops from the phone, then location, then departures. Nothing waits for what comes after it.
 
 ### 2. Map
