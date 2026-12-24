@@ -131,6 +131,10 @@ extension Transitmesh_V1_RideUpdate {
     let same = try await hurry.updated(at: start + 30) { $0.rides[1].alternatives = [] }
     #expect(same.legs[3].ride?.alternatives == hurry.legs[3].ride?.alternatives)
 
+    // Now it is on time to the second at both ends, and the backend calls the ride scheduled for that. It is live all the same.
+    let onTime = try await live.updated(at: start + 30) { $0.rides[0].stops[1].realtimeState = .updated }
+    #expect(onTime.legs[1].ride?.isLive(at: start + 30) == true && onTime.legs[1].departure == planned.legs[1].departure)
+
     // Its feed does not answer, or has dropped the run: the last times count for two minutes.
     var kept = try await live.updated(at: start + 30) { $0.rides[0].state = .unavailable }
     kept = try await kept.updated(at: start + 90)
