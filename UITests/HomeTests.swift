@@ -64,7 +64,8 @@ final class HomeTests: XCTestCase {
 
     func testAnotherPointTakesThePlaceOfTheFirst() throws {
         let app = launch()
-        XCTAssertTrue(app.navigationBars["Vicino a te"].waitForExistence(timeout: 10))
+        // Not while the app still opens: the finger would find nothing.
+        XCTAssertTrue(app.searchFields["Dove vuoi andare?"].wait(for: \.isHittable, toEqual: true, timeout: 10))
         for x in [0.4, 0.6] {
             app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.3)).press(forDuration: 1)
             // The address next to each of the two: until it is there the title is "Punto sulla mappa".
