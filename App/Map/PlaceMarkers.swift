@@ -125,7 +125,7 @@ final class PlaceMarkers {
             if let side { taken.append(side.frame(of: size, beside: icon)) }
             guard annotation.nameSide != side else { continue }
             annotation.nameSide = side
-            (map.view(for: annotation) as? PlaceMarkerView)?.showName(of: annotation)
+            (map.view(for: annotation) as? PlaceMarkerView)?.showName(of: annotation, traits: map.traitCollection)
         }
     }
 

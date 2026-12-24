@@ -42,15 +42,16 @@ final class PlaceMarkerView: MKAnnotationView {
 
         name?.removeFromSuperview()
         name = nil
-        showName(of: annotation)
+        showName(of: annotation, traits: traits)
     }
 
-    func showName(of annotation: PlaceAnnotation) {
+    /// `traits`: those of the map. A view that is used again still has the old ones after a change of the text size.
+    func showName(of annotation: PlaceAnnotation, traits: UITraitCollection) {
         guard let side = annotation.nameSide else {
             name?.isHidden = true
             return
         }
-        let label = name ?? NameLabel(annotation.place.place.name, traits: traitCollection)
+        let label = name ?? NameLabel(annotation.place.place.name, traits: traits)
         if name == nil {
             name = label
             addSubview(label)
