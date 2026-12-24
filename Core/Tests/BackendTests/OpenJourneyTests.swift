@@ -221,7 +221,7 @@ extension Transitmesh_V1_RideUpdate {
     let (spare, departure) = (planned.changes[0].spare, planned.legs[3].departure.best.instant)
     // The seconds to spare, what they mean until the vehicle leaves, and afterwards.
     let cases: [(TimeInterval, before: Journey.Change.Verdict, after: Journey.Change.Verdict)] = [
-        (90, .safe, .safe), (30, .tight, .unsure), (-30, .lost, .unsure), (-90, .lost, .lost),
+        (90, .safe, .safe), (30, .tight, .unsure), (-30, .tight, .unsure), (-90, .lost, .lost),
     ]
     for (left, before, after) in cases {
         let early = left - spare

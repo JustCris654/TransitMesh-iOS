@@ -190,11 +190,11 @@ nonisolated extension Journey {
         }
     }
 
-    /// As the clocks of the page say, and how many of them are on foot.
+    /// As the clocks of the page say, and how many of them are on foot. None when the vehicle is to leave first.
     func minutes(of change: Change) -> (all: Int, walk: Int) {
         let before = legs[..<change.ride].lastIndex { $0.ride != nil } ?? 0
         return (
-            legs[change.ride].departure.best.minutes(from: legs[before].arrival.best),
+            max(0, legs[change.ride].departure.best.minutes(from: legs[before].arrival.best)),
             legs[before..<change.ride].filter { $0.mode == .walk }.map(\.minutes).reduce(0, +)
         )
     }

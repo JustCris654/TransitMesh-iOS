@@ -58,6 +58,7 @@ What an open journey says depends on when a vehicle left a stop. Feeds drop the 
 
 - **A run that its feed has lost** keeps its last live times until it is live again. ACTV loses runs for 30 seconds to eight minutes, also before they leave, and every feed does when they end. The answer is then the timetable. For the stops still to come it was farther from the truth than the last prediction 831 times out of 847, however old that was. After two minutes the page says how old it is.
 - **A ride is over** two minutes after its arrival, or a quarter of an hour when there is no real time: nobody knows then whether the run is late.
+- **A change is lost** when a minute or more is missing. With less it is tight, and the next departure stands next to it: of the changes that miss less than a minute while both buses are still to come, four of ten are made, of those that miss one or two minutes a quarter.
 
 Only the traveller knows whether they are on a vehicle that left about when they got to the stop. `Journey.maybeMissedRide` says so for every ride, the first one too, and the change before it is `.unsure`. "About" is a minute: 1,209 of 1,256 arrivals and departures were less than that before or after the time that the app knows. When the feed has lost the run, a third of the time that its last prediction looked ahead comes on top: 19 of 20 were better than that.
 

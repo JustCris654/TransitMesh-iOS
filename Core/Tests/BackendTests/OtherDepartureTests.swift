@@ -177,7 +177,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     late.legs[1].arrival.best.instant += 600
     late.legs[2].departure.best.instant += 600
     late.legs[2].arrival.best.instant += 600
-    let minutes = (600 - journey.changes[0].spare) / 60
+    let minutes = (540 - journey.changes[0].spare) / 60
     let (_, lost) = try await taking(3, of: late, minutes: minutes, keeps: true, at: now)
     #expect(lost.changes[0].verdict == .lost)
     // A lost ride is nothing to go back to, and going back to the one that made it lost does not bring it back.

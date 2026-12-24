@@ -5,9 +5,9 @@ extension Journey {
     public struct Change: Hashable, Sendable {
         public enum Verdict: Hashable, Sendable {
             case safe
-            /// Less than a minute to spare, or little and the next departure arrives much later.
+            /// Less than a minute to spare or to little, or little time and the next departure arrives much later.
             case tight
-            /// The vehicle leaves before the traveller is there.
+            /// The vehicle leaves a minute or more before the traveller is there.
             case lost
             /// The vehicle is gone, and may have left before the traveller was there, also when the change looked safe or
             /// lost before: see `maybeMissedRide`.
@@ -83,13 +83,13 @@ extension Journey {
     /// Whether the traveller gets on a ride. For every ride, also for one that is no change.
     private func verdict(on index: Int) -> Change.Verdict {
         let spare = departure(of: index).instant.timeIntervalSince(readyAt(index).instant)
-        // The way to the first ride is planned without a second to spare, and predictions move by some.
-        let least: TimeInterval = index == rides.first ? -60 : 0
         if legs[index].ride?.isGone == true {
             let doubt = doubt(on: index)
-            return spare <= -doubt ? .lost : spare < least + doubt ? .unsure : .safe
+            // The way to the first ride is planned without a second to spare.
+            return spare <= -doubt ? .lost : spare < (index == rides.first ? doubt - 60 : doubt) ? .unsure : .safe
         }
-        if spare < least { return .lost }
+        // Predictions move: four of ten changes that miss less than a minute are made in the end.
+        if spare <= -60 { return .lost }
         // With five minutes to spare the backend never calls a change tight: what it said was about other times.
         return spare < 60 || (legs[index].ride?.isTightChange == true && spare < 300) ? .tight : .safe
     }
