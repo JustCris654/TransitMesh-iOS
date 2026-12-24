@@ -47,18 +47,20 @@ package struct RideNews: Hashable, Sendable {
     package var scheduledArrival: ServiceTime?
     /// Every stop from the first to the last of the ride, both included.
     package var stops: [Stop]
+    package var vehicle: Vehicle?
     package var alerts: [Alert]
     package var change: Change?
     package var alternatives: [Ride.Alternative]
 
     package init(
-        state: Ride.State, scheduledDeparture: ServiceTime?, scheduledArrival: ServiceTime?, stops: [Stop], alerts: [Alert],
-        change: Change?, alternatives: [Ride.Alternative]
+        state: Ride.State, scheduledDeparture: ServiceTime?, scheduledArrival: ServiceTime?, stops: [Stop], vehicle: Vehicle?,
+        alerts: [Alert], change: Change?, alternatives: [Ride.Alternative]
     ) {
         self.state = state
         self.scheduledDeparture = scheduledDeparture
         self.scheduledArrival = scheduledArrival
         self.stops = stops
+        self.vehicle = vehicle
         self.alerts = alerts
         self.change = change
         self.alternatives = alternatives
@@ -174,6 +176,8 @@ extension Leg {
         let keepsNews = counts && (ride.wasLive || ride.state == .canceled)
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
+            // A feed can drop it for a while: its age tells for how long it counts.
+            ride.vehicle = news.vehicle ?? ride.vehicle
             // The backend looks two hours ahead: the plan can know a later one.
             if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
         }

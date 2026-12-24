@@ -66,7 +66,7 @@ extension RideNews {
         self.init(
             state: state, scheduledDeparture: try scheduled(wire.scheduledDeparture, same: stops[0].departure),
             scheduledArrival: try scheduled(wire.scheduledArrival, same: stops[stops.count - 1].arrival), stops: stops,
-            alerts: kept(wire.alerts, Alert.init),
+            vehicle: wire.hasVehicle ? kept([wire.vehicle], Vehicle.init).first : nil, alerts: kept(wire.alerts, Alert.init),
             change: wire.hasChange
                 ? Change(spare: TimeInterval(wire.change.spareS), isTight: wire.change.verdict == .tight) : nil,
             alternatives: kept(wire.alternatives) { try Ride.Alternative($0, knownAt: now) })

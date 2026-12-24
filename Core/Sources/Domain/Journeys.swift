@@ -333,6 +333,8 @@ public struct Ride: Hashable, Codable, Sendable {
     package var skipsEnd = false
     /// Between the first and the last stop, both left out.
     public var passes: [Pass]
+    /// The one that runs it, as it was last seen. `nil`: its feed does not say.
+    public package(set) var vehicle: Vehicle?
     public var alerts: [Alert]
     /// The backend says that there is little time for the change before this ride, and that the next one arrives much
     /// later. A part of what `Journey.changes` tells.
