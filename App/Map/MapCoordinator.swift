@@ -17,6 +17,7 @@ final class MapCoordinator: NSObject {
     private var panel = EdgeInsets()
     private var handledRequest: Int
     private var reporting: Task<Void, Never>?
+    private var resizing: Task<Void, Never>?
     private var selected: Place?
     /// Touched, while a second tap could still make it a zoom.
     private var touched: Place?
@@ -60,6 +61,7 @@ final class MapCoordinator: NSObject {
     func stop() {
         map.delegate = nil
         reporting?.cancel()
+        resizing?.cancel()
         loader.stop()
     }
 
@@ -127,7 +129,9 @@ final class MapCoordinator: NSObject {
 
     /// To be called when the map can start, with the first position and at the end of a move, and with each new position.
     private func follow() {
-        guard model.isFollowing, !isFollowing || camera.isLimited, let position = map.userLocation.location else { return }
+        guard model.isFollowing, !isFollowing || camera.isLimited, !camera.isResizing,
+            let position = map.userLocation.location
+        else { return }
         camera.follow(position)
     }
 
@@ -135,7 +139,12 @@ final class MapCoordinator: NSObject {
 
     private func containerChanged() {
         applyMargins()
-        camera.containerChanged()
+        guard camera.containerChanged() else { return }
+        resizing?.cancel()
+        resizing = Task {
+            try? await Task.sleep(for: MapCamera.resizing)
+            if !Task.isCancelled { follow() }
+        }
     }
 
     private func applyMargins() {

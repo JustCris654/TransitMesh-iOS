@@ -119,14 +119,21 @@ final class MapCamera {
         moveToTarget(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
-    func containerChanged() {
-        guard map.bounds.size != size else { return }
-        // At the same zoom a lower map is seen from less far.
-        if let farthest { self.farthest = farthest * map.bounds.height / size.height }
+    /// A map that follows stops for the time of the change. MapKit still counts with the distance of the old size: under
+    /// the limit of the new one it comes too close, stops by itself, and never lets the map go further away again.
+    /// `true` for another size: `follow` is to be called when `isResizing` ends.
+    func containerChanged() -> Bool {
+        guard map.bounds.size != size else { return false }
+        if map.userTrackingMode != .none {
+            isComing = true
+            map.userTrackingMode = .none
+        }
+        freeZoom()
         size = map.bounds.size
         resizedAt = .now
         isTargetOld = false
-        if map.userTrackingMode == .none { moveToTarget(animated: false) }
+        moveToTarget(animated: false)
+        return true
     }
 
     func setMargins(_ margins: UIEdgeInsets) {
@@ -140,9 +147,10 @@ final class MapCamera {
     }
 
     /// MapKit fits its region to a new size by itself: once before the layout, and once more after it.
-    private var isResizing: Bool {
-        map.bounds.size != size || resizedAt.duration(to: .now) < .seconds(1)
+    var isResizing: Bool {
+        map.bounds.size != size || resizedAt.duration(to: .now) < Self.resizing
     }
+    static let resizing = Duration.seconds(1)
 
     /// To be called when MapKit starts a move. `true` when it comes from the traveller, or follows them: neither we nor
     /// a new size asked for it.
@@ -165,7 +173,9 @@ final class MapCamera {
 
     /// To be called when the map and the panel rest.
     func rested() {
-        if isTargetOld, let freeRect { target = .area(freeRect) }
+        guard isTargetOld, let freeRect else { return }
+        // An area fits whole into the shape of a turned phone: a map that follows would be further away after each turn.
+        target = map.userTrackingMode == .none ? .area(freeRect) : .point(freeRect.center, zoom: map.zoom)
     }
 
     /// For the next launch.

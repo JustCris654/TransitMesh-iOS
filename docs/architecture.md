@@ -93,7 +93,7 @@ One folder, `App/Map`, imports MapKit for drawing. The rest of the app speaks of
 - **Base map.** Muted style, without Apple's own stops and shops: only hospitals, museums, parks, universities, airports.
 - **Panel.** Its height goes into the margins of the map, so that logo and "Legal" stay visible, as the licence asks.
 - **Missing places.** The model says whether places of the visible area are on their way or could not come, always about what is in sight now. A short text over the map tells it, with "Riprova": an empty map would say that there are no stops.
-- **Own position.** MapKit follows the traveller, but at a zoom of its own, about 14, also from closer. A limit on the zoom keeps the one of the traveller until two fingers choose another. The circle of a rough position (approximate, or in the metro) must fit into that limit: MapKit shows it whole in any case, and from beyond the limit the next touch throws the camera to a pole or into the black. Such a map never rests, so it asks for places on its way.
+- **Own position.** MapKit follows the traveller, but at a zoom of its own, about 14, also from closer. A limit on the zoom keeps the one of the traveller until two fingers choose another. The circle of a rough position (approximate, or in the metro) must fit into that limit: MapKit shows it whole in any case, and from beyond the limit the next touch throws the camera to a pole or into the black. While the phone turns the map does not follow, and starts again after it: a limit that comes in the middle locks the zoom. A map that follows never rests, so it asks for places on its way.
 
 ### Addresses
 
