@@ -10,7 +10,7 @@ struct JourneyLine: View {
         // row keeps the journey that it was made from, and never looks into the present one.
         let journey = model.journey
         // One view for each row: a list finds only those when it has to scroll to one.
-        ForEach(model.rows, id: \.self) { row in
+        ForEach(model.line, id: \.self) { row in
             LineRow(row: row, journey: journey, model: model).reportsScroll(row, to: $model.scroll)
         }
         .listRowInsets(.vertical, 0)
@@ -48,7 +48,7 @@ private struct LineRow: View {
             case .ride(let ride): RideRow(row: row, index: index, ride: ride, journey: journey, model: model)
             case .shared(let rental): SharedRow(row: row, index: index, rental: rental, journey: journey, model: model)
             }
-        case .summary: EmptyView()
+        case .summary, .warning, .doubt, .alerts: EmptyView()
         }
     }
 }

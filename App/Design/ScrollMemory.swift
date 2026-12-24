@@ -69,7 +69,10 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
                     guard !movement.isGoingOn, let index = old.firstIndex(of: first) else { return }
                     let kept = Set(new)
                     if let row = old[index...].first(where: kept.contains), new.firstIndex(of: row) != index {
-                        list.scrollTo(row, anchor: memory.anchor)
+                        let anchor = memory.anchor
+                        list.scrollTo(row, anchor: anchor)
+                        // Rows of another section come only now, and would push it away again.
+                        Task { list.scrollTo(row, anchor: anchor) }
                     }
                 }
         }

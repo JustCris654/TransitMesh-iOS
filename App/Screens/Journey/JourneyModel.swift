@@ -16,7 +16,10 @@ final class JourneyModel {
 
     /// The rows of the line, and the one over it. The first number is the position of a leg.
     enum Row: Hashable {
-        case summary, start
+        case summary
+        /// What can come over the line with an answer: the first row of each.
+        case warning(JourneyWarning.Topic), doubt, alerts
+        case start
         /// Between two rides without a walk.
         case change(Int)
         case leg(Int)
@@ -141,6 +144,14 @@ final class JourneyModel {
     // MARK: What the page shows
 
     var rows: [Row] {
+        var rows = [Row.summary] + journey.warnings(at: now).map { .warning($0.topic) }
+        if journey.doubtfulRide(at: now) != nil { rows.append(.doubt) }
+        if !journey.alerts.isEmpty { rows.append(.alerts) }
+        return rows + line
+    }
+
+    /// Those of the line, from the start to the end.
+    var line: [Row] {
         var rows = [Row.start]
         for (index, leg) in journey.legs.enumerated() {
             switch leg.kind {

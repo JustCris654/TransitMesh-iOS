@@ -24,7 +24,9 @@ struct JourneyScreen: View {
                         WarningRows(warning: $0, journey: journey, model: model)
                     }
                     if let ride = journey.doubtfulRide(at: model.now) { DoubtRows(ride: ride, journey: journey, model: model) }
-                    AlertRows(alerts: journey.alerts)
+                    ForEach(journey.alerts.isEmpty ? [] : [JourneyModel.Row.alerts], id: \.self) { row in
+                        AlertRows(alerts: journey.alerts).reportsScroll(row, to: $model.scroll)
+                    }
                 }
                 Section {
                     JourneyLine(model: model)
@@ -41,7 +43,7 @@ struct JourneyScreen: View {
                 model.rowToShow = nil
             }
         }
-        .remembersScroll($model.scroll, rows: [.summary] + model.rows)
+        .remembersScroll($model.scroll, rows: model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(
             String(localized: "Viaggio"), detail: journey.obstacleText() ?? destination, failure: model.failure,
@@ -90,7 +92,7 @@ struct JourneyScreen: View {
 private struct WarningRows: View {
     let warning: JourneyWarning
     let journey: Journey
-    let model: JourneyModel
+    @Bindable var model: JourneyModel
 
     @Environment(Router.self) private var router
 
@@ -107,6 +109,7 @@ private struct WarningRows: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .reportsScroll(JourneyModel.Row.warning(warning.topic), to: $model.scroll)
         if case .broken(let ride) = warning.kind {
             if journey.obstacle?.reason == .endSkipped, journey.legs[ride].departure.best.instant < model.now {
                 // The news can have come after the traveller got on, and what follows starts from a stop behind them.
@@ -149,7 +152,7 @@ private struct SearchRow: View {
 private struct DoubtRows: View {
     let ride: Int
     let journey: Journey
-    let model: JourneyModel
+    @Bindable var model: JourneyModel
 
     var body: some View {
         let leg = journey.legs[ride]
@@ -167,6 +170,7 @@ private struct DoubtRows: View {
                 Image(systemName: "questionmark.circle").foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
+            .reportsScroll(JourneyModel.Row.doubt, to: $model.scroll)
             if let next = journey.next(insteadOfRideAt: ride, at: model.now) {
                 OtherDepartureRow(other: next, ride: ride, journey: journey, model: model)
             } else {
