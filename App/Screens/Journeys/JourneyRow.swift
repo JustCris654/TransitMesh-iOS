@@ -172,7 +172,9 @@ nonisolated extension Journey {
         }
         // The one that is late the most: the times of the row count them all.
         let delays = legs.compactMap { leg in
-            leg.ride.flatMap { ride in ride.delay(of: leg.departure, now: now).map { ($0, ride.line.shortLabel) } }
+            leg.ride.flatMap { ride in
+                ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: now).map { ($0, ride.line.shortLabel) }
+            }
         }
         if let (delay, line) = delays.max(by: { abs($0.0.minutes ?? 0) < abs($1.0.minutes ?? 0) }) {
             states.append(.live(delay, line: rides.count > 1 ? line : nil))
@@ -210,8 +212,8 @@ nonisolated extension Journey {
 }
 
 nonisolated extension Ride {
-    /// `nil` for a time of the timetable.
-    func delay(of time: RunTime, now: Date) -> Delay? { Delay(time, state: state, knownAt: knownAt, now: now) }
+    /// `nil` for a time of the timetable, which a live run can have too. `seenAt`: when it was last predicted.
+    func delay(of time: RunTime, seenAt: Date, now: Date) -> Delay? { Delay(time, state: state, knownAt: seenAt, now: now) }
 }
 
 nonisolated extension Ride.Alternative {
@@ -222,9 +224,9 @@ nonisolated extension Ride.Alternative {
 nonisolated extension Delay {
     fileprivate init?(_ time: RunTime, state: Ride.State, knownAt: Date, now: Date) {
         switch state {
-        case .live: self.init(time, state: .live, seenAt: knownAt, now: now)
-        // Its feed does not answer any more: the last prediction, but nobody confirms it.
-        case .unanswered(wasLive: true): self.init(time, state: .live, seenAt: .distantPast, now: now)
+        case .live, .unanswered(wasLive: true):
+            if knownAt == .distantPast { return nil }
+            self.init(time, state: .live, seenAt: knownAt, now: now)
         case .timetable, .canceled, .unknown, .unanswered: return nil
         }
     }

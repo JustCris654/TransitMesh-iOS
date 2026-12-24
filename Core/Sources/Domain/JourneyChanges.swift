@@ -96,13 +96,14 @@ extension Journey {
 
     /// By how many seconds the time to spare for a vehicle that is gone can be wrong. A minute, because 1,209 of 1,256
     /// arrivals and departures were less than that before or after the time that is known here. And a third of the time that
-    /// a prediction looked ahead, when its feed has lost the run since: 19 predictions of 20 were better.
+    /// a prediction looked ahead, when its feed has lost the run or the stop since: 19 predictions of 20 were better. So it
+    /// is endless for a stop that nobody has predicted, although the run is live.
     private func doubt(on index: Int) -> TimeInterval {
-        func foresight(_ index: Int, _ time: RunTime) -> TimeInterval {
-            legs[index].ride.map { max(0, time.best.instant.timeIntervalSince($0.knownAt)) } ?? 0
+        func foresight(_ time: RunTime, _ knownAt: Date?) -> TimeInterval {
+            knownAt.map { max(0, time.best.instant.timeIntervalSince($0)) } ?? 0
         }
-        let before = rides.last { $0 < index }.map { foresight($0, legs[$0].arrival) } ?? 0
-        return 60 + (before + foresight(index, legs[index].departure)) / 3
+        let before = rides.last { $0 < index }.map { foresight(legs[$0].arrival, legs[$0].ride?.arrivalKnownAt) } ?? 0
+        return 60 + (before + foresight(legs[index].departure, legs[index].ride?.departureKnownAt)) / 3
     }
 
     private func departure(of index: Int) -> ServiceTime { legs[index].departure.best }
@@ -117,18 +118,19 @@ extension Journey {
     public func alternatives(forRideAt index: Int, at now: Date) -> [Ride.Alternative] {
         guard let ride = legs[index].ride else { return [] }
         let before = rides.last { $0 < index }.map { legs[$0].arrival.best.instant }
-        // For another arrival of the ride before the backend did not look. For this one the traveller is there in time, at
-        // another platform too, which the way to this one does not tell.
-        let isAsked = before == ride.alternativesAfter
-        let ready = before != nil && isAsked ? .distantPast : canBeAtStop(of: index, leaving: now)
+        // The backend gives those that leave a minute or more after the traveller is there, by the arrival of the ride before
+        // that it knows. When the traveller comes later than that, only the way to this platform is known.
+        let isLater = before.map { $0 > (ride.alternativesAfter ?? .distantPast) + 60 } ?? false
+        let ready = before != nil && !isLater ? .distantPast : canBeAtStop(of: index, leaving: now)
         let next = rides.first { $0 > index }
         return ride.alternatives.filter {
             $0.state != .canceled && $0.departure.best.instant > now && $0.departure.best.instant >= ready
         }.map {
             var alternative = $0
             let end = alternative.end.instant
-            let isInTime = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
-            alternative.keepsConnections = alternative.keepsConnections && isAsked && isInTime
+            let keepsNext = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
+            let isReachable = !isLater || alternative.from.kind == legs[index].from.kind
+            alternative.keepsConnections = alternative.keepsConnections && isReachable && keepsNext
             return alternative
         }
     }

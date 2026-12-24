@@ -156,34 +156,46 @@ extension Leg {
     fileprivate mutating func take(_ answer: JourneyNews.Answer, at now: Date) {
         guard var ride else { return }
         let isOld = now > ride.knownAt + RunState.liveLimit
+        // Feeds lose a run for some minutes, and for good when it ends. What they said last is then better than the timetable,
+        // which knows nothing of a delay. Before the run has to leave only for ten minutes: a first prediction can be wrong by
+        // more than an hour.
+        let hadToLeave = (departure.scheduled ?? departure.best).instant <= now
+        let keepsNews = (ride.wasLive || ride.state == .canceled) && (hadToLeave || now <= ride.knownAt + 600)
         if case .ride(let news) = answer {
             ride.alerts = news.alerts
             // The backend looks two hours ahead: the plan can know a later one.
             if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
         }
         switch answer {
-        // Feeds lose a run for some minutes, and for good when it ends. Its last times are then better than the timetable,
-        // which knows nothing of a delay.
-        case .ride(let news) where !(news.isTimetable && ride.wasLive): take(news, for: &ride, at: now)
+        case .ride(let news) where !(news.isTimetable && keepsNews): take(news, for: &ride, at: now)
         case .unknown where isOld && departure.best.instant > now: ride.state = .unknown
         default: if isOld { ride.loseSight() }
         }
         ride.isGone = departure.best.instant <= now
         if answer != .unanswered {
-            // Without real time nobody knows whether the run is late, or its feed has just lost it.
-            let limit = ride.state == .live && ride.knownAt == now ? RunState.liveLimit : 900
+            // The arrival can still move by about as much as its last prediction looked ahead. Without one nobody knows whether
+            // the run is late, or its feed has just lost it.
+            let foresight = ride.wasLive ? max(0, arrival.best.instant.timeIntervalSince(ride.arrivalKnownAt)) : .infinity
+            let end = max(arrival.best, arrival.scheduled ?? arrival.best).instant + min(foresight + RunState.liveLimit, 3600)
             // Who still waits for a ride that does not take place needs its other departures.
-            ride.isOver = ride.refusal == nil && arrival.best.instant + limit <= now
+            ride.isOver = ride.refusal == nil && end <= now
         }
         kind = .ride(ride)
     }
 
     /// For a stop that the vehicle has passed the backend keeps the last prediction, and it does not tell a time before the
-    /// vehicle can be there: the times count as they come.
+    /// vehicle can be there: the times count as they come. But when it has never had one, or has forgotten it, the answer has
+    /// the timetable for that stop, although the run is live.
     private mutating func take(_ news: RideNews, for ride: inout Ride, at now: Date) {
         guard let first = news.stops.first, let last = news.stops.last else { return }
-        departure = RunTime(best: first.departure, scheduled: news.scheduledDeparture)
-        arrival = RunTime(best: last.arrival, scheduled: news.scheduledArrival)
+        let wasLive = ride.wasLive
+        func update(_ time: inout ServiceTime, _ knownAt: inout Date, to new: ServiceTime, of stop: RideNews.Stop) {
+            let isPredicted = news.state != .live || stop.state != .timetable
+            if isPredicted || !wasLive { (time, knownAt) = (new, isPredicted ? now : .distantPast) }
+        }
+        update(&departure.best, &ride.departureKnownAt, to: first.departure, of: first)
+        update(&arrival.best, &ride.arrivalKnownAt, to: last.arrival, of: last)
+        (departure.scheduled, arrival.scheduled) = (news.scheduledDeparture, news.scheduledArrival)
         for (index, stop) in zip(ride.passes.indices, news.stops.dropFirst()) {
             (ride.passes[index].arrival, ride.passes[index].departure) = (stop.arrival, stop.departure)
             ride.passes[index].isSkipped = stop.state == .canceled

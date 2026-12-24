@@ -208,7 +208,7 @@ private struct RideRow: View {
                 StopText(
                     name: leg.from.name, day: leg.departure.best.day(from: model.now, after: journey.departure),
                     note: newPlatform(of: leg.from), clock: leg.departure.best.clock,
-                    delay: ride.delay(of: leg.departure, now: model.now),
+                    delay: ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: model.now),
                     isCanceled: isCanceled || ride.refusal == .startSkipped)
                 FlowLayout(spacing: 8) {
                     LineBadge(line: ride.line)
@@ -251,7 +251,7 @@ private struct RideRow: View {
                 name: leg.to.name, day: leg.arrival.best.day(from: model.now, after: leg.departure.best),
                 note: ride.refusal == .endSkipped
                     ? Text("Non ferma qui").foregroundStyle(.canceled) : newPlatform(of: leg.to),
-                clock: leg.arrival.best.clock, delay: ride.delay(of: leg.arrival, now: model.now),
+                clock: leg.arrival.best.clock, delay: ride.delay(of: leg.arrival, seenAt: ride.arrivalKnownAt, now: model.now),
                 isCanceled: isCanceled || ride.refusal == .endSkipped
             )
             .padding(.vertical, Rail.padding)
@@ -285,7 +285,9 @@ private struct RideRow: View {
     }
 
     private var spokenDeparture: String {
-        let delay = trouble ?? ride.delay(of: leg.departure, now: model.now)?.spoken ?? String(localized: "da orario")
+        let delay =
+            trouble ?? ride.delay(of: leg.departure, seenAt: ride.departureKnownAt, now: model.now)?.spoken
+            ?? String(localized: "da orario")
         let moment = leg.departure.best.moment(from: model.now, after: journey.departure, isSpoken: true)
         let start = ride.refusal == .startSkipped ? nil : String(localized: "parte da \(leg.from.name) \(moment)")
         return [ride.name, start, delay, leg.from.newPlatform?.text(of: ride.line), ride.line.operatorName, age]
@@ -293,7 +295,8 @@ private struct RideRow: View {
     }
 
     private var spokenArrival: String {
-        let delay = ride.delay(of: leg.arrival, now: model.now)?.spoken ?? String(localized: "da orario")
+        let delay =
+            ride.delay(of: leg.arrival, seenAt: ride.arrivalKnownAt, now: model.now)?.spoken ?? String(localized: "da orario")
         let parts: [String?] =
             switch ride.refusal {
             case .canceled, .unknown: [leg.to.name, trouble]

@@ -32,13 +32,18 @@ extension Journey {
                 Ride.Alternative(
                     run: old.run, line: old.line, headsign: old.headsign, trainNumber: old.trainNumber, from: legs[index].from,
                     to: legs[index].to, departure: legs[index].departure, arrival: legs[index].arrival, state: old.state,
-                    knownAt: old.knownAt, board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
+                    knownAt: old.departureKnownAt, board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
                     keepsConnections: end == legs.count || problem(ofRideAt: end) == nil))
             ride.alternatives.sort { $0.departure.best < $1.departure.best }
         }
         leg.kind = .ride(ride)
 
         var journey = self
+        if end < legs.count, case .ride(var next) = legs[end].kind {
+            // What the backend said of its other departures was about the ride that goes away.
+            next.alternativesAfter = nil
+            journey.legs[end].kind = .ride(next)
+        }
         let before = try await way(start..<index, to: alternative.from, at: now, walk)
         let after = try await way(index + 1..<end, from: alternative.to, walk)
         journey.legs.replaceSubrange(start..<end, with: before + [leg] + after)
@@ -130,6 +135,8 @@ extension Leg {
                     stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: $0.state == .canceled)
             },
             alerts: trip.alerts, isTightChange: false, alternatives: [])
+        if isLive, !first.state.isLive { ride.departureKnownAt = .distantPast }
+        if isLive, !last.state.isLive { ride.arrivalKnownAt = .distantPast }
         ride.skipsStart = first.state == .canceled
         ride.skipsEnd = last.state == .canceled
         let path = trip.path(from: alternative.board, to: alternative.alight)

@@ -317,10 +317,13 @@ public struct Ride: Hashable, Codable, Sendable {
     public var state: State
     /// When the times were last confirmed.
     public var knownAt: Date
+    /// The same for the two ends. The data of a live run can leave a stop out: this is then when it was last predicted,
+    /// `.distantPast` for never.
+    public package(set) var departureKnownAt: Date
+    public package(set) var arrivalKnownAt: Date
     /// The vehicle had left when the app last asked, as far as is known.
     package var isGone = false
-    /// An answer has said that it arrived two minutes ago, or a quarter of an hour ago by the timetable. Until then the
-    /// arrival can still move.
+    /// It has arrived, and is not asked for any more. Until then the arrival can still move.
     package var isOver = false
     /// Positions of the two stops in `Trip.calls`: a run can call twice at the same stop.
     public var board: Int
@@ -350,6 +353,8 @@ public struct Ride: Hashable, Codable, Sendable {
         self.trainNumber = trainNumber
         self.state = state
         self.knownAt = knownAt
+        departureKnownAt = knownAt
+        arrivalKnownAt = knownAt
         self.board = board
         self.alight = alight
         self.passes = passes
