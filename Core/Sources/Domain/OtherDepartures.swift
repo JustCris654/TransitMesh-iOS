@@ -24,7 +24,6 @@ extension Journey {
 
         var leg = Leg(alternative, of: trip, at: now)
         guard var ride = leg.ride else { return nil }
-        ride.alternativesAfter = old.alternativesAfter
         ride.alternatives = old.alternatives.filter { $0.run != alternative.run }
         if problem(ofRideAt: index) == nil {
             // So that the traveller can go back to it.
@@ -32,16 +31,17 @@ extension Journey {
                 Ride.Alternative(
                     run: old.run, line: old.line, headsign: old.headsign, trainNumber: old.trainNumber, from: legs[index].from,
                     to: legs[index].to, departure: legs[index].departure, arrival: legs[index].arrival, state: old.state,
-                    knownAt: old.departureKnownAt, board: old.board, alight: old.alight, walkAfter: duration(of: index + 1..<end),
+                    knownAt: old.departureKnownAt, board: old.board, alight: old.alight, walkBefore: durationOfWay(to: index),
+                    walkAfter: duration(of: index + 1..<end),
                     keepsConnections: end == legs.count || problem(ofRideAt: end) == nil))
             ride.alternatives.sort { $0.departure.best < $1.departure.best }
         }
         leg.kind = .ride(ride)
 
         var journey = self
-        if end < legs.count, case .ride(var next) = legs[end].kind {
-            // What the backend said of its other departures was about the ride that goes away.
-            next.alternativesAfter = nil
+        if end < legs.count, alternative.to.kind != legs[index].to.kind, case .ride(var next) = legs[end].kind {
+            // The ways to its other departures were from the stop of the ride that goes away.
+            next.alternatives = []
             journey.legs[end].kind = .ride(next)
         }
         let before = try await way(start..<index, to: alternative.from, at: now, walk)

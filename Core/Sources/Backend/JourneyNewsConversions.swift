@@ -37,14 +37,34 @@ extension Journey {
     }
 }
 
+extension JourneyNews {
+    /// `left`: the rides of `journey` that were asked for, by their positions in `legs`.
+    init(_ wire: Transitmesh_V1_RefreshItineraryResponse, of left: [Int], in journey: Journey, at now: Date) throws {
+        guard wire.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
+        self.init(rides: [:], askedAt: now)
+        // Of the ride before, as the backend knows it.
+        var arrival: Date?
+        for (index, wire) in zip(left, wire.rides) {
+            guard let ride = journey.legs[index].ride else { continue }
+            // The backend counts the walk to another departure from where the traveller is on the way to the stop of the ride:
+            // there for the first one, and for the others as far as they have come since the ride before has ended.
+            let way = journey.durationOfWay(to: index)
+            let walked = index == left[0] ? way : min(way, max(0, now.timeIntervalSince(arrival ?? now)))
+            let answer = Answer(wire, of: ride, walked: walked, at: now)
+            rides[ride.run] = answer
+            arrival = if case .ride(let news) = answer { news.stops.last?.arrival.instant } else { nil }
+        }
+    }
+}
+
 extension JourneyNews.Answer {
     /// An answer that breaks the contract counts as none, so that it does not take the other rides away.
-    init(_ wire: Transitmesh_V1_RideUpdate, of ride: Ride, at now: Date) {
+    fileprivate init(_ wire: Transitmesh_V1_RideUpdate, of ride: Ride, walked: TimeInterval, at now: Date) {
         do {
             switch wire.state {
-            case .scheduled: self = .ride(try RideNews(wire, .timetable, of: ride, at: now))
-            case .live: self = .ride(try RideNews(wire, .live, of: ride, at: now))
-            case .canceled: self = .ride(try RideNews(wire, .canceled, of: ride, at: now))
+            case .scheduled: self = .ride(try RideNews(wire, .timetable, of: ride, walked: walked, at: now))
+            case .live: self = .ride(try RideNews(wire, .live, of: ride, walked: walked, at: now))
+            case .canceled: self = .ride(try RideNews(wire, .canceled, of: ride, walked: walked, at: now))
             case .unknown: self = .unknown
             case .unavailable: self = .unanswered
             case .unspecified, .UNRECOGNIZED: throw BackendError.broken("ride state \(wire.state.rawValue)")
@@ -57,7 +77,9 @@ extension JourneyNews.Answer {
 }
 
 extension RideNews {
-    fileprivate init(_ wire: Transitmesh_V1_RideUpdate, _ state: Ride.State, of ride: Ride, at now: Date) throws {
+    fileprivate init(
+        _ wire: Transitmesh_V1_RideUpdate, _ state: Ride.State, of ride: Ride, walked: TimeInterval, at now: Date
+    ) throws {
         guard wire.stops.count == ride.alight - ride.board + 1 else { throw BackendError.broken("other stops of a ride") }
         let stops = try wire.stops.map { try Stop($0, feed: ride.run.feed) }
         func scheduled(_ time: String, same: ServiceTime) throws -> ServiceTime? {
@@ -69,7 +91,11 @@ extension RideNews {
             vehicle: wire.hasVehicle ? kept([wire.vehicle], Vehicle.init).first : nil, alerts: kept(wire.alerts, Alert.init),
             change: wire.hasChange
                 ? Change(spare: TimeInterval(wire.change.spareS), isTight: wire.change.verdict == .tight) : nil,
-            alternatives: kept(wire.alternatives) { try Ride.Alternative($0, knownAt: now) })
+            alternatives: kept(wire.alternatives) {
+                var alternative = try Ride.Alternative($0, knownAt: now)
+                alternative.walkBefore = alternative.walkBefore.map { $0 + walked }
+                return alternative
+            })
     }
 }
 

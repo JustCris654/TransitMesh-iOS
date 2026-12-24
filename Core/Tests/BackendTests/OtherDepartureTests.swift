@@ -154,7 +154,7 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
         let other = Ride.Alternative(
             run: RunID(feed: "f", trip: "other", serviceDate: "2026-12-23"), line: line, headsign: nil, trainNumber: nil,
             from: stop(near: leg.from), to: stop(near: leg.to), departure: late(leg.departure), arrival: late(leg.arrival),
-            state: .timetable, knownAt: now, board: 0, alight: 1, walkAfter: longer, keepsConnections: keeps)
+            state: .timetable, knownAt: now, board: 0, alight: 1, walkBefore: longer, walkAfter: longer, keepsConnections: keeps)
         var journey = journey
         if case .ride(var ride) = leg.kind {
             ride.alternatives.append(other)
@@ -227,8 +227,8 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     // The ride of before is offered as long as the traveller can come from home for it, and keeps the connections as long as
     // the next one leaves after it.
     let run = try #require(journey.legs[1].ride).run
-    var (_, home) = try await taking(1, of: journey, minutes: 6, keeps: true, at: now)
-    let tooLate = journey.legs[1].departure.best.instant - 10
+    var (_, home) = try await taking(1, of: journey, minutes: 20, keeps: true, at: now)
+    let tooLate = journey.departure.instant + 10
     #expect(home.alternatives(forRideAt: 1, at: now).first { $0.run == run }?.keepsConnections == true)
     #expect(!home.alternatives(forRideAt: 1, at: tooLate).contains { $0.run == run })
     home.legs[3].departure.best.instant -= journey.changes[0].spare + 1

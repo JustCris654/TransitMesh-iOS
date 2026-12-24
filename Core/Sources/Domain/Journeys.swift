@@ -355,9 +355,6 @@ public struct Ride: Hashable, Codable, Sendable {
     package var isTightChange: Bool
     /// As the backend gave them: see `Journey.alternatives(forRideAt:at:)`.
     package var alternatives: [Alternative]
-    /// The arrival of the ride before that they were looked for with, `nil` when it is not known: what they say of the
-    /// connections is not true of another one.
-    package var alternativesAfter: Date?
 
     public init(
         run: RunID, line: Line, headsign: String?, trainNumber: String?, state: State, knownAt: Date, board: Int, alight: Int,
@@ -400,6 +397,10 @@ public struct Ride: Hashable, Codable, Sendable {
         /// Positions of `from` and `to` in `Trip.calls`.
         public var board: Int
         public var alight: Int
+        /// Seconds to `from`, counted from where the ride before ends, or from the start of the journey. For who was already
+        /// on the way to the stop of the present ride when the backend was asked, by way of that stop. `nil`: not known, in
+        /// a journey that an older version of the app has saved.
+        public var walkBefore: TimeInterval?
         /// Seconds from `to` to the next ride, or to the destination.
         public var walkAfter: TimeInterval
         /// It fits between the legs before and after. `false`: what a missed ride costs.
@@ -407,8 +408,8 @@ public struct Ride: Hashable, Codable, Sendable {
 
         public init(
             run: RunID, line: Line, headsign: String?, trainNumber: String?, from: LegEnd, to: LegEnd, departure: RunTime,
-            arrival: RunTime, state: State, knownAt: Date, board: Int, alight: Int, walkAfter: TimeInterval,
-            keepsConnections: Bool
+            arrival: RunTime, state: State, knownAt: Date, board: Int, alight: Int, walkBefore: TimeInterval? = nil,
+            walkAfter: TimeInterval, keepsConnections: Bool
         ) {
             self.run = run
             self.line = line
@@ -422,6 +423,7 @@ public struct Ride: Hashable, Codable, Sendable {
             self.knownAt = knownAt
             self.board = board
             self.alight = alight
+            self.walkBefore = walkBefore
             self.walkAfter = walkAfter
             self.keepsConnections = keepsConnections
         }

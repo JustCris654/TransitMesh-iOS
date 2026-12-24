@@ -93,14 +93,12 @@ extension Journey {
         // leaves with the vehicle.
         let start = hasLeft(at: now) ? departure.instant : now
         journey.fitWalks(leaving: hasLeft(at: now) && !startsAtStop ? start : max(start, journey.latestDeparture))
-        for (before, change) in zip(rides, journey.changes) {
-            guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run] else { continue }
+        for change in journey.changes {
             // Else it was said of other times: those of the timetable, when the last live ones are kept.
-            if let said = update.change, abs(said.spare - change.spare) < 1 { ride.isTightChange = said.isTight }
-            if !update.alternatives.isEmpty {
-                let arrival = legs[before].ride.flatMap { news.arrival(of: $0.run) }
-                ride.alternativesAfter = arrival ?? legs[before].arrival.best.instant
-            }
+            guard var ride = journey.legs[change.ride].ride, case .ride(let update) = news.rides[ride.run],
+                let said = update.change, abs(said.spare - change.spare) < 1
+            else { continue }
+            ride.isTightChange = said.isTight
             journey.legs[change.ride].kind = .ride(ride)
         }
         return journey
@@ -133,12 +131,6 @@ extension Journey {
             if index > 0, legs[index - 1].ride != nil { legs[index].from = legs[index - 1].to }
             if index + 1 < legs.count, legs[index + 1].ride != nil { legs[index].to = legs[index + 1].from }
         }
-    }
-}
-
-extension JourneyNews {
-    fileprivate func arrival(of run: RunID) -> Date? {
-        if case .ride(let news) = rides[run] { news.stops.last?.arrival.instant } else { nil }
     }
 }
 

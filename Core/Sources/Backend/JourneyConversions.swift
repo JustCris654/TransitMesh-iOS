@@ -58,11 +58,6 @@ extension Journey {
                     wire.legs[index], receivedAt: receivedAt, fromSystem: own ?? system(at: index - 1),
                     toSystem: own ?? system(at: index + 1))
             })
-        for (before, index) in zip(rides, rides.dropFirst()) {
-            guard case .ride(var ride) = legs[index].kind else { continue }
-            ride.alternativesAfter = legs[before].arrival.best.instant
-            legs[index].kind = .ride(ride)
-        }
     }
 }
 
@@ -210,6 +205,7 @@ extension Ride.Alternative {
             departure: try RunTime(wire.departure, scheduled: wire.scheduledDeparture, state),
             arrival: try RunTime(wire.arrival, scheduled: wire.scheduledArrival, state), state: state, knownAt: knownAt,
             board: Int(wire.fromIndex), alight: Int(wire.toIndex),
+            walkBefore: wire.hasWalkBeforeS ? TimeInterval(wire.walkBeforeS) : nil,
             walkAfter: TimeInterval(try required(wire.hasWalkAfterS ? wire.walkAfterS : nil, "walk after")),
             keepsConnections: wire.keepsConnections)
     }

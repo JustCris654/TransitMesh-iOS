@@ -143,7 +143,6 @@ extension Transitmesh_V1_RideUpdate {
     #expect(live.legs[2].departure.best == live.legs[1].arrival.best)
     #expect(live.changes.map(\.spare) == [spare - 60] && live.changes[0].verdict == .tight)
     #expect(live.alerts.map(\.id.alert) == ["strike"])
-    #expect(live.legs[3].ride?.alternativesAfter == live.legs[1].arrival.best.instant)
 
     // Less than a minute is always tight. Other departures replace those of the plan, none at all does not.
     let hurry = try await planned.updated(at: start) {
@@ -161,7 +160,6 @@ extension Transitmesh_V1_RideUpdate {
     kept = try await kept.updated(at: start + 90)
     #expect(kept.legs.map(\.arrival) == live.legs.map(\.arrival) && kept.legs[1].from == live.legs[1].from)
     #expect(kept.changes.map(\.spare) == [spare - 60] && kept.changes[0].verdict == .tight)
-    #expect(kept.legs[3].ride?.alternativesAfter == planned.legs[1].arrival.best.instant)
     #expect(kept.legs[1].ride?.isLive(at: start + 110) == true && kept.legs[1].ride?.isLive(at: start + 130) == false)
     for state in [Transitmesh_V1_RideUpdate.State.unavailable, .scheduled] {
         let old = try await kept.updated(at: start + 130) { $0.rides[0].state = state }
@@ -225,10 +223,6 @@ extension Transitmesh_V1_RideUpdate {
     #expect(try #require(late.next(insteadOfRideAt: 3, at: next.departure.best.instant)).departure.best > next.departure.best)
     let others = try #require(planned.legs[3].ride?.alternatives)
     #expect(planned.alternatives(forRideAt: 3, at: now) == others)
-    // One from a nearer platform can leave before the traveller would be at this one.
-    let soon = planned.legs[2].arrival.best.instant - 60
-    let nearer = try await planned.updated(at: now) { $0.rides[1].alternatives[0].departure = soon.formatted(.iso8601) }
-    #expect(nearer.alternatives(forRideAt: 3, at: now).first?.departure.best.instant == soon)
     // Without an answer about them they are those of the plan. The first one leaves too early now.
     let waiting = try await planned.updated(at: now) {
         try $0.rides[0].delay(by: others[0].departure.best.instant.timeIntervalSince(planned.legs[2].arrival.best.instant) + 60)
@@ -238,13 +232,6 @@ extension Transitmesh_V1_RideUpdate {
     let reachable = waiting.alternatives(forRideAt: 3, at: now)
     #expect(reachable.map(\.run) == others.dropFirst().map(\.run) && reachable.allSatisfy(\.keepsConnections))
     #expect(reachable.contains { $0 == waiting.next(insteadOfRideAt: 3, at: now) })
-    // The feed has lost the first ride, and the answer does not know that it is late. A minute makes no difference, with more
-    // nobody knows whether the traveller gets to another platform in time.
-    for (delay, keeps) in [(60.0, true), (90, false)] {
-        let lost = try await planned.updated(at: now) { try $0.rides[0].delay(by: delay) }
-            .updated(at: now + 30) { $0.rides[1].alternatives[0].from.stopID = "Another" }
-        #expect(lost.alternatives(forRideAt: 3, at: now + 30).map(\.keepsConnections) == [keeps, true, true])
-    }
 
     // When its feed loses a canceled run it still does not take place. Only long before it has to leave it can be back.
     let canceled = try await planned.updated(at: now - 900) { $0.rides[0].state = .canceled }
@@ -260,6 +247,37 @@ extension Transitmesh_V1_RideUpdate {
     let left = planned.departure.instant + 10
     #expect(try await planned.updated(at: left) { try $0.rides[0].delay(by: -20) }.obstacle == nil)
     #expect(try await planned.updated(at: left) { try $0.rides[0].delay(by: -90) }.obstacle?.ride == 1)
+}
+
+/// The backend counts the walk to another departure from as far as the traveller has come: what it takes in all is known here.
+@Test func otherDeparturesInTime() async throws {
+    let planned = try await openJourney()
+    let (first, arrival) = (planned.legs[1].departure.best.instant, planned.legs[1].arrival.best.instant)
+    let (home, way) = (planned.legs[0].duration, planned.legs[2].duration)
+    try #require(way > 60)
+    // Its feed loses the first ride before the last question, which knows only when it should have arrived.
+    let late = try await planned.updated(at: arrival - 60) { try $0.rides[0].delay(by: 300) }
+    let cases: [(Journey, ride: Int, asked: Date, walk: TimeInterval, earliest: Date)] = [
+        // From where the first ride ends, to a stop that is nearer or farther than the present one.
+        (planned, 3, arrival - 300, way - 30, arrival + way - 30), (planned, 3, arrival - 300, way + 30, arrival + way + 30),
+        // On the way, and at the stop: to the present one and to another.
+        (planned, 3, arrival + 40, way - 40, arrival + way), (planned, 3, arrival + 40, way + 50, arrival + way + 90),
+        (planned, 3, arrival + way + 500, 0, arrival + way + 501), (planned, 3, arrival + way + 500, 90, arrival + way + 590),
+        (late, 3, arrival + 40, way - 40, arrival + 300 + way), (late, 3, arrival + 40, way + 50, arrival + 300 + way + 90),
+        // From the stop of the first ride: before the traveller leaves for it, on the way, and there.
+        (planned, 1, first - home - 300, 90, first - 300 + 90), (planned, 1, first - 20, 90, first + 90),
+        (planned, 1, first + 60, 90, first + 150),
+    ]
+    for (journey, ride, asked, walk, earliest) in cases {
+        for (departure, isInTime) in [(earliest - 1, false), (earliest, true)] {
+            let asking = try await journey.updated(at: asked) {
+                var other = $0.rides[1].alternatives[0]
+                (other.walkBeforeS, other.departure) = (UInt32(walk), departure.formatted(.iso8601))
+                $0.rides[ride / 2].alternatives = [other]
+            }
+            #expect(asking.alternatives(forRideAt: ride, at: asked).isEmpty != isInTime)
+        }
+    }
 }
 
 /// For a stop that the vehicle has passed the backend keeps the last prediction: it tells whether the traveller is on it.

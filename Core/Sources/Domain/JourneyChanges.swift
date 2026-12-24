@@ -50,10 +50,9 @@ extension Journey {
         zip(rides, rides.dropFirst()).map { before, ride in
             let arrival = legs[before].arrival.best.instant
             let available = departure(of: ride).instant.timeIntervalSince(arrival)
-            let walking = readyAt(ride).instant.timeIntervalSince(arrival)
             let canTake = [before, ride].allSatisfy { legs[$0].ride?.refusal == nil }
             return Change(
-                ride: ride, available: available, walking: walking,
+                ride: ride, available: available, walking: durationOfWay(to: ride),
                 verdict: canTake ? verdict(on: ride) : nil)
         }
     }
@@ -113,24 +112,36 @@ extension Journey {
         index == 0 ? departure : legs[index - 1].arrival.best
     }
 
+    /// Where the way to a ride starts, in time: when the ride before ends, or when the journey starts.
+    private func wayStarts(to index: Int) -> Date {
+        rides.last { $0 < index }.map { legs[$0].arrival.best.instant } ?? departure.instant
+    }
+
+    /// Seconds from there to the stop of the ride, with those that the traveller has waited at another stop.
+    package func durationOfWay(to index: Int) -> TimeInterval { readyAt(index).instant.timeIntervalSince(wayStarts(to: index)) }
+
+    /// When the traveller can be where `alternative` leaves, instead of at the stop of the ride at `index`. They set out when
+    /// the ride before ends, or now if they have not left yet. Who is at the stop of the ride by now goes on from there.
+    private func canBeAtStop(of alternative: Ride.Alternative, insteadOfRideAt index: Int, at now: Date) -> Date {
+        let (start, way) = (wayStarts(to: index), durationOfWay(to: index))
+        let walk = alternative.walkBefore ?? way
+        return max((index == rides.first ? min(start, now) : start) + walk, now + max(0, walk - way))
+    }
+
     /// The other departures that the traveller can still take instead of the ride at `index` of `legs`, by departure. For
     /// `taking(_:forRideAt:trip:at:)`, or `search(fromRideAt:toCatch:of:at:)` when it does not keep the connections.
     public func alternatives(forRideAt index: Int, at now: Date) -> [Ride.Alternative] {
         guard let ride = legs[index].ride else { return [] }
-        let before = rides.last { $0 < index }.map { legs[$0].arrival.best.instant }
-        // The backend gives those that leave a minute or more after the traveller is there, by the arrival of the ride before
-        // that it knows. When the traveller comes later than that, only the way to this platform is known.
-        let isLater = before.map { $0 > (ride.alternativesAfter ?? .distantPast) + 60 } ?? false
-        let ready = before != nil && !isLater ? .distantPast : canBeAtStop(of: index, leaving: now)
         let next = rides.first { $0 > index }
+        // The backend counts with the arrival of the ride before that it knows. The traveller can come later.
         return ride.alternatives.filter {
-            $0.state != .canceled && $0.departure.best.instant > now && $0.departure.best.instant >= ready
+            $0.state != .canceled && $0.departure.best.instant > now
+                && $0.departure.best.instant >= canBeAtStop(of: $0, insteadOfRideAt: index, at: now)
         }.map {
             var alternative = $0
             let end = alternative.end.instant
             let keepsNext = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
-            let isReachable = !isLater || alternative.from.kind == legs[index].from.kind
-            alternative.keepsConnections = alternative.keepsConnections && isReachable && keepsNext
+            alternative.keepsConnections = alternative.keepsConnections && keepsNext
             return alternative
         }
     }
@@ -157,8 +168,10 @@ extension Journey {
             if ride.refusal == nil, departure(of: next).instant >= end.instant {
                 end = legs[(rides.first { $0 > next } ?? legs.count) - 1].arrival.best
             } else {
+                // `end` is at the stop of this ride. Another departure can leave from one that is nearer, or farther.
+                let way = durationOfWay(to: next)
                 let later = ride.alternatives.filter {
-                    $0.state != .canceled && $0.departure.best.instant >= end.instant + 60
+                    $0.state != .canceled && $0.departure.best.instant >= end.instant - way + ($0.walkBefore ?? way) + 60
                 }
                 guard let first = later.min(by: { $0.end < $1.end }) else { return nil }
                 end = first.end

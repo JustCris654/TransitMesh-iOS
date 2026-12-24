@@ -188,12 +188,7 @@ public struct BackendClient: Sendable {
         guard !left.isEmpty else { return nil }
         let answer: Transitmesh_V1_RefreshItineraryResponse = try await call(
             "PlannerService/RefreshItinerary", journey.question(of: left, from: request, alternatives: alternatives, at: now))
-        guard answer.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
-        var news = JourneyNews(rides: [:], askedAt: now)
-        for (index, wire) in zip(left, answer.rides) {
-            if let ride = journey.legs[index].ride { news.rides[ride.run] = JourneyNews.Answer(wire, of: ride, at: now) }
-        }
-        return news
+        return try JourneyNews(answer, of: left, in: journey, at: now)
     }
 
     @concurrent

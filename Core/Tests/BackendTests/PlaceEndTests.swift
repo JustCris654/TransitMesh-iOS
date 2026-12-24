@@ -104,7 +104,16 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     ride.alternatives[0].from.kind = .stop(StopID(feed: "actv-aut", stop: "646"))
     ride.alternatives[0].from.coordinate = request.origin
     journey.legs[1].kind = .ride(ride)
-    let bus = ride.alternatives[0]
+    var bus = ride.alternatives[0]
+    // With it the boat of the plan is lost. The next one leaves from the other pier, for who has the time to walk there, and
+    // the one after it from the pier of the plan.
+    #expect(journey.arrival(with: bus, insteadOfRideAt: 1) == boat.arrival.best)
+    let boats = try #require(journey.legs[3].ride?.alternatives.map(\.arrival.best))
+    let inTime = boat.departure.best.instant - (try #require(boat.walkBefore)) - 60
+    for (arrival, boat) in [(inTime, boats[0]), (inTime + 1, boats[1])] {
+        bus.arrival.best.instant = arrival
+        #expect(journey.arrival(with: bus, insteadOfRideAt: 1) == boat)
+    }
     let started = try #require(
         try await journey.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), at: now, walk: noWalk))
     #expect(started.startsAtStop && started.departure == bus.departure.best && started.legs[0].to == bus.from)
