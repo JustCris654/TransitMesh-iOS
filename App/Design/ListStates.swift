@@ -171,14 +171,29 @@ struct CutTitle: View {
 extension View {
     /// The title of a page with data, and a detail under it. While the updates fail, the age of the data takes the place
     /// of the detail: it stays in sight wherever the list is. `receivedAt` `nil`: no data yet, the page says why.
-    func pageTitle(_ title: String, detail: String? = nil, failure: BackendError?, receivedAt: Date?) -> some View {
+    func pageTitle(_ title: String, detail: String? = nil, failure: BackendError? = nil, receivedAt: Date? = nil) -> some View {
         navigationTitle(title)
-            .navigationSubtitle(detail ?? "")
             .toolbar {
                 if let failure, let receivedAt {
                     ToolbarItem(placement: .subtitle) { OldData(failure: failure, receivedAt: receivedAt) }
+                } else if let detail, !detail.isEmpty {
+                    ToolbarItem(placement: .subtitle) { Subtitle(text: detail) }
                 }
             }
+    }
+}
+
+/// Not `navigationSubtitle`: on a page that takes the place of another one, iOS 27 lets it grow with the text, and it
+/// pushes the title out of the bar.
+private struct Subtitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(Color.primary)
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
@@ -196,6 +211,7 @@ private struct OldData: View {
             .font(.footnote.weight(.medium))
             .foregroundStyle(.late)
             .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
 }

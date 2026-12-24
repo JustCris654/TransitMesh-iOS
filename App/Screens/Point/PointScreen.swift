@@ -17,8 +17,7 @@ struct PointScreen: View {
             GoHereButton(end: end)
             LeaveFromHereButton(end: end)
         }
-        .navigationTitle(end.title)
-        .navigationSubtitle(detail)
+        .pageTitle(end.title, detail: detail)
         .task {
             if case .point(let point, near: nil) = self.end { await name.find(at: point) }
         }
