@@ -23,7 +23,7 @@ extension Journey {
         let start = legs[..<index].lastIndex { $0.ride != nil }.map { $0 + 1 } ?? 0
         let end = legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count
 
-        var leg = Leg(alternative, of: trip, at: now)
+        var leg = Leg(alternative, of: trip)
         guard var ride = leg.ride else { return nil }
         ride.alternatives = old.alternatives.filter { $0.run != alternative.run }
         if problem(ofRideAt: index) == nil {
@@ -138,20 +138,16 @@ extension Leg {
         self.init(kind: .walk([]), from: start, to: end, departure: time, arrival: time, distance: 0, path: [])
     }
 
-    /// The ride of `alternative`, without other departures. With the times of its trip, but for live ones that the feed has
-    /// dropped a moment ago: as in an open journey, they count more than the timetable for two minutes.
-    fileprivate init(_ alternative: Ride.Alternative, of trip: Trip, at now: Date) {
+    /// The ride of `alternative`, without other departures. With the times of its trip.
+    fileprivate init(_ alternative: Ride.Alternative, of trip: Trip) {
         let calls = trip.calls[alternative.board...alternative.alight]
         let (first, last) = (trip.calls[alternative.board], trip.calls[alternative.alight])
         // Also when only a stop between the two has a prediction, as for the backend.
         let isLive = calls.contains { $0.state.isLive }
-        let isDropped =
-            !isLive && trip.state != .canceled && alternative.state == .live
-            && now.timeIntervalSince(alternative.knownAt) <= RunState.liveLimit
         var ride = Ride(
             run: trip.run, line: alternative.line, headsign: alternative.headsign, trainNumber: alternative.trainNumber,
-            state: trip.state == .canceled ? .canceled : isLive || isDropped ? .live : .timetable,
-            knownAt: isDropped ? alternative.knownAt : trip.receivedAt, board: alternative.board, alight: alternative.alight,
+            state: trip.state == .canceled ? .canceled : isLive ? .live : .timetable, knownAt: trip.receivedAt,
+            board: alternative.board, alight: alternative.alight,
             passes: calls.dropFirst().dropLast().map {
                 Ride.Pass(
                     stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: $0.state == .canceled)
@@ -164,8 +160,7 @@ extension Leg {
         let path = trip.path(from: alternative.board, to: alternative.alight)
         self.init(
             kind: .ride(ride), from: alternative.from, to: alternative.to,
-            departure: isDropped ? alternative.departure : first.departure,
-            arrival: isDropped ? alternative.arrival : last.arrival,
+            departure: first.departure, arrival: last.arrival,
             distance: Int(zip(path, path.dropFirst()).map { $0.distance(to: $1) }.reduce(0, +)), path: path)
     }
 }

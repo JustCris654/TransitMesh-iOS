@@ -58,8 +58,8 @@ private let request = JourneyRequest(
 /// For a departure at the stops of the plan: there is no other way to look for.
 private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw BackendError.notFound }
 
-/// Live by the last answer about the journey, whatever the feed says of its run when the traveller takes it.
-@Test func aLiveDepartureStaysLive() async throws {
+/// Live by the last answer about the journey, and by its trip only at a stop on the way.
+@Test func aLiveDeparture() async throws {
     var run: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip-other")
     var answer: Transitmesh_V1_RefreshItineraryResponse = try await message(recorded: "refresh")
     let index = try #require(answer.rides[1].alternatives.firstIndex { $0.tripID == run.trip.tripID })
@@ -73,9 +73,8 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     answer.rides[1].alternatives.append(canceled)
 
     for index in run.stopTimes.indices { run.stopTimes[index].realtimeState = .unspecified }
-    let dropped = FakeServer.Answer.message(run)
     run.stopTimes[Int(other.fromIndex) + 1].realtimeState = .updated
-    let server = FakeServer(.recorded("journeys"), .message(answer), dropped, .message(run))
+    let server = FakeServer(.recorded("journeys"), .message(answer), .message(run))
     let planned = try await server.client.journeys(request).journeys[0]
     let now = planned.departure.instant - 300
     let news = try #require(try await server.client.news(of: planned, from: request, alternatives: true, at: now))
@@ -85,19 +84,9 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     let live = try #require(offered.first { $0.run.trip == other.tripID })
     #expect(live.state == .live && live.departure.delayMinutes == 3 && live.arrival.delayMinutes == 3)
 
-    // The feed has dropped the run: its last times count for two minutes.
     let trip = try await server.client.trip(live.run)
-    for (seconds, isLive) in [(100.0, true), (130, false)] {
-        let taken = try #require(
-            try await journey.taking(live, forRideAt: 3, trip: trip, of: request, at: now + seconds, walk: noWalk))
-        #expect(taken.legs[3].ride?.state == (isLive ? .live : .timetable))
-        #expect(taken.legs[3].departure == (isLive ? live.departure : trip.calls[live.board].departure))
-        #expect(taken.legs[3].ride?.isLive(at: now + 130) == false)
-    }
-    // It has only a stop on the way: the ride is live, and the times are those of the trip.
-    let seen = try await server.client.trip(live.run)
-    let taken = try #require(try await journey.taking(live, forRideAt: 3, trip: seen, of: request, at: now, walk: noWalk))
-    #expect(taken.legs[3].ride?.state == .live && taken.legs[3].departure == seen.calls[live.board].departure)
+    let taken = try #require(try await journey.taking(live, forRideAt: 3, trip: trip, of: request, at: now, walk: noWalk))
+    #expect(taken.legs[3].ride?.state == .live && taken.legs[3].departure == trip.calls[live.board].departure)
 }
 
 /// The first journey of the recording, with departures from and to other stops of its places.

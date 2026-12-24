@@ -80,7 +80,7 @@ The answer still has a walk before the first ride and after the last one, of 0 m
 
 ### Another departure
 
-`Ride.Alternative` tells its times as a ride does: `RunTime`, `Ride.State` and when they were confirmed, which is not the moment of the ride, because the other departures are asked for only while they are on the screen. `Journey.taking` puts it in the place of a ride with the times of its trip (`GetTrip`). When the feed has dropped the run since, the live times that the traveller has seen count for two minutes, as in an open journey.
+`Ride.Alternative` tells its times as a ride does: `RunTime`, `Ride.State` and when they were confirmed, which is not the moment of the ride, because the other departures are asked for only while they are on the screen. `Journey.taking` puts it in the place of a ride with the times of its trip (`GetTrip`).
 
 From another stop of the place the walks of the plan are not the right ones, and nobody may guess the way: in Venice a straight line goes through houses and over water. The contract tells how long the walks before and after the ride take, which decides what is offered, but not where they go. So the app asks for each way with a `Plan` without vehicles, 2 to 7 ms of the server, which gives the path, the steps and the time that the backend has counted with. When that time is another than the one that was offered, it counts. A refresh names the destination, else the walk after the last ride would go by way of the stop of the present one, and its row would tell a later arrival than the journey has with it. Without this answer the departure is not taken, and its row says why. Between the stops of a place that is an end of the journey there is no way to ask for.
 
