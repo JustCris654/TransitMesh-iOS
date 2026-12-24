@@ -132,6 +132,16 @@ import Testing
     play.taps = [(off + 1, .tap(.gotOff))]
     #expect(play.run(until: off + 5).guide.leg == 2)
 
+    // On along the road of the bus that has left without them.
+    play = try timetablePlay()
+    play.traveller = Traveller(play.plan, from: play.start).stay(80).walk(0).stay(150).walk(along: 1, 220).stay(600)
+    var asked: Date?
+    _ = play.run { if asked == nil, $0.screen.answers == [.aboard, .waitingForNext] { asked = $0.now } }
+    let tap = try #require(asked) + 5
+    play.taps = [(tap, .tap(Answer.waitingForNext.tap))]
+    let waits = play.run(until: tap + 1)
+    #expect(waits.guide.journey.legs[1].departure.best.instant == at("17:45:00"))
+
     // Started on board.
     let plan = try Plan(named: "mestre-venezia-4l")
     play = Play(plan, from: at("17:02:00")) { _ in

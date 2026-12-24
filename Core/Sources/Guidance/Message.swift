@@ -40,8 +40,10 @@ public enum Message: Hashable, Codable, Sendable {
     public enum GivingUp: String, Codable, Sendable {
         /// The walk is too long.
         case missed
-        /// The vehicle has left, or did not come.
+        /// The vehicle was seen beyond the stop.
         case gone
+        /// Its time is long past and nobody has seen it: it can still come.
+        case overdue
         case canceled
         /// The vehicle that the traveller is on arrives too late for it.
         case changeLost

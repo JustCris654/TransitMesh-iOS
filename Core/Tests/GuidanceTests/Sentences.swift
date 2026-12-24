@@ -48,7 +48,9 @@ extension Message {
         switch self {
         case .leaveNow: "leave_now"
         case .lateRisk: "late_risk"
-        case .givenUp(_, let reason, _): reason == .changeLost ? "change_lost" : reason.rawValue
+        case .givenUp(_, .changeLost, _): "change_lost"
+        case .givenUp(_, .overdue, _): "gone"
+        case .givenUp(_, let reason, _): reason.rawValue
         case .rerouted: "rerouted"
         case .turn: "turn"
         case .atStop: "at_stop"
@@ -73,6 +75,7 @@ extension Message.GivingUp {
         return switch self {
         case .missed: "Non prendi il \(ride)"
         case .gone: "Il \(ride) risulta passato"
+        case .overdue: "Il \(ride) doveva già passare"
         case .canceled: "Il \(ride) è soppresso"
         case .changeLost: "Perdi il \(ride)"
         }
@@ -271,6 +274,11 @@ extension Instruction.Waiting {
             let others = later.map { $0.departure.clock + ($0.otherLine.map { " (\($0.shortName ?? ""))" } ?? "") }
             details.append("Dopo: \(others.joined(separator: ", "))")
         }
+        if let givenUp {
+            let state = givenUp.wasSeen ? "risulta passato. Se lo vedi ancora, sali" : "doveva già passare. Se arriva, sali"
+            details.append("Il \(givenUp.ride.vehicle) delle \(givenUp.ride.clock) \(state): ti seguo lo stesso.")
+        }
+        if otherWays != nil { details += ["Non trovo altre partenze in tempo."] + otherWays.details }
         return Words(
             context: stop.named.capitalizedFirst, title: "Aspetta", figure: minutes.map(wait) ?? "in arrivo",
             details: details)

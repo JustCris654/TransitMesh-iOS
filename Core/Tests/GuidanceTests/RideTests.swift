@@ -100,10 +100,44 @@ extension Plan {
     let lost = play.run()
     #expect(lost.first("missed")!.text == "Non prendi il bus 4L delle 16:58. Cerco un altro percorso")
     #expect(lost.alerts.last == "missed")
-    #expect(lost.guide.loss == .missed && lost.guide.isWayNeeded && lost.guide.proposals == [other])
+    let onFoot = play.run(until: lost.first("missed")!.at + 5).guide
+    #expect(onFoot.loss == .missed && onFoot.isWayNeeded && onFoot.proposals == [other])
+    // By the timetable. At the stop it can still come.
     var guide = lost.guide
+    guard case .wait(let waiting) = guide.screen.instruction else {
+        Issue.record("not waiting")
+        return
+    }
+    #expect(guide.loss == nil && guide.isWayNeeded && waiting.otherWays == .found)
     _ = guide.take(.choose(other), at: guide.now + 1)
-    #expect(guide.loss == nil && guide.proposals == nil && guide.phase == .wait)
+    #expect(!guide.isWayNeeded && guide.proposals == nil && guide.phase == .wait)
+}
+
+/// The last bus of the evening, seven minutes late, and nobody knows it.
+@Test func theLastBusIsLate() throws {
+    var play = try timetablePlay(late: 420)
+    play.plan.journey.legs[1].change { $0.alternatives = [] }
+    let played = play.run()
+    #expect(played.ids == longHop && played.alerts == ["leave_now", "arriving", "next_off"])
+    #expect(played.searches.count == 1 && played.guide.proposals == nil)
+    // It is not taken away from who waits for it, and they can look for another way.
+    let guide = play.run(until: at("16:41:00")).guide
+    guard case .wait(let waiting) = guide.screen.instruction else {
+        Issue.record("not waiting any more")
+        return
+    }
+    #expect(waiting.ride.departure.instant == at("16:35:00") && waiting.minutes == nil && waiting.givenUp == nil)
+    #expect(waiting.otherWays == .nothingFound && guide.loss == nil)
+
+    // Only its vehicle beyond the stop does it.
+    play.traveller = Traveller(play.plan, from: play.start).stay(150).walk(0).stay(900)
+    let bus = Vehicle(
+        id: .init(feed: "", vehicle: "1"), coordinate: play.plan.trips[0].calls[play.plan.track(1).board + 3].stop.coordinate,
+        run: play.plan.trips[0].run, measuredAt: at("16:39:30"))
+    play.answer = { [plan = play.plan] now in (plan.trips, now < bus.measuredAt ? [] : [bus]) }
+    let gone = play.run(until: at("16:41:00"))
+    #expect(gone.alerts.last == "gone" && gone.guide.loss == .missed)
+    #expect(gone.first("gone")!.text == "Il bus 1 delle 16:35 risulta passato. Cerco un altro percorso")
 }
 
 @Test func aMissedStop() throws {

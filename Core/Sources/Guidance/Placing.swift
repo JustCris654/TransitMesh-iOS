@@ -30,20 +30,23 @@ extension Guide {
     }
 
     mutating func settle(_ placement: Placement, waitingAt: Coordinate?) {
-        let before = (progress, loss, search, proposals)
+        let before = (progress: progress, loss: loss, search: search, proposals: proposals, isWayNeeded: isWayNeeded)
         // Still on the same vehicle: how far it was and how late tell two passes on the same road apart.
         let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg && progress.along != nil
         enter(placement.phase, leg: placement.leg)
         (progress, placingSince) = (Progress(), nil)
         if isSameRide {
-            (progress.along, progress.measuredAt, progress.furthest) = (before.0.along, before.0.measuredAt, before.0.furthest)
-            progress.lag = before.0.lag
+            let old = before.progress
+            (progress.along, progress.measuredAt, progress.furthest) = (old.along, old.measuredAt, old.furthest)
+            progress.lag = old.lag
         }
         if placement.phase == .wait {
             (progress.waitingAt, atStopSince) = (waitingAt ?? currentLeg.from.coordinate, now)
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
-        if isSameRide, before.1 == nil { (search, proposals) = (before.2, before.3) }
+        if isSameRide, before.loss == nil {
+            (search, proposals, isWayNeeded) = (before.search, before.proposals, before.isWayNeeded)
+        }
     }
 
     /// Whether somebody who comes to light after a while without a position, as from the underground, seems to have a ride
@@ -139,9 +142,9 @@ extension Guide {
         case .gotOff: if isAboard || phase == .board { correctGotOff() }
         case .atStop:
             guard let index = rideIndex else { return }
-            let isGone = isRideUnknown
+            let isForNext = isAboardUnknown && canWaitForNext(index)
             arriveAtStop(index, at: fix?.coordinate ?? journey.legs[index].from.coordinate)
-            if isGone { replaceRide(index, .gone) }
+            if isForNext { replaceRide(index, .overdue) }
         case .boarded:
             // On the last walk, they are still on the ride before it.
             guard let index = phase == .ready ? likeliestRide : rideIndex ?? ride(before: leg) else { return }

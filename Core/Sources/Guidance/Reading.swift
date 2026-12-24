@@ -59,11 +59,16 @@ extension Guide {
         return journey.legs[index].arrival.best.instant + (isShifted ? progress.lag : 0)
     }
 
-    /// Long after its departure and without a signal, only the traveller knows whether the ride was taken.
-    var isRideUnknown: Bool {
-        guard let index = rideIndex, !isAboard, !hasSignal else { return false }
-        return now >= departure(of: index) + Settings.goneAfter
+    /// Only the traveller knows whether they are on the ride: past the stop but not on the move yet, or long after the
+    /// departure without a signal.
+    var isAboardUnknown: Bool {
+        guard let index = rideIndex, !isAboard else { return false }
+        let isPastStop = phase == .board && isOnLine && (progress.along ?? 0) - track.boardAlong >= Settings.boarded
+        return isPastStop || (!hasSignal && now >= departure(of: index) + Settings.goneAfter)
     }
+
+    /// "Aspetto il prossimo", for a ride that has left without them.
+    func canWaitForNext(_ index: Int) -> Bool { isDue(index) && nextDeparture(after: index, ready: now) != nil }
 
     /// Metres along the ride: measured, or without a signal where the vehicle is due.
     var rideAlong: Double {

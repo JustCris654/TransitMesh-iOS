@@ -59,10 +59,16 @@ extension Guide {
         return isOnTheMove && (lineSpeed(index, over: Settings.speedWindow) ?? 0) >= Settings.vehicleSpeed
     }
 
-    /// By the best known time, with some margin. A ride given up can still come at any moment.
-    private func hasDeparted(_ index: Int) -> Bool { isGivenUpAtStop(of: index) || isDue(index) }
+    /// By the best known time, with some margin. From its own time on, a ride given up can come at any moment.
+    private func hasDeparted(_ index: Int) -> Bool { isDue(index) || lateRide(at: index) != nil }
 
-    private func isDue(_ index: Int) -> Bool { now >= departure(of: index) - Settings.earlyDeparture }
+    func isDue(_ index: Int) -> Bool { isDue(journey.legs[index]) }
+
+    private func isDue(_ leg: Leg) -> Bool { now >= leg.departure.best.instant - Settings.earlyDeparture }
+
+    private func lateRide(at index: Int) -> GivenUpRide? {
+        givenUp.flatMap { isGivenUpAtStop(of: index) && isDue($0.leg) ? $0 : nil }
+    }
 
     func isGivenUpAtStop(of index: Int) -> Bool {
         givenUp.map { $0.leg.from.stop == journey.legs[index].from.stop } ?? false
@@ -70,10 +76,13 @@ extension Guide {
 
     /// Well before the departure that took its place, the vehicle that comes is the one given up.
     private mutating func takeLateOne() {
-        guard let late = givenUp, isGivenUpAtStop(of: leg), !isDue(leg) else { return }
-        (journey.legs[leg], tracks[leg]) = (late.leg, late.track)
+        if let late = lateRide(at: leg), !isDue(leg) { takeBack(late) }
+    }
+
+    mutating func takeBack(_ given: GivenUpRide) {
+        (journey.legs[leg], tracks[leg]) = (given.leg, given.track)
         progress = Progress()
-        (givenUp, vehicle) = (nil, nil)
+        (givenUp, vehicle, toldDeparture) = (nil, nil, departure(of: leg))
     }
 
     mutating func advanceBoard() {
@@ -107,7 +116,8 @@ extension Guide {
         }
         if fastCount == 0 {
             followRide(leg)
-            tellArrival(leg)
+            // Only for who is at the stop.
+            if ridden < Settings.leftStop { tellArrival(leg) }
         }
         let patience = ridden >= Settings.boarded ? Settings.boardingFarTime : Settings.boardingTime
         if seconds(since: phaseSince) < patience || !hasSignal || isFast() { return }
@@ -152,6 +162,8 @@ extension Guide {
         takeLateOne()
         enter(.ride)
         vehicle = nil
+        // The last ride has come after all.
+        if isWayNeeded, !isChangeLost { forgetOtherWays() }
         startHere()
         if isTold { say(.boarded(named(leg), exit), once: .boarded(rideKey(leg))) }
     }

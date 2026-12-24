@@ -74,6 +74,13 @@ public enum Instruction: Hashable, Sendable {
             public var measuredAt: Date
         }
 
+        /// A ride that has given way to the next one: who gets on it is followed all the same.
+        public struct GivenUp: Hashable, Sendable {
+            public var ride: NamedRide
+            /// The vehicle was beyond the stop. Else it did not come in time, and still can.
+            public var wasSeen: Bool
+        }
+
         public struct Later: Hashable, Sendable {
             public var departure: ServiceTime
             /// `nil`: the same.
@@ -87,9 +94,10 @@ public enum Instruction: Hashable, Sendable {
         /// The only warning in time for a ride of one stop.
         public var exit: Exit
         public var vehicle: Approach?
-        /// It did not come in time, and still can: who gets on it is followed all the same.
-        public var givenUp: NamedRide?
+        public var givenUp: GivenUp?
         public var later: [Later]
+        /// Once the ride itself may not come any more, and nothing else leaves in time.
+        public var otherWays: OtherWays?
     }
 
     public struct Riding: Hashable, Sendable {
@@ -178,9 +186,10 @@ extension Guide {
             return Screen(instruction: .getOff(gettingOff), isAlert: true, answers: [.aboard, .stillAtStop])
         }
         guard let index = rideIndex else { return walking(to: nil) }
-        let isPastStop = phase == .board && isOnLine && (progress.along ?? 0) - track.boardAlong >= Settings.boarded
-        if isRideUnknown || isPastStop {
-            return Screen(instruction: .askAboard(named(index)), answers: [.aboard, .waitingForNext])
+        if isAboardUnknown {
+            return Screen(
+                instruction: .askAboard(named(index)),
+                answers: [.aboard, canWaitForNext(index) ? .waitingForNext : .stillAtStop])
         }
         return switch phase {
         case .ready: Screen(instruction: .leave(leaving(for: index)), answers: [.alreadyAboard, .atStop])
@@ -271,10 +280,13 @@ extension Guide {
         return Instruction.Waiting(
             stop: leg.from, ride: named(self.leg), minutes: left >= 0 ? wholeMinutes(left) : nil, exit: exit(of: self.leg),
             vehicle: approach,
-            givenUp: isGivenUpAtStop(of: self.leg) ? givenUp.flatMap { NamedRide($0.leg, at: self.leg) } : nil,
+            givenUp: isGivenUpAtStop(of: self.leg)
+                ? givenUp.flatMap { late in
+                    NamedRide(late.leg, at: self.leg).map { .init(ride: $0, wasSeen: late.wasSeen) }
+                } : nil,
             later: later.map {
                 .init(departure: $0.departure.best, otherLine: $0.line.label == leg.ride?.line.label ? nil : $0.line)
-            })
+            }, otherWays: isWayNeeded ? otherWays : nil)
     }
 
     /// `nil` once the vehicle is there, or unknown.
@@ -304,7 +316,7 @@ extension Guide {
         return .init(walk: walk, ride: ride(after: leg).map(named), turns: firstTurns)
     }
 
-    private var isChangeLost: Bool { change.map { $0.kind != .tight && $0.isSure } ?? false }
+    var isChangeLost: Bool { change.map { $0.kind != .tight && $0.isSure } ?? false }
 
     private var changeWarning: Instruction.ChangeWarning? {
         guard let change, change.isSure else { return nil }
@@ -316,7 +328,7 @@ extension Guide {
     }
 
     private var otherWays: Instruction.OtherWays? {
-        if search != nil { return .searching }
+        if search?.isForJourney == true { return .searching }
         return proposals.map { $0.isEmpty ? .nothingFound : .found }
     }
 

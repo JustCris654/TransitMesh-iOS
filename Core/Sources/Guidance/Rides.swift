@@ -75,28 +75,38 @@ extension Guide {
     /// better way is looked for and proposed.
     mutating func replaceRide(_ index: Int, _ reason: Message.GivingUp) {
         if loss != nil { return }
-        let ready = phase == .wait ? now : now + walkLeft / Settings.hurrySpeed
-        guard takeNext(index, reason, ready: ready) else { return lose(.missed) }
+        guard takeNext(index, reason, ready: earliestAtStop) else { return lose(.missed) }
         (vehicle, toldDeparture) = (nil, departure(of: index))
         searchJourney(before: journeyArrival - Settings.better)
     }
 
-    /// The same line from the same stop, for who is there at `ready`. `false` when it does not leave again in time.
+    /// When the traveller can be at the stop of the ride to come, in a hurry.
+    var earliestAtStop: Date { phase == .wait ? now : now + walkLeft / Settings.hurrySpeed }
+
+    /// The same line from the same stop, for who is there at `ready`. `nil` when it does not leave again in time.
     ///
     /// Not `Journey.alternatives(forRideAt:at:)`: that one does not know where the traveller is, and drops all of them when
     /// the ride before has another arrival than the one that they were asked for.
-    private mutating func takeNext(_ index: Int, _ reason: Message.GivingUp, ready: Date) -> Bool {
+    func nextDeparture(after index: Int, ready: Date) -> Ride.Alternative? {
         let leg = journey.legs[index]
-        guard let ride = leg.ride else { return false }
+        guard let ride = leg.ride else { return nil }
         let earliest = max(ready, leg.departure.best.instant)
-        let next = ride.alternatives.first {
+        return ride.alternatives.first {
             $0.keepsConnections && $0.state != .canceled && $0.from.kind == leg.from.kind
                 && $0.line.label == ride.line.label && $0.departure.best.instant > earliest
         }
+    }
+
+    /// `false` when there is no next departure.
+    private mutating func takeNext(_ index: Int, _ reason: Message.GivingUp, ready: Date) -> Bool {
+        let leg = journey.legs[index]
+        let next = nextDeparture(after: index, ready: ready)
         // Once for a ride, also when it was taken back for a moment.
         say(.givenUp(named(index), reason, next: next?.departure.best), once: .givenUp(rideKey(index)))
         guard let next else { return false }
-        if reason != .canceled { givenUp = GivenUpRide(leg: leg, track: tracks[index]) }
+        if reason != .canceled {
+            givenUp = GivenUpRide(leg: leg, track: tracks[index], wasSeen: hasVehiclePassed(index))
+        }
         journey.legs[index] = leg.taking(next)
         tracks[index] = LegTrack(journey.legs[index])
         if index == self.leg {

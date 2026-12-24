@@ -24,6 +24,13 @@ extension Guide {
 
     mutating func arriveAtStop(_ index: Int, at place: Coordinate) {
         enter(.wait, leg: index)
+        if let givenUp, isGivenUpAtStop(of: index), !givenUp.wasSeen, now < givenUp.leg.departure.best.instant {
+            // They were faster than their pace has told.
+            takeBack(givenUp)
+            forgetOtherWays()
+        } else if loss == .missed, canStillCome(index) {
+            loss = nil
+        }
         (progress.waitingAt, atStopSince) = (place, now)
         // The walk here is not the start of a ride.
         trail = trail.suffix(1)
@@ -41,11 +48,32 @@ extension Guide {
         if holds(.away, isAway && !isFast(), for: Settings.awayTime) { return enter(.walk) }
         tellArrival(index)
         guard let fix, !isAway, !mayBeAboard else { return }
-        let isLeftBehind = hasVehiclePassed(index) && vehicle.map { fix.at > $0.measuredAt } ?? false
+        if let vehicle, hasVehiclePassed(index), fix.at > vehicle.measuredAt { return replaceRide(index, .gone) }
         let isStillComing = vehicle.map { $0.along < tracks[index].boardAlong } ?? false
-        if isLeftBehind || (!isStillComing && now >= departure(of: index) + Settings.goneAfter) {
-            replaceRide(index, .gone)
+        if !isStillComing, now >= departure(of: index) + Settings.goneAfter {
+            passOver(index)
+        } else if now < departure(of: index), loss == nil, isWayNeeded, !isChangeLost {
+            // They can take it after all, or its feed says now that it is late.
+            forgetOtherWays()
         }
+    }
+
+    /// The time of a ride is long past, and nobody has seen it pass. The next departure takes its place. Without one the
+    /// traveller goes on waiting: the timetable alone does not take the last bus away. Other ways are looked for all the
+    /// same.
+    private mutating func passOver(_ index: Int) {
+        if loss != nil { return }
+        if nextDeparture(after: index, ready: earliestAtStop) != nil {
+            replaceRide(index, .overdue)
+        } else if !isWayNeeded {
+            searchJourney(before: nil)
+        }
+    }
+
+    /// A ride that was given up because of the timetable. Not one that its feed has at the stop at that time.
+    private func canStillCome(_ index: Int) -> Bool {
+        !isCanceled(index) && !hasVehiclePassed(index)
+            && (now < departure(of: index) || journey.legs[index].ride?.state != .live)
     }
 
     /// Where the source places the vehicle, it must have reached the stop before. Else the time decides.
@@ -64,8 +92,9 @@ extension Guide {
     /// a pause.
     private var mayBeAboard: Bool { fastCount > 0 || speed(over: Settings.footWindow) == nil }
 
-    private func hasVehiclePassed(_ index: Int) -> Bool {
-        vehicle.map { $0.least > tracks[index].boardAlong + Settings.vehicleGone } ?? false
+    func hasVehiclePassed(_ index: Int) -> Bool {
+        guard index == rideIndex, let vehicle else { return false }
+        return vehicle.least > tracks[index].boardAlong + Settings.vehicleGone
     }
 
     /// Canceled, or moved by some minutes.
@@ -88,9 +117,12 @@ extension Guide {
         let isFar =
             fix.coordinate.distance(to: leg.from.coordinate) > (leg.mode == .rail ? Settings.platform : Settings.missedFrom)
         let isTooFar = isFar && walkLeft / Settings.hurrySpeed > left + Settings.missedGrace
-        let isLongGone = left < -(isFar ? Settings.missedAfter : Settings.goneAfter)
-        guard isTooFar || isLongGone || hasVehiclePassed(index) else { return false }
-        replaceRide(index, .missed)
-        return true
+        if isTooFar || hasVehiclePassed(index) {
+            replaceRide(index, .missed)
+            return true
+        }
+        // Beside the stop, as good as at it.
+        if left < -Settings.goneAfter { passOver(index) }
+        return false
     }
 }

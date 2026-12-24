@@ -108,7 +108,6 @@ enum Settings {
     static let marginStep = 20.0
     /// A walk that takes this much longer than there is time for misses the ride.
     static let missedGrace = 30.0
-    static let missedAfter = 180.0
     static let missedFrom = 100.0
     /// From the point of a station to the far end of its platforms: who waits there is at the station.
     static let platform = 300.0
@@ -155,7 +154,7 @@ enum Settings {
     static let arriving = 60.0
     /// A smaller change of the departure is no news.
     static let delay = 180.0
-    /// Still at the stop so long after the departure: the ride counts as gone.
+    /// Still at the stop so long after the departure: the ride counts as overdue.
     static let goneAfter = 300.0
     /// The vehicle is this far past the stop, and the traveller is not.
     static let vehicleGone = 100.0

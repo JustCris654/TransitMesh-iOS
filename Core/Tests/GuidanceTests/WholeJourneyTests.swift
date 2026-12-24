@@ -200,14 +200,14 @@ private func betweenStops() throws -> Plan {
     let play = try timetablePlay(late: 420)
     let veryLate = play.run()
     #expect(veryLate.ids == ["leave_now", "at_stop", "arriving", "gone", "boarded", "next_off", "off_here", "arrived"])
-    #expect(veryLate.first("gone")! == (at("16:40:00"), "Il bus 1 delle 16:35 risulta passato. Il prossimo passa alle 17:45"))
+    #expect(veryLate.first("gone")! == (at("16:40:00"), "Il bus 1 delle 16:35 doveva già passare. Il prossimo passa alle 17:45"))
     #expect(veryLate.first("boarded")!.text == "Sei a bordo del bus 1. Scendi a Marco Centro, tra 17 fermate")
     // Until then the screen says that it can still come, and a moment later who is not on it can say so.
     guard case .wait(let waiting) = play.run(until: at("16:41:00")).guide.screen.instruction else {
         Issue.record("not waiting any more")
         return
     }
-    #expect(waiting.givenUp?.departure.instant == at("16:35:00"))
+    #expect(waiting.givenUp?.ride.departure.instant == at("16:35:00") && waiting.givenUp?.wasSeen == false)
     #expect(play.run(until: veryLate.first("boarded")!.at).guide.screen.answers == [.gotOff, .stillAtStop])
     // The position on the line says when it arrives.
     let arrival = play.run(until: at("16:50:00")).guide.arrival(of: 1)

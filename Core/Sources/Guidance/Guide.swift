@@ -56,7 +56,7 @@ public struct Guide: Codable, Equatable, Sendable {
 
     /// The vehicle of the ride to come, on its line.
     public internal(set) var vehicle: ApproachingVehicle?
-    /// The ride given up as missed: it can still come, late.
+    /// The ride that another one has taken the place of: it can still come, late.
     var givenUp: GivenUpRide?
     /// The departure last told to the traveller.
     var toldDeparture: Date?
@@ -69,7 +69,7 @@ public struct Guide: Codable, Equatable, Sendable {
     var search: Search?
     /// Other journeys to choose from. Empty: none was found.
     public internal(set) var proposals: [Journey]?
-    /// Without one of the `proposals` the journey cannot go on as planned. Else they are only better.
+    /// The journey may not go on as planned without one of the `proposals`. Else they are only better.
     public internal(set) var isWayNeeded = false
     var change: ChangeProblem?
     /// When a new walk took the place of the one before.
@@ -207,6 +207,8 @@ public struct ApproachingVehicle: Hashable, Codable, Sendable {
 struct GivenUpRide: Codable, Equatable, Sendable {
     var leg: Leg
     var track: LegTrack
+    /// Its vehicle was beyond the stop.
+    var wasSeen: Bool
 }
 
 public enum Loss: Hashable, Codable, Sendable {

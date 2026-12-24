@@ -12,7 +12,7 @@ extension Guide {
     }
 
     /// As if nothing was lost.
-    mutating func forgetOtherWays() { (loss, search, proposals) = (nil, nil, nil) }
+    mutating func forgetOtherWays() { (loss, search, proposals, isWayNeeded) = (nil, nil, nil, false) }
 
     /// From the vehicle that the traveller is on, else from here and now. `deadline`: when a better way must arrive. `nil`:
     /// without another way the journey cannot go on.
@@ -40,8 +40,9 @@ extension Guide {
     mutating func startHere() {
         if let fix, hasSignal { follow(fix) }
         let isWanted = loss == nil && (proposals != nil || search?.isForJourney == true)
+        let isNeeded = isWayNeeded
         forgetOtherWays()
-        if isWanted { searchJourney(before: isWayNeeded ? nil : journeyArrival - Settings.better) }
+        if isWanted { searchJourney(before: isNeeded ? nil : journeyArrival - Settings.better) }
     }
 
     /// A search that nobody could answer for a while starts again from here and now: the first one offers vehicles that have
