@@ -280,19 +280,19 @@ final class JourneyModel {
 
     /// The site of the operators, for who does not have their app, and the free docks. The page is complete without them.
     func loadSharing() async -> Duration? {
-        let rides = journey.legs.compactMap { leg in
-            if case .shared(let rental) = leg.kind { (rental, leg.to) } else { nil }
+        let ends = journey.legs.compactMap { leg in
+            if case .shared = leg.kind { leg.to } else { nil }
         }
-        guard !rides.isEmpty else { return nil }
+        guard !ends.isEmpty else { return nil }
         if sites.isEmpty, let systems = try? await backend.sharingSystems() {
             sites = Dictionary(systems.compactMap { system in system.url.map { (system.id, $0) } }) { first, _ in first }
         }
-        for (rental, end) in rides {
+        for end in ends {
             guard case .station(let id) = end.kind else { continue }
-            let near = try? await backend.sharingStations(in: Area(around: end.coordinate, reach: 100), modes: [rental.mode])
+            let station = try? await backend.sharingStation(id, at: end.coordinate)
             guard !Task.isCancelled else { return nil }
             // Without an answer nothing is known any more: docks fill up in minutes.
-            stations[id] = near?.first { $0.id == id }
+            stations[id] = station
         }
         return .seconds(60)
     }

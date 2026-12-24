@@ -478,9 +478,6 @@ private struct SharedRow: View {
     let journey: Journey
     let model: JourneyModel
 
-    @Environment(\.openURL) private var openURL
-    @State private var isAppMissing = false
-
     private var leg: Leg { journey.legs[index] }
 
     var body: some View {
@@ -488,7 +485,11 @@ private struct SharedRow: View {
         switch row {
         case .leg: departure.on(Rail(above: .walk, ring: ring, below: .shared))
         case .more:
-            if let link = rental.link ?? model.sites[rental.systemID] { button(to: link).on(Rail(below: .shared)) }
+            let site = model.sites[rental.systemID]
+            if rental.link != nil || site != nil {
+                OperatorButton(name: rental.systemName, link: rental.link, site: site).labelStyle(.titleOnly)
+                    .on(Rail(below: .shared))
+            }
         default: arrival.on(Rail(above: .shared, ring: ring, below: .walk))
         }
     }
@@ -497,10 +498,10 @@ private struct SharedRow: View {
         LegButton(index: index, journey: journey, model: model, spoken: spoken) {
             VStack(alignment: .leading, spacing: 6) {
                 // In the street there is nothing but the vehicle.
-                StopText(name: leg.from.placeName ?? kind, clock: leg.departure.best.clock)
+                StopText(name: leg.from.placeName ?? rental.kind, clock: leg.departure.best.clock)
                 FlowLayout {
                     Image(systemName: rental.mode.sharedSymbol)
-                    Text(verbatim: leg.from.placeName == nil ? rental.systemName : "\(kind), \(rental.systemName)")
+                    Text(verbatim: leg.from.placeName == nil ? rental.systemName : "\(rental.kind), \(rental.systemName)")
                     OnMapMark(isShown: model.legOnMap == index)
                 }
                 Text(verbatim: "\(Texts.duration(.seconds(leg.minutes * 60))), \(Texts.distance(Double(leg.distance)))")
@@ -508,19 +509,6 @@ private struct SharedRow: View {
                 ForEach(facts, id: \.self) { Text($0).font(.footnote) }
             }
             .padding(.top, Rail.padding)
-        }
-    }
-
-    private func button(to link: URL) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                open(link)
-            } label: {
-                Text("Apri in \(rental.systemName)").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            if isAppMissing { Text("Serve l'app di \(rental.systemName)").font(.footnote) }
         }
     }
 
@@ -534,35 +522,17 @@ private struct SharedRow: View {
         }
     }
 
-    /// The link of a vehicle can be one that only the app of the operator knows.
-    private func open(_ link: URL) {
-        openURL(link) { isOpen in
-            guard !isOpen else { return }
-            if let site = model.sites[rental.systemID], site != link { openURL(site) } else { isAppMissing = true }
-        }
-    }
-
-    private var kind: String {
-        rental.isMotorized && rental.mode == .bicycle ? String(localized: "Bici elettrica condivisa") : rental.mode.sharedName
-    }
-
-    private var range: String? {
-        rental.range.map { String(localized: "Autonomia: \(Texts.distance(Double($0)))") }
-    }
-
     private var docks: String? {
-        guard case .station(let id) = leg.to.kind, let station = model.stations[id] else { return nil }
-        guard station.isReturning else { return String(localized: "Ora non accetta riconsegne") }
-        return station.freeDocks.map {
-            $0 == 0 ? String(localized: "Nessun posto libero") : String(localized: "\($0) posti liberi")
-        }
+        if case .station(let id) = leg.to.kind { model.stations[id]?.docks } else { nil }
     }
 
-    private var facts: [String] { [rental.typeName, range, rental.price].compactMap(\.self) }
+    private var facts: [String] {
+        [rental.typeName, rental.rangeText.map { String(localized: "Autonomia: \($0)") }, rental.price].compactMap(\.self)
+    }
 
     private var spoken: String {
         ([
-            kind, rental.systemName, leg.from.placeName.map { String(localized: "da \($0)") },
+            rental.kind, rental.systemName, leg.from.placeName.map { String(localized: "da \($0)") },
             Texts.spokenDuration(minutes: leg.minutes), Texts.distance(Double(leg.distance)),
         ].compactMap(\.self) + facts).joined(separator: ", ")
     }
