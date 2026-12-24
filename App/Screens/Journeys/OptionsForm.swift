@@ -93,7 +93,8 @@ private struct OwnVehicleSection: View {
                 ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
                     Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
                 }
-                if !own.uses.intersection(uses).isSubset(of: [.wholeWay]) {
+                // Nobody chooses how far it is from where it stands to their home.
+                if !isParked, own.uses != [.wholeWay] {
                     Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
                         ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
                     }

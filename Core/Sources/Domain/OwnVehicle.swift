@@ -14,7 +14,7 @@ public struct OwnVehicle: Hashable, Codable, Sendable {
     public var mode: Mode
     /// Never empty.
     public var uses: Set<Use>
-    /// Seconds to the first stop, from the last one, or between two.
+    /// Seconds to the first stop, from the last one, or between two. Not from where it is `parked`: there is one way home.
     public var maxRide: Int
     /// Where it stands. `nil`: the traveller has it with them.
     public var parked: ParkedVehicle?

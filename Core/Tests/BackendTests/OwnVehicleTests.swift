@@ -125,6 +125,7 @@ private let home = Coordinate(latitude: 45.4915, longitude: 12.243)
     let question: Transitmesh_V1_PlanRequest = try server.question(0)
     #expect(question.ownVehicle.uses == [.wholeWay, .park] && question.ownVehicle.parkingID == "node/5512")
     #expect(question.ownVehicle.parkedAt.lat == 45.417 && question.ownVehicle.parkedAt.lon == 12.369)
+    #expect(!question.ownVehicle.hasMaxRideS)
 
     let last = journey.legs.count - 1
     guard case .own(let ride) = journey.legs[last].kind, case .parking = journey.legs[last].from.kind else {

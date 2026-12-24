@@ -7,10 +7,11 @@ extension OwnVehicle {
         .with {
             $0.mode = mode.wire
             $0.uses = Use.allCases.filter(uses.contains).map(\.wire)
-            $0.maxRideS = UInt32(clamping: maxRide)
             if let parked {
                 $0.parkedAt = parked.coordinate.wire
                 if let id = parked.parkingID { $0.parkingID = id }
+            } else {
+                $0.maxRideS = UInt32(clamping: maxRide)
             }
         }
     }
