@@ -13,6 +13,12 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(journeys.firstMatch.waitForExistence(timeout: 10))
         try audit(app)
 
+        // Both ends are in one row, and only the one that is tapped opens.
+        app.buttons["Partenza"].tap()
+        XCTAssertTrue(app.navigationBars["Partenza"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+
         // The answer is always the same one: nothing comes before it, and the list stays at its top.
         app.buttons["Viaggi prima"].tap()
         XCTAssertTrue(app.staticTexts["Nessun altro viaggio nelle 12 ore prima"].waitForExistence(timeout: 5))

@@ -215,11 +215,11 @@ private struct EndsRow: View {
     var body: some View {
         PairLayout {
             VStack(alignment: .leading, spacing: 0) {
-                EndLink(
+                EndButton(
                     end: route.origin, positionDetail: positionDetail, symbol: "smallcircle.filled.circle", role: "Partenza",
                     missing: "Scegli la partenza", goal: .newOrigin(of: route))
                 Divider().padding(.leading, column + 8)
-                EndLink(
+                EndButton(
                     end: route.destination, positionDetail: positionDetail, symbol: "mappin.circle", role: "Arrivo",
                     missing: "Scegli la destinazione", goal: .newDestination(of: route))
             }
@@ -240,16 +240,20 @@ private struct EndsRow: View {
     }
 }
 
-private struct EndLink: View {
+private struct EndButton: View {
     let end: Route.End?
     let positionDetail: String?
     let symbol: String
     let role: LocalizedStringKey
     let missing: LocalizedStringKey
     let goal: SearchGoal
+    @Environment(Router.self) private var router
 
     var body: some View {
-        NavigationLink(value: Page.search(goal)) {
+        // Not a link: a tap on a row of a list follows all the links that it has, and the second end would open over the first.
+        Button {
+            router.path.append(.search(goal))
+        } label: {
             HStack {
                 Label {
                     VStack(alignment: .leading, spacing: 1) {
@@ -272,7 +276,6 @@ private struct EndLink: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityLabel(role)
         .accessibilityInputLabels([end.map { Text($0.title) } ?? Text(missing), Text(role)])
         .accessibilityValue([end?.title ?? String(localized: "da scegliere"), detail].compactMap(\.self).joined(separator: ", "))
