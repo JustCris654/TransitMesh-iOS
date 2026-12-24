@@ -89,3 +89,25 @@ struct OtherDepartureRow: View {
             .joined(separator: ", ")
     }
 }
+
+/// In the place of other departures: that there is none, once the server has said so.
+struct NoOtherDeparture: View {
+    let model: JourneyModel
+
+    var body: some View {
+        Group {
+            if model.knowsOthers {
+                Text("Nessun'altra partenza conosciuta")
+            } else if let failure = model.failure {
+                Text(failure.title)
+            } else {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Cerco altre partenze")
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.footnote)
+    }
+}

@@ -188,7 +188,7 @@ private struct RideRow: View {
             if let other = journey.others(forRideAt: index, at: model.now).first(where: { $0.run == run }) {
                 OtherDepartureRow(other: other, ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
             }
-        case .noOther: Text("Nessun'altra partenza conosciuta").font(.footnote).on(Rail(below: .vehicle(color)))
+        case .noOther: NoOtherDeparture(model: model).on(Rail(below: .vehicle(color)))
         default: more.on(Rail(below: .vehicle(color)))
         }
     }

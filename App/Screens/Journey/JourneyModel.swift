@@ -41,6 +41,8 @@ final class JourneyModel {
     private(set) var receivedAt: Date?
     private(set) var now = Date.now
     private(set) var attempt = 0
+    /// The last answer was asked for other departures too: where none is shown there is none.
+    private(set) var knowsOthers = false
     private(set) var choice: Choice?
     private(set) var details: Set<Detail> = []
     /// The leg that the map shows alone, by its position.
@@ -82,7 +84,7 @@ final class JourneyModel {
         do {
             let news = try await backend.news(of: journey, from: open.request, alternatives: asksOthers, at: asked)
             try Task.checkCancellation()
-            failure = nil
+            (failure, knowsOthers) = (nil, asksOthers)
             // The journey is over.
             guard let news else { return nil }
             receivedAt = asked
@@ -92,7 +94,7 @@ final class JourneyModel {
         } catch is CancellationError {
             return nil
         } catch {
-            failure = error as? BackendError ?? .broken("\(error)")
+            (failure, knowsOthers) = (error as? BackendError ?? .broken("\(error)"), false)
         }
         return Refresh.pause(after: failure)
     }
@@ -189,7 +191,7 @@ final class JourneyModel {
                 guard let new = await Self.journey(journey, taking: other, forRideAt: index, trip: trip) else {
                     throw BackendError.notFound
                 }
-                (choice, details, legOnMap) = (nil, [], nil)
+                (choice, details, legOnMap, knowsOthers) = (nil, [], nil, false)
                 show(new)
                 // The row that was tapped is gone.
                 if let arrival = new.arrival { announce(String(localized: "Viaggio cambiato, arrivi \(arrival.spokenClock)")) }
