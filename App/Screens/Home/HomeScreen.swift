@@ -284,9 +284,12 @@ struct ListAreaButton: View {
 
     var body: some View {
         if router.path.isEmpty, !router.isSearching, let area = map.visibleArea, model.canList(area) {
-            Button("Cerca in questa zona", systemImage: "magnifyingglass") {
+            Button {
                 model.list(area)
                 if router.height == .low { router.height = .half }
+            } label: {
+                // 44 points with the glass.
+                Label("Cerca in questa zona", systemImage: "magnifyingglass").frame(minHeight: 32)
             }
             .buttonStyle(.glass)
             // The area on its way is not the one that the traveller will see.
