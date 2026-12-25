@@ -269,6 +269,11 @@ private func lastBusPlay(late: Double = 0) throws -> Play {
     play.traveller = Traveller(play.plan, from: play.start).walk(0).stay(900)
     let late = play.run()
     #expect(late.ids == ["missed"] && late.guide.phase == .wait && late.guide.loss == .missed)
+
+    // Until its source says that it is still to come.
+    play.answer = { [plan = play.plan] now in ([now < at("17:08:00") ? plan.trips[0] : plan.trips[0].predicted(late: 2400)], []) }
+    let comes = play.run(until: at("17:14:30"))
+    #expect(comes.alerts == ["missed", "restored", "arriving"] && comes.guide.loss == nil && !comes.guide.isWayNeeded)
 }
 
 /// The bus has left without them, and the next one leaves in an hour: a coffee 200 m down its road, and back.

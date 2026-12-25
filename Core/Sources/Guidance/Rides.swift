@@ -141,7 +141,7 @@ extension Guide {
 
     /// Its feed says that a canceled ride runs, or that its vehicle calls at the stop again. Or the times leave enough for one
     /// that was lost.
-    private mutating func restore(_ index: Int) {
+    mutating func restore(_ index: Int) {
         let isNext = index == rideIndex && !isAboard
         guard isNext || index > leg, said.contains(.givenUp(rideKey(index))) else { return }
         let isInTime =

@@ -57,7 +57,7 @@ nonisolated extension GuidanceTexts {
         case .restored(let ride):
             .init(
                 title: String(localized: "Puoi prendere \(ride.vehicle.the)"),
-                // Of one that was canceled, and of one that left out a stop.
+                // Of one that was canceled, of one that left out a stop, and of one for which they were too late.
                 body: String(localized: "Il problema di prima è risolto: passa \(at(ride.departure))."))
         case .offRoute:
             .init(

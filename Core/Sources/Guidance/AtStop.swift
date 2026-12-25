@@ -139,6 +139,8 @@ extension Guide {
         toldDeparture = told
         if abs(departure.timeIntervalSince(told)) < Settings.delay { return }
         toldDeparture = departure
+        // So late that they can take it after all.
+        if loss == .missed { restore(index) }
         say(.delay(named(index)))
     }
 
