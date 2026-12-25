@@ -159,6 +159,12 @@ extension Guide {
 
     // MARK: The traveller corrects the guide
 
+    /// Of who says that they are off, what was measured before says nothing against it: until then they were on a vehicle.
+    mutating func startOnFoot() {
+        trail = trail.suffix(1)
+        marks.insert(.saidOff)
+    }
+
     /// "Sono sceso" has no effect once the guide has seen it: the walk that follows would be left out. That they are at the
     /// stop is taken also on board: who is moving after all is seen on the vehicle again within seconds.
     mutating func correct(_ tap: Tap) {
@@ -168,7 +174,10 @@ extension Guide {
         switch tap {
         case .confirm: break
         case .search: searchJourney(before: nil)
-        case .gotOff: if isAboard || phase == .board || loss == .offRoute { correctGotOff() }
+        case .gotOff:
+            guard isAboard || phase == .board || loss == .offRoute else { return }
+            correctGotOff()
+            startOnFoot()
         case .atStop:
             guard let index = rideIndex else { return }
             let isForNext = isAboardUnknown && canWaitForNext(index)

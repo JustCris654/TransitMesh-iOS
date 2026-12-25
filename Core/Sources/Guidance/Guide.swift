@@ -177,6 +177,8 @@ enum Mark: String, Codable, Sendable {
     /// The alert came one stop earlier.
     case toldEarly
     case reachedExit, reachedDoor
+    /// The phase began with their own word that they are on no vehicle.
+    case saidOff
 }
 
 /// Where in the journey the traveller could be.

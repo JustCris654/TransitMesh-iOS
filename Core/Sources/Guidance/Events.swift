@@ -63,6 +63,7 @@ extension Guide {
         case .place(let placement):
             guard question?.options.contains(placement) == true else { break }
             settle(placement, waitingAt: placeNow)
+            if placement.phase != .ride { startOnFoot() }
             guess = nil
         }
         if let guess, hasSignal {

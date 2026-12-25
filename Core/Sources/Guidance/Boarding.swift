@@ -45,13 +45,15 @@ extension Guide {
     }
 
     /// Whether somebody goes on along the line after the departure, also in a jam. The first positions after a pause do not
-    /// say it yet: maybe. Not where the vehicle was long ago: there they are on foot.
+    /// say it yet: maybe. Not of who has just said that they are off, nor where the vehicle was long ago: they are on foot.
     func isGoingAlong(_ index: Int, _ fix: Fix) -> Bool {
         let (track, place) = (tracks[index], place(of: fix, onRide: index))
         guard hasDeparted(index), !place.isBeside,
             track.lag(at: track.boardAlong + place.ridden, now: fix.at) < Settings.latest
         else { return false }
-        return lineSpeed(index, over: Settings.jamWindow).map { $0 >= Settings.minWalkSpeed } ?? (question == nil)
+        let hasJustSaidOff = marks.contains(.saidOff) && seconds(since: phaseSince) < Settings.jamWindow
+        return lineSpeed(index, over: Settings.jamWindow).map { $0 >= Settings.minWalkSpeed }
+            ?? (question == nil && !hasJustSaidOff)
     }
 
     /// Whether somebody who was not seen at the stop goes along the line as its vehicle does.

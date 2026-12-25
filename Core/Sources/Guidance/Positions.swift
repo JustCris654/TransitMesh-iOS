@@ -155,8 +155,11 @@ extension Guide {
             .contains { (sureSpeed(over: $0) ?? 0) >= Settings.vehicleSpeed }
     }
 
-    func isFast(over time: TimeInterval = Settings.speedWindow) -> Bool {
-        (speed(over: isBoat(leg) ? Settings.boatWindow : time) ?? 0) >= vehicleSpeed
+    func isFast(over time: TimeInterval = Settings.speedWindow) -> Bool { (vehicleSpeedNow(over: time) ?? 0) >= vehicleSpeed }
+
+    /// Over the time that tells the vehicle of this leg from a walker.
+    func vehicleSpeedNow(over time: TimeInterval = Settings.speedWindow) -> Double? {
+        speed(over: isBoat(leg) ? Settings.boatWindow : time)
     }
 
     var isStill: Bool { speed(over: Settings.speedWindow).map { $0 < Settings.stillSpeed } ?? false }

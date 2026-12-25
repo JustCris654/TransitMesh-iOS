@@ -242,8 +242,27 @@ import Testing
     play = try busPlay()
     let tapped = play.run().first("next_off")!.at + 4
     play.taps = [(tapped, .tap(.gotOff))]
-    #expect(play.run(until: tapped + 2).guide.words.title == "Scendi tra 2 fermate")
+    #expect(play.run(until: tapped + 15).guide.words.title == "Scendi tra 2 fermate")
     #expect(play.run().ids == whole)
+
+    // Off the boat at the pier before theirs, tapped two seconds after it has stopped: how it came there does not take that
+    // back, only a boat that goes on with them does.
+    let boats = try Plan(named: "mestre-rialto-4l-boat")
+    let pier = boats.trips.first { $0.run == boats.journey.legs[3].ride?.run }!.calls[boats.track(3).alight - 1]
+    play = try busPlay(boats) { $0.stay(80).walk(0).ride(1).walk(2).ride(3).walk(4).stay(60) }
+    var stopped: Date?
+    _ = play.run {
+        let isThere = $0.isAboard && $0.fix!.coordinate.distance(to: pier.stop.coordinate) < 15
+        if stopped == nil, isThere { stopped = $0.now }
+    }
+    let landed = try #require(stopped) + 2
+    play.taps = [(landed, .tap(.gotOff))]
+    var isEarly = true
+    _ = play.run(until: landed + 45) { if $0.now > landed { isEarly = isEarly && $0.loss == .early } }
+    #expect(isEarly)
+    #expect(play.run().ids.suffix(3) == ["next_off", "off_here", "arrived"])
+    play.traveller = play.traveller.leaving(at: landed).stay(400)
+    #expect(play.run().guide.loss == .early)
 
     // Off, tapped a moment after the guide has seen it: the walk that follows is not left out.
     play = try busPlay(Plan(named: "mestre-rialto-4l-boat")) { $0.stay(80).walk(0).ride(1).walk(2).ride(3) }

@@ -52,8 +52,10 @@ extension Guide {
         let isBack = progress.along.map { progress.furthest - $0 >= Settings.backwards } ?? false
         let isOff = isOffLine || isBack
         let isSure = isFast() && isSurelyRiding(leg)
-        // Under way on the line again, also after a jam that looked like a walk.
-        if loss == .offRoute || loss == .early, !isOff, isFast() { forgetOtherWays() }
+        // Under way on the line again, also after a jam that looked like a walk. Who has said that they are off is on foot, until
+        // they have gone on along the line since then as nobody walks.
+        let hasGoneOn = progress.entry.map { (progress.along ?? 0) - $0.along >= Settings.leftStop } ?? false
+        if !isOff, loss == .early ? isSure && hasGoneOn : loss == .offRoute && isFast() { forgetOtherWays() }
         guard holds(.offRoute, isOff && isSure, for: Settings.offRouteTime), hasPositions(since: .offRoute) else {
             return false
         }
@@ -158,7 +160,9 @@ extension Guide {
 
     /// Of who got off somewhere else: they can walk to the next ride, or to the end, all the same.
     private var hasWalkedOn: Bool {
-        guard let placeNow, !isFast() else { return false }
+        // Just after "Sono sceso" nothing tells yet whether the vehicle goes on with them.
+        let isKnown = vehicleSpeedNow() != nil || seconds(since: phaseSince) > Settings.gap
+        guard let placeNow, isKnown, !isFast() else { return false }
         if let next = ride(after: leg) {
             return placeNow.distance(to: journey.legs[next].from.coordinate) <= Settings.nearStop
         }
