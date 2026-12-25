@@ -8,6 +8,7 @@ struct SearchList: View {
 
     @Environment(MapModel.self) private var map
     @Environment(LocationService.self) private var location
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         PanelList {
@@ -26,7 +27,8 @@ struct SearchList: View {
         .task { await location.keepUpdating() }
         // Without it the search goes everywhere, and does not wait.
         .task { await model.feedNames.load() }
-        .task(id: model.query) { await model.search(near: near) }
+        // What failed is asked again only for who can see it.
+        .task(id: phase == .background ? nil : model.query) { if phase != .background { await model.search(near: near) } }
     }
 
     /// The centre of a map that shows half of Italy would put a small town in its middle before Rome.

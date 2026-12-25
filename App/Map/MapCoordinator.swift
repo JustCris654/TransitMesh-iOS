@@ -66,6 +66,11 @@ final class MapCoordinator: NSObject {
         map.delegate = self
         map.onLayout = { [weak self] in self?.containerChanged() }
         addGestures()
+        let center = NotificationCenter.default
+        center.addObserver(
+            self, selector: #selector(leavesFront), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        center.addObserver(
+            self, selector: #selector(comesToFront), name: UIApplication.willEnterForegroundNotification, object: nil)
         map.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {
             [weak self] (_: ContainedMap, _) in self?.looksChanged()
         }
@@ -74,11 +79,16 @@ final class MapCoordinator: NSObject {
     /// The map is gone, and another one can have its place: nothing of this one may still ask or tell something.
     func stop() {
         map.delegate = nil
+        NotificationCenter.default.removeObserver(self)
         reporting?.cancel()
         resizing?.cancel()
         loader.stop()
         live.stop()
     }
+
+    // A guidance keeps the app awake with the screen off, and nobody sees the map then.
+    @objc private func leavesFront() { (loader.isAsleep, live.isAsleep) = (true, true) }
+    @objc private func comesToFront() { (loader.isAsleep, live.isAsleep) = (false, false) }
 
     // MARK: What the model asks
 

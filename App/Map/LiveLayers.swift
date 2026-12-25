@@ -102,6 +102,11 @@ final class LiveLayers {
         vehicles.open = open
     }
 
+    /// Nothing is asked then. What is known stays, and is renewed at once on the way back when it is old.
+    var isAsleep = false {
+        didSet { mapMoves(isFollowing: false) }
+    }
+
     func retry() {
         vehicleLoader.retry()
         sharedLoader.retry()
@@ -122,7 +127,7 @@ final class LiveLayers {
 
     /// To be called at each step of a move.
     func mapMoves(isFollowing: Bool) {
-        let visible = isCovered ? nil : map.mapRect(of: map.bounds).intersection(.world)
+        let visible = isCovered || isAsleep ? nil : map.mapRect(of: map.bounds).intersection(.world)
         vehicleLoader.mapShows(showsVehicles ? visible : nil, isFollowing: isFollowing)
         sharedLoader.mapShows(showsShared ? visible : nil, isFollowing: isFollowing)
         if vehicles.others.isEmpty == showsVehicles { showVehicles() }

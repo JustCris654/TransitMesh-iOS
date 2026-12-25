@@ -87,6 +87,11 @@ final class PlaceLoader {
         }
     }
 
+    /// Nothing is asked then, also when the map moves with a guidance.
+    var isAsleep = false {
+        didSet { if !isAsleep { askAgain(onlyTemporary: true) } }
+    }
+
     /// Asks what failed: by itself only what can be better now, for the traveller all of it.
     func askAgain(onlyTemporary: Bool) {
         failures = failures.filter { onlyTemporary && !$0.value.isTemporary }
@@ -108,7 +113,7 @@ final class PlaceLoader {
     // MARK: Cells
 
     private func loadCells() {
-        guard pause == nil else { return }
+        guard pause == nil, !isAsleep else { return }
         for cell in cellsInSight where running.count < Self.atOnce {
             guard running[cell] == nil, !fresh.contains(cell), failures[cell] == nil else { continue }
             running[cell] = Task {
@@ -162,7 +167,7 @@ final class PlaceLoader {
     }
 
     private func loadOverview() {
-        guard pause == nil, !visible.isNull else { return }
+        guard pause == nil, !isAsleep, !visible.isNull else { return }
         let isNeeded = isFar && !hasOverview
         // A small move does not start again a request that is on its way.
         if isNeeded, let asked, isGood(asked.area) { return }
