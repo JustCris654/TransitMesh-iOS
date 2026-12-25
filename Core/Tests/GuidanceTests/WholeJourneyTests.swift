@@ -120,13 +120,16 @@ private func betweenStops() throws -> Plan {
 @Test func oneInstructionAtEachMoment() throws {
     var lines: [Date: String] = [:]
     var (screens, needs): ([Screen], [Needs]) = ([], [])
+    var urgent: Set<Guide.Phase> = []
     _ = try busPlay().run {
+        if $0.screen.isAlert { urgent.insert($0.phase) }
         lines[$0.now] = $0.words.line
         if $0.phase == .ride, screens.last != $0.screen { screens.append($0.screen) }
         if needs.last != $0.needs { needs.append($0.needs) }
     }
     // Each change wakes the lock screen or asks the backend: not with every second and every position.
     #expect(screens.count < 15 && needs.count < 10)
+    #expect(urgent == [.ready, .off])
     #expect(
         lines[at("16:49:05")]
             == "Arrivo alle 17:12 | Parti tra | 1 min | Il bus 4L passa alle 16:58, la fermata è a 6 min a piedi.")

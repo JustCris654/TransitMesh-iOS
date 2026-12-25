@@ -199,7 +199,10 @@ extension Guide {
                 answers: [.aboard, canWaitForNext(index) ? .waitingForNext : .stillAtStop])
         }
         return switch phase {
-        case .ready: Screen(instruction: .leave(leaving(for: index)), answers: [.alreadyAboard, .atStop])
+        case .ready:
+            Screen(
+                instruction: .leave(leaving(for: index)), isAlert: now >= leaveAt(for: index),
+                answers: [.alreadyAboard, .atStop])
         case .wait: Screen(instruction: .wait(waiting), answers: [.aboard] + search)
         case .board: Screen(instruction: .wait(waiting), answers: [.aboard, .stillAtStop])
         case .ride:

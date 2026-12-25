@@ -53,9 +53,9 @@ nonisolated struct GuidanceTexts {
         }
         var words = words(of: screen.instruction)
         words.isAlert = screen.isAlert
-        if screen.isAlert {
-            words.symbol = "bell.fill"
-        } else if let lostRide, !words.details.contains(where: { $0.text == lostRide }) {
+        if screen.isAlert { words.symbol = "bell.fill" }
+        // Who has to get off now needs nothing else. Who has to leave for the next bus wants to know why.
+        if !screen.isAlert || guide.phase == .ready, let lostRide, !words.details.contains(where: { $0.text == lostRide }) {
             // First when it is all that there is to say.
             words.details.insert(.init(text: lostRide), at: guide.loss == nil ? words.details.endIndex : 0)
         }
