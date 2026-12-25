@@ -40,7 +40,7 @@ nonisolated struct KnownDepartures: Codable {
         } catch is BackendError {
             // The answer that is here counts all the same, and the next one asks again.
         }
-        return KnownDepartures(last, board, query: query)
+        return KnownDepartures(last, board, from: Set(stops), query: query)
     }
 
     /// The live runs that should still come, when an answer does not have them any more. Nearly all have left before their
@@ -67,7 +67,7 @@ nonisolated struct KnownDepartures: Codable {
         return past.departures.filter { ids.contains($0.id) }
     }
 
-    private init(_ last: KnownDepartures?, _ board: DepartureBoard, query: PlaceModel.Query) {
+    private init(_ last: KnownDepartures?, _ board: DepartureBoard, from stops: Set<StopID>, query: PlaceModel.Query) {
         let now = board.receivedAt
         let silent = Set(board.silentFeeds)
         func keeps(_ run: Run) -> Bool {
@@ -79,7 +79,9 @@ nonisolated struct KnownDepartures: Codable {
             return run.departure.state == .canceled && (time.scheduled ?? time.best).instant <= now
         }
 
-        var older = Dictionary((last?.runs ?? []).map { ($0.departure.id, $0) }) { first, _ in first }
+        // The place can have lost a platform since: nothing leaves there.
+        let asked = (last?.runs ?? []).filter { stops.contains($0.departure.stop) }
+        var older = Dictionary(asked.map { ($0.departure.id, $0) }) { first, _ in first }
         let answered = board.departures.map { departure in
             let known = older.removeValue(forKey: departure.id)
             if departure.state == .timetable, let known, keeps(known) { return known }
