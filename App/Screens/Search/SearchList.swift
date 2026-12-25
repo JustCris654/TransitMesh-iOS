@@ -65,6 +65,7 @@ private struct PickerLink: View {
 
     var body: some View {
         NavigationLink(value: Page.pointPicker(goal)) { Label("Scegli sulla mappa", systemImage: "map") }
+            .getsFocusBack { $0 == .pointPicker(goal) }
     }
 }
 

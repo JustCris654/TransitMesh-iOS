@@ -19,6 +19,7 @@ struct SavedChips: View {
                             router.path.append(.search(place.goal))
                         }
                     }
+                    .getsFocusBack { $0 == .search(place.goal) }
                     .accessibilityLabel(
                         end.map { "\(place.title), \($0.title)" } ?? String(localized: "\(place.title), da impostare"))
                 }
@@ -29,6 +30,7 @@ struct SavedChips: View {
                         .accessibilityLabel("\(stop.name), fermata preferita")
                 }
                 Chip(title: String(localized: "Modifica"), symbol: "pencil") { router.path.append(.savedPlaces) }
+                    .getsFocusBack { $0 == .savedPlaces }
                     .accessibilityLabel("Modifica i luoghi salvati")
             }
         }

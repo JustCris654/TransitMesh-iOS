@@ -17,6 +17,7 @@ struct SavedPlacesScreen: View {
             Section {
                 ForEach(saved.places.favorites) { stop in
                     NavigationLink(value: saved.page(of: stop)) { EndRow(end: .stop(stop), distance: nil) }
+                        .getsFocusBack { $0 == saved.page(of: stop) }
                         .listRowInsets(.vertical, 0)
                 }
                 .onMove { from, to in saved.change { $0.favorites.move(fromOffsets: from, toOffset: to) } }
@@ -39,6 +40,7 @@ struct SavedPlacesScreen: View {
                 Label("Imposta \(place.title)", systemImage: place.symbol)
             }
         }
+        .getsFocusBack { $0 == .search(place.goal) }
         .listRowInsets(.vertical, 0)
         .deleteDisabled(saved.places[place] == nil)
     }

@@ -20,7 +20,10 @@ struct SharedScreen: View {
                         FailureRow(failure: failure, receivedAt: model.updatedAt, retry: model.retry)
                     }
                     if spot.count > 1 {
-                        ForEach(spot.parts) { part in NavigationLink(value: Page.shared(part)) { PartRow(spot: part) } }
+                        ForEach(spot.parts) { part in
+                            NavigationLink(value: Page.shared(part)) { PartRow(spot: part) }
+                                .getsFocusBack { $0 == .shared(part) }
+                        }
                     } else if let station = spot.stations.first {
                         StationRows(station: station, system: system)
                     } else if let rental = spot.vehicles.first?.rental {

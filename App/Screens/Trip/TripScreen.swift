@@ -32,6 +32,7 @@ struct TripScreen: View {
                                         isLast: row.id == content.rows.count - 1, spoken: row.spoken)
                                 }
                                 .navigationLinkIndicatorVisibility(.hidden)
+                                .getsFocusBack { $0 == .stop(row.stop) }
                             } else if let motion = model.motion {
                                 VehicleRow(line: trip.line, motion: motion, next: content.next.map { content.rows[$0] })
                             }
