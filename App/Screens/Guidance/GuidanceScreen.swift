@@ -28,6 +28,11 @@ private struct GuidanceList: View {
     @State private var isEnding = false
     private static let instruction = "instruction"
 
+    private struct Step: Equatable {
+        var toDo: GuidanceSession.Shown.ToDo?
+        var corrections: Int
+    }
+
     var body: some View {
         let shown = session.shown
         let ways = shown.ways.map { WaySection(ways: $0, choose: session.choose) }
@@ -64,12 +69,12 @@ private struct GuidanceList: View {
                 }
             }
             // The only time that the page moves by itself: what to do now must be in sight. Also when that changes, as from
-            // "Scendi alla prossima" to "Scendi qui".
-            .onChange(of: shown.toDo, initial: true) { old, toDo in
-                // After a choice the instruction is another one.
-                guard toDo != nil || old == .choose else { return }
+            // "Scendi alla prossima" to "Scendi qui", and after a tap far below the instruction, which is another one then.
+            .onChange(of: Step(toDo: shown.toDo, corrections: session.corrections), initial: true) { old, new in
+                let toDo = new.toDo
+                guard toDo != nil || old.toDo == .choose || new.corrections != old.corrections else { return }
                 // A panel that turning the phone makes again is as low as they have left it.
-                if toDo != nil, toDo != old, router.height == .low { router.height = .half }
+                if toDo != nil, toDo != old.toDo, router.height == .low { router.height = .half }
                 Task {
                     // The panel has another height at once, the list a moment later, and the instruction is taller too.
                     try? await Task.sleep(for: .milliseconds(100))

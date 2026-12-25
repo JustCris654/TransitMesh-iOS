@@ -89,6 +89,8 @@ final class GuidanceSession {
     /// Before the last correction, for a minute: a tap can be a mistake.
     private var before: Before?
     var canUndo: Bool { before != nil }
+    /// How often the traveller has changed the guide: the instruction can be another one each time.
+    private(set) var corrections = 0
     var showsAllStops = false
 
     @ObservationIgnored private var guide: Guide
@@ -157,6 +159,7 @@ final class GuidanceSession {
     }
 
     private func correct(_ event: Event) {
+        corrections += 1
         before = Before(guide: guide, source: source, lastNews: lastNews)
         if case .choose(let journey) = event {
             // The last news speak of the rides of the one before, and its page has "Avvia" again.
@@ -170,6 +173,7 @@ final class GuidanceSession {
     /// The guide goes on from there. When that was long ago it looks for the traveller first.
     func undo() {
         guard let before else { return }
+        corrections += 1
         if source.journey != before.source.journey { map.beginAnew() }
         (guide, source, lastNews) = (before.guide, before.source, before.lastNews)
         track?.add(.undo, at: .now, guide)
