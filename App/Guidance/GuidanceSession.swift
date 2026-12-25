@@ -40,11 +40,20 @@ final class GuidanceSession {
             var isAboutPosition: Bool
         }
 
+        /// What has changed without the traveller.
+        struct LastNews: Equatable {
+            var words: MessageWords
+            var spoken: MessageWords
+            var at: Date
+        }
+
         var words: GuidanceWords
         /// The same for VoiceOver.
         var spoken: GuidanceWords
         var answers: [Answer]
         var asked: Asked?
+        /// What the instruction does not say: only its numbers are others. Until the next step of the journey.
+        var lastNews: LastNews?
         var limits: [Limit]
         /// The journey may not go on as planned, or the traveller may want another one from here.
         var offersSearch: Bool
@@ -74,6 +83,7 @@ final class GuidanceSession {
     @ObservationIgnored private let file: GuidanceFile
     @ObservationIgnored private let alerts: GuidanceAlerts
     @ObservationIgnored private let track: GuidanceTrack?
+    @ObservationIgnored private var lastNews: (news: Shown.LastNews, phase: Guide.Phase)?
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
     @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
 
@@ -96,7 +106,7 @@ final class GuidanceSession {
     ) {
         (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
         (self.alerts, self.track) = (alerts, track)
-        shown = Shown(guide, news: nil, search: nil)
+        shown = Shown(guide, lastNews: nil, news: nil, search: nil)
         paths = guide.journey.mapPaths
         map.show(guide)
         positions = GuidancePositions { [weak self] in self?.take(.position($0)) }
@@ -153,7 +163,14 @@ final class GuidanceSession {
         track?.add(.init(event), at: now, guide, messages)
         let isAlert = messages.contains { $0.level == .alert }
         alerts.update(guide, isNew: isAlert)
-        let shown = Shown(guide, news: newsFailure, search: searchFailure)
+        if let message = messages.last(where: { $0.isNews && $0.level != .touch }),
+            let spoken = words(of: message, isSpoken: true), let words = words(of: message)
+        {
+            lastNews = (.init(words: words, spoken: spoken, at: .now), guide.phase)
+        } else if lastNews?.phase != guide.phase {
+            lastNews = nil
+        }
+        let shown = Shown(guide, lastNews: lastNews?.news, news: newsFailure, search: searchFailure)
         if shown != self.shown { self.shown = shown }
         if guide.journey != old {
             let paths = guide.journey.mapPaths
@@ -162,11 +179,15 @@ final class GuidanceSession {
         map.show(guide)
         // Not for later: who comes back to the page would hear what is over.
         if alerts.isPageInSight, let message = messages.last(where: { $0.level == (isAlert ? .alert : .touch) }) {
-            let words = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words(of: message)
+            let words = words(of: message, isSpoken: true)
             let text = [words?.whole, isAlert ? nil : shown.spoken.headline].compactMap(\.self).joined(separator: " ")
             told = Told(text: text, level: message.level, at: .now)
         }
         save()
+    }
+
+    private func words(of message: Message, isSpoken: Bool = false) -> MessageWords? {
+        GuidanceTexts(guide: guide, now: guide.now, isSpoken: isSpoken).words(of: message)
     }
 
     private func passSecond() {
@@ -278,9 +299,10 @@ final class GuidanceSession {
 
 extension GuidanceSession.Shown {
     /// With the failures of the last questions.
-    fileprivate init(_ guide: Guide, news: BackendError?, search: BackendError?) {
+    fileprivate init(_ guide: Guide, lastNews: LastNews?, news: BackendError?, search: BackendError?) {
         let texts = GuidanceTexts(guide: guide, now: guide.now)
-        words = texts.words
+        let words = texts.words
+        self.words = words
         spoken = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words
         let all = guide.isOver ? [] : guide.screen.answers
         answers = all.filter { $0 != .search }
@@ -290,6 +312,9 @@ extension GuidanceSession.Shown {
                 text: texts.text(question),
                 options: question.isClear ? [] : question.options.map { .init(placement: $0, text: texts.text($0)) })
         }
+        // What was canceled stands under the instruction as long as it matters.
+        let isSaid = lastNews.map { news in words.details.contains { $0.text.hasPrefix(news.words.title) } } ?? false
+        self.lastNews = isSaid ? nil : lastNews
         limits = guide.notes.map { note in
             if case .oldTimes = note {
                 return .init(

@@ -41,6 +41,7 @@ private struct GuidanceList: View {
                     }
                 }
                 Section { AnswerRows(session: session, shown: shown) }
+                if let news = shown.lastNews { Section { NewsRow(news: news) } }
                 Section { if session.isRunning { LimitRows(limits: shown.limits) } }
                 if shown.offersSearch, !shown.isOver {
                     Section {
@@ -206,6 +207,25 @@ extension Answer {
         case .gotOff: "figure.walk"
         case .search: "magnifyingglass"
         }
+    }
+}
+
+/// Who did not see it change reads it here.
+private struct NewsRow: View {
+    let news: GuidanceSession.Shown.LastNews
+
+    var body: some View {
+        Label {
+            Text(news.words.whole).accessibilityLabel(news.spoken.whole)
+            Ticking { now in
+                Text(Texts.age(of: news.at, now: now))
+                    .accessibilityLabel(Texts.age(of: news.at, now: now, isSpoken: true))
+            }
+            .foregroundStyle(.quiet)
+        } icon: {
+            Image(systemName: "info.circle").foregroundStyle(Color.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
