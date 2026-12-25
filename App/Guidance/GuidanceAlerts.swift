@@ -173,7 +173,8 @@ extension GuidanceAlerts: UNUserNotificationCenterDelegate {
     ) {
         // The app runs again, and its page says how it stands.
         if notification.request.identifier == Self.stopped { return present([]) }
-        present(isPageInSight ? .sound : [.banner, .list, .sound])
+        if isPageInSight { return present(.sound) }
+        present(notification.request.content.sound == nil ? .list : [.banner, .list, .sound])
     }
 
     func userNotificationCenter(
