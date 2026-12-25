@@ -47,6 +47,37 @@ extension Plan {
     #expect(gone.guide.journey.legs[1].ride?.run == plan.trips[1].run)
 }
 
+/// Two minutes later than told are no delay to speak of, but it is not time any more. It is again when the page says so.
+@Test func aDepartureThatMovesByTwoMinutes() throws {
+    let plan = try Plan(named: "mestre-venezia-4l")
+    func play(from start: String, _ late: @escaping (Date) -> Double, _ way: (Traveller) -> Traveller) throws -> Play {
+        var play = try busPlay(plan, way)
+        play.answer = { now in ([plan.trips[0].predicted(late: now < at(start) ? 0 : late(now))] + plan.trips.dropFirst(), []) }
+        return play
+    }
+    func times(_ id: String, _ played: Played) -> [Date] { played.messages.filter { $0.message.id == id }.map(\.at) }
+
+    // At home. In between the lock screen does not send them off.
+    let home = try play(from: "16:50:30", { _ in 120 }) { $0.stay(200) }
+    let early = home.run(until: at("16:51:10")).guide
+    #expect(early.alert == nil && early.words.title == "Parti tra" && early.words.figure == "1 min")
+    #expect(times("leave_now", home.run()) == [at("16:50:15"), at("16:52:15")])
+    #expect(home.run().guide.alert?.id == "leave_now")
+    // Who has left does not hear it again, nor does anybody when the prediction goes back and forth.
+    #expect(times("leave_now", try play(from: "16:50:30", { _ in 120 }) { $0.stay(80).walk(0) }.run()).count == 1)
+    let wavers = try play(from: "16:50:20", { Int($0.timeIntervalSince(at("16:50:20"))) / 30 % 2 == 0 ? 100 : 0 }) {
+        $0.stay(300)
+    }
+    #expect(times("leave_now", wavers.run()) == [at("16:50:15")])
+
+    // At the stop.
+    let stop = try play(from: "16:57:10", { _ in 120 }) { $0.stay(80).walk(0).ride(1, late: 120).walk(2).stay(60) }
+    #expect(stop.run(until: at("16:57:50")).guide.alert == nil)
+    let played = stop.run()
+    #expect(times("arriving", played) == [at("16:57:00"), at("16:59:00")])
+    #expect(played.alerts == ["leave_now", "arriving", "arriving", "next_off", "last_stop"])
+}
+
 @Test func aCanceledRide() throws {
     let plan = try Plan(named: "mestre-venezia-4l")
     var play = try busPlay(plan)

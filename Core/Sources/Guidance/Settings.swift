@@ -77,6 +77,9 @@ enum Settings {
     /// To spare at the stop. More at a station, which has platforms to find.
     static let busMargin = 120.0
     static let trainMargin = 240.0
+    /// "Parti ora" and "sta arrivando" stand while it is time, or will be so soon: a prediction goes back and forth by half a
+    /// minute. When it has not been time for so long, they are heard again.
+    static let notYet = 60.0
     /// Farther than this from the stop where the plan starts, nobody comes on foot.
     static let startMax = 2000.0
     static let started = 30.0

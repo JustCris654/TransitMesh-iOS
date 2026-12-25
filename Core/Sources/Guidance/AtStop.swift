@@ -105,15 +105,19 @@ extension Guide {
 
     /// Where the source places the vehicle, it must have reached the stop before. Else the time decides.
     mutating func tellArrival(_ index: Int) {
-        let (departure, track) = (departure(of: index), tracks[index])
-        guard now >= departure - Settings.arriving, loss == nil else { return }
-        if let vehicle {
-            guard vehicle.along >= track.stops[max(0, track.board - 1)].along - Settings.passedStop else { return }
-        } else {
-            guard now < departure + Settings.arriving else { return }
-        }
-        say(.arriving(named(index)), once: .arriving(timeKey(index)))
+        let (left, track) = (untilArrival(of: index), tracks[index])
+        let isNear =
+            if let vehicle {
+                vehicle.along >= track.stops[max(0, track.board - 1)].along - Settings.passedStop
+            } else {
+                now < departure(of: index) + Settings.arriving
+            }
+        guard loss == nil, left > 0 || isNear else { return }
+        say(.arriving(named(index)), once: .arriving(timeKey(index)), after: left)
     }
+
+    /// Seconds until the vehicle can be said to arrive.
+    func untilArrival(of index: Int) -> TimeInterval { seconds(until: departure(of: index)) - Settings.arriving }
 
     /// A ride is never given up for someone on the move, that is probably the ride itself, nor without a signal or just after
     /// a pause.

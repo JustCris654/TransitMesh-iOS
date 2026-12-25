@@ -167,6 +167,7 @@ struct Fix: Codable, Equatable, Sendable {
 
 /// What must hold for some seconds before it counts.
 enum Condition: String, Codable, Sendable {
+    case notYet
     case started, notLeft, late, offPath, atStop, arrived
     case away
     case offRoute, leftEarly

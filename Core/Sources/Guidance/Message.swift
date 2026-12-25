@@ -181,6 +181,13 @@ extension Guide {
         if message.level == .alert, isNew || standing == nil { standing = StandingAlert(message: message, topic: topic) }
     }
 
+    /// The same for what is said when it is time. `left`: seconds until then, by the departure of now. When that has moved, it
+    /// was said too early, and is said again.
+    mutating func say(_ message: Message, once topic: Said, after left: TimeInterval) {
+        if holds(.notYet, left > 0, for: Settings.notYet) { said.remove(topic) }
+        if left <= 0 { say(message, once: topic) }
+    }
+
     mutating func renewAlert() {
         guard let alert = standing else { return }
         if case .passed = alert.message, case .passed(let next) = loss {
@@ -210,10 +217,13 @@ extension Guide {
 
     private func isTrue(_ alert: StandingAlert) -> Bool {
         switch alert.message {
-        // Until they have left, for a ride at that time.
-        case .leaveNow: return phase == .ready && rideIndex.map { alert.topic == .leaveNow(timeKey($0)) } ?? false
+        // Until they have left, as long as it is time.
+        case .leaveNow:
+            guard phase == .ready, let index = rideIndex, alert.topic == .leaveNow(timeKey(index)) else { return false }
+            return seconds(until: leaveAt(for: index)) <= Settings.notYet
         case .arriving:
             return (phase == .wait || phase == .board) && alert.topic == .arriving(timeKey(leg))
+                && untilArrival(of: leg) <= Settings.notYet
         // On a ride of one stop from before it is sure that they are on board, also of one that was given up.
         case .nextOff(let exit, _), .lastStop(let exit, _):
             return (phase == .board || isAboard) && (loss == nil || loss == .missed) && exit.stop.stop == currentLeg.to.stop
