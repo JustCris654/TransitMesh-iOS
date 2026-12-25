@@ -390,7 +390,6 @@ private struct ChoicesRow: View {
     /// Open next to the button of the time.
     let wheels: Binding<JourneysModel.Sheet?>
     let chooseTime: (JourneyRequest.Time) -> Void
-    @Environment(Router.self) private var router
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -409,6 +408,34 @@ private struct ChoicesRow: View {
     }
 
     private var time: some View {
+        TimeMenu(model: model)
+            .popover(item: wheels) {
+                TimeWheels(model: model, isArrival: $0 == .arrival, choose: chooseTime)
+                    // In a window that gets narrow the panel becomes a sheet: a popover that became one too would keep it away.
+                    .presentationCompactAdaptation(.popover)
+            }
+    }
+
+    private var options: some View {
+        Button {
+            model.sheet = .options
+        } label: {
+            let changes = model.wanted.changes
+            ChoiceLabel(
+                text: changes.isEmpty
+                    ? String(localized: "Opzioni") : String(localized: "Opzioni: \(changes.joined(separator: ", "))"),
+                symbol: "slider.horizontal.3")
+        }
+    }
+}
+
+/// The page and the row go with the clock, and a menu that they made would be made again each time, also while it is open: a
+/// finger that is on it at that moment loses its tap. So here only the label knows the clock.
+private struct TimeMenu: View {
+    let model: JourneysModel
+    @Environment(Router.self) private var router
+
+    var body: some View {
         Menu {
             // Not a picker: the time that is on can be changed too.
             choice("Parti ora", isOn: model.time == .now) {
@@ -419,23 +446,7 @@ private struct ChoicesRow: View {
             choice("Parti alle…", isOn: model.time.isDeparture) { open(.departure) }
             choice("Arriva entro…", isOn: model.time.isArrival) { open(.arrival) }
         } label: {
-            label(model.time.text(from: model.now), symbol: "clock", opensMenu: true)
-        }
-        .popover(item: wheels) {
-            TimeWheels(model: model, isArrival: $0 == .arrival, choose: chooseTime)
-                // In a window that gets narrow the panel becomes a sheet: a popover that became one too would keep it away.
-                .presentationCompactAdaptation(.popover)
-        }
-    }
-
-    private var options: some View {
-        Button {
-            model.sheet = .options
-        } label: {
-            let changes = model.wanted.changes
-            label(
-                changes.isEmpty ? String(localized: "Opzioni") : String(localized: "Opzioni: \(changes.joined(separator: ", "))"),
-                symbol: "slider.horizontal.3")
+            TimeLabel(model: model)
         }
     }
 
@@ -443,7 +454,29 @@ private struct ChoicesRow: View {
         Toggle(title, isOn: Binding(get: { isOn }, set: { _ in choose() }))
     }
 
-    private func label(_ text: String, symbol: String, opensMenu: Bool = false) -> some View {
+    private func open(_ sheet: JourneysModel.Sheet) {
+        model.draft =
+            switch model.time {
+            case .departure(let date) where date > .now, .arrival(let date) where date > .now: date
+            // The next five minutes: a time that is nearly gone is not worth a choice.
+            default: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
+            }
+        model.sheet = sheet
+    }
+}
+
+private struct TimeLabel: View {
+    let model: JourneysModel
+
+    var body: some View { ChoiceLabel(text: model.time.text(from: model.now), symbol: "clock", opensMenu: true) }
+}
+
+private struct ChoiceLabel: View {
+    let text: String
+    let symbol: String
+    var opensMenu = false
+
+    var body: some View {
         Label {
             HStack(spacing: 6) {
                 // The time is always whole. Of many options the first ones are enough: the sheet has them all.
@@ -457,16 +490,6 @@ private struct ChoicesRow: View {
         .padding(.vertical, 8)
         .frame(minHeight: 44)
         .contentShape(.rect)
-    }
-
-    private func open(_ sheet: JourneysModel.Sheet) {
-        model.draft =
-            switch model.time {
-            case .departure(let date) where date > .now, .arrival(let date) where date > .now: date
-            // The next five minutes: a time that is nearly gone is not worth a choice.
-            default: Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 300).rounded(.up) * 300)
-            }
-        model.sheet = sheet
     }
 }
 

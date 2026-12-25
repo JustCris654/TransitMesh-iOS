@@ -38,6 +38,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - What a filter hides is said in words over the list, with the way back: "Solo T1", "Mostra tutte". The symbol in the bar also takes the accent colour. Only the traveller ends a filter.
 - What the map shows is a menu over the map, next to the button of the position. Its symbol takes the accent colour while the map is not the usual one, and VoiceOver says what is changed.
 - The label of a menu must not change while it is open: another symbol makes the button again and closes it.
+- A menu is a view of its own that does not know the clock of its page. One that is made again while it is open loses the tap of a finger that is on it: in the time of the journeys 5 of 30 slow taps, and none since then.
 
 ## Text
 
