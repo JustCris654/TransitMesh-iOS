@@ -541,8 +541,8 @@ private struct JourneyLink: View {
                 JourneyRow(journey: summary, isOnMap: model.shown == journey.id)
             }
             .navigationLinkIndicatorVisibility(.hidden)
-            // It is the one on the map, also when the traveller has taken another departure on its page.
-            .getsFocusBack { if case .journey = $0 { model.shown == journey.id } else { false } }
+            // Another departure that was taken on its page has made it another journey.
+            .getsFocusBack { if case .journey(let open) = $0 { journey.id == model.opened ?? open.journey.id } else { false } }
             .swipeActions { showOnMap }
             .contextMenu { showOnMap }
         }

@@ -21,17 +21,26 @@ extension View {
 private struct GetsFocusBack: ViewModifier {
     let hasOpened: (Page) -> Bool
     @Environment(Router.self) private var router
+    @Environment(\.listTop) private var top
     @AccessibilityFocusState private var isFocused: Bool
+    @State private var isDue = false
 
     func body(content: Content) -> some View {
         content.accessibilityFocused($isFocused)
-            .onChange(of: router.closed) { _, closed in
-                guard let closed, hasOpened(closed) else { return }
-                Task {
-                    // A sheet that gets another height with the page takes the focus to its handle once it is there.
-                    try? await Task.sleep(for: .milliseconds(700))
-                    isFocused = true
-                }
+            // Not `onChange`: another departure makes another row, which comes only after the page was closed.
+            .task(id: router.closed) {
+                guard let closed = router.closed, hasOpened(closed) else { return }
+                // A sheet that gets another height with the page takes the focus to its handle once it is there.
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+                router.closed = nil
+                isDue.toggle()
+            }
+            .onChange(of: isDue) {
+                // The system puts it into the bar or on the handle. Who has it on a row by now has gone on.
+                let focused = UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject
+                if let focused, focused.accessibilityFrame.minY >= top { return }
+                isFocused = true
             }
     }
 }

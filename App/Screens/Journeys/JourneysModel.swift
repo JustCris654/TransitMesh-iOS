@@ -62,6 +62,8 @@ final class JourneysModel {
     private(set) var position: LocationService.Position?
     /// It was not found again for that search.
     private(set) var isPositionOld = false
+    /// The one that the traveller has opened last, as its page has left it.
+    private(set) var opened: Journey.ID?
     var scroll = ScrollMemory<Journey.ID>()
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
@@ -424,9 +426,10 @@ final class JourneysModel {
     private func journey(_ id: Journey.ID) -> Journey? { plan?.journeys.first { $0.id == id } }
 
     /// Puts what the page of a journey knows better in the place of the one with `id`: with new times, or with another
-    /// departure, which makes it another journey with another id. Without a list, as after a relaunch, there is nothing to
-    /// do: the search that comes is newer.
+    /// departure, which makes it another journey with another id. Without a list, as after a relaunch, only its id is
+    /// of use: the search that comes is newer.
     func replace(_ id: Journey.ID, with journey: Journey) {
+        opened = journey.id
         guard var plan, let request, plan.journeys.contains(where: { $0.id == id }) else { return }
         plan.replace(id, with: journey)
         if shown == id { shown = journey.id }
@@ -435,7 +438,7 @@ final class JourneysModel {
 
     /// Shows on the map the journey that the traveller has touched or opened.
     func showOnMap(_ id: Journey.ID) {
-        if journey(id) != nil { shown = id }
+        if journey(id) != nil { (shown, opened) = (id, id) }
     }
 
     var paths: [MapPath] { shown.flatMap(journey).map(\.mapPaths) ?? [] }

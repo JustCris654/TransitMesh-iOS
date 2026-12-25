@@ -44,8 +44,8 @@ final class Router {
         }
     }
 
-    /// The page that the last "back" has closed. See `getsFocusBack`.
-    private(set) var closed: Page?
+    /// The page that the last "back" has closed, until its row asks for the focus of VoiceOver. See `getsFocusBack`.
+    var closed: Page?
 
     private var homeHeight: PanelHeight {
         get { heightsBefore.first ?? height }
