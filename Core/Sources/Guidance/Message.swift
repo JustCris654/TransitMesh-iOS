@@ -68,6 +68,7 @@ public struct NamedRide: Hashable, Codable, Sendable {
     public var headsign: String?
     /// Where the traveller gets on, as far as is known now.
     public var departure: ServiceTime
+    var run: RunID
     /// Its position in the legs of `Guide.journey`, where the rest is: whether it is live, how late, on which platform. Of a
     /// ride that was given up, the one that has taken its place.
     public var leg: Int
@@ -80,7 +81,8 @@ extension NamedRide {
     init?(_ leg: Leg, at index: Int) {
         guard let ride = leg.ride else { return nil }
         self.init(
-            line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best, leg: index)
+            line: ride.line, trainNumber: ride.trainNumber, headsign: ride.headsign, departure: leg.departure.best,
+            run: ride.run, leg: index)
     }
 }
 
@@ -188,15 +190,18 @@ extension Guide {
         case .arriving(let ride): .arriving(current(ride))
         case .delay(let ride): .delay(current(ride))
         case .restored(let ride): .restored(current(ride))
-        case .givenUp(let ride, let reason, nil): .givenUp(current(ride), reason, next: nil)
-        // The other one has taken its place in the journey.
-        case .givenUp(let ride, let reason, .some): .givenUp(ride, reason, next: current(ride).departure)
+        // Another one can take its place in the journey also long after that was told, without a word.
+        case .givenUp(let ride, let reason, _) where isReplaced(ride):
+            .givenUp(ride, reason, next: current(ride).departure)
+        case .givenUp(let ride, let reason, _): .givenUp(current(ride), reason, next: nil)
         case .newArrival(_, let stop): .newArrival(arrival(at: stop), at: stop)
         case .lateRisk, .rerouted, .turn, .atStop, .boarded, .changeRisk, .stayOn, .nextOff, .lastStop, .offHere, .passed,
             .exitSkipped, .offRoute, .arrived:
             message
         }
     }
+
+    private func isReplaced(_ ride: NamedRide) -> Bool { journey.legs[ride.leg].ride?.run != ride.run }
 
     /// For what happens once each time.
     mutating func say(_ message: Message) {
@@ -264,6 +269,8 @@ extension Guide {
             if isAboard, leg >= ride.leg { return false }
             // They wait for that ride again.
             if let topic = alert.topic, !said.contains(topic) { return false }
+            // The next one has given the place back: they are about to get on this one after all.
+            if next != nil, !isReplaced(ride) { return false }
             // At the stop the ride can come after all.
             return next != nil || !reason.isByTime || loss == .missed
         // Until the vehicle comes, or it is given up again.

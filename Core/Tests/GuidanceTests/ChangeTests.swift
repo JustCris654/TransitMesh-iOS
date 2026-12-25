@@ -74,6 +74,19 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(!wrong.run().ids.contains("change_lost"))
 }
 
+/// A jam before the last stop makes them lose the boat. It is late too, and they get on it all the same.
+@Test func aLostRideThatTheyGetOn() throws {
+    let plan = try Plan(named: "mestre-rialto-4l-boat")
+    let play = try busPlay(plan) {
+        $0.stay(80).walk(0).ride(1, late: 120, jam: (hop: 6, metres: 280)).walk(2).ride(3, late: 400).walk(4).stay(60)
+    }
+    var alerts: [Guide.Phase: Set<String?>] = [:]
+    let played = play.run { if $0.leg == 3 { alerts[$0.phase, default: []].insert($0.alert?.sentence) } }
+    #expect(alerts[.wait] == ["Perdi il battello 2 delle 17:22. Il prossimo passa alle 17:34"])
+    #expect(alerts[.board] == [nil])
+    #expect(played.guide.journey.legs[3].ride?.run == plan.journey.legs[3].ride?.run && played.guide.phase == .done)
+}
+
 /// Something wrong is said once of a ride, and then its feed is silent. The answers about the other ride confirm nothing.
 @Test func onlyNewsOfTheSameRideConfirm() throws {
     let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
@@ -259,6 +272,33 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
         now >= at("16:40:00") && other.run == run || now >= at("16:50:00") && other.run == boat
     }
     #expect(play.run().alerts == ["canceled", "canceled"])
+}
+
+/// The boat is canceled, and at the stop the bus and the one after it are too. The first one runs again: what is left is the
+/// boat.
+@Test func whatIsLeftOfThreeLosses() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat")).withBusAmongOthers
+    let (bus, next) = (plan.trips[0].run, try #require(plan.journey.legs[1].ride?.alternatives[1].run))
+    let boat = plan.journey.legs[3].ride?.run
+    var play = try busPlay(plan) { $0.stay(20).walk(0).stay(200) }
+    play.answer = { now in
+        var trips = [plan.trips[0].predicted(late: 0), plan.trips[0].predicted(late: 600), plan.trips.first { $0.run == boat }!]
+        trips[1].run = next
+        for index in trips.indices {
+            let isCanceled =
+                switch trips[index].run {
+                case bus: at("16:54:40")..<at("16:55:40") ~= now
+                case next: now >= at("16:55:10")
+                default: true
+                }
+            if isCanceled { trips[index].state = .canceled }
+        }
+        return (trips, [])
+    }
+    let played = play.run(until: at("16:56:30"))
+    #expect(played.alerts == ["canceled", "canceled", "canceled"] && played.guide.isWayNeeded && played.guide.loss == nil)
+    #expect(played.guide.journey.legs[1].ride?.run == bus)
+    #expect(played.guide.alert?.sentence == "Il battello 2 delle 17:22 è soppresso. Cerco un altro percorso")
 }
 
 /// There is little time for the boat. That does not hide that the ride after it is canceled.

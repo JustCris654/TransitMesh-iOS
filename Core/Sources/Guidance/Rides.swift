@@ -152,9 +152,10 @@ extension Guide {
         if isInTime { takeBackLoss(of: index) } else { explainAlert(about: index, with: index, isNext ? .missed : .changeLost) }
     }
 
-    /// Without a sound: they have heard already that the journey does not go on, only the reason is another one.
+    /// Without a sound: they have heard already that the journey does not go on, only the reason is another one. The alert
+    /// can also be about another run that was in the place of the ride.
     private mutating func explainAlert(about index: Int, with other: Int, _ reason: Message.GivingUp) {
-        guard standing?.topic == .givenUp(rideKey(index)) else { return }
+        guard case .givenUp(let key) = standing?.topic, key.leg == index else { return }
         standing = StandingAlert(message: .givenUp(named(other), reason, next: nil), topic: .givenUp(rideKey(other)))
     }
 

@@ -12,6 +12,20 @@ extension Plan {
             id: .init(feed: "actv-aut", vehicle: "1"), coordinate: trips[0].calls[stop].stop.coordinate, run: trips[0].run,
             measuredAt: time)
     }
+
+    /// The first bus and the one after it, as the backend has them once the first one runs again.
+    var withBusAmongOthers: Plan {
+        var plan = self
+        plan.journey.legs[1].change {
+            $0.alternatives[0].keepsConnections = true
+            let next = $0.alternatives[0]
+            var own = next
+            (own.run, own.state, own.board, own.alight) = ($0.run, .live, $0.board, $0.alight)
+            (own.departure, own.arrival) = (journey.legs[1].departure, journey.legs[1].arrival)
+            $0.alternatives = [own, next]
+        }
+        return plan
+    }
 }
 
 @Test func realTimeData() throws {
@@ -124,6 +138,33 @@ extension Plan {
     #expect(ran.alerts == ["leave_now", "arriving", "canceled"])
 }
 
+/// The whole line is suspended, and then its other buses run again. They hear nothing new when they are back at the stop.
+@Test func aRideThatIsReplacedLater() throws {
+    let plan = try Plan(named: "mestre-venezia-4l")
+    let stop = plan.journey.legs[1].from.coordinate
+    let away = Coordinate(latitude: stop.latitude + 0.0018, longitude: stop.longitude)
+    let others = plan.journey.legs[1].ride?.alternatives.map(\.run) ?? []
+    var play = try busPlay(plan) { $0.stay(80).walk(0).stay(150).walk(to: away).walk(to: stop).stay(90) }
+    play.answer = { now in
+        let canceled = [plan.trips[0].run] + (now < at("16:58:30") ? others : [])
+        return (
+            canceled.map { run in
+                var trip = plan.trips[0]
+                (trip.run, trip.state) = (run, now < at("16:56:00") ? .timetable : .canceled)
+                return trip
+            }, []
+        )
+    }
+    let played = play.run()
+    #expect(played.alerts == ["leave_now", "canceled"] && played.guide.phase == .wait && played.guide.loss == nil)
+    #expect(played.first("canceled")!.text == "Il bus 4L delle 16:58 è soppresso. Cerco un altro percorso")
+    let replaced = "Il bus 4L delle 16:58 è soppresso. Il prossimo passa alle 17:08"
+    #expect(played.guide.alert?.sentence == replaced)
+    // The same for the last news on the page.
+    let news = try #require(played.messages.last { $0.message.id == "canceled" })
+    #expect(played.guide.current(news.message).sentence == replaced)
+}
+
 /// The backend takes a cancellation back, as that of two boats in a night of December 2026.
 @Test func aRideThatIsNotCanceledAnyMore() throws {
     let plan = try Plan(named: "mestre-venezia-4l")
@@ -170,16 +211,7 @@ extension Plan {
     }
 
     // The next one has taken its place. At the stop the backend has it among the other departures again.
-    var other = plan
-    other.journey.legs[1].change {
-        let next = $0.alternatives[0]
-        var own = next
-        (own.run, own.state) = (plan.trips[0].run, .live)
-        (own.board, own.alight, own.keepsConnections) = ($0.board, $0.alight, true)
-        (own.departure, own.arrival) = (plan.journey.legs[1].departure, plan.journey.legs[1].arrival)
-        $0.alternatives = [own, next]
-    }
-    let first = try play(other, canceled: [bad]).run()
+    let first = try play(plan.withBusAmongOthers, canceled: [bad]).run()
     #expect(first.alerts == ["leave_now", "canceled", "restored", "arriving", "next_off", "last_stop"])
     #expect(first.first("canceled")!.text.hasSuffix("Il prossimo passa alle 17:08"))
     #expect(first.guide.journey.legs[1].ride?.run == plan.trips[0].run && first.guide.phase == .done)
