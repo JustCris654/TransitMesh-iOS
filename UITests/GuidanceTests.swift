@@ -47,6 +47,9 @@ final class GuidanceTests: XCTestCase {
         let alert = springboard.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Parti ora per il treno '"))
         XCTAssertTrue(alert.firstMatch.waitForExistence(timeout: 120))
+        // The card, in the island: the simulator of the tests is a phone that has one.
+        let card = NSPredicate(format: "label CONTAINS '. Parti ora. '")
+        XCTAssertTrue(springboard.descendants(matching: .any).matching(card).firstMatch.exists)
         alert.firstMatch.tap()
         XCTAssertTrue(instruction("Parti ora", in: app).waitForExistence(timeout: 10))
         end(app)
