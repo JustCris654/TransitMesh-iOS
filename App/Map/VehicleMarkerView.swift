@@ -121,8 +121,13 @@ private enum VehicleImages {
         image(hasHeading ? .arrow : .dot, of: line, height: hasHeading ? 20 : 12, traits)
     }
 
+    /// Every size is an even number of pixels: when a marker gets another one MapKit does not place it again, and its edges
+    /// must still lie on pixels to be sharp.
+    private static func twoPixels(_ traits: UITraitCollection) -> Double { 2 / max(1, traits.displayScale) }
+
     private static func image(_ part: Key.Part, of line: Line, height: Double, _ traits: UITraitCollection) -> UIImage {
-        let height = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: height, compatibleWith: traits.forMap).rounded()
+        let scaled = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: height, compatibleWith: traits.forMap)
+        let height = (scaled / twoPixels(traits)).rounded() * twoPixels(traits)
         let key = Key(
             part: part, ground: line.badgeColor, ink: line.readableTextColor, height: height,
             isDark: traits.userInterfaceStyle == .dark)
@@ -148,7 +153,8 @@ private enum VehicleImages {
             }
             let gap = height * 0.12
             let inside = (icon?.size.width ?? 0) + (text.map { $0.size().width + gap } ?? 0)
-            let size = CGSize(width: max(height, (inside + height * 0.72).rounded(.up)), height: height)
+            let width = ((inside + height * 0.72) / twoPixels(traits)).rounded(.up) * twoPixels(traits)
+            let size = CGSize(width: max(height, width), height: height)
             return UIGraphicsImageRenderer(size: size).image { _ in
                 fill(UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: height / 2), key, traits)
                 var x = (size.width - inside) / 2
