@@ -184,7 +184,8 @@ final class MapCoordinator: NSObject {
             try? await Task.sleep(for: MapCamera.resizing)
             guard !Task.isCancelled else { return }
             if fingerDownAt == lastFinger { camera.fitAgain() }
-            follow()
+            // A move that is under way would end the following: then it starts at the end of the move.
+            if !isMoving { follow() }
         }
     }
 

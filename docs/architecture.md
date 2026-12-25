@@ -173,7 +173,7 @@ Stops come from our backend, addresses from a [Pelias](https://pelias.io) server
 
 **Nothing is presented from `RootView` or from the map.** The sheet is always up, and one view presents one thing: an alert from there takes the sheet away, and it never comes back. What a button over the map wants to say is presented by the panel (`explainsPosition`). A popover of the column must stay one in a narrow window (`presentationCompactAdaptation(.popover)`): when it turned into a sheet, the panel did not come, and only the map was left.
 
-Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region, and fitted once more when the container is a second old, because during the layout MapKit still counts with the margins of before; the title style is set on every page.
+Learned from the prototype: the camera of the map is kept by us, because a change of container makes the map refit its region. A second after the change it is fitted once more, because during the layout MapKit still counts with the margins of before. The map follows the traveller again only when that move has ended, else MapKit forgets the following. The title style is set on every page.
 
 ## Saved on the phone
 
