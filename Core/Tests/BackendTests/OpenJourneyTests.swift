@@ -532,3 +532,26 @@ extension Transitmesh_V1_RideUpdate {
     #expect(canceled.obstacle?.ride == 1 && canceled.obstacle?.reason == .canceled)
     #expect(canceled.ridesLeft(at: arrival + 900) == [1, 3])
 }
+
+/// In the two nights when the clocks change, at 01:00 UTC.
+@Test func aJourneyOverTheChangeOfTheHour() async throws {
+    let planned = try await openJourney()
+    for (day, before, after) in [("2026-03-29", 3600, 7200), ("2026-10-25", 7200, 3600)] {
+        let change = try ServiceTime(rfc3339: "\(day)T01:00:00Z").instant
+        var journey = Journey(legs: Array(planned.legs[..<2]))
+        let departure = ServiceTime(instant: change + 300, offset: after)
+        journey.legs[1].departure = RunTime(best: departure)
+        journey.legs[1].arrival = RunTime(best: ServiceTime(instant: change + 900, offset: after))
+        journey.legs[0].departure.best = ServiceTime(instant: change - 300, offset: before)
+        journey.legs[0].arrival.best = departure
+        // The walk is made again from the ride, which leaves after the change.
+        let news = JourneyNews(rides: [:], askedAt: change - 900, hasAlternatives: false)
+        #expect(journey.updated(with: news).legs[0] == journey.legs[0])
+        // Who only walks leaves now.
+        let moved = try #require(Journey(legs: [journey.legs[0]]).moved(to: change + 300))
+        #expect(moved.departure == departure && moved.arrival?.offset == after)
+        // What does not move keeps the clock of its stop.
+        journey.legs[0].arrival.best.offset = 0
+        #expect(journey.updated(with: news).legs[0] == journey.legs[0])
+    }
+}

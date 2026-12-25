@@ -119,18 +119,18 @@ extension Journey {
 
     /// Moves what is between the rides to their times, and to their platforms.
     mutating func fitWalks(leaving start: Date) {
-        guard let first = rides.first else { return }
-        var time = ServiceTime(instant: start, offset: legs[first].departure.best.offset)
+        if rides.isEmpty { return }
+        var time = start
         for index in legs.indices {
             guard legs[index].ride == nil else {
-                time = legs[index].arrival.best
+                time = legs[index].arrival.best.instant
                 continue
             }
             let duration = legs[index].duration
-            time.instant = max(time.instant, legs[index].notBefore ?? .distantPast)
-            legs[index].departure.best = time
-            time.instant += duration
-            legs[index].arrival.best = time
+            time = max(time, legs[index].notBefore ?? .distantPast)
+            legs[index].departure.best.instant = time
+            time += duration
+            legs[index].arrival.best.instant = time
             if case .shared = legs[index].kind { continue }
             if index > 0, legs[index - 1].ride != nil { legs[index].from = legs[index - 1].to }
             if index + 1 < legs.count, legs[index + 1].ride != nil { legs[index].to = legs[index + 1].from }

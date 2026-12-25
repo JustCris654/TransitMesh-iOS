@@ -210,7 +210,9 @@ extension Journey {
 extension Ride.Alternative {
     /// When the traveller is at the stop of the next ride, or at the destination.
     fileprivate var end: ServiceTime {
-        ServiceTime(instant: arrival.best.instant + walkAfter, offset: arrival.best.offset)
+        var end = arrival.best
+        end.instant += walkAfter
+        return end
     }
 }
 

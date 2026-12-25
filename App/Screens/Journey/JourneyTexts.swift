@@ -83,7 +83,9 @@ nonisolated extension Journey {
         if let arrival, !endsAtStop { add(arrival, end) }
         if let knownAt {
             // A clock and not an age: it is read later.
-            lines += ["", String(localized: "Orari delle \(ServiceTime(instant: knownAt, offset: departure.offset).clock)")]
+            var known = departure
+            known.instant = knownAt
+            lines += ["", String(localized: "Orari delle \(known.clock)")]
         }
         return lines.joined(separator: "\n")
     }

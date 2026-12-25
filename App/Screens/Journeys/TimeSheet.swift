@@ -67,11 +67,6 @@ extension UIView {
     }
 }
 
-extension TimeZone {
-    /// Of all the stops: a time is chosen on their clock, wherever the phone is.
-    nonisolated static let italy = TimeZone(identifier: "Europe/Rome") ?? .current
-}
-
 extension Calendar {
     /// For the days of a search.
     nonisolated static let italy = {

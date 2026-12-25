@@ -5,7 +5,10 @@ import Foundation
 /// The instant serves to sort and to count the minutes left. The offset serves to
 /// write the time as the board of the stop does, wherever the phone thinks it is.
 public struct ServiceTime: Hashable, Codable, Sendable, Comparable {
-    public var instant: Date
+    /// Who moves it can get over the hour when the clocks change.
+    public var instant: Date {
+        didSet { if instant != oldValue { offset = TimeZone.italy.secondsFromGMT(for: instant) } }
+    }
     /// Seconds from UTC at the stop.
     public var offset: Int
 
@@ -29,6 +32,11 @@ public struct ServiceTime: Hashable, Codable, Sendable, Comparable {
         func minute(_ time: ServiceTime) -> Int { Int((time.instant.timeIntervalSince1970 / 60).rounded(.down)) }
         return minute(self) - minute(earlier)
     }
+}
+
+extension TimeZone {
+    /// Of all the stops: a time is chosen on their clock, wherever the phone is.
+    public static let italy = TimeZone(identifier: "Europe/Rome") ?? .current
 }
 
 public enum RunState: String, Codable, Sendable {

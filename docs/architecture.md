@@ -51,7 +51,7 @@ Rules between the parts:
 
 ## Time
 
-The backend sends absolute times with the offset of the stop, and only the limits of an alert with the one of its feed. `Domain` keeps both: the instant, for minutes left and for sorting, and the offset, to write the clock time of the place and not of the phone. Every clock time on the screen goes through one function. Service days are never computed on the phone: `service_date` comes with the data.
+The backend sends absolute times with the offset of the stop, and only the limits of an alert with the one of its feed. `Domain` keeps both: the instant, for minutes left and for sorting, and the offset, to write the clock time of the place and not of the phone. A time that the app itself moves, as a walk that goes with its ride, gets the offset of Italy at its new moment: it can get over the hour when the clocks change. Every clock time on the screen goes through one function. Service days are never computed on the phone: `service_date` comes with the data.
 
 The backend lists a departure until the vehicle leaves. When an answer does not have a live run any more that should still come, `KnownDepartures` asks for the minutes before now at its stop, where the last prediction of a passed stop is kept: a time in the past says that the vehicle is gone. In 22 minutes of a December morning 72 runs went missing at 18 stops of Rome, Venice, Bolzano and Milan. 66 had left, and the second question found them all. The others had lost their real-time data or their place in the answer, and only such a run keeps its last prediction for a while.
 
