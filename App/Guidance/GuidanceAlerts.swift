@@ -38,8 +38,8 @@ final class GuidanceAlerts: NSObject {
     @ObservationIgnored private var change: Task<Void, Never>?
     /// An alert of the process before this one that its state does not know, and when it was found.
     @ObservationIgnored private var unsaved: (words: MessageWords, at: ContinuousClock.Instant)?
-    /// It needs the page, and the app is not in front.
-    @ObservationIgnored private var isUntold = false
+    /// The alert that stands came while the traveller did not have the page before them.
+    @ObservationIgnored private var isUnseen = false
     @ObservationIgnored private var postponedAt: ContinuousClock.Instant?
 
     private static let (alert, stopped) = ("guidance", "guidance-stopped")
@@ -96,9 +96,10 @@ final class GuidanceAlerts: NSObject {
     /// has the page before them, which can be because of this alert.
     func update(_ guide: Guide, isNew: Bool) -> Bool {
         show(guide, isNew: isNew)
-        isUntold = !isPageInSight && guide.alert != nil && (isNew ? needPage : isUntold)
-        guard isUntold, UIApplication.shared.applicationState == .active else { return isPageInSight }
-        isUntold = false
+        isUnseen = !isPageInSight && guide.alert != nil && (isNew || isUnseen)
+        // The notifications can have been switched off before the alert came: the app reads that only when it comes to the front.
+        guard isUnseen, needPage, UIApplication.shared.applicationState == .active else { return isPageInSight }
+        isUnseen = false
         openPage()
         return true
     }
