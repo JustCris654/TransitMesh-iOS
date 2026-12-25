@@ -190,8 +190,11 @@ extension DepartureBoard {
             stop.departures.map { (StopID(feed: stop.stop.feedID, stop: stop.stop.stopID), $0) }
         }
         var departures = try answered(calls) { try Departure($1, stop: $0, lines: lines) }
-        for (index, departure) in departures.enumerated() where departure.time.scheduled == nil {
-            departures[index].returns = departures[(index + 1)...].count { $0.run == departure.run && $0.stop == departure.stop }
+        var returns: [Departure.ID: Int] = [:]
+        for index in departures.indices.reversed() where departures[index].time.scheduled == nil {
+            let id = departures[index].id
+            departures[index].returns = returns[id, default: 0]
+            returns[id, default: 0] += 1
         }
         self.init(
             departures: departures,

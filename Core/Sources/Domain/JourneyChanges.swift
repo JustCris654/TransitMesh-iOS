@@ -47,12 +47,13 @@ extension Journey {
     /// One less than the rides by public transport. A shared or an own vehicle is not a change. For what to take when one is missed
     /// see `next(insteadOfRideAt:at:)`.
     public var changes: [Change] {
-        zip(rides, rides.dropFirst()).map { before, ride in
+        let rides = rides
+        return zip(rides, rides.dropFirst()).map { before, ride in
             let arrival = legs[before].arrival.best.instant
             let available = departure(of: ride).instant.timeIntervalSince(arrival)
             let canTake = [before, ride].allSatisfy { legs[$0].ride?.refusal == nil }
             return Change(
-                ride: ride, available: available, walking: durationOfWay(to: ride),
+                ride: ride, available: available, walking: readyAt(ride).instant.timeIntervalSince(arrival),
                 verdict: canTake ? verdict(on: ride) : nil)
         }
     }
