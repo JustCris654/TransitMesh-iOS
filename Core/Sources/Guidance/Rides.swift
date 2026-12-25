@@ -129,6 +129,7 @@ extension Guide {
         }
         journey.legs[index] = leg.taking(next)
         tracks[index] = LegTrack(journey.legs[index])
+        if change?.ride == index { change = nil }
         if index == self.leg {
             // What was measured on the line of the other trip says nothing on this one.
             let waitingAt = progress.waitingAt
@@ -255,8 +256,7 @@ extension Guide {
             if search == nil, proposals == nil { searchJourney(before: nil) }
             return
         }
-        let hasNext = takeNext(index, refusal(of: index) ?? .changeLost, ready: readyAt(index))
-        if hasNext { change = nil } else { lostChange = rideKey(index) }
+        if !takeNext(index, refusal(of: index) ?? .changeLost, ready: readyAt(index)) { lostChange = rideKey(index) }
         searchOtherWays()
     }
 

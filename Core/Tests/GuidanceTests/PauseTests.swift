@@ -229,6 +229,26 @@ import Testing
     #expect(alerts() == whole)
 }
 
+/// On the first train they hear that they lose the second one. The next one takes its place by the clock, and is not lost.
+@Test func theNextTrainAfterALostOne() throws {
+    var plan = try Plan(named: "mestre-rialto-4l-boat")
+    for leg in plan.journey.rides { plan.journey.legs[leg].change { $0.line.mode = .rail } }
+    plan.journey.legs[3].change {
+        for index in $0.alternatives.indices {
+            // They are too late for what would come after it.
+            ($0.alternatives[index].line.mode, $0.alternatives[index].keepsConnections) = (.rail, false)
+        }
+    }
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: 420).walk(2).ride(3, late: 720).walk(4).stay(60) }
+    play.answer = { now in ([plan.trips[0].predicted(late: now < at("17:00:00") ? 0 : 420)] + plan.trips.dropFirst(), []) }
+    play.distort = { position, now in (at("17:06:00")..<at("17:50:00")).contains(now) ? nil : position }
+    let played = play.run()
+    #expect(
+        played.messages.filter { $0.message.id == "change_lost" }.map(\.message.sentence)
+            == ["Perdi il treno della linea 2 delle 17:22. Cerco un altro percorso"])
+    #expect(played.guide.journey.legs[3].departure.best.instant == at("17:34:00") && played.alerts.last == "next_off")
+}
+
 /// On a late bus, or still at the stop, and the first positions are too coarse to be used.
 @Test func aPositionAfterAGuessByTheClock() throws {
     func played(_ way: (Traveller) -> Traveller, back: String, _ taps: [(at: Date, event: Event)] = []) throws -> Play {
