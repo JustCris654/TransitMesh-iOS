@@ -287,7 +287,7 @@ It is in a folder that no backup takes, no log has any of it, and nothing sends 
 - **Only once.** What was said is in the saved state, which is written with each alert. After a restart the lock screen is taken as that state has it, and the first second of the session gives what was due in the gap.
 - **The safety net** is a second notification, for in three minutes, put off every 30 seconds. It comes when nobody does that any more. With the arrival it is taken back at once, a minute before the session ends: who has read "Sei arrivato" closes the app. When another version of the app cannot read the state, it comes at once.
 - **Time sensitive** needs an entitlement that a free account cannot sign, so it is off in the repository: `APP_ENTITLEMENTS` in `Local.xcconfig` turns it on. The code is the same: without it iOS takes the alert for a normal one, and the page says that a Focus silences it.
-- **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have `UIBackgroundModes` with `location` too: without it iOS stops the app at "Avvia".
+- **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have what the guidance added to `App/Info.plist`: `UIBackgroundModes` with `location`, without which iOS stops the app at "Avvia"; the purpose "Guidance", without which nobody with only the approximate position is asked for the exact one; and the longer text of the permission.
 
 Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/travel.py`, on night boats and buses of the real server, each once:
 
