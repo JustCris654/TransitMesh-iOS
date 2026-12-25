@@ -6,7 +6,8 @@ import Testing
 @testable import Backend
 
 private let home = Coordinate(latitude: 45.492, longitude: 12.16)
-private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
+/// In Mestre.
+private let university = Coordinate(latitude: 45.478, longitude: 12.255)
 
 /// In the morning: the whole way, or left at the station of Spinea.
 @Test func bicycleToTheStation() async throws {
@@ -26,7 +27,7 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
         try await server.client.coverage().ownVehicles
             == [.bicycle: [.wholeWay, .park, .onBoard], .scooter: [.wholeWay, .park], .car: [.park]])
 
-    var request = JourneyRequest(origin: home, destination: rialto)
+    var request = JourneyRequest(origin: home, destination: university)
     request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park, .onBoard])
     let plan = try await server.client.journeys(request)
     let question: Transitmesh_V1_PlanRequest = try server.question(1)
@@ -63,9 +64,9 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     let parked = try #require(journey.parked(at: 0))
     #expect(parked.parkingID == "way/819408016" && parked.name == nil && parked.stop == "Spinea")
     #expect(parked.since == journey.legs[0].arrival.best)
-    // Who goes back fetches it, and nobody else: not even for lunch near the Rialto.
-    #expect(parked.isOnTheWay(to: home, home: nil) && !parked.isOnTheWay(to: rialto, home: home))
-    #expect(parked.isOnTheWay(to: rialto, home: rialto))
+    // Who goes back fetches it, and nobody else: not even for lunch near the university.
+    #expect(parked.isOnTheWay(to: home, home: nil) && !parked.isOnTheWay(to: university, home: home))
+    #expect(parked.isOnTheWay(to: university, home: university))
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: now).options.own == request.options.own)
     let later = journey.legs[2].departure.best.instant
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own == nil)
@@ -128,7 +129,7 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
         mode: .bicycle, parkingID: "way/819408016", name: nil, stop: "Spinea",
         coordinate: Coordinate(latitude: 45.4897006, longitude: 12.1756346),
         since: ServiceTime(instant: Date(timeIntervalSince1970: 1_798_000_000), offset: 3600), start: home)
-    var request = JourneyRequest(origin: rialto, destination: home)
+    var request = JourneyRequest(origin: university, destination: home)
     request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park, .onBoard]).left(at: parked)
     let journey = try #require(try await server.client.journeys(request).journeys.first { $0.use == .park })
     let question: Transitmesh_V1_PlanRequest = try server.question(0)

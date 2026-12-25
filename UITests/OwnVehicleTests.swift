@@ -10,7 +10,7 @@ final class OwnVehicleTests: XCTestCase {
     func testABicycleThatIsLeftAndTakenBack() throws {
         // A minute after the bicycle of the first journey was left: another recording has another time.
         let app = launch(
-            page: Self.spineaToVenice,
+            page: Self.spineaToMestre,
             arguments: [
                 "-GetInfo", "info-own-vehicle", "-Plan", "journeys-own-vehicle", "-RefreshItinerary", "refresh-own-vehicle",
                 "-now", "2026-12-28T10:14:30+01:00",
@@ -53,9 +53,9 @@ final class OwnVehicleTests: XCTestCase {
     }
 
     /// The ends of `journeys-own-vehicle.grpc`.
-    private static let spineaToVenice = """
+    private static let spineaToMestre = """
         {"journeys": {"_0": {"time": {"now": {}}, \
         "origin": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.492, "longitude": 12.16}}}}}, \
-        "destination": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.437, "longitude": 12.335}}}}}}}}
+        "destination": {"chosen": {"_0": {"point": {"_0": {"latitude": 45.478, "longitude": 12.255}}}}}}}}
         """
 }

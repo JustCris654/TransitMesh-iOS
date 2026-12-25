@@ -147,18 +147,18 @@ other() {
 record refresh planner PlannerService RefreshItinerary "$(rides journeys)"
 record trip-other mobility MobilityService GetTrip "$(other journeys)"
 
-# With the own bicycle on the next Monday, when nothing of it is in real time. From Spinea to Venice: the whole way, or left at
-# the station. The tests need a train and a boat after that.
+# With the own bicycle on the next Monday, when nothing of it is in real time. From Spinea to the university in Mestre: the whole
+# way, or left at the station. The tests need a train and a bus after that. No bicycle goes into the old town of Venice.
 own='mode: MODE_BICYCLE uses: USE_WHOLE_WAY uses: USE_PARK'
 details='max_itineraries: 5 leg_alternatives: true walk_steps: true'
-record journeys-own-vehicle planner PlannerService Plan "from { lat: 45.492 lon: 12.16 } to { lat: 45.437 lon: 12.335 }
+record journeys-own-vehicle planner PlannerService Plan "from { lat: 45.492 lon: 12.16 } to { lat: 45.478 lon: 12.255 }
     departure: \"$monday\" $details own_vehicle { $own uses: USE_ON_BOARD }"
 record refresh-own-vehicle planner PlannerService RefreshItinerary "$(rides journeys-own-vehicle USE_PARK)
     own_vehicle { mode: MODE_BICYCLE uses: USE_PARK }"
 # Home, to where the first journey has left it.
 parked="$(journey journeys-own-vehicle USE_PARK | perl -0777 -ne '
     print "parked_at { lat: $1 lon: $2 } parking_id: $3" if /to \{[^{}]*lat: (\S+)\s+lon: (\S+)\s+parking \{\s+parking_id: (".*?")/')"
-record journeys-to-own-vehicle planner PlannerService Plan "from { lat: 45.437 lon: 12.335 } to { lat: 45.492 lon: 12.16 }
+record journeys-to-own-vehicle planner PlannerService Plan "from { lat: 45.478 lon: 12.255 } to { lat: 45.492 lon: 12.16 }
     departure: \"${monday/T10/T18}\" $details own_vehicle { $own $parked }"
 record trip-own-vehicle mobility MobilityService GetTrip "$(other journeys-to-own-vehicle USE_PARK)"
 # From Merano to Soprabolzano: on the train and on the cable car, and ridden from one to the other.
