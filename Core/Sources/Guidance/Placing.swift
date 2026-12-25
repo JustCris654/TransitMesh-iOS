@@ -216,9 +216,9 @@ extension Guide {
 
     /// Never seen on board of the ride: it was another vehicle, and theirs leaves from its stop, now or later.
     private mutating func goBackToStop() {
-        forgetOtherWays()
         enter(.walk)
         progress = Progress()
+        endLoss()
         if walkLeft > Settings.startMax { lose(.missed) }
     }
 

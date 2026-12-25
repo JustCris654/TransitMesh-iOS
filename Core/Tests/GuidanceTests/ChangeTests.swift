@@ -144,13 +144,9 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
             return (trips, [])
         }
     }
-    var other = plan.journey
-    for index in other.legs.indices {
-        other.legs[index].departure.best.instant += 3600
-        other.legs[index].arrival.best.instant += 3600
-    }
+    let other = plan.journey.moved(byLater: 3600)
     var play = Play(plan, from: at("16:35:00")) { $0.stay(1200) }
-    play.find = { [other] _ in [other] }
+    play.find = { _ in [other] }
     play.answer = times { trip, now in trip.run == boat && at("16:40:00")..<at("16:49:00") ~= now }
     let lost = play.run(until: at("16:50:50")).guide
     #expect(lost.words.title == "Serve un altro percorso" && !lost.words.isAlert && lost.proposals == [other])
@@ -174,6 +170,62 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
         return
     }
     #expect(ride.leg == 3)
+}
+
+/// The bus can be taken after all, and the boat after it still cannot: nobody hears that the journey goes on.
+@Test func whatIsLeftOfTwoLosses() throws {
+    var plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let (bus, boat) = (plan.journey.legs[1].ride?.run, plan.journey.legs[3].ride?.run)
+    func times(
+        late: @escaping (Date) -> TimeInterval, _ canceled: @escaping (Trip, Date) -> Bool
+    ) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
+        { [plan] now in
+            var trips = plan.trips.map { $0.run == bus ? $0.predicted(late: late(now)) : $0 }
+            for index in trips.indices where canceled(trips[index], now) { trips[index].state = .canceled }
+            return (trips, [])
+        }
+    }
+    let other = plan.journey.moved(byLater: 3600)
+
+    // The boat is canceled, they miss the bus, and then that is late.
+    var play = Play(plan, from: at("16:35:00")) { $0.stay(1860) }
+    play.find = { _ in [other] }
+    play.answer = times(late: { $0 < at("17:01:00") ? 0 : 900 }) { trip, now in trip.run == boat && now >= at("16:40:00") }
+    let missed = play.run(until: at("17:01:00"))
+    #expect(missed.alerts == ["canceled", "missed"] && missed.guide.loss == .missed)
+    var withoutWays = 0
+    let late = play.run {
+        if $0.now >= at("16:41:00"), $0.proposals?.isEmpty ?? true, $0.needs.search == nil { withoutWays += 1 }
+    }
+    #expect(late.alerts == ["canceled", "missed"] && late.guide.loss == nil && withoutWays == 0)
+    #expect(late.guide.words.title == "Serve un altro percorso" && late.guide.isWayNeeded)
+    guard case .givenUp(let ride, .canceled, next: nil) = late.guide.alert else {
+        Issue.record("the lock screen has the wrong reason")
+        return
+    }
+    #expect(ride.leg == 3)
+
+    // A bus that is said to be late makes them lose the boat, and hides that the ride after it is canceled. On time again,
+    // that is what they hear.
+    var next = plan.journey.legs[3]
+    var trip = try #require(plan.trips.first { $0.run == boat }).predicted(late: 3600)
+    trip.run = RunID(feed: "", trip: "next", serviceDate: "")
+    next.change { $0.run = trip.run }
+    next.departure.best.instant += 3600
+    next.arrival.best.instant += 3600
+    plan.journey.legs.append(next)
+    plan.trips.append(trip)
+    play = Play(plan, from: at("16:30:00")) { $0.stay(1300) }
+    play.answer = times(late: { at("16:35:00")..<at("16:45:00") ~= $0 ? 900 : 0 }) { [run = trip.run] other, now in
+        other.run == run && now >= at("16:40:00")
+    }
+    let hidden = play.run()
+    #expect(hidden.alerts == ["change_lost", "canceled"] && hidden.guide.isWayNeeded)
+    // The boat is canceled too when it is time to leave. There is no moment without a loss, in which they would be sent off.
+    play.answer = times(late: { _ in 0 }) { [run = trip.run] other, now in
+        now >= at("16:40:00") && other.run == run || now >= at("16:50:00") && other.run == boat
+    }
+    #expect(play.run().alerts == ["canceled", "canceled"])
 }
 
 /// There is little time for the boat. That does not hide that the ride after it is canceled.

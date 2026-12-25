@@ -274,5 +274,7 @@ struct ChangeProblem: Codable, Equatable, Sendable {
     /// How many answers in a row have said so.
     var seen = 1
 
+    /// The ride itself cannot be taken.
+    var isLoss: Bool { kind == .lost || kind == .canceled }
     var isSure: Bool { seen >= Settings.agreeingAnswers }
 }

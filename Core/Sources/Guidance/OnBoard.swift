@@ -55,7 +55,7 @@ extension Guide {
         // Under way on the line again, also after a jam that looked like a walk. Who has said that they are off is on foot, until
         // they have gone on along the line since then as nobody walks.
         let hasGoneOn = progress.entry.map { (progress.along ?? 0) - $0.along >= Settings.leftStop } ?? false
-        if !isOff, loss == .early ? isSure && hasGoneOn : loss == .offRoute && isFast() { forgetOtherWays() }
+        if !isOff, loss == .early ? isSure && hasGoneOn : loss == .offRoute && isFast() { endLoss() }
         guard holds(.offRoute, isOff && isSure, for: Settings.offRouteTime), hasPositions(since: .offRoute) else {
             return false
         }
@@ -142,7 +142,7 @@ extension Guide {
         let isSlow = fix.accuracy <= Settings.goodAccuracy && !isFast()
         let isAtStop = fix.coordinate.distance(to: currentLeg.to.coordinate) < Settings.passed
         if holds(.backAtStop, isSlow && isAtStop, for: Settings.passedTime), hasPositions(since: .backAtStop) {
-            return forgetOtherWays()
+            return endLoss()
         }
         guard holds(.onFoot, isSlow && isWalking, for: Settings.leftEarlyTime) else { return }
         let isOnNextWalk =

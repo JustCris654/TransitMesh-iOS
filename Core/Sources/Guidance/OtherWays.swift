@@ -11,6 +11,14 @@ extension Guide {
         if loss == .missed || loss.isPassed { searchJourney(before: nil) }
     }
 
+    /// The `loss` is over. A later ride can be lost all the same: then what is offered stays.
+    mutating func endLoss() {
+        guard isRestLost else { return forgetOtherWays() }
+        loss = nil
+        tellChange()
+        if search == nil, proposals == nil { searchJourney(before: nil) }
+    }
+
     /// As if nothing was lost.
     mutating func forgetOtherWays() { (loss, search, proposals, isWayNeeded) = (nil, nil, nil, false) }
 
@@ -50,8 +58,8 @@ extension Guide {
     /// it: it is looked for anew from here.
     mutating func startHere() {
         if let fix, hasSignal { follow(fix) }
-        let isWanted = loss == nil && (proposals != nil || search?.isForJourney == true)
-        let isNeeded = isWayNeeded
+        let isNeeded = isWayNeeded || isRestLost
+        let isWanted = isRestLost || (loss == nil && (proposals != nil || search?.isForJourney == true))
         forgetOtherWays()
         if isWanted { searchJourney(before: isNeeded ? nil : journeyArrival - Settings.better) }
     }

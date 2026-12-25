@@ -552,7 +552,7 @@ private func lastBusPlay(late: Double = 0) throws -> Play {
 
 extension Journey {
     /// The same journey, so many seconds later.
-    fileprivate func moved(byLater seconds: TimeInterval) -> Journey {
+    func moved(byLater seconds: TimeInterval) -> Journey {
         var journey = self
         for index in legs.indices {
             journey.legs[index].departure.best.instant += seconds

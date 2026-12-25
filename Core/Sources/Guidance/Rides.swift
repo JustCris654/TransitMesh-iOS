@@ -148,22 +148,14 @@ extension Guide {
             isNext
             ? !hasVehiclePassed(index) && earliestAtStop <= departure(of: index) + Settings.missedGrace
             : goesOn(after: index - 1) || spare(before: index) >= leastSpare
-        if !isInTime {
-            // It runs, but not for them.
-            let topic = Said.givenUp(rideKey(index))
-            if standing?.topic == topic {
-                let message = Message.givenUp(named(index), isNext ? .missed : .changeLost, next: nil)
-                standing = StandingAlert(message: message, topic: topic)
-            }
-            return
-        }
-        if isNext {
-            if loss == .missed { forgetOtherWays() }
-        } else if change?.ride == index {
-            change = nil
-            if loss == nil, isWayNeeded, !isRestLost { forgetOtherWays() }
-        }
-        tellRestored(index)
+        // It can run, but not for them.
+        if isInTime { takeBackLoss(of: index) } else { explainAlert(about: index, with: index, isNext ? .missed : .changeLost) }
+    }
+
+    /// Without a sound: they have heard already that the journey does not go on, only the reason is another one.
+    private mutating func explainAlert(about index: Int, with other: Int, _ reason: Message.GivingUp) {
+        guard standing?.topic == .givenUp(rideKey(index)) else { return }
+        standing = StandingAlert(message: .givenUp(named(other), reason, next: nil), topic: .givenUp(rideKey(other)))
     }
 
     /// One that gave way to the next departure is not asked for any more. At the stop it comes back among the other
@@ -177,17 +169,25 @@ extension Guide {
         guard let earlier else { return }
         take(earlier, insteadOfRideAt: leg)
         (givenUp, vehicle, toldDeparture) = (nil, nil, departure(of: leg))
-        forgetOtherWays()
-        tellRestored(leg)
+        takeBackLoss(of: leg)
     }
 
-    /// What was said of the ride before is said again when it is time, also that it is canceled.
-    private mutating func tellRestored(_ index: Int) {
+    /// The ride can be taken. What was said of it before is said again when it is time, also that it is canceled. That the
+    /// journey goes on is only said when no other ride is lost.
+    private mutating func takeBackLoss(of index: Int) {
+        // As sure as what is taken back: the same answer says both.
+        change = rideIndex.flatMap(changeProblem)
+        if change?.isLoss == true { change?.seen = Settings.agreeingAnswers }
+        if isChangeLost, let change { explainAlert(about: index, with: change.ride, refusal(of: change.ride) ?? .changeLost) }
         if lostChange == rideKey(index) { lostChange = nil }
         said.subtract([
             .givenUp(rideKey(index)), .restored(rideKey(index)), .leaveNow(timeKey(index)), .arriving(timeKey(index)),
         ])
-        if loss == nil { say(.restored(named(index)), once: .restored(rideKey(index))) }
+        // The ride before it is still missed, or they are on another vehicle.
+        guard loss == nil || (loss == .missed && index == rideIndex && !isAboard) else { return }
+        let isRestLost = isRestLost
+        endLoss()
+        if !isRestLost { say(.restored(named(index)), once: .restored(rideKey(index))) }
     }
 
     // MARK: The next change
@@ -197,19 +197,26 @@ extension Guide {
     private mutating func checkChange(_ isAnotherAnswer: Bool) {
         let found = rideIndex.flatMap(changeProblem)
         // Before they are on board, a loss is only as good as the times that told it.
-        if let change, change.kind == .lost, change.isSure, found.map({ $0.kind == .tight || $0.ride > change.ride }) ?? true {
-            restore(change.ride)
+        if let change, change.kind == .lost, change.isSure, said.contains(.givenUp(rideKey(change.ride))),
+            found.map({ $0.kind == .tight || $0.ride > change.ride }) ?? true
+        {
+            return restore(change.ride)
         }
         guard var problem = found else {
             change = nil
             return
         }
-        // One that runs again, but too early for them, is as lost as it was.
-        if let change, change.ride == problem.ride, change.kind == problem.kind || (isChangeLost && problem.kind != .tight) {
+        // The rest is as lost as it was, also for another reason: one that runs again can be too early for them.
+        if let change, (change.ride, change.kind) == (problem.ride, problem.kind) || (isChangeLost && problem.isLoss) {
             problem.seen = change.seen + (isAnotherAnswer ? 1 : 0)
         }
         change = problem
-        if !problem.isSure || loss != nil { return }
+        tellChange()
+    }
+
+    /// Once it is sure. Behind a `loss` it waits.
+    mutating func tellChange() {
+        guard let problem = change, problem.isSure, loss == nil else { return }
         if problem.kind == .exitSkipped { return replaceExit() }
         let index = problem.ride
         if problem.kind == .tight {

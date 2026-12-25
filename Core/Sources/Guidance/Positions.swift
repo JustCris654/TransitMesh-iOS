@@ -80,7 +80,7 @@ extension Guide {
     private mutating func startAgain(at place: Projection) {
         guard let fix else { return }
         if isAboard {
-            if loss?.isPassed == true { forgetOtherWays() }
+            if loss?.isPassed == true { endLoss() }
             if phase == .off { enter(.ride) }
             takeBackExit()
         }
