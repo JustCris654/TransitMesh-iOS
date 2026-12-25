@@ -270,6 +270,9 @@ enum Settings {
     static let lostFar = 180.0
     /// One answer of the backend can be wrong.
     static let agreeingAnswers = 2
+    /// One that comes so soon after another has the same data: as soon as a change is in doubt, the app asks for the other
+    /// departures too.
+    static let sameAnswer = 10.0
 
     // MARK: What to ask
 

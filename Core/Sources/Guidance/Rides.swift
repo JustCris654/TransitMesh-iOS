@@ -9,8 +9,9 @@ extension Guide {
         if let news { renewRides(with: news) }
         // A feed that is down does not fail the call: with no ride known, nothing is new.
         guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
+        let isAnother = seconds(since: newsAt) >= Settings.sameAnswer
         newsAt = now
-        checkChange()
+        checkChange(isAnother)
     }
 
     private mutating func renewRides(with news: JourneyNews) {
@@ -138,7 +139,8 @@ extension Guide {
 
     // MARK: A ride that can be taken after all
 
-    /// Its feed says that a canceled ride runs, or that its vehicle calls at the stop again.
+    /// Its feed says that a canceled ride runs, or that its vehicle calls at the stop again. Or the times leave enough for one
+    /// that was lost.
     private mutating func restore(_ index: Int) {
         let isNext = index == rideIndex && !isAboard
         guard isNext || index > leg, said.contains(.givenUp(rideKey(index))) else { return }
@@ -192,14 +194,19 @@ extension Guide {
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
     /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
-    private mutating func checkChange() {
-        guard let current = rideIndex, var problem = changeProblem(after: current) else {
+    private mutating func checkChange(_ isAnotherAnswer: Bool) {
+        let found = rideIndex.flatMap(changeProblem)
+        // Before they are on board, a loss is only as good as the times that told it.
+        if let change, change.kind == .lost, change.isSure, found.map({ $0.kind == .tight || $0.ride > change.ride }) ?? true {
+            restore(change.ride)
+        }
+        guard var problem = found else {
             change = nil
             return
         }
         // One that runs again, but too early for them, is as lost as it was.
         if let change, change.ride == problem.ride, change.kind == problem.kind || (isChangeLost && problem.kind != .tight) {
-            problem.seen = change.seen + 1
+            problem.seen = change.seen + (isAnotherAnswer ? 1 : 0)
         }
         change = problem
         if !problem.isSure || loss != nil { return }
@@ -244,8 +251,9 @@ extension Guide {
             if goesOn(after: index - 1) { continue }
             let spare = spare(before: index)
             // What was told stays so on board, where the times waver: whether they are in time after all shows at the stop.
-            let isLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
-            if isLost || spare < leastSpare { return ChangeProblem(ride: index, kind: .lost) }
+            // Before that until the times leave enough for it again.
+            let wasLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
+            if wasLost ? isAboard || spare < 0 : spare < leastSpare { return ChangeProblem(ride: index, kind: .lost) }
             // Of a ride that seldom leaves, the backend calls tight also a little more.
             let isTight = journey.changes.first { $0.ride == index }?.verdict == .tight
             if spare < Settings.tight || isTight { return ChangeProblem(ride: index, kind: .tight) }

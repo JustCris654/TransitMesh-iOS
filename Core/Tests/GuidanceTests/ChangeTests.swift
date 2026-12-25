@@ -122,10 +122,21 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(played.guide.phase == .done)
 }
 
-/// The boat is canceled while they are still at home, and nothing leaves after it: nobody is sent off for the bus.
+/// The boat is lost while they are still at home, and nothing leaves after it: nobody is sent off for the bus.
 @Test func aLaterRideIsLostBeforeTheyLeave() throws {
     var plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
     let boat = plan.journey.legs[3].ride?.run
+    // The bus is said to be late, and is on time again. One answer can be wrong, also when the app asks twice at once.
+    for (end, before) in [("16:38:00", ["change_lost", "restored"]), ("16:35:30", [])] {
+        var late = Play(plan, from: at("16:30:00")) { $0.stay(1260) }
+        late.answer = { [plan] now in
+            let isLate = at("16:35:00")..<at(end) ~= now
+            return ([plan.trips[0].predicted(late: isLate ? 900 : 0)] + plan.trips.dropFirst(), [])
+        }
+        let onTime = late.run()
+        #expect(onTime.alerts == before + ["leave_now"] && !onTime.guide.isWayNeeded)
+    }
+
     func times(_ canceled: @escaping (Trip, Date) -> Bool) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
         { now in
             var trips = plan.trips

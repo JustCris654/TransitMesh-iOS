@@ -11,7 +11,8 @@ public enum Message: Hashable, Codable, Sendable {
     /// The ride cannot be taken. `next`: when the same line leaves again, and takes its place. `nil`: another way is looked
     /// for.
     case givenUp(NamedRide, GivingUp, next: ServiceTime?)
-    /// A ride that was given up can be taken after all: it is not canceled any more, or calls at the stop again.
+    /// A ride that was given up can be taken after all: it is not canceled any more, calls at the stop again, or has other
+    /// times.
     case restored(NamedRide)
     /// A new path to the same place. `isBehind`: it begins where the traveller comes from.
     case rerouted(isBehind: Bool)

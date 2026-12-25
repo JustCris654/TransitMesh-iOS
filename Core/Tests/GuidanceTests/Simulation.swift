@@ -158,6 +158,7 @@ struct Play {
         var random = Random()
         var error = (0.0, 0.0)
         var refresh = start
+        var asksAlternatives = false
         var waiting = taps[...]
         while now + 1 <= end ?? traveller.now {
             now += 1
@@ -185,7 +186,9 @@ struct Play {
                 played.searches.append(search)
                 take(.found(find(search), for: search))
             }
-            guard now >= refresh, !needs.rides.isEmpty else { continue }
+            // The other departures are wanted at once.
+            guard now >= refresh || needs.asksAlternatives != asksAlternatives, !needs.rides.isEmpty else { continue }
+            asksAlternatives = needs.asksAlternatives
             if let known = answer.map({ $0(now) }) ?? (plan.trips, []) {
                 for run in needs.lines { if let trip = known.trips.first(where: { $0.run == run }) { take(.line(trip)) } }
                 take(.news(news(for: needs, of: played.guide, known, at: now)))
