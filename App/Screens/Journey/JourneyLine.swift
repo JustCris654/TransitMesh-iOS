@@ -207,7 +207,7 @@ private struct RideRow: View {
             let next = index + 1 < journey.legs.count ? journey.legs[index + 1].ownLine : .walk
             arrival.on(Rail(above: .vehicle(color), ring: ring, below: isEnd ? nil : next))
         case .pass(_, let pass):
-            PassRow(pass: ride.passes[pass], now: model.now)
+            PassRow(pass: ride.passes[pass], day: day(ofPass: pass), now: model.now)
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
         case .other(_, let run):
             if let other = journey.others(forRideAt: index, at: model.now).first(where: { $0.run == run }) {
@@ -292,6 +292,13 @@ private struct RideRow: View {
         end.newPlatform.map { Text(verbatim: $0.text(of: ride.line)).fontWeight(.semibold).foregroundStyle(.late) }
     }
 
+    /// Where the vehicle stops first on a new day.
+    private func day(ofPass index: Int) -> String? {
+        let pass = ride.passes[index]
+        let before = ride.passes[..<index].last { !$0.isSkipped }?.departure ?? leg.departure.best
+        return pass.isSkipped ? nil : pass.departure.day(from: model.now, after: before)
+    }
+
     private var isCanceled: Bool { ride.refusal == .canceled || ride.refusal == .unknown }
 
     /// Why nobody can take it.
@@ -365,12 +372,15 @@ private struct RideRow: View {
 
 private struct PassRow: View {
     let pass: Ride.Pass
+    /// Only when the stop before it is of another one.
+    let day: String?
     let now: Date
 
     var body: some View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(pass.stop.name).strikethrough(pass.isSkipped).multilineTextAlignment(.leading)
+                if let day { Text(day).font(.footnote) }
                 if pass.isSkipped { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
             }
         } trailing: {
@@ -380,8 +390,8 @@ private struct PassRow: View {
         .foregroundStyle(pass.isSkipped || pass.departure.instant < now ? Color.quiet : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [pass.stop.name, pass.isSkipped ? String(localized: "non ferma qui") : pass.departure.spokenClock]
-                .joined(separator: ", "))
+            [pass.stop.name, day, pass.isSkipped ? String(localized: "non ferma qui") : pass.departure.spokenClock]
+                .compactMap(\.self).joined(separator: ", "))
     }
 }
 
