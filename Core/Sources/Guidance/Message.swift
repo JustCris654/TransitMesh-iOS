@@ -166,7 +166,29 @@ struct StandingAlert: Codable, Equatable, Sendable {
 extension Guide {
     /// The last message of level `alert` that is still true, for the lock screen. It can change without a message, and then
     /// nothing is heard: the next stop to get off at after `passed`, or an alert that was taken back by mistake.
-    public var alert: Message? { standing?.message }
+    public var alert: Message? { standing.map { current($0.message) } }
+
+    /// A message of before with the times that the instruction has now: another one is told only when it is some minutes later.
+    public func current(_ message: Message) -> Message {
+        func current(_ ride: NamedRide) -> NamedRide {
+            var ride = ride
+            ride.departure = journey.legs[ride.leg].departure.best
+            return ride
+        }
+        return switch message {
+        case .leaveNow(let ride): .leaveNow(current(ride))
+        case .arriving(let ride): .arriving(current(ride))
+        case .delay(let ride): .delay(current(ride))
+        case .restored(let ride): .restored(current(ride))
+        case .givenUp(let ride, let reason, nil): .givenUp(current(ride), reason, next: nil)
+        // The other one has taken its place in the journey.
+        case .givenUp(let ride, let reason, .some): .givenUp(ride, reason, next: current(ride).departure)
+        case .newArrival(_, let stop): .newArrival(arrival(at: stop), at: stop)
+        case .lateRisk, .rerouted, .turn, .atStop, .boarded, .changeRisk, .stayOn, .nextOff, .lastStop, .offHere, .passed,
+            .exitSkipped, .offRoute, .arrived:
+            message
+        }
+    }
 
     /// For what happens once each time.
     mutating func say(_ message: Message) {

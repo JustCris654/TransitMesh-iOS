@@ -142,6 +142,14 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
         return
     }
     #expect(riding.change == nil && !good.isWayNeeded && good.proposals == nil)
+    #expect(good.alert?.sentence == "Il battello 2 delle 17:22 passa, puoi prenderlo")
+    // It leaves a little earlier, which is no news: the lock screen has the time of the page.
+    var moved = play
+    moved.answer = { now in
+        let known = play.answer!(now)!
+        return (now < at("17:07:00") ? known.trips : known.trips.map { $0.predicted(late: -120) }, [])
+    }
+    #expect(moved.run(until: at("17:08:00")).guide.alert?.sentence == "Il battello 2 delle 17:20 passa, puoi prenderlo")
     let played = play.run()
     #expect(played.alerts.filter { ["canceled", "restored"].contains($0) } == ["canceled", "restored"])
     #expect(played.guide.phase == .done)

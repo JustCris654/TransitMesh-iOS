@@ -221,7 +221,7 @@ final class GuidanceSession {
         if let message = new.last(where: { $0.level == .alert }) ?? new.last {
             lastNews = (message, .now, guide.phase)
         } else if let news = lastNews {
-            let current = GuidanceTexts(guide: guide, now: guide.now).current(news.message)
+            let current = guide.current(news.message)
             if news.phase != guide.phase {
                 lastNews = nil
             } else if words(of: current) != words(of: news.message) {
