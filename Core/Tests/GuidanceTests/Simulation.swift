@@ -202,7 +202,7 @@ struct Play {
 
     /// `RefreshItinerary` of a backend that knows these trips, with the verdicts of its contract but for the rule of rare
     /// departures.
-    private func news(
+    func news(
         for needs: Needs, of guide: Guide, _ known: (trips: [Trip], vehicles: [Vehicle]), at now: Date
     ) -> JourneyNews {
         let others = plan.journey.legs.flatMap { $0.ride?.alternatives ?? [] }

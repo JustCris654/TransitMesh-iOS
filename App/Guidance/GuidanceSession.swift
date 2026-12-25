@@ -167,6 +167,7 @@ final class GuidanceSession {
             map.beginAnew()
         }
         take(event)
+        if case .choose = event { askAnew() }
         told = Told(text: shown.spoken.whole, at: .now)
     }
 
@@ -293,6 +294,13 @@ final class GuidanceSession {
             searchFailure = nil
             search = needs.search.map { request in (request, Task { await find(request) }) }
         }
+    }
+
+    /// For another journey than before, now: what is still to come was asked for that one.
+    private func askAnew() {
+        news?.cancel()
+        newsAsked = nil
+        ask()
     }
 
     /// `guide`: as it was when the question came up. A tap can change the journey before the task starts.

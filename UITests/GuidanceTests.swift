@@ -61,16 +61,22 @@ final class GuidanceTests: XCTestCase {
         let lost = instruction("Serve un altro percorso", in: app)
         XCTAssertTrue(lost.waitForExistence(timeout: 10))
         try audit(app, without: .overMap)
+        // "Il treno REG 16808 è soppresso".
+        let reason = NSPredicate(format: "label CONTAINS %@", lost.label.components(separatedBy: ". ")[1])
+        let canceled = app.descendants(matching: .any).matching(reason).firstMatch
 
         let ways = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
-        XCTAssertTrue(ways.firstMatch.waitForExistence(timeout: 5))
-        ways.firstMatch.tap()
+        // The recorded answers offer the canceled train again, with the first one.
+        let way = ways.element(boundBy: 1)
+        XCTAssertTrue(way.waitForExistence(timeout: 5))
+        way.tap()
         // The tap only asks.
         XCTAssertTrue(lost.exists)
         let follow = app.buttons["Segui questo viaggio"]
         XCTAssertTrue(follow.waitForExistence(timeout: 5))
         follow.tap()
-        XCTAssertTrue(lost.waitForNonExistence(timeout: 5))
+        // And they cancel the train of the new journey too, as soon as it is asked for.
+        XCTAssertTrue(canceled.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Annulla"].exists)
         end(app)
     }

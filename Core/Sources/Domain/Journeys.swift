@@ -327,10 +327,11 @@ public struct LegEnd: Hashable, Codable, Sendable {
 
 public struct Ride: Hashable, Codable, Sendable, Identifiable {
     /// The run alone does not tell the rides of a journey apart: a boat that goes round an island can be left, and taken
-    /// again where it comes by later.
+    /// again where it comes by later. And with another stop to get off at it is another ride: an answer about the one before
+    /// would give its last times to this one.
     public struct ID: Hashable, Codable, Sendable {
         let run: RunID
-        let board: Int
+        let board, alight: Int
     }
 
     public struct Pass: Hashable, Codable, Sendable {
@@ -404,7 +405,7 @@ public struct Ride: Hashable, Codable, Sendable, Identifiable {
     /// As the backend gave them: see `Journey.alternatives(forRideAt:at:)`.
     package var alternatives: [Alternative]
 
-    public var id: ID { ID(run: run, board: board) }
+    public var id: ID { ID(run: run, board: board, alight: alight) }
 
     public init(
         run: RunID, line: Line, headsign: String?, trainNumber: String?, state: State, knownAt: Date, board: Int, alight: Int,

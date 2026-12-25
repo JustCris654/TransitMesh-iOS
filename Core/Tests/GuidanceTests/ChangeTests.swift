@@ -395,6 +395,33 @@ private func onTheSameBus(_ plan: Plan, from board: Int, to alight: Int) -> Jour
     #expect(late.guide.proposals == [])
 }
 
+/// An answer that was asked for before the ride got another stop to get off at has the times of the old one.
+@Test func aLateAnswerForTheJourneyOfBefore() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let boat = try #require(plan.journey.legs[3].ride).run
+    var play = try busPlay(plan)
+    let before = plan.trips.map { trip in
+        var trip = trip.predicted(late: 60)
+        if trip.run == boat { trip.state = .canceled }
+        return trip
+    }
+    play.answer = { _ in (before, []) }
+    // Off two stops earlier, and on foot from there.
+    var other = plan.journey
+    other.legs[1] = plan.journey.legs[1].cut(at: plan.track(1).alight - 2, of: plan.track(1))
+    other.legs = [other.legs[0], other.legs[1], plan.journey.legs[4]]
+    play.find = { [other] _ in [other] }
+    var guide = play.run(until: at("16:51:50")).guide
+    let late = play.news(for: guide.needs, of: guide, (before, []), at: guide.now)
+    _ = guide.take(.choose(other), at: guide.now + 1)
+    let chosen = guide.journey
+    #expect(chosen.legs[1].to == other.legs[1].to)
+    _ = guide.take(.news(late), at: guide.now + 1)
+    #expect(guide.journey.legs[1].arrival == chosen.legs[1].arrival)
+    _ = guide.take(.news(play.news(for: guide.needs, of: guide, (before, []), at: guide.now)), at: guide.now + 1)
+    #expect(guide.journey.legs[1].arrival.best.instant == chosen.legs[1].arrival.best.instant + 60)
+}
+
 /// Without real-time data only the phone knows how late the bus is. The backend has it at no stop before now, so what it
 /// finds from on board has the delay already.
 @Test func aDelayCountsOnce() throws {
