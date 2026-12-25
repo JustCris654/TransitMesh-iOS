@@ -164,6 +164,9 @@ private struct JourneysPage: View {
             } else if model.hasOnlyLongWalks, plan.silentFeeds.isEmpty {
                 MissingRow(text: String(localized: "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare."))
             }
+            if let vehicle = model.vehicleLeftBehind {
+                MissingRow(text: String(localized: "Nessuno di questi viaggi passa a prendere \(vehicle.ownName)"))
+            }
             if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in

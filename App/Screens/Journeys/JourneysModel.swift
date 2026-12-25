@@ -144,6 +144,12 @@ final class JourneysModel {
         }
     }
 
+    /// The vehicle that the journeys were to fetch, and none of those in the list does.
+    var vehicleLeftBehind: Mode? {
+        guard let parked = request?.options.own?.parked, plan?.journeys.allSatisfy({ $0.use == nil }) == true else { return nil }
+        return parked.mode
+    }
+
     /// `awayVehicle` is with the traveller again. Another one stays where it is.
     func takeBack() {
         if saved.places.parked?.mode == awayVehicle?.mode { saved.change { $0.parked = nil } }
