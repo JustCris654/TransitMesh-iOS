@@ -58,6 +58,13 @@ struct JourneyScreen: View {
             }
         }
         .offersGuidance(of: model)
+        // In the place of what the model says of a departure that was taken: a second announcement would cut the first one.
+        .onChange(of: journey.id) {
+            for case .late(let text) in summary.states {
+                guard let arrival = journey.arrival?.moment(from: model.now, isSpoken: true) else { continue }
+                VoiceOver.say(String(localized: "Viaggio cambiato, arrivi \(arrival)") + ". " + text)
+            }
+        }
         .onChange(of: router.height) { _, height in
             // Another page has a height of its own.
             guard case .journey = router.path.last else { return }
@@ -77,7 +84,9 @@ struct JourneyScreen: View {
 
     /// Without what the rows under it say.
     private var summary: JourneySummary {
-        var summary = JourneySummary(model.journey, label: nil, hasLeft: false, now: model.now)
+        // An update of the list after the latest arrival has asked for those that leave now.
+        let time = if case .arrival = model.open.request.time { model.open.route.time } else { JourneyRequest.Time.now }
+        var summary = JourneySummary(model.journey, label: nil, hasLeft: false, time: time, now: model.now)
         summary.states.removeAll { state in
             switch state {
             case .broken, .unsure, .alerts: true
