@@ -76,6 +76,7 @@ extension Guide {
             dropGone()
             if !hasSignal { boardUnderground() }
             advance()
+            followArrivals()
         }
         renewAlert()
         defer { outbox = [] }

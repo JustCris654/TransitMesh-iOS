@@ -64,6 +64,9 @@ public struct Guide: Codable, Equatable, Sendable {
     var lostChange: Said.RideKey?
     /// The departure last told to the traveller.
     var toldDeparture: Date?
+    /// The arrivals last told: of the last ride, and of the one under way where they get off.
+    var toldEnd: Date?
+    var toldExit: Date?
     /// When the backend last knew something of the rides.
     var newsAt: Date
 
@@ -167,6 +170,7 @@ enum Condition: String, Codable, Sendable {
     case offRoute, leftEarly
     case passed, backAtStop, aside, onFoot, standing
     case absent
+    case newEnd, newExit
 }
 
 enum Mark: String, Codable, Sendable {

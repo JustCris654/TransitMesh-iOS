@@ -193,7 +193,9 @@ final class GuidanceSession {
             if news.phase != guide.phase {
                 lastNews = nil
             } else if words(of: current) != words(of: news.message) {
-                lastNews = (current, .now, guide.phase)
+                // An arrival goes to the next minute and back with each position of the vehicle: that is not new.
+                let at = if case .newArrival = current { news.at } else { Date.now }
+                lastNews = (current, at, guide.phase)
             }
         }
     }

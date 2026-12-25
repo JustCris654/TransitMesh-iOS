@@ -74,6 +74,31 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(!wrong.run().ids.contains("change_lost"))
 }
 
+/// Later than told, on board: once, and only on the screen.
+@Test func theArrivalChanges() throws {
+    // The bus loses minutes in a jam. The boat after it leaves as planned, and so the journey ends as planned.
+    let plan = try Plan(named: "mestre-rialto-4l-boat")
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, jam: (hop: 2, metres: 240)).walk(2).ride(3).walk(4).stay(60) }
+    let jam = play.run()
+    #expect(jam.ids.filter { $0 == "new_arrival" }.count == 1 && !jam.alerts.contains("new_arrival"))
+    #expect(jam.first("new_arrival")!.text == "Ora arrivi a VENEZIA alle 17:14")
+
+    // The boat is late, and its source says so while they are still on the bus. At its stop that is no news any more.
+    let boat = plan.journey.legs[3].ride?.run
+    func times(from time: String) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
+        { now in (plan.trips.map { $0.run == boat && now >= at(time) ? $0.predicted(late: 300) : $0 }, []) }
+    }
+    play.traveller = Traveller(plan, from: play.start).stay(80).walk(0).ride(1).walk(2).ride(3, late: 300).walk(4).stay(60)
+    play.answer = times(from: "17:03:00")
+    let late = play.run()
+    #expect(late.ids.filter { $0 == "new_arrival" || $0 == "delay" } == ["new_arrival"])
+    #expect(late.first("new_arrival")!.text == "Ora arrivi alle 17:47")
+
+    // The other way round, the delay at the stop has said it already.
+    play.answer = times(from: "17:18:00")
+    #expect(play.run().ids.filter { $0 == "new_arrival" || $0 == "delay" } == ["delay"])
+}
+
 /// On board, and nothing leaves after it: the way that was looked for is not needed any more.
 @Test func aNextRideThatIsNotCanceledAnyMore() throws {
     let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))

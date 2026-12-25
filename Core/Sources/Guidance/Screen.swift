@@ -344,6 +344,10 @@ extension Guide {
         return proposals.map { $0.isEmpty ? .nothingFound : .found }
     }
 
+    /// The arrival at the end of the journey, or at the stop where the traveller gets off the vehicle under way: see
+    /// `Message.newArrival`.
+    public func arrival(at stop: LegEnd?) -> ServiceTime { stop == nil ? arrivalOnClock : arrivalOnClock(of: exitLeg) }
+
     /// The arrival of the journey, on the clock of its end.
     private var arrivalOnClock: ServiceTime {
         ServiceTime(instant: journeyArrival, offset: journey.legs[journey.legs.count - 1].arrival.best.offset).onTheMinute

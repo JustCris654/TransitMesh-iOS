@@ -26,6 +26,7 @@ extension Message {
             "Sei alla \(stop.named). Aspetta il \(ride.vehicle)" + (ride.headsign.map { " per \($0)" } ?? "")
         case .arriving(let ride): "Il \(ride.vehicle) sta arrivando"
         case .delay(let ride): "Il \(ride.vehicle) ora passa alle \(ride.clock)"
+        case .newArrival(let time, let stop): "Ora arrivi \(stop.map { "a \($0.name) " } ?? "")alle \(time.clock)"
         case .boarded(let ride, let exit):
             "Sei a bordo del \(ride.vehicle). Scendi a \(exit.stop.name), tra \(stopCount(exit.stopsLeft))"
         case .changeRisk(let time): "\(time.sentence): scendi pronto"
@@ -61,6 +62,7 @@ extension Message {
         case .atStop: "at_stop"
         case .arriving: "arriving"
         case .delay: "delay"
+        case .newArrival: "new_arrival"
         case .boarded: "boarded"
         case .changeRisk: "change_risk"
         case .stayOn: "stay_on"

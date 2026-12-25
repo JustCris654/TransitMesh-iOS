@@ -10,6 +10,8 @@ func at(_ time: String, day: Int = 23) -> Date { try! Date("2026-12-\(day)T\(tim
 /// What a journey says. The last hop of the 4L is short: its alert comes a stop earlier, and again at the last one.
 let longHop = ["leave_now", "at_stop", "arriving", "boarded", "next_off", "off_here", "arrived"]
 let whole = ["leave_now", "at_stop", "arriving", "boarded", "next_off", "last_stop", "off_here", "arrived"]
+/// With a vehicle that is some minutes late, as only the phone knows.
+let lateHop = longHop.replacing(["boarded"], with: ["boarded", "new_arrival"])
 
 /// Who leaves for the 4L when it is time, and gets off where the plan says.
 func busPlay(
@@ -95,7 +97,7 @@ private func betweenStops() throws -> Plan {
         if (at("17:13:30")..<at("17:14:15")).contains(now) { position.accuracy = 1200 }
         return position
     }
-    #expect(play.run().ids == ["at_stop", "arriving", "next_off", "last_stop", "off_here", "arrived"])
+    #expect(play.run().ids == ["at_stop", "arriving", "new_arrival", "next_off", "last_stop", "off_here", "arrived"])
 }
 
 /// The plan knows no walk to the stop, but the guide sees where the traveller is.
@@ -249,13 +251,14 @@ private func betweenStops() throws -> Plan {
     #expect(planned.first("next_off")!.text == "Scendi alla prossima: Marco Centro")
 
     let late = try timetablePlay(late: 240).run()
-    #expect(late.ids == longHop)
+    #expect(late.ids == lateHop && late.alerts == planned.alerts)
+    #expect(late.first("new_arrival")!.text == "Ora arrivi alle 17:00")
     #expect(late.first("boarded")!.at <= at("16:40:00"))
 
     // Given up after five minutes, it is the planned one again when it comes after seven.
     let play = try timetablePlay(late: 420)
     let veryLate = play.run()
-    #expect(veryLate.ids == ["leave_now", "at_stop", "arriving", "gone", "boarded", "next_off", "off_here", "arrived"])
+    #expect(veryLate.ids == ["leave_now", "at_stop", "arriving", "gone"] + lateHop[3...])
     #expect(veryLate.first("gone")! == (at("16:40:00"), "Il bus 1 delle 16:35 doveva già passare. Il prossimo passa alle 17:45"))
     #expect(veryLate.first("boarded")!.text == "Sei a bordo del bus 1. Scendi a Marco Centro, tra 17 fermate")
     // Until then the screen says that it can still come, and a moment later who is not on it can say so.

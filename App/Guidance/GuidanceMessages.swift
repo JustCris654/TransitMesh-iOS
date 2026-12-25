@@ -65,6 +65,10 @@ nonisolated extension GuidanceTexts {
                 body: String(localized: "Apri la guida per cercare da qui."))
         case .delay(let ride):
             .init(title: String(localized: "\(ride.vehicle.the.asSentence) ora passa \(at(ride.departure))"))
+        case .newArrival(let time, let stop?):
+            .init(title: String(localized: "Ora arrivi a \(stop.name) \(at(time))"))
+        case .newArrival(let time, nil):
+            .init(title: String(localized: "Ora arrivi \(time.moment(from: now, isSpoken: isSpoken))"))
         case .stayOn(let stop): .init(title: String(localized: "Resta a bordo: il treno prosegue per \(stop.name)"))
         case .rerouted(let isBehind):
             .init(
@@ -74,7 +78,7 @@ nonisolated extension GuidanceTexts {
         }
     }
 
-    /// The same, with the time that the instruction has now: the guide tells another one only when it is some minutes later.
+    /// The same, with the time that the page has now: the guide tells another one only when it is some minutes later.
     func current(_ message: Message) -> Message {
         func departure(_ ride: NamedRide) -> ServiceTime { guide.journey.legs[ride.leg].departure.best }
         switch message {
@@ -85,6 +89,7 @@ nonisolated extension GuidanceTexts {
             ride.departure = departure(ride)
             return .restored(ride)
         case .givenUp(let ride, let reason, .some): return .givenUp(ride, reason, next: departure(ride))
+        case .newArrival(_, let stop): return .newArrival(guide.arrival(at: stop), at: stop)
         default: return message
         }
     }

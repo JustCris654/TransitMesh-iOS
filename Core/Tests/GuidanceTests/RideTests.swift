@@ -211,9 +211,9 @@ private func lastBusPlay(late: Double = 0) throws -> Play {
     var play = try lastBusPlay(late: 420)
     var alone = play
     alone.answer = { _ in nil }
-    #expect(alone.run().ids == longHop)
+    #expect(alone.run().ids == lateHop)
     let played = play.run()
-    #expect(played.ids == longHop && played.alerts == ["leave_now", "arriving", "next_off"])
+    #expect(played.ids == lateHop && played.alerts == ["leave_now", "arriving", "next_off"])
     #expect(played.searches.count == 1 && played.guide.proposals == nil)
     // It is not taken away from who waits for it, and they can look for another way.
     let guide = play.run(until: at("16:41:00")).guide

@@ -1526,6 +1526,19 @@
     "Opzioni: %@" : {
 
     },
+    "Ora arrivi %@" : {
+
+    },
+    "Ora arrivi a %@ %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ora arrivi a %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Ora la posizione non è consentita: puoi cambiarlo nelle Impostazioni." : {
 
     },

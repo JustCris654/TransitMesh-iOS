@@ -154,8 +154,11 @@ enum Settings {
     static let awayTime = 20.0
     /// So long before its time a vehicle arrives.
     static let arriving = 60.0
-    /// A smaller change of the departure is no news.
+    /// A smaller change of the departure, or of the arrival, is no news.
     static let delay = 180.0
+    /// Between an answer and the next position a vehicle can seem to be minutes away from its time, and one bad position does
+    /// the same.
+    static let newArrivalTime = 30.0
     /// Still at the stop so long after the departure: the ride counts as overdue.
     static let goneAfter = 300.0
     /// A ride that only the timetable knows does not come any more so long after its time.

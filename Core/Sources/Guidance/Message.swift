@@ -21,6 +21,8 @@ public enum Message: Hashable, Codable, Sendable {
     case arriving(NamedRide)
     /// The ride has another departure than the one last told.
     case delay(NamedRide)
+    /// The journey ends at another time than the one last told. `at`: only the ride under way does, at the stop to get off at.
+    case newArrival(ServiceTime, at: LegEnd?)
     case boarded(NamedRide, Exit)
     /// There is little time for the next change.
     case changeRisk(ChangeTime)
@@ -112,14 +114,14 @@ extension Message {
         // The next departure is on the screen already.
         case .givenUp(_, let reason, let next): next == nil || !reason.isByTime ? .alert : .written
         case .turn, .boarded, .offHere, .rerouted: .touch
-        case .atStop, .delay, .lateRisk, .changeRisk, .stayOn, .arrived: .written
+        case .atStop, .delay, .newArrival, .lateRisk, .changeRisk, .stayOn, .arrived: .written
         }
     }
 
     /// The instruction on the screen does not say it.
     public var isNews: Bool {
         switch self {
-        case .givenUp, .restored, .exitSkipped, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
+        case .givenUp, .restored, .exitSkipped, .lateRisk, .rerouted, .delay, .newArrival, .changeRisk, .stayOn: true
         case .leaveNow, .turn, .atStop, .arriving, .boarded, .nextOff, .lastStop, .offHere, .passed, .offRoute, .arrived: false
         }
     }
@@ -225,7 +227,8 @@ extension Guide {
         case .restored(let ride):
             return (isAboard ? leg < ride.leg : leg <= ride.leg) && loss == nil && now < departure(of: ride.leg)
                 && alert.topic == .restored(rideKey(ride.leg))
-        case .lateRisk, .rerouted, .turn, .atStop, .delay, .boarded, .changeRisk, .stayOn, .offHere, .arrived: return false
+        case .lateRisk, .rerouted, .turn, .atStop, .delay, .newArrival, .boarded, .changeRisk, .stayOn, .offHere, .arrived:
+            return false
         }
     }
 
