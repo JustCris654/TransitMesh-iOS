@@ -188,13 +188,14 @@ Accompanies the traveller through one journey, with the phone in the hand or in 
   | It is time to leave | Parti ora per il bus 4L |
   | The vehicle has left the stop before | Il bus 4L sta arrivando |
   | The same, when only the timetable knows it | Bus 4L previsto alle 16:58 |
-  | Before the stop to get off at. When the last hop is short also one stop earlier | Scendi alla prossima: VENEZIA |
-  | The same without a signal, by the clock | Preparati a scendere: VENEZIA |
-  | The stop was passed, or is skipped | Hai passato la tua fermata. Fermata soppressa: VENEZIA |
-  | A ride is canceled or lost, or nothing takes the place of one that was missed | Il bus 4L delle 16:58 è soppresso |
+  | Before the stop to get off at. When the last hop is short also one stop earlier | Scendi alla prossima. Fermata VENEZIA. Poi cammina 414 m. |
+  | The same without a signal, by the clock | Preparati a scendere. Dovrebbe essere la prossima: VENEZIA. Controlla il nome. |
+  | The stop was passed, or is skipped | Hai passato la tua fermata. Il mezzo salta la tua fermata |
+  | A ride is canceled or lost, or nothing takes the place of one that was missed | Il bus 4L delle 16:58 è soppresso. Il bus 4L salta la fermata |
+  | A ride that was given up can be taken after all | Puoi prendere il bus 4L |
   | The vehicle leaves the way | Non sei più sul percorso previsto |
 
-  The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it stands what helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
+  The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it there is room for several lines, with the name of the stop and what else helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
 - **When the guidance stops by itself**, because the traveller has swiped the app away or the phone has ended it, they hear it within three minutes: "La guida si è fermata. Apri TransitMesh per continuare."
 - **The sound is that of every notification.** The page says that in silent mode only the vibration is left, and that a Focus keeps the alerts silent. When iOS does not let them sound, or keeps them for later, a row says so.
 - What changed without the traveller, as another departure time, stays on the page as the last news, with its age, until the next step of the journey.
@@ -233,7 +234,7 @@ Checked at each release (R 3).
 | --- | --- |
 | Foundation | Map with places, stop page with today's calls, settings, sources of the data |
 | First product | Home, stop page and trip page complete, search, journeys, detail, favourites and recents, shared vehicles, vehicles on the map |
-| Later | Guidance on the lock screen and on the map, line page, alerts chosen by the traveller, widget |
+| Later | Guidance on the lock screen, line page, alerts chosen by the traveller, widget |
 
 ## Left out, with the reason
 

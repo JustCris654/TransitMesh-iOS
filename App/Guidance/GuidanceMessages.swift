@@ -5,7 +5,7 @@ import Guidance
 /// What the guide says by itself, as it stands on the lock screen.
 nonisolated struct MessageWords: Hashable {
     /// A whole instruction: it can be all that is read, and Siri says it first. The lock screen cuts it after some 35 letters,
-    /// so what matters stands at its beginning.
+    /// so what matters stands at its beginning, and the name of a stop in the body, which has several lines.
     var title: String
     var body: String?
 
@@ -31,21 +31,26 @@ nonisolated extension GuidanceTexts {
         case .nextOff(let exit, isSure: true), .lastStop(let exit, isSure: true):
             .init(
                 title: exit.stopsLeft > 1
-                    ? String(localized: "Scendi tra \(exit.stopsLeft) fermate: \(exit.stop.name)")
-                    : String(localized: "Scendi alla prossima: \(exit.stop.name)"),
-                body: afterRide)
+                    ? String(localized: "Scendi tra \(exit.stopsLeft) fermate") : String(localized: "Scendi alla prossima"),
+                body: sentences([name(exit.stop, isStation: isStation(at: guide.leg)).asSentence, afterRide]))
         case .nextOff(let exit, isSure: false), .lastStop(let exit, isSure: false):
             .init(
-                title: String(localized: "Preparati a scendere: \(exit.stop.name)"),
+                title: String(localized: "Preparati a scendere"),
                 body: exit.stopsLeft > 1
-                    ? String(localized: "Dovrebbe essere tra \(exit.stopsLeft) fermate. Controlla il nome.")
-                    : String(localized: "Dovrebbe essere la prossima fermata. Controlla il nome."))
+                    ? String(localized: "Dovrebbe essere tra \(exit.stopsLeft) fermate: \(exit.stop.name). Controlla il nome.")
+                    : String(localized: "Dovrebbe essere la prossima: \(exit.stop.name). Controlla il nome."))
         case .passed(let next):
             .init(
                 title: String(localized: "Hai passato la tua fermata"),
                 body: next.map { String(localized: "Scendi a \($0).") } ?? String(localized: "Scendi alla prossima."))
         case .exitSkipped(let stop, let instead):
-            .init(title: text(skipped: stop), body: instead.map { String(localized: "Scendi a \($0).") } ?? searching)
+            .init(
+                title: String(localized: "Il mezzo salta la tua fermata"),
+                body: sentences([text(skipped: stop), instead.map { String(localized: "Scendi a \($0)") } ?? searching]))
+        case .givenUp(let ride, let reason, let next) where reason == .startSkipped || reason == .endSkipped:
+            .init(
+                title: String(localized: "\(ride.vehicle.the.asSentence) salta la fermata"),
+                body: sentences([text(ride, reason), next.map { text(next: $0, of: ride) } ?? searching]))
         case .givenUp(let ride, let reason, let next):
             .init(title: text(ride, reason), body: next.map { text(next: $0, of: ride) } ?? searching)
         case .restored(let ride):

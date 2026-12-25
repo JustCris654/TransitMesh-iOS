@@ -441,13 +441,13 @@ nonisolated struct GuidanceTexts {
     private func name(_ stop: LegEnd, of ride: NamedRide) -> String { name(stop, isStation: isStation(at: ride.leg)) }
 
     /// "stazione Trento", "fermata Rialto". The names of some feeds begin with the word.
-    private func name(_ stop: LegEnd, isStation: Bool) -> String {
+    func name(_ stop: LegEnd, isStation: Bool) -> String {
         let hasWord = ["fermata ", "stazione "].contains(where: stop.name.lowercased().hasPrefix)
         if hasWord { return stop.name.lowercasedFirst }
         return isStation ? String(localized: "stazione \(stop.name)") : String(localized: "fermata \(stop.name)")
     }
 
-    private func isStation(at leg: Int) -> Bool {
+    func isStation(at leg: Int) -> Bool {
         let legs = guide.journey.legs
         guard legs.indices.contains(leg), let line = legs[leg].ride?.line else { return false }
         return line.mode == .rail && !line.isMetro

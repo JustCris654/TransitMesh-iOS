@@ -138,6 +138,9 @@
     "%@ prima" : {
 
     },
+    "%@ salta la fermata" : {
+
+    },
     "%@ sarà a %@" : {
       "localizations" : {
         "it" : {
@@ -945,11 +948,18 @@
     "Doveva passare %@" : {
 
     },
-    "Dovrebbe essere la prossima fermata. Controlla il nome." : {
+    "Dovrebbe essere la prossima: %@. Controlla il nome." : {
 
     },
-    "Dovrebbe essere tra %lld fermate. Controlla il nome." : {
-
+    "Dovrebbe essere tra %lld fermate: %@. Controlla il nome." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Dovrebbe essere tra %1$lld fermate: %2$@. Controlla il nome."
+          }
+        }
+      }
     },
     "Elimina tutti" : {
 
@@ -1064,6 +1074,9 @@
 
     },
     "Il binario è sui tabelloni" : {
+
+    },
+    "Il mezzo salta la tua fermata" : {
 
     },
     "Il mezzo è qui" : {
@@ -1699,9 +1712,6 @@
     "Preparati a scendere" : {
 
     },
-    "Preparati a scendere: %@" : {
-
-    },
     "Prezzo" : {
 
     },
@@ -1827,24 +1837,11 @@
     "Scendi alla prossima." : {
 
     },
-    "Scendi alla prossima: %@" : {
-
-    },
     "Scendi qui" : {
 
     },
     "Scendi tra %lld fermate" : {
 
-    },
-    "Scendi tra %lld fermate: %@" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Scendi tra %1$lld fermate: %2$@"
-          }
-        }
-      }
     },
     "Scooter" : {
 

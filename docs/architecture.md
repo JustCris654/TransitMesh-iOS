@@ -306,7 +306,7 @@ Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/trave
 
 - **iOS starts a stopped app with the next position**, not before: on a simulator that nobody moves it stays away, and the safety net says so.
 - **iOS keeps the order** of what is given and taken back. But an alert that is taken back in the same millisecond stays: 15 of 15 with the app in front, none after 5 ms. So the removal is made again with each renewal of the safety net.
-- **The lock screen cuts a title** after some 35 letters. "Parti ora per il battello N delle 02:12" lost its time, so the times went under the title.
+- **The lock screen cuts a title** after some 35 letters. "Parti ora per il battello N delle 02:12" lost its time, and "Preparati a scendere: Libertà Santa Chiara" the name to look for, so times and names of stops are under the title, where several lines fit.
 
 A simulator has no motor, no silent switch, no real Focus, no battery and no real errors of a position: what is felt in a pocket only a phone can tell.
 

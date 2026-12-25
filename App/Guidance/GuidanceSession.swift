@@ -313,7 +313,10 @@ extension GuidanceSession.Shown {
                 options: question.isClear ? [] : question.options.map { .init(placement: $0, text: texts.text($0)) })
         }
         // What was canceled stands under the instruction as long as it matters.
-        let isSaid = lastNews.map { news in words.details.contains { $0.text.hasPrefix(news.words.title) } } ?? false
+        let isSaid =
+            lastNews.map { news in
+                words.details.contains { $0.text.hasPrefix(news.words.title) || news.words.body?.hasPrefix($0.text) == true }
+            } ?? false
         self.lastNews = isSaid ? nil : lastNews
         limits = guide.notes.map { note in
             if case .oldTimes = note {
