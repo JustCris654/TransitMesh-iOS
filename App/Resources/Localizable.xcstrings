@@ -822,9 +822,6 @@
     "Cerco le fermate" : {
 
     },
-    "Cerco un altro percorso." : {
-
-    },
     "Cerco un percorso…" : {
 
     },
@@ -1804,6 +1801,9 @@
 
     },
     "Scegli sulla mappa" : {
+
+    },
+    "Scegli un altro percorso nella guida." : {
 
     },
     "Scegli un altro punto" : {

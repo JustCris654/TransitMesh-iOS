@@ -46,13 +46,13 @@ nonisolated extension GuidanceTexts {
         case .exitSkipped(let stop, let instead):
             .init(
                 title: String(localized: "Il mezzo salta la tua fermata"),
-                body: sentences([text(skipped: stop), instead.map { String(localized: "Scendi a \($0)") } ?? searching]))
+                body: sentences([text(skipped: stop), instead.map { String(localized: "Scendi a \($0)") } ?? choice]))
         case .givenUp(let ride, let reason, let next) where reason == .startSkipped || reason == .endSkipped:
             .init(
                 title: String(localized: "\(ride.vehicle.the.asSentence) salta la fermata"),
-                body: sentences([text(ride, reason), next.map { text(next: $0, of: ride) } ?? searching]))
+                body: sentences([text(ride, reason), next.map { text(next: $0, of: ride) } ?? choice]))
         case .givenUp(let ride, let reason, let next):
-            .init(title: text(ride, reason), body: next.map { text(next: $0, of: ride) } ?? searching)
+            .init(title: text(ride, reason), body: next.map { text(next: $0, of: ride) } ?? choice)
         case .restored(let ride):
             .init(
                 title: String(localized: "Puoi prendere \(ride.vehicle.the)"),
@@ -73,7 +73,8 @@ nonisolated extension GuidanceTexts {
         }
     }
 
-    private var searching: String { String(localized: "Cerco un altro percorso.") }
+    /// Whether the search still runs or is over.
+    private var choice: String { String(localized: "Scegli un altro percorso nella guida.") }
 
     // What helps, from the instruction of this moment.
 
