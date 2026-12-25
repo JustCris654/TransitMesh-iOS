@@ -37,7 +37,11 @@ final class GuidanceService {
     /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous. And when the app
     /// comes to the front without a guidance: before the first unlock of the phone the file cannot be read.
     func resume(_ backend: BackendClient) {
-        guard let (head, state) = file.read() else { return card.end() }
+        guard let (head, state) = file.read() else {
+            // One that cannot be read yet still has its card.
+            if !file.exists { card.end() }
+            return
+        }
         guard let head, let guide = try? Guide(saved: state, at: .now) else {
             // The traveller can still be on the way, and count on it.
             isPageWanted = head.map { $0.arrival > .now } ?? true

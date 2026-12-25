@@ -21,6 +21,9 @@ final class GuidanceFile {
         url = folder.appending(path: "guidance.json")
     }
 
+    /// Also when it cannot be read.
+    var exists: Bool { FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) }
+
     /// `head` `nil`: another version of the app wrote it.
     func read() -> (head: Head?, guide: Data)? {
         guard let data = try? Data(contentsOf: url) else { return nil }
