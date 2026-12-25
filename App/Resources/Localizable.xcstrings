@@ -625,7 +625,7 @@
     "Altre partenze" : {
 
     },
-    "Altre partenze, %@" : {
+    "Altre partenze dello stesso operatore, %@" : {
 
     },
     "Annulla" : {
@@ -2024,6 +2024,9 @@
 
     },
     "Solo %@" : {
+
+    },
+    "Solo dello stesso operatore" : {
 
     },
     "Solo per cercare questo viaggio." : {

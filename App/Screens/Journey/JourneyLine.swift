@@ -210,8 +210,13 @@ private struct RideRow: View {
             PassRow(pass: ride.passes[pass], day: day(ofPass: pass), now: model.now)
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
         case .other(_, let run):
-            if let other = journey.others(forRideAt: index, at: model.now).first(where: { $0.run == run }) {
-                OtherDepartureRow(other: other, ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
+            let others = journey.others(forRideAt: index, at: model.now)
+            if let other = others.first(where: { $0.run == run }) {
+                OtherDepartureRow(
+                    other: other, ride: index, journey: journey, model: model,
+                    title: run == others.first?.run ? OtherDepartureRow.scope : nil
+                )
+                .on(Rail(below: .vehicle(color)))
             }
         case .noOther: NoOtherDeparture(model: model).on(Rail(below: .vehicle(color)))
         case .allOperators:
@@ -269,7 +274,7 @@ private struct RideRow: View {
             if !journey.isBehindOrLost(index, at: model.now) {
                 DetailButton(
                     title: String(localized: "Altre partenze"),
-                    spoken: String(localized: "Altre partenze, \(ride.line.spokenName)"),
+                    spoken: OtherDepartureRow.heading(of: ride.line),
                     detail: .departures(index), model: model)
             }
         }

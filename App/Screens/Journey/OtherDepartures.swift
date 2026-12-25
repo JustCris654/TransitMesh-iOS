@@ -99,6 +99,17 @@ struct OtherDepartureRow: View {
     }
 }
 
+extension OtherDepartureRow {
+    // The backend looks no further. Who does not know it takes the next of the operator for the next that there is.
+
+    /// Over the first of them.
+    static var scope: String { String(localized: "Solo dello stesso operatore") }
+    /// Of the button that opens them, for VoiceOver.
+    static func heading(of line: Line) -> String {
+        String(localized: "Altre partenze dello stesso operatore, \(line.spokenName)")
+    }
+}
+
 /// Under the other departures, which are only those of one operator: a search knows them all.
 struct AllOperatorsRow: View {
     /// The position of the ride in the journey.
