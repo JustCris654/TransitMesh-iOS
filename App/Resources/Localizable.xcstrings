@@ -1880,6 +1880,9 @@
     "Se sì, arrivi %@." : {
 
     },
+    "Secondo l'orario sei qui" : {
+
+    },
     "Sei a bordo %@?" : {
 
     },
@@ -1908,6 +1911,9 @@
 
     },
     "Sei offline: orari di %@ fa." : {
+
+    },
+    "Sei qui" : {
 
     },
     "Sei sceso prima della tua fermata?" : {
@@ -2245,6 +2251,9 @@
 
     },
     "alle %lld" : {
+
+    },
+    "altre %lld fermate" : {
 
     },
     "arrivi" : {

@@ -108,7 +108,8 @@ extension Guide {
         guard isAboard else { return nil }
         let (track, along) = (track, max(rideAlong, track.boardAlong))
         let ridden = Array(track.stops[track.board...track.alight])
-        let passed = ridden.lastIndex { $0.along <= along } ?? 0
+        // As `stopsLeft` counts them: a vehicle at a stop has not left it. And where they get off is never behind them here.
+        let passed = ridden.dropLast().lastIndex { $0.along + Settings.passedStop <= along } ?? 0
         let shift = arrival(of: leg).timeIntervalSince(currentLeg.arrival.best.instant)
         // Of a train that goes on as other rides, the stops of those too.
         let onward = (leg..<exitLeg).flatMap { index in tracks[index + 1].ridden.map { ($0, index + 1) } }

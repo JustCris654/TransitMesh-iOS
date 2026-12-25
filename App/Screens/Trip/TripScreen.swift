@@ -24,9 +24,11 @@ struct TripScreen: View {
                             if content.rows.indices.contains(index) {
                                 let row = content.rows[index]
                                 NavigationLink(value: Page.stop(row.stop)) {
-                                    CallRow(
-                                        row: row, color: trip.line.badgeColor, isFirst: row.id == 0,
-                                        isLast: row.id == content.rows.count - 1)
+                                    StopRow(
+                                        name: row.stop.name, note: row.note, clock: row.clock, delay: row.delay,
+                                        isLive: row.isLive, isOwn: row.isOwn, isPassed: row.isPassed,
+                                        isCanceled: row.isCanceled, color: trip.line.badgeColor, isFirst: row.id == 0,
+                                        isLast: row.id == content.rows.count - 1, spoken: row.spoken)
                                 }
                                 .navigationLinkIndicatorVisibility(.hidden)
                             } else if let motion = model.motion {
@@ -113,23 +115,8 @@ private struct VehicleRow: View {
             if router.height == .full { router.height = .half }
         } label: {
             if let next {
-                let color = Color(line.badgeColor)
                 VehicleAge(motion: motion)
-                    .font(.subheadline)
-                    .padding(.vertical, 6)
-                    .on(Rail(above: next.id == 0 ? nil : .vehicle(Color(.systemGray3)), below: .vehicle(color)))
-                    .overlay(alignment: .leading) {
-                        // As the rail it does not grow with the text.
-                        Image(systemName: line.symbol)
-                            .resizable()
-                            .scaledToFit()
-                            .padding(6)
-                            .foregroundStyle(Color(line.readableTextColor))
-                            .frame(width: 26, height: 26)
-                            .background(color, in: .circle)
-                            .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
-                            .frame(width: Rail.width)
-                    }
+                    .onVehicle(of: line, isFirst: next.id == 0)
                     .contentShape(.rect)
             } else {
                 Label {
@@ -154,43 +141,5 @@ private struct VehicleRow: View {
             motion.age(at: now, isSpoken: true),
         ]
         .compactMap(\.self).joined(separator: ", ")
-    }
-}
-
-/// A stop of the run on the line that joins them all.
-private struct CallRow: View {
-    let row: TripContent.Row
-    let color: LineColor
-    let isFirst: Bool
-    let isLast: Bool
-
-    var body: some View {
-        PairLayout(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.stop.name)
-                    .fontWeight(row.isOwn ? .bold : .regular)
-                    .strikethrough(row.isCanceled)
-                    .multilineTextAlignment(.leading)
-                if let note = row.note { Text(note).font(.footnote).foregroundStyle(.quiet) }
-                if row.isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
-            }
-        } trailing: {
-            StopTime(
-                clock: row.clock, delay: row.delay, isLive: row.isLive, isBold: row.isOwn, isCanceled: row.isCanceled)
-        }
-        .padding(.vertical, Rail.padding)
-        .font(.body)
-        .foregroundStyle(row.isPassed || row.isCanceled ? Color.quiet : .primary)
-        .on(
-            Rail(
-                above: isFirst ? nil : .vehicle(lineColor), ring: .init(color: lineColor, isFilled: row.isOwn),
-                below: isLast ? nil : .vehicle(lineColor))
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.spoken)
-    }
-
-    private var lineColor: Color {
-        row.isPassed ? Color(.systemGray3) : Color(color)
     }
 }

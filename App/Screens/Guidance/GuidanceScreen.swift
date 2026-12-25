@@ -48,6 +48,10 @@ private struct GuidanceList: View {
                         }
                     }
                 }
+                if let stops = shown.stops {
+                    @Bindable var session = session
+                    StopsSection(stops: stops, showsAll: $session.showsAllStops)
+                }
                 if !shown.isOver {
                     Section {
                         if shown.phase == .ready { Footnote("Guarda la strada e i cartelli prima del telefono.") }
@@ -68,6 +72,8 @@ private struct GuidanceList: View {
                 }
             }
         }
+        // The rows of the stops join into one line.
+        .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(shown.words.short ?? shown.words.title, detail: shown.words.subtitle)
         .toolbar {
             if shown.isOver {

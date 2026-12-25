@@ -257,6 +257,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
 | `GuidanceTexts`, `GuidanceMessages` | All the words, from the values of the engine: those of the page, and those of what the guide says by itself |
+| `GuidanceStops` | The same for the rows of the stops that are left |
 
 - **On the main actor.** A second of the engine takes 0.02 ms on a Mac, also with 7,000 points of path, so an actor of its own would only bring an order to protect.
 - **One place changes the guide**, `take`. It compares what the page shows with what it showed before, and sets it only when it differs: a page that reads the guide would be drawn again each second. For the same reason the words are made there and not in the views. An age or a time that stops being live is then right within a second too.

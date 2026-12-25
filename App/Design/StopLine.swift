@@ -94,6 +94,73 @@ private nonisolated struct Dots: Shape {
     }
 }
 
+/// A stop on the line that joins them all, with its time.
+struct StopRow: View {
+    let name: String
+    /// Under it.
+    var note: String?
+    let clock: String
+    var delay: Delay?
+    var isLive: Bool
+    /// Where the traveller gets on, or off.
+    var isOwn: Bool
+    var isPassed: Bool
+    var isCanceled: Bool
+    let color: LineColor
+    var isFirst: Bool
+    var isLast: Bool
+    let spoken: String
+
+    var body: some View {
+        PairLayout(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .fontWeight(isOwn ? .bold : .regular)
+                    .strikethrough(isCanceled)
+                    .multilineTextAlignment(.leading)
+                if let note { Text(note).font(.footnote).foregroundStyle(.quiet) }
+                if isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
+            }
+        } trailing: {
+            StopTime(clock: clock, delay: delay, isLive: isLive, isBold: isOwn, isCanceled: isCanceled)
+        }
+        .padding(.vertical, Rail.padding)
+        .font(.body)
+        .foregroundStyle(isPassed || isCanceled ? Color.quiet : .primary)
+        .on(
+            Rail(
+                above: isFirst ? nil : .vehicle(lineColor), ring: .init(color: lineColor, isFilled: isOwn),
+                below: isLast ? nil : .vehicle(lineColor))
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private var lineColor: Color { isPassed ? Color(.systemGray3) : Color(color) }
+}
+
+extension View {
+    /// The vehicle between two stops, with a text at its right. `isFirst`: it has not left the first one yet.
+    func onVehicle(of line: Line, isFirst: Bool = false) -> some View {
+        let color = Color(line.badgeColor)
+        return font(.subheadline)
+            .padding(.vertical, 6)
+            .on(Rail(above: isFirst ? nil : .vehicle(Color(.systemGray3)), below: .vehicle(color)))
+            .overlay(alignment: .leading) {
+                // As the rail it does not grow with the text.
+                Image(systemName: line.symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(6)
+                    .foregroundStyle(Color(line.readableTextColor))
+                    .frame(width: 26, height: 26)
+                    .background(color, in: .circle)
+                    .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
+                    .frame(width: Rail.width)
+            }
+    }
+}
+
 /// The time at a stop, at the right of its name.
 struct StopTime: View {
     let clock: String

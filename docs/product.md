@@ -167,6 +167,10 @@ The options of the journeys, clear recents, a developer section with the address
 │ Arrivo alla fermata alle 17:11   │
 │                                  │
 │ 🚶 Sono sceso                    │
+│                                  │
+│ ○ Corso del Popolo         16:58 │
+│ ▣ Sei qui                        │
+│ ○ San Giuliano             17:03 │
 ```
 
 Accompanies the traveller through one journey, with the phone in the hand or in the pocket. In the hand it is read while walking: one instruction at a time, large, with its number, and under it only what helps to follow it. In the pocket it is heard, and only when there is something to do.
@@ -180,6 +184,7 @@ Accompanies the traveller through one journey, with the phone in the hand or in 
 - **The traveller is always right.** Under the instruction are the corrections that make sense at that moment, in their words: "Sono alla fermata", "Sono a bordo", "Sono sceso". For a minute after each one "Annulla" takes it back.
 - After a pause of more than 20 seconds, as when the app did not run, it finds the traveller again. When two places are as likely it asks "Dove sei adesso?", with the places to choose from.
 - What is only the timetable never sounds as if somebody had seen the vehicle: once its time is past it "doveva passare alle 16:35" and is not "in arrivo". What the guide cannot do now is a row: no signal, an uncertain position, old times with their age.
+- **On board the stops that are left** stand under it, on the line of the page of a trip: the one that the vehicle has left, "Sei qui", and those to come, with their times as everywhere in the app. The last one is where they get off: a full dot, bold, "La tua fermata". "Secondo l'orario sei qui" when no signal says it. Of a long ride there are the next three and "altre 9 fermate", which opens them.
 - A ride that is canceled or lost is named, with the one that takes its place. When none does, "Cerca altri viaggi" opens the search from the own position. The journey under way stays until another one is started, which asks first: there is one guidance.
 - **What is heard**, with the screen locked, another app in front or this one:
 

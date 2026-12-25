@@ -57,6 +57,7 @@ final class GuidanceSession {
         var limits: [Limit]
         /// The journey may not go on as planned, or the traveller may want another one from here.
         var offersSearch: Bool
+        var stops: GuidanceStops?
         var phase: Guide.Phase
         var isOver: Bool
     }
@@ -77,6 +78,7 @@ final class GuidanceSession {
     private(set) var told: Told?
     /// The guide before the last correction, for a minute: a tap can be a mistake.
     private(set) var before: (guide: Guide, at: ContinuousClock.Instant)?
+    var showsAllStops = false
 
     @ObservationIgnored private var guide: Guide
     @ObservationIgnored private let backend: BackendClient
@@ -324,6 +326,7 @@ extension GuidanceSession.Shown {
         let all = guide.isOver ? [] : guide.screen.answers
         answers = all.filter { $0 != .search }
         offersSearch = guide.isWayNeeded || all.contains(.search)
+        stops = texts.stops
         asked = guide.question.map { question in
             .init(
                 text: texts.text(question),
