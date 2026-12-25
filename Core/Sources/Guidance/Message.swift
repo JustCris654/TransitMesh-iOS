@@ -186,10 +186,11 @@ struct StandingAlert: Codable, Equatable, Sendable {
 extension Guide {
     /// The last message of level `alert` that is still true, for the lock screen. It can change without a message, and then
     /// nothing is heard: the next stop to get off at after `passed`, or an alert that was taken back by mistake.
-    public var alert: Message? { standing.map { current($0.message) } }
+    public var alert: Message? { standing.flatMap { current($0.message) } }
 
     /// A message of before with the times that the instruction has now: another one is told only when it is some minutes later.
-    public func current(_ message: Message) -> Message {
+    /// `nil`: a ride that was given up can be taken again. While another one is lost, no message says that.
+    public func current(_ message: Message) -> Message? {
         func current(_ ride: NamedRide) -> NamedRide {
             var ride = ride
             ride.departure = journey.legs[ride.leg].departure.best
@@ -201,6 +202,7 @@ extension Guide {
         case .delay(let ride): .delay(current(ride))
         case .restored(let ride): .restored(current(ride))
         // Another one can take its place in the journey also long after that was told, without a word.
+        case .givenUp(let ride, _, let next) where isTakenBack(ride, next: next): nil
         case .givenUp(let ride, let reason, _) where isReplaced(ride):
             .givenUp(ride, reason, next: current(ride).departure)
         case .givenUp(let ride, let reason, _): .givenUp(current(ride), reason, next: nil)
@@ -212,6 +214,13 @@ extension Guide {
     }
 
     private func isReplaced(_ ride: NamedRide) -> Bool { journey.legs[ride.leg].ride?.run != ride.run }
+
+    /// They wait for that ride again, or for the one before it. Or the `next` one has given the place back: they are about to
+    /// get on this one after all.
+    private func isTakenBack(_ ride: NamedRide, next: ServiceTime?) -> Bool {
+        if !said.contains(.givenUp(Said.RideKey(leg: ride.leg, run: ride.run))) { return true }
+        return isReplaced(ride) ? departure(of: ride.leg) < ride.departure.instant : next != nil
+    }
 
     /// For what happens once each time.
     mutating func say(_ message: Message) {
@@ -277,11 +286,7 @@ extension Guide {
         case .exitSkipped: return isAboard && (skippedExit != nil || loss == .missed)
         case .offRoute: return loss == .offRoute
         case .givenUp(let ride, let reason, let next):
-            if isAboard, leg >= ride.leg { return false }
-            // They wait for that ride again.
-            if let topic = alert.topic, !said.contains(topic) { return false }
-            // The next one has given the place back: they are about to get on this one after all.
-            if next != nil, !isReplaced(ride) { return false }
+            if isAboard && leg >= ride.leg || isTakenBack(ride, next: next) { return false }
             // At the stop the ride can come after all.
             return next != nil || !reason.isByTime || loss == .missed
         // Until the vehicle comes, or it is given up again.

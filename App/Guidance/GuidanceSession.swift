@@ -374,8 +374,7 @@ extension Guide {
         if let message = new.last(where: { $0.level == .alert }) ?? new.last {
             return .init(message: message, at: now, phase: phase)
         }
-        guard let last, last.phase == phase else { return nil }
-        let current = current(last.message)
+        guard let last, last.phase == phase, let current = current(last.message) else { return nil }
         if texts.words(of: current) == texts.words(of: last.message) { return last }
         // An arrival goes to the next minute and back with each position of the vehicle: that is not new.
         let at = if case .newArrival = current { last.at } else { now }

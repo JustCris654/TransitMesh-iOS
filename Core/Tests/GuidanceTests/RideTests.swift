@@ -165,7 +165,7 @@ extension Plan {
     #expect(played.guide.alert?.sentence == replaced)
     // The same for the last news on the page.
     let news = try #require(played.messages.last { $0.message.id == "canceled" })
-    #expect(played.guide.current(news.message).sentence == replaced)
+    #expect(played.guide.current(news.message)?.sentence == replaced)
 }
 
 /// The backend takes a cancellation back, as that of two boats in a night of December 2026.

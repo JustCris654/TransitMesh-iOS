@@ -327,6 +327,9 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(played.alerts == ["canceled", "canceled", "canceled"] && played.guide.isWayNeeded && played.guide.loss == nil)
     #expect(played.guide.journey.legs[1].ride?.run == bus)
     #expect(played.guide.alert?.sentence == "Il battello 2 delle 17:22 è soppresso. Cerco un altro percorso")
+    // Neither do the last news on the page say of a bus that it is canceled.
+    let current = played.messages.filter { $0.message.id == "canceled" }.map { played.guide.current($0.message)?.sentence }
+    #expect(current == [played.guide.alert?.sentence, nil, nil])
 }
 
 /// There is little time for the boat. That does not hide that the ride after it is canceled.
