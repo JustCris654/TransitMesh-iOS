@@ -157,6 +157,16 @@ enum Said: Hashable, Codable, Sendable {
     /// `nextOff` came a stop earlier, and `lastStop` is still to come.
     case early(StopKey)
 
+    /// The ride that it is time for.
+    var timed: RideKey? {
+        switch self {
+        case .leaveNow(let time), .arriving(let time): time.ride
+        case .lateRisk, .givenUp, .restored, .boarded, .changeRisk, .stayOn, .atStop, .nextOff, .lastStop, .offHere, .passed,
+            .early:
+            nil
+        }
+    }
+
     /// The stop to get off at that it is about.
     var exit: StopKey? {
         switch self {
@@ -219,7 +229,8 @@ extension Guide {
     /// The same for what is said when it is time. `left`: seconds until then, by the departure of now. When that has moved, it
     /// was said too early, and is said again.
     mutating func say(_ message: Message, once topic: Said, after left: TimeInterval) {
-        if holds(.notYet, left > 0, for: Settings.notYet) { said.remove(topic) }
+        // Also of the times told before: a delay can be taken back.
+        if holds(.notYet, left > 0, for: Settings.notYet) { said = said.filter { $0.timed != topic.timed } }
         if left <= 0 { say(message, once: topic) }
     }
 

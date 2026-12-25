@@ -77,6 +77,9 @@ extension Plan {
     #expect(early.alert == nil && early.words.title == "Parti tra" && early.words.figure == "1 min")
     #expect(times("leave_now", home.run()) == [at("16:50:15"), at("16:52:15")])
     #expect(home.run().guide.alert?.id == "leave_now")
+    // Seven minutes are told, and then taken back.
+    let isBack = try play(from: "16:50:30", { $0 < at("16:52:30") ? 420 : 0 }) { $0.stay(240) }.run()
+    #expect(isBack.ids == ["leave_now", "delay", "delay", "leave_now"] && isBack.guide.alert?.id == "leave_now")
     // Who has left does not hear it again, nor does anybody when the prediction goes back and forth.
     #expect(times("leave_now", try play(from: "16:50:30", { _ in 120 }) { $0.stay(80).walk(0) }.run()).count == 1)
     let wavers = try play(from: "16:50:20", { Int($0.timeIntervalSince(at("16:50:20"))) / 30 % 2 == 0 ? 100 : 0 }) {
