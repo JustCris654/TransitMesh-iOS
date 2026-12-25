@@ -531,7 +531,7 @@ private struct JourneyLink: View {
 
     var body: some View {
         let summary = JourneySummary(
-            journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), now: model.now)
+            journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), time: model.time, now: model.now)
         if let request = model.request {
             NavigationLink(value: Page.journey(OpenJourney(journey: journey, request: request, route: model.route))) {
                 JourneyRow(journey: summary, isOnMap: model.shown == journey.id)

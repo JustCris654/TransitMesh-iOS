@@ -26,7 +26,7 @@ extension JourneyPlan {
             labels[first.id] = label
         }
         // As they are written: what looks the same is the same.
-        let possible = journeys.filter { $0.obstacle == nil }
+        let possible = journeys.filter { $0.obstacle == nil && !request.time.isMissed(by: $0) }
         // Less than five minutes are not worth a choice, nor five in a journey of hours.
         give(.fastest, among: possible, by: { $0.minutes ?? 0 }, noticed: { max(5, $0 / 20) })
         // That a journey on foot has no changes and most walking is no news, nor that one by bicycle has no walking.
@@ -43,7 +43,7 @@ extension JourneyPlan {
     /// be made at that time.
     public func shownFirst(for request: JourneyRequest) -> Journey? {
         // The clocks of phone and server are not the same.
-        journeys.filter { $0.obstacle == nil && distance($0, from: request) > -120 }
+        journeys.filter { $0.obstacle == nil && !request.time.isMissed(by: $0) && distance($0, from: request) > -120 }
             .min { cost($0, for: request) < cost($1, for: request) }
     }
 
@@ -184,6 +184,15 @@ extension JourneyPlan {
         beyond.removeAll { $0.id == journey.id }
         journeys.append(journey)
         journeys.sort(by: Self.timetableOrder)
+    }
+}
+
+extension JourneyRequest.Time {
+    /// Whether a journey gets there after the latest arrival, by its clock. No search finds one, but the list can go on after
+    /// it, and a delay can come.
+    public func isMissed(by journey: Journey) -> Bool {
+        guard case .arrival(let latest) = self, let arrival = journey.arrival else { return false }
+        return arrival.instant >= latest + 60
     }
 }
 

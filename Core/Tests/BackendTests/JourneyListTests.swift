@@ -205,6 +205,11 @@ private func choice(_ journeys: [Journey], _ time: JourneyRequest.Time = .depart
     let trains = [journey(1, at: 10, ("t", 60)), journey(2, at: 190, ("t", 54))]
     #expect(choice(trains).1 == 0)
     #expect(choice(trains, .arrival(noon + 250 * 60)).1 == 1)
+    // "Dopo" adds journeys that are there after the latest arrival: the shorter one is no reason to come late.
+    let late = [journey(1, at: 0, ("b", 40)), journey(2, at: 3, ("b", 40)), journey(3, at: 20, ("t", 21))]
+    #expect(choice(late, .departure(noon)) == ([nil, nil, .fastest], 0))
+    #expect(choice(late, .arrival(noon + 40 * 60)) == ([nil, nil, nil], 0))
+    #expect(late.map { JourneyRequest.Time.arrival(noon + 40 * 60).isMissed(by: $0) } == [false, true, true])
     // A journey that leaves before the time of the search is not what was asked.
     #expect(choice(trains, .departure(noon + 3600)).1 == 1)
 }

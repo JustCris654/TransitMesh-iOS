@@ -81,7 +81,7 @@ struct JourneyScreen: View {
         summary.states.removeAll { state in
             switch state {
             case .broken, .unsure, .alerts: true
-            case .left, .tightChange, .live: false
+            case .left, .late, .tightChange, .live: false
             }
         }
         return summary

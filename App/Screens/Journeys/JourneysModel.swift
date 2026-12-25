@@ -204,7 +204,7 @@ final class JourneysModel {
             if later != .loading { later = .offered }
             show(plan, for: request)
             if !isKnown { sayAnswer() }
-            if shown.flatMap(journey) == nil { shown = remaining.shownFirst(for: request)?.id }
+            if shown.flatMap(journey) == nil { shown = remaining.shownFirst(for: wish(of: request))?.id }
         } catch is CancellationError {
             return nil
         } catch {
@@ -356,10 +356,17 @@ final class JourneysModel {
         if !plan.silentFeeds.isEmpty || !plan.expiredFeeds.isEmpty { Task { await feedNames.load() } }
     }
 
+    /// With the time of the traveller: a search that has found nothing goes on from another one.
+    private func wish(of request: JourneyRequest) -> JourneyRequest {
+        var wish = request
+        wish.time = time
+        return wish
+    }
+
     /// A journey that has left is not the fastest any more.
     private func updateLabels() {
         guard let request else { return }
-        let new = remaining.labels(for: request)
+        let new = remaining.labels(for: wish(of: request))
         if new != labels { labels = new }
     }
 

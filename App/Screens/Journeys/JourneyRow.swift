@@ -18,6 +18,8 @@ nonisolated struct JourneySummary: Hashable {
 
     enum State: Hashable {
         case left
+        /// It gets there after the latest arrival of the search.
+        case late(String)
         /// It cannot be made any more, and why.
         case broken(String)
         case tightChange(String)
@@ -42,13 +44,14 @@ nonisolated struct JourneySummary: Hashable {
     private var isFromTimetable: Bool
 
     var spoken: String {
-        // What ends the journey comes first: who listens to a list goes on at once.
-        let ordered = states.filter(\.isEnd).map(\.spoken) + sentences + states.filter { !$0.isEnd }.map(\.spoken)
+        // What makes it useless comes first: who listens to a list goes on at once.
+        let ordered = states.filter(\.isUseless).map(\.spoken) + sentences + states.filter { !$0.isUseless }.map(\.spoken)
         return (ordered + (isFromTimetable ? [String(localized: "Da orario")] : [])).filter { !$0.isEmpty }
             .joined(separator: ". ")
     }
 
-    init(_ journey: Journey, label: Journey.Label?, hasLeft: Bool, now: Date) {
+    /// `time`: of the search, for a list that goes on after the latest arrival.
+    init(_ journey: Journey, label: Journey.Label?, hasLeft: Bool, time: JourneyRequest.Time = .now, now: Date) {
         let day = journey.departure.day(from: now)
         departure = End(day: day, clock: journey.departure.clock)
         arrival = journey.arrival.map { arrival in
@@ -67,6 +70,9 @@ nonisolated struct JourneySummary: Hashable {
         facts = journey.facts
         self.label = label?.text
         states = journey.states(hasLeft: hasLeft, now: now)
+        if !hasLeft, time.isMissed(by: journey) {
+            states.insert(.late(String(localized: "Arrivi dopo le \(ServiceTime(chosen: time.date).clock)")), at: 0)
+        }
 
         // The times first, as in the row: who listens to a list goes on as soon as they do not fit.
         func moment(_ time: ServiceTime, _ day: String?) -> String {
@@ -267,10 +273,10 @@ nonisolated extension Journey.Obstacle {
 }
 
 nonisolated extension JourneySummary.State {
-    /// Nobody can make the journey any more.
-    fileprivate var isEnd: Bool {
+    /// Nobody can make the journey any more, or it is not what they need.
+    fileprivate var isUseless: Bool {
         switch self {
-        case .left, .broken: true
+        case .left, .late, .broken: true
         case .tightChange, .unsure, .live, .alerts: false
         }
     }
@@ -278,7 +284,7 @@ nonisolated extension JourneySummary.State {
     fileprivate var spoken: String {
         switch self {
         case .left: String(localized: "Troppo tardi")
-        case .broken(let text), .tightChange(let text), .unsure(let text): text
+        case .late(let text), .broken(let text), .tightChange(let text), .unsure(let text): text
         case .live(let delay, let line): [line, delay.spoken].compactMap(\.self).joined(separator: " ")
         case .alerts(let count): String(localized: "\(count) avvisi")
         }
@@ -416,7 +422,8 @@ private struct StateView: View {
         switch state {
         case .left: Text("Troppo tardi").fontWeight(.semibold)
         case .broken(let text): Text(text).fontWeight(.semibold).foregroundStyle(.canceled)
-        case .tightChange(let text), .unsure(let text): Text(text).fontWeight(.medium).foregroundStyle(.late)
+        case .late(let text), .tightChange(let text), .unsure(let text):
+            Text(text).fontWeight(.medium).foregroundStyle(.late)
         case .live(let delay, let line):
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 if !delay.isOld { LiveSymbol() }
