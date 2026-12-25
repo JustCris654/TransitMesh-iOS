@@ -33,7 +33,7 @@ final class GuidanceAlerts: NSObject {
     @ObservationIgnored var openPage: () -> Void = {}
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
-    @ObservationIgnored private var shown: Message?
+    @ObservationIgnored private var shown: MessageWords?
     /// It needs the page, and the app is not in front.
     @ObservationIgnored private var isUntold = false
     @ObservationIgnored private var postponedAt: ContinuousClock.Instant?
@@ -70,7 +70,7 @@ final class GuidanceAlerts: NSObject {
     // MARK: The alert
 
     /// With what an earlier process left on the lock screen.
-    func begin(with alert: Message?) { shown = alert }
+    func begin(with guide: Guide) { shown = Self.words(guide) }
 
     /// After each event. `isNew`: it is heard. Else it only stays, changes in silence, or goes. Returns whether the traveller
     /// has the page before them, which can be because of this alert.
@@ -84,13 +84,19 @@ final class GuidanceAlerts: NSObject {
     }
 
     private func show(_ guide: Guide, isNew: Bool) {
-        guard isNew || guide.alert != shown else { return }
-        shown = guide.alert
-        guard let words = guide.alert.flatMap(GuidanceTexts(guide: guide, now: guide.now).words) else {
+        // The words and not only the alert: in "Scendi alla prossima" the time of the next ride can move.
+        let words = Self.words(guide)
+        guard isNew || words != shown else { return }
+        shown = words
+        guard let words else {
             return center.removeDeliveredNotifications(withIdentifiers: [Self.alert])
         }
         // One with the same identifier takes the place of the one before.
         give(Self.alert, words, isHeard: isNew)
+    }
+
+    private static func words(_ guide: Guide) -> MessageWords? {
+        guide.alert.flatMap(GuidanceTexts(guide: guide, now: guide.now).words)
     }
 
     func end() {

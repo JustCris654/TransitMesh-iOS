@@ -71,7 +71,7 @@ final class GuidanceService {
         card id: String?
     ) {
         end()
-        alerts.begin(with: guide.alert)
+        alerts.begin(with: guide)
         card.begin(with: id)
         session = GuidanceSession(guide, from: source, backend, file, alerts, card, track)
     }

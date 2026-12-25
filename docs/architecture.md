@@ -287,7 +287,7 @@ It is in a folder that no backup takes, no log has any of it, and nothing sends 
 "When in use" is enough, and there is no push server. The reasons and the measures behind them are in [live-guidance-ios.md](research/live-guidance-ios.md).
 
 - **Three things together keep it alive.** `CLLocationManager` keeps the app awake, also when no position comes, as in a tunnel or at a stop. `CLLocationUpdate.liveUpdates` gives nothing that is used: only with it does iOS start the app again after a stop. `CLBackgroundActivitySession` makes both sure. They live from "Avvia" to the end, or until the traveller takes the permission away.
-- **An alert is a local notification**, always, also with the app in front: one way, that Siri can read and that vibrates as people know it. There is one identifier. A new message of level `alert` is given with its sound and takes the place of the one before. Else `Guide.alert` is compared after each event with what is on the lock screen: gone, the notification is removed; another one, its text changes in silence.
+- **An alert is a local notification**, always, also with the app in front: one way, that Siri can read and that vibrates as people know it. There is one identifier. A new message of level `alert` is given with its sound and takes the place of the one before. Else `Guide.alert` is compared after each event with what is on the lock screen: gone, the notification is removed; other words, they change in silence. The words count and not only the alert: "Scendi alla prossima" names the next ride with its time, and that moves.
 - **Only once.** What was said is in the saved state, which is written with each alert. After a restart the lock screen is taken as that state has it, and the first second of the session gives what was due in the gap.
 - **The safety net** is a second notification, for in three minutes, put off every 30 seconds. It comes when nobody does that any more. With the arrival it is taken back at once, a minute before the session ends: who has read "Sei arrivato" closes the app. When another version of the app cannot read the state, it comes at once.
 - **Time sensitive** needs an entitlement that a free account cannot sign, so it is off in the repository: `APP_ENTITLEMENTS` in `Local.xcconfig` turns it on. The code is the same: without it iOS takes the alert for a normal one, and the page says that a Focus silences it.
@@ -333,7 +333,7 @@ Tried on 25 December 2026 on a locked simulator with iOS 27.0, with `scripts/tra
 | What happens | What the card did |
 | --- | --- |
 | A bus, a walk and a boat, from 14 minutes before leaving to a minute after the arrival | 144 changes in 66 minutes, 2.2 a minute, where one a minute is the least. It went away with the guidance, while the app was in the background |
-| An alert | Card and notification under each other, with the same instruction. The time in the notification is the one of the moment when it came, the card has the one of now |
+| An alert | Card and notification under each other, with the same instruction |
 | `kill -9`, and nobody moves | "La guida si è fermata" within 3 minutes, half a minute before the notification. A tap on it started the app, and the same card was right again |
 | `kill -9` on the way | iOS started the app again, and the same card went on |
 | Swiped away, then opened again | The same as without a move |
