@@ -289,6 +289,27 @@ It is in a folder that no backup takes, no log has any of it, and nothing sends 
 - **Time sensitive** needs an entitlement that a free account cannot sign, so it is off in the repository: `APP_ENTITLEMENTS` in `Local.xcconfig` turns it on. The code is the same: without it iOS takes the alert for a normal one, and the page says that a Focus silences it.
 - **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have `UIBackgroundModes` with `location` too: without it iOS stops the app at "Avvia".
 
+Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/travel.py`, on night boats and buses of the real server, each once:
+
+| What happens | What came |
+| --- | --- |
+| 15 minutes without a touch | 933 positions, none more than 3 seconds after the last. "Parti ora" in the second it was due |
+| `kill -9` on board | A new process after 0.6 s, 4 s without a position. The alert to get off came when it was due |
+| The app is installed again on the way | A new process after 0.7 s, 5 s without a position, nothing is lost |
+| Another version is installed, which cannot read the state | "La guida si è fermata. Avviala di nuovo dal viaggio." after 2 seconds, once |
+| The phone is switched off and on | iOS started the app again by itself, and the guidance went on, with its alert. A real phone is locked then, and before it is unlocked for the first time the state cannot be read: to be tried |
+| Swiped away | iOS does not start it again. "La guida si è fermata" came 3 minutes after the last second of the guidance. Opened again, it was at the right step within a second |
+| 5 and a half minutes without a position, on board | The app went on. "Preparati a scendere" came by the clock, and nothing twice when the signal was back |
+| The permission is taken away on foot | The app sleeps, and the safety net tells it after 2 and a half minutes. With the app open it goes on by the clock, and with the permission given back by the position |
+| A ride of one stop, of 2 minutes | "Scendi alla prossima" 77 seconds before the stop |
+| The arrival, nobody touches the phone | A minute later the position is off, and iOS suspends the app within 2 seconds. The same after "Termina" |
+
+- **iOS starts a stopped app with the next position**, not before: on a simulator that nobody moves it stays away, and the safety net says so.
+- **iOS keeps the order** of what is given and taken back. But an alert that is taken back in the same millisecond stays: 15 of 15 with the app in front, none after 5 ms. So the removal is made again with each renewal of the safety net.
+- **The lock screen cuts a title** after some 35 letters. "Parti ora per il battello N delle 02:12" lost its time, so the times went under the title.
+
+A simulator has no motor, no silent switch, no real Focus, no battery and no real errors of a position: what is felt in a pocket only a phone can tell.
+
 ## Budgets
 
 Measured on a release build. A simulator tells whether the main thread is free, how many requests start and how much memory our data takes. Launch, frames and battery count only on a phone, which we do not have yet.
