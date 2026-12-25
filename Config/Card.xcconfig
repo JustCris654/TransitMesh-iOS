@@ -1,0 +1,13 @@
+// For the signing of a phone. Before our own lines: of two that apply the last one counts, and that file can give the app
+// another Info.plist, with which iOS would not know this extension.
+#include? "Local.xcconfig"
+
+PRODUCT_NAME = Card
+PRODUCT_BUNDLE_IDENTIFIER = io.github.justcris654.transitmesh.card
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+APPLICATION_EXTENSION_API_ONLY = YES
+SKIP_INSTALL = YES
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_FILE = Card/Info.plist
+INFOPLIST_KEY_CFBundleDisplayName = TransitMesh

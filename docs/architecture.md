@@ -20,6 +20,8 @@ The decisions, their alternatives and the reasons. The evidence is in [research/
 ```
 TransitMesh.xcodeproj/   one short project file, rarely touched: folders are synchronized
 App/                     screens, models, map, composition root (main actor by default)
+Card/                    extension with the card of the lock screen: it only draws
+CardContent/             the words of the card, a type that the app and the extension share
 UITests/                 XCTest, 3 to 5 flows and the accessibility audit
 Config/App.xcconfig      committed settings; includes Config/Local.xcconfig, which git ignores
 Core/Sources/Domain/     our types and the rules, Foundation only
@@ -31,10 +33,11 @@ scripts/                 generate the messages, record answers, check everything
 
 Rules between the parts:
 
-- `Domain` imports only Foundation. It must stay small, because the extension of the Live Activity will import it.
+- `Domain` imports only Foundation.
 - `Guidance` imports only `Domain`. It knows no clock, no sensor and no network.
 - `Backend` knows the wire format, nobody else does. The generated types are `internal` or `package`, never public.
 - `App` never sees an RFC 3339 string, an encoded polyline or a page token.
+- `Card` knows no module of `Core` and has no text and no rule: it draws the words that `App` has written.
 - Texts for people live in `App`. The modules of `Core` return values and error cases.
 
 ## Concurrency
@@ -184,7 +187,7 @@ A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of
 
 ## Live guidance
 
-The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works with the phone locked, and tells what cannot wait with notifications. A Live Activity is not built yet.
+The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works with the phone locked, tells what cannot wait with notifications, and shows the rest on a card (`Card`).
 
 ### The engine
 
@@ -247,6 +250,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
 | `GuidancePositions`, in `App/Location` | A location manager of its own, also in the background: every position, as exact as the phone can, while lists want one every ten metres |
 | `GuidanceAlerts` | The notifications, and what iOS allows of them |
+| `GuidanceCard` | The Live Activity: starts, changes and ends it, with its words |
 | `GuidanceFile` | `guidance.json` |
 | `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
@@ -256,7 +260,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 - **One place changes the guide**, `take`. It compares what the page shows with what it showed before, and sets it only when it differs: a page that reads the guide would be drawn again each second. For the same reason the words are made there and not in the views. An age or a time that stops being live is then right within a second too.
 - **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place. The next second goes on from there.
 - **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
-- **Saved** at each step of the journey, with each alert and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
+- **Saved** at each step of the journey, with each alert and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, the card, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
 - **The map** follows a page that goes on by itself through `MapContent.focus`: the traveller, or an area, with the number of the step that it belongs to. Another number moves the map in any case, the same one only while `MapModel.isWhereAsked` says that nobody has moved it since. New paths move nothing there, as they do on the other pages.
 - **Taken up again in `App.init`**, before anything asynchronous: a session of the background that is not taken up at once ends. `AppServices` needs no view. Who started the app, the system or a person, nobody can tell, so the guidance goes on in both cases.
 - **The end** stops the positions, the questions, the file and the notifications at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
@@ -287,7 +291,7 @@ It is in a folder that no backup takes, no log has any of it, and nothing sends 
 - **Only once.** What was said is in the saved state, which is written with each alert. After a restart the lock screen is taken as that state has it, and the first second of the session gives what was due in the gap.
 - **The safety net** is a second notification, for in three minutes, put off every 30 seconds. It comes when nobody does that any more. With the arrival it is taken back at once, a minute before the session ends: who has read "Sei arrivato" closes the app. When another version of the app cannot read the state, it comes at once.
 - **Time sensitive** needs an entitlement that a free account cannot sign, so it is off in the repository: `APP_ENTITLEMENTS` in `Local.xcconfig` turns it on. The code is the same: without it iOS takes the alert for a normal one, and the page says that a Focus silences it.
-- **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have what the guidance added to `App/Info.plist`: `UIBackgroundModes` with `location`, without which iOS stops the app at "Avvia"; the purpose "Guidance", without which nobody with only the approximate position is asked for the exact one; and the longer text of the permission.
+- **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have what the guidance added to `App/Info.plist`: `NSSupportsLiveActivities`, without which there is no card; `UIBackgroundModes` with `location`, without which iOS stops the app at "Avvia"; the purpose "Guidance", without which nobody with only the approximate position is asked for the exact one; and the longer text of the permission.
 
 Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/travel.py`, on night boats and buses of the real server, each once:
 
@@ -309,6 +313,35 @@ Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/trave
 - **The lock screen cuts a title** after some 35 letters. "Parti ora per il battello N delle 02:12" lost its time, and "Preparati a scendere: Libertà Santa Chiara" the name to look for, so times and names of stops are under the title, where several lines fit.
 
 A simulator has no motor, no silent switch, no real Focus, no battery and no real errors of a position: what is felt in a pocket only a phone can tell.
+
+### The card
+
+A Live Activity without a push server: the app changes it itself, also with the phone locked, because the position keeps it awake.
+
+- **Words and not values.** The app writes every word (`GuidanceAttributes`), from the same `GuidanceTexts` as the page. So there is one place that decides what is said, and the extension needs neither `Core` nor a catalog of texts. The longest one in the journeys of the tests has 500 bytes. At 4 KB iOS drops a change without an error.
+- **It changes only when a word differs**, and after 60 seconds in any case, to say that the app is alive: 150 seconds after the last change iOS calls it old, and the extension shows the words for that, which it has had from the start. Minutes are written by the app: the counters of the system show seconds, and go on after the departure, when only the app knows whether the vehicle is late or gone.
+- **One change after the other.** The calls of ActivityKit wait for another process, so they run off the main thread, in one chain of tasks as those of the file: no old text comes last, and none after the end.
+- **One card for a journey.** Its id is in the file of the guidance. A new process takes up that card and ends all others. When it is gone, the traveller has removed it, and there is no second one. iOS also removes it when the app is updated, which cannot be told from that.
+- **Only an app in front may start one.** A guidance that never had a card, because it was taken up in the background or cards were not allowed, gets it as soon as it can.
+- **After eight hours iOS ends a card, and leaves it on the lock screen** for up to four more, with its last numbers: an ended card is never called old, and takes no change. So the app removes it with the next change. Tried with a card that the app had ended itself, not with eight hours.
+- **The alert is not the one of the card**: a notification stays in the list, is read by Siri, and comes also without a card.
+- `Config/Card.xcconfig` takes the signing from `Local.xcconfig`, and includes it before its own lines: that file can give the app another Info.plist, and the last line that applies counts. The version of both targets is in `Project.xcconfig`, because Apple wants an extension to have the one of its app.
+- **With a free Apple account** the extension is a second identifier (`io.github.justcris654.transitmesh.card`) next to the one of the app. Such an account may register ten of them in seven days, and signs both for seven days. A Live Activity needs no entitlement and no group of apps. Nobody has signed it yet: the first build for a phone has to register it.
+
+Tried on 25 December 2026 on a locked simulator with iOS 27.0, with `scripts/travel.py` and the real server, each once:
+
+| What happens | What the card did |
+| --- | --- |
+| A bus, a walk and a boat, from 14 minutes before leaving to a minute after the arrival | 144 changes in 66 minutes, 2.2 a minute, where one a minute is the least. It went away with the guidance, while the app was in the background |
+| An alert | Card and notification under each other, with the same instruction. The time in the notification is the one of the moment when it came, the card has the one of now |
+| `kill -9`, and nobody moves | "La guida si è fermata" within 3 minutes, half a minute before the notification. A tap on it started the app, and the same card was right again |
+| `kill -9` on the way | iOS started the app again, and the same card went on |
+| Swiped away, then opened again | The same as without a move |
+| Removed by hand | It stayed away, also after a new process and with the app in front |
+| Switched off in the settings, and on again | At once gone, and no other one for this journey. A guidance that had begun without a card got it 30 seconds after the return to the app |
+| Another version is installed | iOS removes it. The guidance goes on without it |
+
+In the island of this simulator stands only the smallest form, next to the mark for the position. The expanded form has the right texts in the accessibility tree, but no screenshot shows it, and the compact one never came. The display that is always on was seen. StandBy, a Watch and CarPlay were not, nor what the changes cost in battery.
 
 ## Budgets
 

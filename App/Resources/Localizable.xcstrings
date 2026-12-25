@@ -211,6 +211,9 @@
     "%@, fermata preferita" : {
 
     },
+    "%@, secondo l'orario" : {
+
+    },
     "%@, senza traffico" : {
 
     },
@@ -615,6 +618,9 @@
 
     },
     "Apri la guida per cercare da qui." : {
+
+    },
+    "Apri per rispondere" : {
 
     },
     "Arriva %@ entro le %@" : {
@@ -2338,6 +2344,9 @@
     "era %@" : {
 
     },
+    "ferm." : {
+
+    },
     "fermata %@" : {
 
     },
@@ -2554,6 +2563,9 @@
 
     },
     "mezzi in tempo reale" : {
+
+    },
+    "min" : {
 
     },
     "nella piazza" : {

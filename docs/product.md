@@ -196,6 +196,17 @@ Accompanies the traveller through one journey, with the phone in the hand or in 
   | The vehicle leaves the way | Non sei più sul percorso previsto |
 
   The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it there is room for several lines, with the name of the stop and what else helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
+- **A card on the lock screen and in the Dynamic Island** (a Live Activity) says from "Avvia" to the end what the page says:
+
+  ```
+  │ 🚌  A bordo del bus 4L           │
+  │     Scendi a VENEZIA             │
+  │     tra 5 fermate          17:11 │
+  │     Al cambio hai 6 min          │
+  ```
+
+  It is there to be looked at, and **never makes a sound**: what must be heard is told by the alerts, with the card or without it. The smallest form in the island has the minutes to the departure or the stops that are left. Next to the minutes stands the clock, with "da orario" when only the timetable knows it. On foot it leads to the stop and has the time of the ride, but no corners and no metres: they change every few seconds, and a corner without its distance sends people into the wrong street. Everybody near the phone can read it, so it never names the destination: "Vai a destinazione". A tap opens the page.
+- Two and a half minutes after the last sign of the app the card says "La guida si è fermata" in the place of every number. It goes away with the end of the guidance, a minute after the arrival. Who removes it, or does not allow it, has none for this journey, and the alerts go on. After eight hours it is gone.
 - **When the guidance stops by itself**, because the traveller has swiped the app away or the phone has ended it, they hear it within three minutes: "La guida si è fermata. Apri TransitMesh per continuare."
 - **The sound is that of every notification.** The page says that in silent mode only the vibration is left, and that a Focus keeps the alerts silent. When iOS does not let them sound, or keeps them for later, a row says so.
 - What changed without the traveller, as another departure time, stays on the page as the last news, with its age, until the next step of the journey. A time in it is always the one of the instruction, and when it moves again the news is new.
@@ -234,7 +245,7 @@ Checked at each release (R 3).
 | --- | --- |
 | Foundation | Map with places, stop page with today's calls, settings, sources of the data |
 | First product | Home, stop page and trip page complete, search, journeys, detail, favourites and recents, shared vehicles, vehicles on the map |
-| Later | Guidance on the lock screen, line page, alerts chosen by the traveller, widget |
+| Later | Line page, alerts chosen by the traveller, widget |
 
 ## Left out, with the reason
 

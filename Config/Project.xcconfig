@@ -18,3 +18,5 @@ CURRENT_PROJECT_VERSION = 1
 // No signing identity yet: the simulator needs none.
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -
+// The extension is signed before it is copied into the app.
+COPY_PHASE_STRIP = NO

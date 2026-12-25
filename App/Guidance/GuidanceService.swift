@@ -10,8 +10,9 @@ final class GuidanceService {
     /// Stays after its end, because its page can still be open.
     private(set) var session: GuidanceSession?
     let alerts = GuidanceAlerts()
-    /// After a tap on an alert, for one that iOS does not show, and at a launch when a guidance goes on, or cannot and its page says so. `RootView` opens the
-    /// page and sets it back.
+    private let card = GuidanceCard()
+    /// After a tap on an alert or on the card, for an alert that iOS does not show, and at a launch when a guidance goes on, or
+    /// cannot and its page says so. `RootView` opens the page and sets it back.
     var isPageWanted = false
 
     @ObservationIgnored private let file: GuidanceFile
@@ -26,7 +27,7 @@ final class GuidanceService {
     func start(_ journey: Journey, of open: OpenJourney, _ backend: BackendClient) {
         guard let guide = Guide(journey, from: open.request, at: .now) else { return }
         let track = GuidanceTrack(guide, to: open.route.destination?.title)
-        run(guide, from: .init(route: open.route, journey: journey.id, track: track?.name), backend, track)
+        run(guide, from: .init(route: open.route, journey: journey.id, track: track?.name), backend, track, card: nil)
     }
 
     func end() {
@@ -36,11 +37,12 @@ final class GuidanceService {
     /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous. And when the app
     /// comes to the front without a guidance: before the first unlock of the phone the file cannot be read.
     func resume(_ backend: BackendClient) {
-        guard let (head, state) = file.read() else { return }
+        guard let (head, state) = file.read() else { return card.end() }
         guard let head, let guide = try? Guide(saved: state, at: .now) else {
             // The traveller can still be on the way, and count on it.
             isPageWanted = head.map { $0.arrival > .now } ?? true
             file.remove()
+            card.end()
             // The system can have started the app, as after an update: then nobody sees the page.
             Task { await alerts.tellStopped() }
             return
@@ -51,17 +53,22 @@ final class GuidanceService {
         guard !next.isOver else {
             file.remove()
             alerts.end()
+            card.end()
             return
         }
-        run(guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide) })
+        run(
+            guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide) },
+            card: head.card)
         isPageWanted = true
     }
 
     private func run(
-        _ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient, _ track: GuidanceTrack?
+        _ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient, _ track: GuidanceTrack?,
+        card id: String?
     ) {
         end()
         alerts.begin(with: guide.alert)
-        session = GuidanceSession(guide, from: source, backend, file, alerts, track)
+        card.begin(with: id)
+        session = GuidanceSession(guide, from: source, backend, file, alerts, card, track)
     }
 }

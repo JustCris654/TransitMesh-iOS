@@ -22,6 +22,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Per mostrarti cosa parte vicino a te, per iniziare un viaggio da dove sei e, quando avvii la guida, per accompagnarti anche con lo schermo spento.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

@@ -100,6 +100,16 @@ The edge of a mark is that of the map, light or dark, and grey where the colour 
 - `dot.radiowaves.up.forward` is only for what is live, a time or the layer of the vehicles, `exclamationmark.triangle.fill` only for alerts of an operator, `exclamationmark.circle` for our own failures.
 - A prediction that nobody has confirmed for two minutes has no symbol and no colour, and its delay becomes "era +3 min". `Delay` decides it from the moment of the answer, so that no page can forget it.
 
+## On the lock screen
+
+The card of the guidance follows the page of Apple for [Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities): one glance at arm's length, from the top to the bottom.
+
+- **Background, corners and margins of the system.** No colour of ours, also none for a line: on a display that is always on and in the night mode of StandBy the colours go, and "4L VENEZIA" is what stands on the front of the vehicle.
+- All of it is `.primary` and at least medium: title `title3`, semibold, the number `title2`, bold, the clock `headline`, the rest `subheadline`. What is live has no symbol here but its words, "+3 min" or "da orario".
+- **iOS cuts a card that is higher than 160 points.** First a text shrinks to 70 %, then the last lines give way. At accessibility sizes only the instruction, its number and the clock are left, and the text grows no further than `accessibility2`.
+- In the island a symbol, and the number with its unit: "5" alone could be minutes or stops. As long as iOS shows its mark for the position there, we have only the small circle.
+- Nothing moves but what the system moves, and nothing counts by itself.
+
 ## Motion and haptics
 
 - Rows change in place, without an animation: they do it every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). A list that can lose rows at its top has `remembersScroll`, which keeps the first visible one where it is. Panel, menus and pages move as the system moves them, also with "Reduce motion".

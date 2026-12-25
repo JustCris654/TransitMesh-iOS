@@ -14,7 +14,7 @@ Native iOS app (SwiftUI, Swift 6, iOS 26 or later) of the journey planner [Trans
 | Messages of the API, after a change of the contract | `scripts/generate.sh <checkout of the backend>` |
 | Recorded answers of the tests, by day | `scripts/record.sh <address of a backend>` |
 | Travel the journey that the app guides, on a simulator | `scripts/travel.py <id of the simulator>` |
-| Format | `swift format --in-place --recursive App UITests Core/Sources/Domain Core/Sources/Guidance Core/Tests` |
+| Format | `swift format --in-place --recursive App Card CardContent UITests Core/Sources/Domain Core/Sources/Guidance Core/Tests` |
 
 The build goes to `build/`, which git ignores. Measure only with `-configuration Release`.
 
@@ -32,6 +32,7 @@ The build goes to `build/`, which git ignores. Measure only with `-configuration
 | `App/Map` | The only folder that draws with MapKit | |
 | `App/Navigation` | Router, pages, panel | |
 | `App/Guidance` | The journey under way: its session, its file, its alerts, its words | |
+| `Card`, `CardContent` | The card of the lock screen, and what it says. The extension draws the words of the app: no text and no rule of its own | ActivityKit, SwiftUI |
 | `App/Design` | Rows, badges, texts for times and distances | |
 | `App/Screens` | One folder for each screen, with its model when it has logic | |
 | `UITests` | A few flows on a simulator | |

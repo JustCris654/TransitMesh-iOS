@@ -111,7 +111,7 @@ nonisolated struct GuidanceTexts {
         }
     }
 
-    private func words(_ walking: Instruction.Walking) -> GuidanceWords {
+    func words(_ walking: Instruction.Walking) -> GuidanceWords {
         let (title, short, place, details): (String, String, String, [GuidanceWords.Detail])
         switch walking.goal {
         case .destination(let arrival):
@@ -231,7 +231,7 @@ nonisolated struct GuidanceTexts {
 
     // MARK: On board
 
-    private func words(_ gettingOff: Instruction.GettingOff) -> GuidanceWords {
+    func words(_ gettingOff: Instruction.GettingOff) -> GuidanceWords {
         var words = GuidanceWords(
             context: String(localized: "A bordo \(gettingOff.ride.vehicle.of)"), title: "", figure: gettingOff.stop.name,
             symbol: "bell.fill")
@@ -407,7 +407,7 @@ nonisolated struct GuidanceTexts {
     private func lines(_ texts: String?...) -> [GuidanceWords.Detail] { texts.compactMap { $0.map { .init(text: $0) } } }
 
     /// "Bus 4L alle 16:58".
-    private func passes(_ ride: NamedRide) -> GuidanceWords.Detail {
+    func passes(_ ride: NamedRide) -> GuidanceWords.Detail {
         let text =
             hasPassed(ride)
             ? String(localized: "\(ride.vehicle.the.asSentence) doveva passare \(at(ride.departure))")
@@ -415,11 +415,11 @@ nonisolated struct GuidanceTexts {
         return .init(text: text, delay: delay(of: ride))
     }
 
-    private func hasPassed(_ ride: NamedRide) -> Bool { ride.departure.instant < now }
+    func hasPassed(_ ride: NamedRide) -> Bool { ride.departure.instant < now }
 
-    private func wasDue(_ ride: NamedRide) -> String { String(localized: "Doveva passare \(at(ride.departure))") }
+    func wasDue(_ ride: NamedRide) -> String { String(localized: "Doveva passare \(at(ride.departure))") }
 
-    private func delay(of ride: NamedRide) -> Delay? {
+    func delay(of ride: NamedRide) -> Delay? {
         let leg = guide.journey.legs[ride.leg]
         return leg.ride.flatMap { $0.delay(of: leg.departure, seenAt: $0.departureKnownAt, now: now) }
     }
@@ -428,7 +428,7 @@ nonisolated struct GuidanceTexts {
     func isKnown(_ ride: NamedRide) -> Bool { guide.vehicle != nil || delay(of: ride)?.isOld == false }
 
     /// Nearly no feed says where a train stops, the boards of the station do.
-    private func platform(of ride: NamedRide) -> [GuidanceWords.Detail] {
+    func platform(of ride: NamedRide) -> [GuidanceWords.Detail] {
         if let platform = guide.journey.legs[ride.leg].from.newPlatform { return lines(platform.text(of: ride.line)) }
         return ride.hasPlatformOnBoards ? lines(String(localized: "Il binario è sui tabelloni")) : []
     }

@@ -9,6 +9,8 @@ final class GuidanceFile {
         var source: GuidanceSession.Source
         /// Until then the traveller is on the way.
         var arrival: Date
+        /// The Live Activity of this guidance, once there is one.
+        var card: String?
     }
 
     private let url: URL
@@ -26,8 +28,9 @@ final class GuidanceFile {
         return (try? JSONDecoder().decode(Head.self, from: Data(line)), Data(data.dropFirst(line.count + 1)))
     }
 
-    func write(_ guide: Guide, from source: GuidanceSession.Source) {
-        let head = Head(source: source, arrival: guide.journey.legs[guide.journey.legs.count - 1].arrival.best.instant)
+    func write(_ guide: Guide, from source: GuidanceSession.Source, card: String?) {
+        let arrival = guide.journey.legs[guide.journey.legs.count - 1].arrival.best.instant
+        let head = Head(source: source, arrival: arrival, card: card)
         after { [url] in await Self.write(guide, head, to: url) }
     }
 

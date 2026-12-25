@@ -82,6 +82,7 @@ final class GuidanceSession {
     @ObservationIgnored private let backend: BackendClient
     @ObservationIgnored private let file: GuidanceFile
     @ObservationIgnored private let alerts: GuidanceAlerts
+    @ObservationIgnored private let card: GuidanceCard
     @ObservationIgnored private let track: GuidanceTrack?
     @ObservationIgnored private var lastNews: (message: Message, at: Date, phase: Guide.Phase)?
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
@@ -102,10 +103,10 @@ final class GuidanceSession {
 
     init(
         _ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile, _ alerts: GuidanceAlerts,
-        _ track: GuidanceTrack?
+        _ card: GuidanceCard, _ track: GuidanceTrack?
     ) {
         (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
-        (self.alerts, self.track) = (alerts, track)
+        (self.alerts, self.card, self.track) = (alerts, card, track)
         shown = Shown(guide, lastNews: nil, news: nil, search: nil)
         paths = guide.journey.mapPaths
         map.show(guide)
@@ -127,6 +128,7 @@ final class GuidanceSession {
         track?.end()
         file.remove()
         alerts.end()
+        card.end()
     }
 
     // MARK: The traveller corrects
@@ -162,6 +164,7 @@ final class GuidanceSession {
         let messages = guide.take(event, at: now)
         track?.add(.init(event), at: now, guide, messages)
         let isAlert = messages.contains { $0.level == .alert }
+        card.update(guide)
         let isPageInSight = alerts.update(guide, isNew: isAlert)
         renewLastNews(with: messages)
         let shown = Shown(guide, lastNews: lastNews.map { ($0.message, $0.at) }, news: newsFailure, search: searchFailure)
@@ -218,15 +221,17 @@ final class GuidanceSession {
         /// Else it would be given again after a restart.
         var alert: Message?
         var journey: Journey.ID
+        var card: String?
     }
 
     /// At each step, and every ten seconds: the guide takes more than twenty without an event for a pause.
     private func save() {
         let step = Step(
-            phase: guide.phase, leg: guide.leg, loss: guide.loss, alert: guide.alert, journey: guide.journey.id)
+            phase: guide.phase, leg: guide.leg, loss: guide.loss, alert: guide.alert, journey: guide.journey.id,
+            card: card.id)
         if let saved, saved.step == step, saved.at.duration(to: .now) < .seconds(10) { return }
         saved = (step, .now)
-        file.write(guide, from: source)
+        file.write(guide, from: source, card: card.id)
     }
 
     // MARK: Questions to the backend
