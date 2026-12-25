@@ -188,7 +188,8 @@ nonisolated extension JourneyOptions {
         let usual = JourneyOptions()
         var changes = own.map { [String(localized: "con \($0.mode.ownName)")] } ?? []
         changes += Mode.transit.filter(avoided.contains).map { String(localized: "senza \($0.transitName.lowercased())") }
-        changes += Mode.shared.filter(shared.contains).map { String(localized: "con \($0.sharedNames.lowercased())") }
+        // Their whole name: "con bici" next to "con la tua bici" would be a second one of their own.
+        changes += Mode.shared.filter(shared.contains).map { String(localized: "con \($0.sharedName.lowercased())") }
         if let maxChanges {
             changes.append(
                 maxChanges == 0 ? String(localized: "senza cambi") : String(localized: "al massimo \(maxChanges) cambi"))
