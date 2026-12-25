@@ -11,7 +11,8 @@ extension Guide {
         // A feed that is down does not fail the call: with no ride known, nothing is new.
         guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
         newsAt = now
-        checkChange(since: before)
+        noteMoves(since: before)
+        checkChange()
     }
 
     private mutating func renewRides(with news: JourneyNews) {
@@ -130,6 +131,7 @@ extension Guide {
         journey.legs[index] = leg.taking(next)
         tracks[index] = LegTrack(journey.legs[index])
         if change?.ride == index { change = nil }
+        movedOnce[index] = nil
         if index == self.leg {
             // What was measured on the line of the other trip says nothing on this one.
             let waitingAt = progress.waitingAt
@@ -196,7 +198,7 @@ extension Guide {
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
     /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
-    private mutating func checkChange(since before: Guide) {
+    private mutating func checkChange() {
         let found = rideIndex.flatMap(changeProblem)
         // Before they are on board, a loss is only as good as the times that told it.
         if let change, change.kind == .lost, change.isSure, said.contains(.givenUp(rideKey(change.ride))),
@@ -212,7 +214,6 @@ extension Guide {
             problem = change
             problem.isSure = change.isSure || isSaidAgain(change)
         } else {
-            problem.sources = sources(of: problem, since: before)
             // The rest is as lost as it was, also for another reason: one that runs again can be too early for them.
             problem.isSure = isChangeLost && problem.isLoss
         }
@@ -220,27 +221,33 @@ extension Guide {
         tellChange()
     }
 
-    /// Where a problem comes from. That a ride or a stop is canceled, only the news of that ride say. Too little time for a
-    /// change comes from the two rides around it, by as much as each of them has other times now.
-    private func sources(of problem: ChangeProblem, since before: Guide) -> [Int: TimeInterval] {
-        let index = problem.ride
-        guard problem.isAboutTime else { return [index: 0] }
-        var sources = [index: before.departure(of: index).timeIntervalSince(departure(of: index))]
-        if let ride = ride(before: index) { sources[ride] = arrival(of: ride).timeIntervalSince(before.arrival(of: ride)) }
-        return sources.filter { $0.value != 0 }
+    /// Another answer that leaves a ride where it is confirms where the one before it has put it. One that has nothing new of
+    /// the ride does not, and one that comes at once has the same data.
+    private mutating func noteMoves(since before: Guide) {
+        for index in journey.rides {
+            let (leg, old) = (journey.legs[index], before.journey.legs[index])
+            guard let ride = leg.ride, let last = old.ride, ride.id == last.id, ride.knownAt != last.knownAt else { continue }
+            var move = movedOnce[index] ?? RideMove(at: now)
+            if ride.knownAt >= move.at + Settings.sameAnswer { move = RideMove(at: now) }
+            move.departure += leg.departure.best.instant.timeIntervalSince(old.departure.best.instant)
+            move.arrival += leg.arrival.best.instant.timeIntervalSince(old.arrival.best.instant)
+            movedOnce[index] = move.departure == 0 && move.arrival == 0 ? nil : move
+        }
     }
 
-    /// One answer can be wrong. Another one can have nothing new of these rides, and one that comes at once has the same data.
-    /// But there can be too little time also without what was said only once, and how late the vehicle under way is, the
-    /// position says too.
+    /// One answer can be wrong. That a ride or a stop is canceled, only the news of that ride say. Too little time for a change
+    /// comes from the two rides around it: there must be too little also without what only one answer has said of them. How
+    /// late the vehicle under way is, the position says too.
     private func isSaidAgain(_ problem: ChangeProblem) -> Bool {
         let other = problem.saidAt + Settings.sameAnswer
         guard now >= other else { return false }
-        let once = problem.sources.filter { index, _ in journey.legs[index].ride.map { $0.knownAt < other } ?? true }
-        if once.isEmpty { return true }
-        guard problem.isAboutTime else { return false }
-        let unsure = once.filter { index, _ in !isMeasured(index) || !hasSignal }.values.reduce(0, +)
-        return spare(before: problem.ride) + unsure < (problem.kind == .lost ? leastSpare : Settings.tight)
+        guard problem.isAboutTime else { return journey.legs[problem.ride].ride.map { $0.knownAt >= other } ?? false }
+        let before = ride(before: problem.ride)
+        let (move, moveBefore) = (movedOnce[problem.ride], before.flatMap { movedOnce[$0] })
+        if move == nil, moveBefore == nil { return true }
+        var once = -(move?.departure ?? 0)
+        if let before, let moveBefore, !isMeasured(before) || progress.measuredAt <= moveBefore.at { once += moveBefore.arrival }
+        return spare(before: problem.ride) + once < (problem.kind == .lost ? leastSpare : Settings.tight)
     }
 
     /// Once it is sure. Behind a `loss` it waits.

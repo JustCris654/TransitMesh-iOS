@@ -112,6 +112,39 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     }
 }
 
+/// One answer has wrong times, and its feed has nothing after it. The boat is not lost, whatever comes later.
+@Test func oneAnswerWithWrongTimes() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let (bus, boat) = (try #require(plan.journey.legs[1].ride).run, try #require(plan.journey.legs[3].ride).run)
+    func alerts(_ wrong: RunID, _ time: String, by seconds: Double, busLate late: Double = 0, beside: Double = 0) throws
+        -> [String]
+    {
+        var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: late).walk(2).ride(3).walk(4).stay(60) }
+        var saidAt: Date?
+        play.answer = { now in
+            var trips = plan.trips
+            if now >= at("16:59:00") { trips[0] = trips[0].predicted(late: late) }
+            if now >= at(time) {
+                saidAt = saidAt ?? now
+                trips = trips.compactMap { $0.run != wrong ? $0 : now == saidAt ? $0.predicted(late: seconds) : nil }
+            }
+            return (trips, [])
+        }
+        play.distort = { position, now in
+            var position = position
+            if at("16:59:00")..<at("17:03:00") ~= now { position.coordinate.latitude += beside / 111_195 }
+            return position
+        }
+        return play.run().alerts
+    }
+    // There is little time at first, and too little for it when they are ten minutes from the change.
+    #expect(try !alerts(boat, "16:57:00", by: -360).contains("change_lost"))
+    // Too little only with the three minutes that the bus is late, which its feed says later, and again and again.
+    #expect(try !alerts(boat, "16:56:00", by: -240, busLate: 180).contains("change_lost"))
+    // Beside the line the position measures no delay. What it has measured before that answer does not count.
+    #expect(try !alerts(bus, "17:01:00", by: 600, beside: 60).contains("change_lost"))
+}
+
 /// The boat is really lost, and one of the two feeds is silent after its first answer.
 @Test func aLostChangeWithASilentFeed() throws {
     let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))

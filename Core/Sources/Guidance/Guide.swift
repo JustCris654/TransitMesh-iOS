@@ -81,6 +81,8 @@ public struct Guide: Codable, Equatable, Sendable {
     /// The journey may not go on as planned without one of the `proposals`. Else they are only better.
     public internal(set) var isWayNeeded = false
     var change: ChangeProblem?
+    /// What only one answer has said of the times of each ride, in the legs.
+    var movedOnce: [Int: RideMove] = [:]
     /// Where the vehicle under way does not call any more: the ride goes to another stop now.
     var skippedExit: LegEnd?
     /// When a new walk took the place of the one before.
@@ -262,6 +264,13 @@ struct Search: Codable, Equatable, Sendable {
     var isForJourney: Bool { kind != .walk }
 }
 
+/// How many seconds later a ride leaves and arrives than another answer has said.
+struct RideMove: Codable, Equatable, Sendable {
+    var at: Date
+    var departure: TimeInterval = 0
+    var arrival: TimeInterval = 0
+}
+
 /// A ride after the next change that cannot be taken as planned, or only just.
 struct ChangeProblem: Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable {
@@ -274,9 +283,6 @@ struct ChangeProblem: Codable, Equatable, Sendable {
     var ride: Int
     var kind: Kind
     var saidAt: Date
-    /// The rides whose news have said so, in the legs. Only other news of the same ones make it sure. With the seconds that
-    /// they have taken from the change, when it is about time.
-    var sources: [Int: TimeInterval] = [:]
     var isSure = false
 
     /// The ride itself cannot be taken.
