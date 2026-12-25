@@ -50,13 +50,15 @@ struct PanelList<Content: View>: View {
 /// The two sides of a row: one under the other at the accessibility sizes of the text.
 struct PairLayout<Leading: View, Trailing: View>: View {
     var alignment = VerticalAlignment.center
+    /// Smaller for a row whose text can be long, and is never cut.
+    var stacksFrom = DynamicTypeSize.accessibility1
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if textSize.isAccessibilitySize {
+        if textSize >= stacksFrom {
             VStack(alignment: .leading, spacing: 4) {
                 leading
                 trailing

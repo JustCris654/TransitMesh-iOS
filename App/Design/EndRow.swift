@@ -9,25 +9,23 @@ struct EndRow: View {
     /// Metres from the traveller.
     let distance: Double?
 
-    @Environment(\.dynamicTypeSize) private var textSize
-
     var body: some View {
-        PairLayout {
-            Label {
+        Label {
+            // Nothing here is cut: the end of a long name, or the town, is what tells two places apart.
+            PairLayout(stacksFrom: .xxLarge) {
                 VStack(alignment: .leading, spacing: 2) {
-                    // The end of a long name is what tells two stops of the same street apart.
-                    Text(ownPlace?.title ?? end.title).lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                    Text(details.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.quiet).lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                    Text(ownPlace?.title ?? end.title)
+                    Text(details.joined(separator: " · ")).font(.footnote).foregroundStyle(.quiet)
                 }
                 .multilineTextAlignment(.leading)
-            } icon: {
-                Image(systemName: ownPlace?.symbol ?? end.symbol)
+            } trailing: {
+                if let distance { Text(Texts.distance(distance)).font(.footnote).monospacedDigit().fixedSize() }
             }
-        } trailing: {
-            if let distance { Text(Texts.distance(distance)).font(.footnote).monospacedDigit() }
+        } icon: {
+            Image(systemName: ownPlace?.symbol ?? end.symbol)
         }
         // All of the row can be tapped, also when it has a second button.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 9)
         .contentShape(.rect)
         .listRowInsets(.vertical, 0)

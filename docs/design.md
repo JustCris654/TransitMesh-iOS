@@ -56,7 +56,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 
 - **A time that is still to come is always `.primary`.** Small and large tell times apart, not grey.
 - **The only grey is `.quiet`**, for what can be skipped (town, operator, the prompt of the search) and for what is over (a stop already passed, a journey that has left, a canceled time). Never `.secondary`: it has 4:1 on white and 3.5:1 on glass, less than the 4.5:1 of the guidelines ([HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)), it often does not follow "Increase contrast", and it takes the blue of a link. Some parts of the system use the same grey by themselves: the description of a `ContentUnavailableView`, the value of a `LabeledContent` or of a `Picker` on a full sheet. They get `.quiet` too, or `Color.primary` when they are what people look for.
-- At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides.
+- At accessibility sizes a row becomes vertical: line, direction, time, the rest. `PairLayout` does it for a row with two sides. The row of a place does it from `xxLarge` on, and has as many lines as its name and its town need: the campus of the university of Padua that is in Conegliano looked like Padua.
 - Nothing is wider than its row: a list puts it in the middle and cuts both sides without a sign, so that "11 h 14 min" reads as "1 h 14 min". `fixedSize` only for what is always short, or inside a `ViewThatFits` that ends with a form that can break.
 - An age is never a clock ("3 min fa"): the clock of the phone can be another than the one of the stop.
 
