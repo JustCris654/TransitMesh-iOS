@@ -59,9 +59,10 @@ private struct GuidanceList: View {
                     }
                 }
             }
-            // The only time that the page moves by itself: what to do now must be in sight.
-            .onChange(of: shown.words.isAlert) { _, isAlert in
-                guard isAlert else { return }
+            // The only time that the page moves by itself: what to do now must be in sight. Also when that changes, as from
+            // "Scendi alla prossima" to "Scendi qui".
+            .onChange(of: shown.words.isAlert ? shown.words.title : nil) { _, title in
+                guard title != nil else { return }
                 if router.height == .low { router.height = .half }
                 Task {
                     // The panel has another height at once, the list a moment later, and the instruction is taller too.
