@@ -36,6 +36,8 @@ final class GuidanceAlerts: NSObject {
     @ObservationIgnored private var shown: MessageWords?
     /// The last silent one.
     @ObservationIgnored private var change: Task<Void, Never>?
+    /// An alert of the process before this one that its state does not know, and when it was found.
+    @ObservationIgnored private var unsaved: (words: MessageWords, at: ContinuousClock.Instant)?
     /// It needs the page, and the app is not in front.
     @ObservationIgnored private var isUntold = false
     @ObservationIgnored private var postponedAt: ContinuousClock.Instant?
@@ -71,8 +73,24 @@ final class GuidanceAlerts: NSObject {
 
     // MARK: The alert
 
-    /// With what an earlier process left on the lock screen.
+    /// With what an earlier process has saved.
     func begin(with guide: Guide) { shown = Self.words(guide) }
+
+    /// What it has left on the lock screen can be another thing. An older one, when it was stopped while a silent change waited:
+    /// that is made now. Or a newer one, when it was stopped right after an alert: that is not heard again. Before the first
+    /// second of the guidance, which gives what was due since then.
+    func compare() async {
+        guard let left = await onLockScreen, left != shown else { return }
+        unsaved = (left, .now)
+        if let shown { change = Task { await change(to: shown) } }
+    }
+
+    private var onLockScreen: MessageWords? {
+        get async {
+            let there = await center.deliveredNotifications().first { $0.request.identifier == Self.alert }?.request.content
+            return there.map { MessageWords(title: $0.title, body: $0.body.isEmpty ? nil : $0.body) }
+        }
+    }
 
     /// After each event. `isNew`: it is heard. Else it only stays, changes in silence, or goes. Returns whether the traveller
     /// has the page before them, which can be because of this alert.
@@ -95,7 +113,13 @@ final class GuidanceAlerts: NSObject {
         guard let words else {
             return center.removeDeliveredNotifications(withIdentifiers: [Self.alert])
         }
-        guard isThere, !isNew else { return give(Self.alert, words, isHeard: isNew) }
+        if isNew {
+            // Until the traveller is found after a pause it can take some seconds.
+            let wasHeard = unsaved.map { $0.words == words && $0.at.duration(to: .now) < .seconds(30) } ?? false
+            unsaved = nil
+            return give(Self.alert, words, isHeard: !wasHeard)
+        }
+        guard isThere else { return give(Self.alert, words, isHeard: false) }
         change = Task { await change(to: words) }
     }
 
@@ -104,8 +128,7 @@ final class GuidanceAlerts: NSObject {
         // At the edge of a minute the words go back and forth, and for iOS each change is a new notification. One that was given
         // just now is not there yet either.
         try? await Task.sleep(for: .seconds(5))
-        let old = await center.deliveredNotifications().first { $0.request.identifier == Self.alert }?.request.content
-        guard !Task.isCancelled, let old, old.title != words.title || old.body != words.body ?? "" else { return }
+        guard let old = await onLockScreen, !Task.isCancelled, old != words else { return }
         give(Self.alert, words, isHeard: false)
     }
 

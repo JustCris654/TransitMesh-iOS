@@ -141,6 +141,7 @@ final class GuidanceSession {
         map.show(guide)
         positions = GuidancePositions { [weak self] in self?.take(.position($0)) }
         clock = Task { [weak self] in
+            await alerts.compare()
             while !Task.isCancelled {
                 self?.passSecond()
                 try? await Task.sleep(for: .seconds(1))
