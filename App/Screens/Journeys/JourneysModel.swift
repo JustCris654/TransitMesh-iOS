@@ -196,12 +196,14 @@ final class JourneysModel {
             if isTooLate { added = [] }
             let plan = try await list(for: request)
             try check(query)
+            // There is still nothing, and it was `tick` that has asked.
+            let isKnown = isOld && self.plan?.journeys.isEmpty == true && plan.journeys.isEmpty
             (problem, settled) = (nil, query)
             // What the traveller waits for goes on, from the new list.
             if earlier != .loading { earlier = .offered }
             if later != .loading { later = .offered }
             show(plan, for: request)
-            sayAnswer()
+            if !isKnown { sayAnswer() }
             if shown.flatMap(journey) == nil { shown = remaining.shownFirst(for: request)?.id }
         } catch is CancellationError {
             return nil
@@ -219,6 +221,8 @@ final class JourneysModel {
     /// The first time VoiceOver says it, not at each new try.
     private func fail(_ problem: Problem, _ query: Query) {
         if failed != query { VoiceOver.say(problem.title) }
+        // Nobody knows any more that there is nothing.
+        if plan?.journeys.isEmpty == true { plan = nil }
         (self.problem, failed) = (problem, query)
     }
 
@@ -329,6 +333,8 @@ final class JourneysModel {
             if let moved = journey.moved(to: now) { plan?.journeys[index] = moved }
         }
         updateLabels()
+        // That there is nothing is true for as long as a live time is. Old journeys can still be read.
+        if isOld, plan?.journeys.isEmpty == true { searchAgain() }
         return .seconds(5)
     }
 
