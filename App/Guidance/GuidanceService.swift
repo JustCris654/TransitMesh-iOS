@@ -27,7 +27,10 @@ final class GuidanceService {
     func start(_ journey: Journey, of open: OpenJourney, _ backend: BackendClient) {
         guard let guide = Guide(journey, from: open.request, at: .now) else { return }
         let track = GuidanceTrack(guide, to: open.route.destination?.title)
-        run(guide, from: .init(route: open.route, journey: journey.id, track: track?.name), backend, track, card: nil)
+        let source = GuidanceSession.Source(route: open.route, journey: journey.id, track: track?.name)
+        end()
+        file.begin(guide, from: source)
+        run(guide, from: source, backend, track, card: nil)
     }
 
     func end() {
