@@ -10,7 +10,7 @@ public struct JourneyNews: Hashable, Codable, Sendable {
 
     package var rides: [Ride.ID: Answer]
     public var askedAt: Date
-    /// Whether other departures were asked for: then a ride without any has none for two hours.
+    /// Whether other departures were asked for, and could be read: then a ride without any has none for two hours.
     package var hasAlternatives: Bool
 
     package init(rides: [Ride.ID: Answer], askedAt: Date, hasAlternatives: Bool) {
@@ -92,6 +92,7 @@ extension Journey {
             guard let ride = legs[index].ride, let answer = news.rides[ride.id] else { continue }
             journey.legs[index].take(answer, at: now)
         }
+        if news.hasAlternatives { journey.forgetAlternatives(missingIn: news) }
         // Who has left keeps the way to the first stop, and waits there for a late vehicle. A journey that starts at the stop
         // leaves with the vehicle.
         let start = hasLeft(at: now) ? departure.instant : now
@@ -166,7 +167,7 @@ extension Leg {
             ride.alerts = news.alerts
             // A feed can drop it for a while: its age tells for how long it counts.
             ride.vehicle = news.vehicle ?? ride.vehicle
-            // The backend looks two hours ahead: the plan can know a later one.
+            // Without any see `forgetAlternatives`.
             if !news.alternatives.isEmpty { ride.alternatives = news.alternatives }
         }
         switch answer {

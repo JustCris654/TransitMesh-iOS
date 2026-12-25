@@ -54,6 +54,8 @@ extension JourneyNews {
             let walked = index == left[0] ? way : min(way, max(0, now.timeIntervalSince(arrival ?? now)))
             let answer = Answer(wire, of: ride, walked: walked, at: now)
             rides[ride.id] = answer
+            // Not one that can be read does not mean that there is none.
+            if case .ride(let news) = answer, news.alternatives.isEmpty, !wire.alternatives.isEmpty { hasAlternatives = false }
             arrival = if case .ride(let news) = answer { news.stops.last?.arrival.instant } else { nil }
         }
     }

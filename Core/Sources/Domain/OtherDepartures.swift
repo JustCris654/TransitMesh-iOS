@@ -66,6 +66,30 @@ extension Journey {
         return journey
     }
 
+    /// After an answer without other departures for a ride: those that it would have do not run any more, or are too early.
+    ///
+    /// The backend looks only until two hours after the last ride that it looks for, and the plan can know a later one. After a
+    /// ride that cannot be taken, or of which it knows nothing, it does not look at all.
+    mutating func forgetAlternatives(missingIn news: JourneyNews) {
+        var asked: [(ride: Int, news: RideNews)] = []
+        var isReached = true
+        for index in rides {
+            guard let id = legs[index].ride?.id, let answer = news.rides[id] else { continue }
+            guard case .ride(let update) = answer else {
+                isReached = false
+                continue
+            }
+            if isReached { asked.append((index, update)) }
+            isReached = update.state != .canceled && ![update.stops.first, update.stops.last].contains { $0?.state == .canceled }
+        }
+        guard let end = asked.compactMap({ $0.news.stops.last?.arrival.instant }).max() else { return }
+        for (index, update) in asked where update.alternatives.isEmpty {
+            guard case .ride(var ride) = legs[index].kind else { continue }
+            ride.alternatives.removeAll { $0.departure.best.instant <= end + 7200 }
+            legs[index].kind = .ride(ride)
+        }
+    }
+
     /// The search that takes the place of the rest of the journey, from the stop where the ride at `index` starts. For
     /// an `obstacle`, and for an `alternative` that does not keep the connections: it finds that one, or what is better.
     ///

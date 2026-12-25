@@ -319,6 +319,48 @@ extension Transitmesh_V1_RideUpdate {
     }
 }
 
+/// The backend looks two hours ahead. What it does not have there does not run any more, and of the rest the plan can know.
+@Test func otherDeparturesThatAreGone() async throws {
+    let planned = try await openJourney()
+    let now = planned.departure.instant - 600
+    let end = planned.legs[3].arrival.best.instant + 7200
+    var journey = planned
+    guard case .ride(var boat) = journey.legs[3].kind else { throw BackendError.notFound }
+    var tomorrow = try #require(boat.alternatives.last)
+    tomorrow.run.trip = "tomorrow"
+    tomorrow.departure.best.instant = end + 60
+    boat.alternatives.append(tomorrow)
+    journey.legs[3].kind = .ride(boat)
+
+    func others(forRideAt ride: Int = 3, _ change: (inout Answer) throws -> Void) async throws -> [RunID] {
+        var answer: Answer = try await message(recorded: "refresh")
+        answer.rides[1].alternatives = []
+        try change(&answer)
+        let news = try await FakeServer(.message(answer)).client.news(of: journey, from: request, alternatives: true, at: now)
+        return journey.updated(with: try #require(news)).alternatives(forRideAt: ride, at: now).map(\.run)
+    }
+    #expect(try await others { _ in } == [tomorrow.run])
+    // Also when the boat is canceled itself.
+    #expect(try await others { $0.rides[1].state = .canceled } == [tomorrow.run])
+    // Nothing is looked for after a ride that nobody can take, or that its feed does not know: they still run.
+    for (index, state) in [(0, Transitmesh_V1_RideUpdate.State.canceled), (0, .unknown), (0, .unavailable), (1, .unavailable)] {
+        #expect(try await others { $0.rides[index].state = state } == boat.alternatives.map(\.run))
+    }
+    #expect(try await others { $0.rides[0].stops[0].realtimeState = .canceled } == boat.alternatives.map(\.run))
+    // Then the two hours of the bus that cannot be taken count from its own end: the backend has looked for nothing else.
+    guard case .ride(var bus) = journey.legs[1].kind else { throw BackendError.notFound }
+    var later = tomorrow
+    later.departure.best.instant = planned.legs[1].arrival.best.instant + 7201
+    bus.alternatives = [later]
+    journey.legs[1].kind = .ride(bus)
+    for (state, runs) in [(Transitmesh_V1_RideUpdate.State.canceled, [later.run]), (.scheduled, [])] {
+        let known = try await others(forRideAt: 1) { ($0.rides[0].state, $0.rides[0].alternatives) = (state, []) }
+        #expect(known == runs)
+    }
+    // Nor when what is there cannot be read.
+    #expect(try await others { $0.rides[1].alternatives = [.init()] } == boat.alternatives.map(\.run))
+}
+
 /// For a stop that the vehicle has passed the backend keeps the last prediction: it tells whether the traveller is on it.
 @Test func aVehicleThatHasLeft() async throws {
     let planned = try await openJourney()
