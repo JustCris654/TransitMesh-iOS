@@ -22,13 +22,15 @@ nonisolated enum Page: Codable, Hashable {
     case options
     case settings
     case sources
+    /// Of the guidances, for who develops the app.
+    case tracks
 
     /// Pages to read are full, those that belong to a point of the map leave it visible.
     @MainActor var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .shared, .pointPicker, .guidance: .half
         case .journey: .ofJourneys
-        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources: .full
+        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources, .tracks: .full
         }
     }
 }

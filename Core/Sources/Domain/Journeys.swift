@@ -328,7 +328,7 @@ public struct LegEnd: Hashable, Codable, Sendable {
 public struct Ride: Hashable, Codable, Sendable, Identifiable {
     /// The run alone does not tell the rides of a journey apart: a boat that goes round an island can be left, and taken
     /// again where it comes by later.
-    public struct ID: Hashable, Sendable {
+    public struct ID: Hashable, Codable, Sendable {
         let run: RunID
         let board: Int
     }

@@ -154,7 +154,7 @@ The card says operator, kind, range, price in the words of the operator, for a s
 
 ### 9. Settings and information
 
-The options of the journeys, address of the server (hidden in a developer section), clear recents, and **sources of the data**: every feed and every operator of shared vehicles with their licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
+The options of the journeys, clear recents, a developer section with the address of the server and with the recordings of the guidances (off, see 10), and **sources of the data**: every feed and every operator of shared vehicles with their licence, OpenStreetMap, the map. The attributions that must be on the map are on the map.
 
 ### 10. Guidance
 
@@ -181,6 +181,7 @@ Accompanies the traveller through one journey, with the phone in the hand. It is
 - It goes on until "Termina", which asks, or until a minute after the arrival: a wrong "Sono sceso" can be taken back until then. Half an hour after the time of the arrival it ends by itself. A tap on the map only closes its page: a button over the map and the first row of the home bring it back.
 - It survives a new launch, and its page is then the first one. When it cannot go on, as after an update of the app, the page says so.
 - **Only with the app open.** The screen stays on while its page is in front, and a row says that nothing is told with the phone locked.
+- **A recording of a guidance**, for who tries the app in the street: with "Registra i viaggi guidati" in the settings each guidance writes a file, with which it can be played again when an alert came too late or not at all. The page of the recordings has the date, the destination and the size of each one, shares them and deletes them. The file says where the traveller was, so it is off until somebody wants it, and stays on the phone until they share it.
 - VoiceOver has the instruction as one element, and says the corners, and what the traveller must do now, while the page is in sight.
 
 ## States of every list

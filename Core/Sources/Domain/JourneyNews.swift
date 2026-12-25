@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the backend knows now of the rides of a journey. For `Journey.updated(with:)`.
-public struct JourneyNews: Hashable, Sendable {
-    package enum Answer: Hashable, Sendable {
+public struct JourneyNews: Hashable, Codable, Sendable {
+    package enum Answer: Hashable, Codable, Sendable {
         case ride(RideNews)
         case unknown
         case unanswered
@@ -20,8 +20,8 @@ public struct JourneyNews: Hashable, Sendable {
     }
 }
 
-package struct RideNews: Hashable, Sendable {
-    package struct Stop: Hashable, Sendable {
+package struct RideNews: Hashable, Codable, Sendable {
+    package struct Stop: Hashable, Codable, Sendable {
         package var arrival: ServiceTime
         package var departure: ServiceTime
         package var state: RunState
@@ -35,7 +35,7 @@ package struct RideNews: Hashable, Sendable {
         }
     }
 
-    package struct Change: Hashable, Sendable {
+    package struct Change: Hashable, Codable, Sendable {
         package var spare: TimeInterval
         package var isTight: Bool
 

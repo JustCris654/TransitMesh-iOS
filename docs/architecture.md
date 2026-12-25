@@ -175,6 +175,7 @@ Learned from the prototype: the camera of the map is kept by us, because a chang
 | Places by tile, lines, feeds | Files in Caches | 7 days, then asked again; shown at once also when old |
 | Last departures of the favourite stops, for the home and for the page of each one | Files in Caches | Shown with their age |
 | The journey under guidance and where the traveller is on it | `guidance.json` in Application Support | From "Avvia" to the end |
+| Tracks of the guidances, only for who switches them on | `tracks` in Application Support, not in a backup | Until the traveller deletes them |
 | Open pages, with the journey as it stands | UserDefaults | An hour, or from an hour before the journey to an hour after it |
 | Area of the map, and whether it follows the traveller | UserDefaults | The area an hour |
 | Address of the server, options of the search | UserDefaults | |
@@ -246,6 +247,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
 | `GuidancePositions`, in `App/Location` | A location manager of its own: every position, as exact as the phone can, while lists want one every ten metres |
 | `GuidanceFile` | `guidance.json` |
+| `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
 | `GuidanceTexts` | All the words, from the values of the engine |
 
 - **On the main actor.** A second of the engine takes 0.02 ms on a Mac, also with 7,000 points of path, so an actor of its own would only bring an order to protect.
@@ -257,6 +259,21 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 - **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
 - **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 - **In a simulator** `scripts/travel.py` moves the phone along the journey that the app guides: it reads the saved state, walks, waits for the time that the app knows, and rides.
+
+### The track
+
+What fails in the street can only be repaired when the journey can be played again, and the guide needs nothing for that but its events and their times. So `GuidanceTrack` writes them, with "Registra i viaggi guidati" in the settings, one JSON object a line (`TrackLine`):
+
+- **Head:** when, to where, the version of the app. The page with the list reads only this line.
+- **Start:** the journey and the request as they were.
+- **One line for each event** as the guide got it, with the time that it got with it: positions with their accuracy and the time of their measurement, news, trips and journeys of the backend as our types, taps, choices of a place or of a journey, "Annulla". A line with nothing but its time is a tick. All of them are there, 80 kB an hour, because what lasts for some seconds counts.
+- **What came out of it:** the messages with their level, and the phase, the leg and the loss when they change. The replay needs none of it: it is there to be compared.
+- **A new launch:** the time of the saved state with which the guide went on. Who plays the track goes back to that second, so a guide that was corrected in the meantime can be tried on the same journey.
+- **Battery and Low Power Mode** every five minutes.
+
+A line is written when it comes, by one task off the main thread: the system can stop the app at any moment. An hour is about 1.2 MB, most of it positions. To play it: `Guide(journey, from: request, at:)` with the first line, then `take(event, at:)` with each of the others. With the same engine all the messages come at the same seconds. That program and the tracks are not in the repository, because a track says where somebody was.
+
+It is in a folder that no backup takes, no log has any of it, and nothing sends it: only the share sheet of the system, from the page of the recordings. The switch counts at each line: off, the file ends there.
 
 ## Budgets
 
@@ -295,7 +312,7 @@ Every row is one element with one sentence. Everything that the map shows is als
 
 ## Privacy
 
-Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. Where the own vehicle was left goes to the backend, only in a search that uses it. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
+Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. Where the own vehicle was left goes to the backend, only in a search that uses it. A track of a guidance is written only for who switches it on, and leaves the phone only when they share it. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
 
 ## Dependencies
 

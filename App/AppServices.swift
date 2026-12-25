@@ -19,6 +19,7 @@ struct AppServices {
     private static let saved = SavedPlacesModel(folder: folder(.applicationSupportDirectory))
     private static let guidance = GuidanceService(folder: folder(.applicationSupportDirectory))
     static let placesFolder = folder(.cachesDirectory.appending(path: "places"))
+    static let tracksFolder = folder(.applicationSupportDirectory.appending(path: "tracks"))
     /// All that the app keeps in UserDefaults.
     #if DEBUG
         static let settings = TestHooks.settings ?? .standard

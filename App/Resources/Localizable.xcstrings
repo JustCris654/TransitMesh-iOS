@@ -629,6 +629,9 @@
     "Aspetto il prossimo" : {
 
     },
+    "Attiva “Registra i viaggi guidati”, poi avvia la guida di un viaggio." : {
+
+    },
     "Auto" : {
 
     },
@@ -827,6 +830,9 @@
     "Con più cambi" : {
 
     },
+    "Condividi" : {
+
+    },
     "Condividi il viaggio" : {
 
     },
@@ -912,6 +918,12 @@
 
     },
     "Doveva passare %@" : {
+
+    },
+    "Elimina tutti" : {
+
+    },
+    "Eliminare tutti i viaggi registrati?" : {
 
     },
     "Fermata" : {
@@ -1338,6 +1350,9 @@
     "Nessun risultato" : {
 
     },
+    "Nessun viaggio registrato" : {
+
+    },
     "Nessun viaggio trovato" : {
 
     },
@@ -1426,6 +1441,9 @@
 
     },
     "Offline, aggiornato %@" : {
+
+    },
+    "Ogni registrazione dice dove sei stato. Resta su questo dispositivo finché non la condividi." : {
 
     },
     "Opzioni" : {
@@ -1669,6 +1687,9 @@
 
     },
     "Recenti" : {
+
+    },
+    "Registra i viaggi guidati" : {
 
     },
     "Ricorda che %@ è qui" : {
@@ -2034,6 +2055,9 @@
 
     },
     "Viaggi prima" : {
+
+    },
+    "Viaggi registrati" : {
 
     },
     "Viaggio" : {

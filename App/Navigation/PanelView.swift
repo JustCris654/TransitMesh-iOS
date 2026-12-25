@@ -82,6 +82,8 @@ struct PanelView: View {
             SettingsScreen(services: $services).showsOnMap(page: page)
         case .sources:
             SourcesScreen(backend: services.backend).showsOnMap(page: page)
+        case .tracks:
+            TracksScreen().showsOnMap(page: page)
         }
     }
 

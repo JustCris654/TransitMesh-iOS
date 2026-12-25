@@ -15,6 +15,8 @@ final class GuidanceSession {
         var route: Route
         /// As it was started: the guide can have another departure now.
         var journey: Journey.ID
+        /// The name of its `GuidanceTrack`, to go on with it after a new launch.
+        var track: String?
     }
 
     /// What the page reads. Set only when it differs: most seconds draw nothing.
@@ -69,6 +71,7 @@ final class GuidanceSession {
     @ObservationIgnored private var guide: Guide
     @ObservationIgnored private let backend: BackendClient
     @ObservationIgnored private let file: GuidanceFile
+    @ObservationIgnored private let track: GuidanceTrack?
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
     @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
 
@@ -85,8 +88,8 @@ final class GuidanceSession {
     /// Runs that the server does not have any more.
     @ObservationIgnored private var linesWithoutAnswer: Set<RunID> = []
 
-    init(_ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile) {
-        (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
+    init(_ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile, _ track: GuidanceTrack?) {
+        (self.guide, self.source, self.backend, self.file, self.track) = (guide, source, backend, file, track)
         shown = Shown(guide, news: nil, search: nil)
         paths = guide.journey.mapPaths
         positions = GuidancePositions { [weak self] in self?.take(.position($0)) }
@@ -123,6 +126,7 @@ final class GuidanceSession {
     func undo() {
         guard let before else { return }
         guide = before.guide
+        track?.add(.undo, at: .now, guide)
         paths = guide.journey.mapPaths
         self.before = nil
         take(.tick)
@@ -135,7 +139,9 @@ final class GuidanceSession {
     private func take(_ event: Event) {
         guard isRunning else { return }
         let old = guide.journey
-        let messages = guide.take(event, at: .now)
+        let now = Date.now
+        let messages = guide.take(event, at: now)
+        track?.add(.init(event), at: now, guide, messages)
         let shown = Shown(guide, news: newsFailure, search: searchFailure)
         if shown != self.shown { self.shown = shown }
         if guide.journey != old {

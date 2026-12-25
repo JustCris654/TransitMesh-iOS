@@ -7,6 +7,7 @@ struct SettingsScreen: View {
 
     @Environment(SavedPlacesModel.self) private var saved
     @State private var isForgetting = false
+    @AppStorage(GuidanceTrack.settingsKey, store: AppServices.settings) private var recordsGuidance = false
 
     var body: some View {
         PanelList {
@@ -24,20 +25,29 @@ struct SettingsScreen: View {
             }
             Section {
                 NavigationLink("Fonti dei dati", value: Page.sources)
-                LabeledContent("Versione") { Text(version).foregroundStyle(.quiet) }
+                LabeledContent("Versione") { Text(Bundle.main.version).foregroundStyle(.quiet) }
             }
             Section {
                 ServerField(services: $services)
             } header: {
                 Text("Sviluppo")
             }
+            Section {
+                Toggle("Registra i viaggi guidati", isOn: $recordsGuidance)
+                NavigationLink("Viaggi registrati", value: Page.tracks)
+            } footer: {
+                Text("Ogni registrazione dice dove sei stato. Resta su questo dispositivo finché non la condividi.")
+                    .foregroundStyle(Color.primary)
+            }
         }
         .navigationTitle("Impostazioni")
     }
+}
 
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] ?? "") (\(info?["CFBundleVersion"] ?? ""))"
+extension Bundle {
+    /// "1.0 (12)".
+    var version: String {
+        "\(infoDictionary?["CFBundleShortVersionString"] ?? "") (\(infoDictionary?["CFBundleVersion"] ?? ""))"
     }
 }
 

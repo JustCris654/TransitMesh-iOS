@@ -22,7 +22,8 @@ final class GuidanceService {
 
     func start(_ journey: Journey, of open: OpenJourney, _ backend: BackendClient) {
         guard let guide = Guide(journey, from: open.request, at: .now) else { return }
-        run(guide, from: .init(route: open.route, journey: journey.id), backend)
+        let track = GuidanceTrack(guide, to: open.route.destination?.title)
+        run(guide, from: .init(route: open.route, journey: journey.id, track: track?.name), backend, track)
     }
 
     func end() {
@@ -38,17 +39,20 @@ final class GuidanceService {
             file.remove()
             return
         }
+        let savedAt = guide.now
         _ = guide.take(.tick, at: .now)
         guard !guide.isOver else {
             file.remove()
             return
         }
-        run(guide, from: head.source, backend)
+        run(guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide, from: savedAt) })
         isPageWanted = true
     }
 
-    private func run(_ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient) {
+    private func run(
+        _ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient, _ track: GuidanceTrack?
+    ) {
         end()
-        session = GuidanceSession(guide, from: source, backend, file)
+        session = GuidanceSession(guide, from: source, backend, file, track)
     }
 }
