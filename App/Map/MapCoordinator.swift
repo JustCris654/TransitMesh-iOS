@@ -180,9 +180,11 @@ final class MapCoordinator: NSObject {
         applyMargins()
         guard camera.containerChanged() else { return }
         resizing?.cancel()
-        resizing = Task {
+        resizing = Task { [lastFinger = fingerDownAt] in
             try? await Task.sleep(for: MapCamera.resizing)
-            if !Task.isCancelled { follow() }
+            guard !Task.isCancelled else { return }
+            if fingerDownAt == lastFinger { camera.fitAgain() }
+            follow()
         }
     }
 

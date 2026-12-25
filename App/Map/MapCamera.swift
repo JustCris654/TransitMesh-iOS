@@ -141,6 +141,12 @@ final class MapCamera {
         return true
     }
 
+    /// To be called when `isResizing` ends. In the layout MapKit still counts with the margins of before, and it does not
+    /// always come back to them: the column of an iPad covered half of a journey when a narrow window became the whole screen.
+    func fitAgain() {
+        if !isTargetOld, map.userTrackingMode == .none { moveToTarget(animated: !UIAccessibility.isReduceMotionEnabled) }
+    }
+
     func setMargins(_ margins: UIEdgeInsets) {
         guard map.layoutMargins != margins else { return }
         map.layoutMargins = margins
