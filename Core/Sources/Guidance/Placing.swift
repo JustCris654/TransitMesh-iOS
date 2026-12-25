@@ -55,6 +55,10 @@ extension Guide {
             )
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
+        // Where they were, a ride that is lost is still lost.
+        if isSameStop || isSameWalk, before.loss == .missed {
+            (loss, search, proposals, isWayNeeded) = (.missed, before.search, before.proposals, before.isWayNeeded)
+        }
     }
 
     /// Still on the same vehicle: the ride goes on with its alert, with what was lost on it and what is offered. How far the

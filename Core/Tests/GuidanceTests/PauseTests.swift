@@ -78,6 +78,16 @@ import Testing
         return ([bus], [])
     }
     try expectNoRepeat("exit_skipped", play)
+
+    // On foot, too late for the only bus: the alert stays, else who has cleared it finds it there again.
+    var alone = plan
+    alone.journey.legs[1].change { $0.alternatives = [] }
+    play = try busPlay(alone, from: "16:54:00") { $0.walk(0, speed: 1).stay(60) }
+    let missed = try #require(play.run().first("missed")).at
+    play.pauses = [missed + 10..<missed + 35]
+    var isGone = false
+    _ = play.run(until: missed + 60) { isGone = isGone || ($0.now > missed && $0.alert?.id != "missed") }
+    #expect(!isGone)
 }
 
 /// The signal goes on the way down to the train, and comes back in the street: the clock says when to get off.
