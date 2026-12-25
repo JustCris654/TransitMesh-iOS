@@ -315,9 +315,11 @@ final class JourneyModel {
         var route = open.route
         route.time = search.time
         if (search.origin, search.originPlace) != (open.request.origin, open.request.originPlace) {
+            // With the bicycle on board it can be where the ride before ends.
+            let stops = journey.legs.filter { $0.ride != nil }.flatMap { [$0.from, $0.to] }
+            let name = stops.first { $0.coordinate == search.origin }?.name ?? journey.legs[index].from.name
             // Not as a stop, which would stand for all of its place.
-            route.origin = .chosen(
-                .address(Address(kind: .stop, name: journey.legs[index].from.name, coordinate: search.origin)))
+            route.origin = .chosen(.address(Address(kind: .stop, name: name, coordinate: search.origin)))
         }
         if search.options.own != open.request.options.own { route.isWithoutVehicle = true }
         return route
