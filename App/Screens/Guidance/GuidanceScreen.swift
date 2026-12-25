@@ -52,7 +52,7 @@ private struct GuidanceList: View {
                     Section {
                         Group {
                             if shown.isBeforeLeaving { Text("Guarda la strada e i cartelli prima del telefono.") }
-                            Text("Tieni l'app aperta: con lo schermo bloccato non posso avvisarti.")
+                            Text("Tieni aperta questa pagina: con lo schermo bloccato non posso avvisarti.")
                         }
                         .font(.footnote)
                         .foregroundStyle(.quiet)
