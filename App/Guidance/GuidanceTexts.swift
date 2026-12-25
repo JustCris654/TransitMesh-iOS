@@ -57,7 +57,7 @@ nonisolated struct GuidanceTexts {
         // Who has to get off now needs nothing else. Who has to leave for the next bus wants to know why.
         if !screen.isAlert || guide.phase == .ready, let lostRide, !words.details.contains(where: { $0.text == lostRide }) {
             // First when it is all that there is to say.
-            words.details.insert(.init(text: lostRide), at: guide.loss == nil ? words.details.endIndex : 0)
+            words.details.insert(.init(text: lostRide), at: guide.isLost ? 0 : words.details.endIndex)
         }
         return words
     }
@@ -346,8 +346,10 @@ nonisolated struct GuidanceTexts {
             ? String(localized: "La prossima passa \(at(next)).") : String(localized: "Il prossimo passa \(at(next)).")
     }
 
-    /// Until they are on another ride: the instruction shows only what has taken the place of the lost one.
+    /// Why the journey does not go on as planned. Else, until they are on another ride: the instruction shows only what has
+    /// taken the place of the lost one.
     private var lostRide: String? {
+        if let reason = warning(guide.lostRest).first { return reason.text }
         guard case .givenUp(let ride, let reason, let next) = guide.alert else { return nil }
         return sentences([text(ride, reason), next.map { text(next: $0, of: ride) }])
     }

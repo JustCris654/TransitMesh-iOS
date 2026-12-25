@@ -43,6 +43,9 @@ extension Guide {
         (proposals, isWayNeeded) = (nil, deadline == nil)
     }
 
+    /// A better way than the rest of the journey. Any one, when that does not go on as planned.
+    mutating func searchOtherWays() { searchJourney(before: isRestLost ? nil : journeyArrival - Settings.better) }
+
     /// On another part of the journey, where nobody is lost any more. Another way that was found, or looked for, began before
     /// it: it is looked for anew from here.
     mutating func startHere() {

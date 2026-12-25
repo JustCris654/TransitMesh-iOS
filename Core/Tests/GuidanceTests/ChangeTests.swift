@@ -122,6 +122,49 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(played.guide.phase == .done)
 }
 
+/// The boat is canceled while they are still at home, and nothing leaves after it: nobody is sent off for the bus.
+@Test func aLaterRideIsLostBeforeTheyLeave() throws {
+    var plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let boat = plan.journey.legs[3].ride?.run
+    func times(_ canceled: @escaping (Trip, Date) -> Bool) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
+        { now in
+            var trips = plan.trips
+            for index in trips.indices where canceled(trips[index], now) { trips[index].state = .canceled }
+            return (trips, [])
+        }
+    }
+    var other = plan.journey
+    for index in other.legs.indices {
+        other.legs[index].departure.best.instant += 3600
+        other.legs[index].arrival.best.instant += 3600
+    }
+    var play = Play(plan, from: at("16:35:00")) { $0.stay(1200) }
+    play.find = { [other] _ in [other] }
+    play.answer = times { trip, now in trip.run == boat && at("16:40:00")..<at("16:49:00") ~= now }
+    let lost = play.run(until: at("16:50:50")).guide
+    #expect(lost.words.title == "Serve un altro percorso" && !lost.words.isAlert && lost.proposals == [other])
+    // It runs again, and it is time. Its timetable counts after two minutes.
+    let played = play.run(until: at("16:53:00"))
+    #expect(played.alerts == ["canceled", "restored", "leave_now"])
+    #expect(played.guide.words.title == "Parti ora" && played.guide.words.isAlert && played.guide.proposals == nil)
+
+    // The bus gives way to the next one, for which the boat is too early when it runs again.
+    plan.journey.legs[1].change { $0.alternatives[0].keepsConnections = true }
+    let bus = plan.journey.legs[1].ride?.run
+    play.plan = plan
+    play.answer = times { trip, now in
+        trip.run == bus ? now >= at("16:45:00") : trip.run == boat && at("16:40:00")..<at("16:50:00") ~= now
+    }
+    var titles: Set<String> = []
+    let late = play.run { if $0.now > at("16:41:00") { titles.insert($0.words.title) } }
+    #expect(late.alerts == ["canceled", "canceled"] && titles == ["Serve un altro percorso"])
+    guard late.guide.isWayNeeded, case .lost(let ride, .found) = late.guide.lostRest else {
+        Issue.record("they do not hear why")
+        return
+    }
+    #expect(ride.leg == 3)
+}
+
 /// The bus stands on its line until the last boat is gone for more than half an hour. The app must not end the guidance: the
 /// alert to get off is still to come.
 @Test func aVehicleThatIsLaterThanTheRest() throws {

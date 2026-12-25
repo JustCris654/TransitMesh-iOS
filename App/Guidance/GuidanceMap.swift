@@ -41,7 +41,7 @@ final class GuidanceMap {
         follow(guide.journey.legs[guide.leg...].first { $0.ride != nil })
 
         var new = Scene(
-            phase: guide.phase, leg: guide.exitLeg, isLost: guide.loss != nil, stopsLeft: guide.stopsAhead?.stops.count,
+            phase: guide.phase, leg: guide.exitLeg, isLost: guide.isLost, stopsLeft: guide.stopsAhead?.stops.count,
             coming: guide.vehicle?.coordinate)
         // Maybe on board, maybe not: the map waits too.
         if new.phase == .board { new.phase = .wait }
@@ -85,7 +85,7 @@ extension Guide {
     private static let nearVehicle = 5000.0
 
     fileprivate var sight: MapFocus.Sight {
-        (loss == nil ? areaInSight : nil).map(MapFocus.Sight.area) ?? .traveller(isOnFoot: !isAboard)
+        (isLost ? nil : areaInSight).map(MapFocus.Sight.area) ?? .traveller(isOnFoot: !isAboard)
     }
 
     /// Back to a stop there is no path.

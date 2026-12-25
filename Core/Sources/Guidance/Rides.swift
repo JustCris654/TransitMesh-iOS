@@ -80,7 +80,7 @@ extension Guide {
         if loss != nil { return }
         guard takeNext(index, reason, ready: earliestAtStop) else { return lose(.missed) }
         (vehicle, toldDeparture) = (nil, departure(of: index))
-        searchJourney(before: journeyArrival - Settings.better)
+        searchOtherWays()
     }
 
     /// When the traveller can be at the stop of the ride to come, in a hurry.
@@ -197,7 +197,10 @@ extension Guide {
             change = nil
             return
         }
-        if let change, change.ride == problem.ride, change.kind == problem.kind { problem.seen = change.seen + 1 }
+        // One that runs again, but too early for them, is as lost as it was.
+        if let change, change.ride == problem.ride, change.kind == problem.kind || (isChangeLost && problem.kind != .tight) {
+            problem.seen = change.seen + 1
+        }
         change = problem
         if !problem.isSure || loss != nil { return }
         if problem.kind == .exitSkipped { return replaceExit() }
@@ -212,7 +215,7 @@ extension Guide {
         }
         let hasNext = takeNext(index, refusal(of: index) ?? .changeLost, ready: readyAt(index))
         if hasNext { change = nil } else { lostChange = rideKey(index) }
-        searchJourney(before: hasNext ? journeyArrival - Settings.better : nil)
+        searchOtherWays()
     }
 
     /// The vehicle under way does not call at the stop to get off at any more: a train that ends before it, or a road that is

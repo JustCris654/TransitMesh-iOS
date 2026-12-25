@@ -155,7 +155,7 @@ extension Guide {
     mutating func getOffElsewhere() {
         if let fix { walkOn(from: fix.coordinate) }
         getOff()
-        if loss == nil, currentLeg.mode == .walk { searchJourney(before: journeyArrival - Settings.better) }
+        if loss == nil, currentLeg.mode == .walk { searchOtherWays() }
     }
 
     /// Of who got off somewhere else: they can walk to the next ride, or to the end, all the same.

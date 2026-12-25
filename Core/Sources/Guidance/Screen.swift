@@ -199,9 +199,11 @@ extension Guide {
                 answers: [.aboard, canWaitForNext(index) ? .waitingForNext : .stillAtStop])
         }
         return switch phase {
+        case .ready where isLost:
+            Screen(instruction: .lost(.missed, otherWays), answers: [.search, .alreadyAboard, .atStop])
         case .ready:
             Screen(
-                instruction: .leave(leaving(for: index)), isAlert: now >= leaveAt(for: index),
+                instruction: .leave(leaving(for: index)), isAlert: now >= leaveAt(for: index) && !isWayNeeded,
                 answers: [.alreadyAboard, .atStop])
         case .wait: Screen(instruction: .wait(waiting), answers: [.aboard] + search)
         case .board: Screen(instruction: .wait(waiting), answers: [.aboard, .stillAtStop])
@@ -330,6 +332,13 @@ extension Guide {
 
     /// What comes after the ride under way is not that of the plan.
     var isRestLost: Bool { isChangeLost || skippedExit != nil }
+
+    /// Another way is all that there is to say. Before they leave, also when only a later ride is lost: nobody is sent off for
+    /// a journey that does not go on.
+    public var isLost: Bool { loss != nil || (phase == .ready && isRestLost) }
+
+    /// Why another way is needed, when it is not `loss`: not every instruction says it.
+    public var lostRest: Instruction.ChangeWarning? { loss == nil && isRestLost ? changeWarning : nil }
 
     private var changeWarning: Instruction.ChangeWarning? {
         if let skippedExit { return .exitSkipped(skippedExit, otherWays) }

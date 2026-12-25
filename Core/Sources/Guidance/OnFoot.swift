@@ -19,7 +19,7 @@ extension Guide {
         let isLeaving = currentLeg.mode == .walk && (hasMoved || hasProgress)
         if holds(.started, isLeaving, for: isTold ? Settings.leavingTime : Settings.startedTime) { return enter(.walk) }
         if checkMissed(index) { return }
-        if loss == nil, now >= leaveAt(for: index) { say(.leaveNow(named(index)), once: .leaveNow(timeKey(index))) }
+        if !isLost, now >= leaveAt(for: index) { say(.leaveNow(named(index)), once: .leaveNow(timeKey(index))) }
     }
 
     mutating func advanceWalk() {
