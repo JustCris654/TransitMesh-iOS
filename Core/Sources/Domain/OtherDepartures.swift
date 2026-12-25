@@ -70,8 +70,8 @@ extension Journey {
 
     /// After an answer without other departures for a ride: those that it would have do not run any more, or are too early.
     ///
-    /// The backend looks only until two hours after the last ride that it looks for, and the plan can know a later one. After a
-    /// ride that cannot be taken, or of which it knows nothing, it does not look at all.
+    /// The backend looks only until two hours after the last ride that it looks for, and the plan can know a later one. For the
+    /// ride that the traveller is on, and after one that cannot be taken or of which it knows nothing, it does not look at all.
     mutating func forgetAlternatives(missingIn news: JourneyNews) {
         var asked: [(ride: Int, news: RideNews)] = []
         var isReached = true
@@ -81,7 +81,7 @@ extension Journey {
                 isReached = false
                 continue
             }
-            if isReached { asked.append((index, update)) }
+            if isReached, id != news.rideUnderWay { asked.append((index, update)) }
             isReached = update.state != .canceled && ![update.stops.first, update.stops.last].contains { $0?.state == .canceled }
         }
         guard let end = asked.compactMap({ $0.news.stops.last?.arrival.instant }).max() else { return }

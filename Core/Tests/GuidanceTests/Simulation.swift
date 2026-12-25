@@ -234,6 +234,8 @@ struct Play {
                 ready = nil
                 continue
             }
+            // None for the ride that the traveller is on, nor after one that is not known or cannot be taken.
+            let findsOthers = needs.asksAlternatives && ready != nil
             let stops = trip.calls[ride.board...ride.alight].map {
                 RideNews.Stop(arrival: $0.arrival.best, departure: $0.departure.best, state: $0.state, newPlatform: nil)
             }
@@ -248,13 +250,15 @@ struct Play {
                     scheduledArrival: planned?[ride.alight].arrival.best, stops: stops,
                     vehicle: known.vehicles.first { $0.run == ride.run }, alerts: [],
                     change: spare.map { .init(spare: $0, isTight: 0..<60 ~= $0) },
-                    alternatives: needs.asksAlternatives
+                    alternatives: findsOthers
                         ? others.filter {
                             $0.from.kind == journey.legs[index].from.kind && $0.run != ride.run
                                 && $0.departure.best.instant <= latest
                         } : []))
         }
-        return JourneyNews(rides: rides, askedAt: now, hasAlternatives: needs.asksAlternatives)
+        return JourneyNews(
+            rides: rides, askedAt: now, hasAlternatives: needs.asksAlternatives,
+            rideUnderWay: guide.readyAt == nil ? needs.rides.first.flatMap { journey.legs[$0].ride?.id } : nil)
     }
 }
 

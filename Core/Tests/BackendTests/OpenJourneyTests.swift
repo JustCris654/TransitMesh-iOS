@@ -357,6 +357,13 @@ extension Transitmesh_V1_RideUpdate {
         let known = try await others(forRideAt: 1) { ($0.rides[0].state, $0.rides[0].alternatives) = (state, []) }
         #expect(known == runs)
     }
+    // Nor for the bus, when they are on it: the two hours count from the end of the boat, and take nothing of the bus away.
+    var answer: Answer = try await message(recorded: "refresh")
+    for index in answer.rides.indices { answer.rides[index].alternatives = [] }
+    let aboard = journey.updated(
+        with: try await FakeServer(.message(answer)).client.news(
+            of: journey, rides: [1, 3], readyAt: nil, from: request, alternatives: true, at: now))
+    #expect(aboard.legs[1].ride?.alternatives == [later] && aboard.legs[3].ride?.alternatives == [tomorrow])
     // Nor when what is there cannot be read.
     #expect(try await others { $0.rides[1].alternatives = [.init()] } == boat.alternatives.map(\.run))
 }

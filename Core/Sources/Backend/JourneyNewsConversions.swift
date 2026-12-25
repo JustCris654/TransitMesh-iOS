@@ -38,12 +38,15 @@ extension Journey {
 }
 
 extension JourneyNews {
-    /// `left`: the rides of `journey` that were asked for, by their positions in `legs`.
+    /// `left`: the rides of `journey` that were asked for, by their positions in `legs`. `isAboard`: on the first one.
     init(
-        _ wire: Transitmesh_V1_RefreshItineraryResponse, of left: [Int], in journey: Journey, alternatives: Bool, at now: Date
+        _ wire: Transitmesh_V1_RefreshItineraryResponse, of left: [Int], in journey: Journey, isAboard: Bool,
+        alternatives: Bool, at now: Date
     ) throws {
         guard wire.rides.count == left.count else { throw BackendError.broken("other rides than those asked") }
-        self.init(rides: [:], askedAt: now, hasAlternatives: alternatives)
+        self.init(
+            rides: [:], askedAt: now, hasAlternatives: alternatives,
+            rideUnderWay: isAboard ? left.first.flatMap { journey.legs[$0].ride?.id } : nil)
         // Of the ride before, as the backend knows it.
         var arrival: Date?
         for (index, wire) in zip(left, wire.rides) {

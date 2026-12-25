@@ -12,11 +12,14 @@ public struct JourneyNews: Hashable, Codable, Sendable {
     public var askedAt: Date
     /// Whether other departures were asked for, and could be read: then a ride without any has none for two hours.
     package var hasAlternatives: Bool
+    /// The ride that the traveller was on when they were asked for: the backend looks for no other departure of that one.
+    package var rideUnderWay: Ride.ID?
 
-    package init(rides: [Ride.ID: Answer], askedAt: Date, hasAlternatives: Bool) {
+    package init(rides: [Ride.ID: Answer], askedAt: Date, hasAlternatives: Bool, rideUnderWay: Ride.ID? = nil) {
         self.rides = rides
         self.askedAt = askedAt
         self.hasAlternatives = hasAlternatives
+        self.rideUnderWay = rideUnderWay
     }
 }
 
