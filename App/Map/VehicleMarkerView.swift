@@ -7,14 +7,14 @@ final class VehicleMarkerView: MKAnnotationView {
     static let identifier = "vehicle"
 
     var onOpen: ((MapVehicle) -> Void)?
-    /// Partly under the badge.
-    private let tip = UIImageView()
-    private let badge = UIImageView()
+    /// Partly under the badge. With image views a new marker took twice the time.
+    private let tip = StillLayer()
+    private let badge = StillLayer()
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        addSubview(tip)
-        addSubview(badge)
+        layer.addSublayer(tip)
+        layer.addSublayer(badge)
         isEnabled = false
         collisionMode = .none
         displayPriority = .required
@@ -26,29 +26,22 @@ final class VehicleMarkerView: MKAnnotationView {
     func show(_ annotation: VehicleAnnotation, traits: UITraitCollection) {
         guard let look = annotation.look else { return }
         let line = annotation.vehicle.line
-        transform = .identity
-        badge.transform = .identity
         let angle = look.heading.map { $0 * .pi / 180 }
-        if look.isNamed {
-            badge.image = VehicleImages.badge(of: line, isOpen: look.isOpen, traits: traits)
-            tip.image = VehicleImages.tip(of: line, isOpen: look.isOpen, traits: traits)
-        } else {
-            badge.image = VehicleImages.arrow(of: line, hasHeading: angle != nil, traits: traits)
-            tip.image = nil
+        let image =
+            look.isNamed
+            ? VehicleImages.badge(of: line, isOpen: look.isOpen, traits: traits)
+            : VehicleImages.arrow(of: line, hasHeading: angle != nil, traits: traits)
+        let tipImage = look.isNamed && angle != nil ? VehicleImages.tip(of: line, isOpen: look.isOpen, traits: traits) : nil
+
+        // Not `bounds`: MapKit then arranges all of its views again, and an answer turns hundreds of dots into arrows.
+        layer.bounds.size = image.size
+        badge.show(image, at: CGPoint(x: bounds.midX, y: bounds.midY), angle: look.isNamed ? 0 : angle ?? 0)
+        if let tipImage, let angle {
+            let way = Self.edge(of: bounds.size, towards: angle) + tipImage.size.height * 0.2
+            tip.show(tipImage, at: CGPoint(x: bounds.midX + sin(angle) * way, y: bounds.midY - cos(angle) * way), angle: angle)
         }
-        bounds.size = badge.image?.size ?? .zero
-        badge.frame = bounds
-        if let angle, let size = tip.image?.size {
-            let way = Self.edge(of: bounds.size, towards: angle) + size.height * 0.2
-            tip.transform = .identity
-            tip.bounds.size = size
-            tip.center = CGPoint(x: bounds.midX + sin(angle) * way, y: bounds.midY - cos(angle) * way)
-            tip.transform = CGAffineTransform(rotationAngle: angle)
-        } else if let angle {
-            badge.transform = CGAffineTransform(rotationAngle: angle)
-        }
-        tip.isHidden = angle == nil
-        if look.isTouched { transform = CGAffineTransform(scaleX: 1.3, y: 1.3) }
+        tip.isHidden = tipImage == nil
+        transform = look.isTouched ? CGAffineTransform(scaleX: 1.3, y: 1.3) : .identity
         alpha = look.opacity
         // Over the stops, which stand still under them.
         zPriority = look.isOpen || look.isTouched ? .max : look.isNamed ? .defaultSelected : .aboveStops
@@ -80,6 +73,19 @@ final class VehicleMarkerView: MKAnnotationView {
         guard let vehicle = (annotation as? VehicleAnnotation)?.vehicle else { return false }
         onOpen?(vehicle)
         return true
+    }
+}
+
+/// Without a view a layer would go to each new value with an animation.
+private nonisolated final class StillLayer: CALayer {
+    override func action(forKey event: String) -> (any CAAction)? { nil }
+
+    func show(_ image: UIImage, at middle: CGPoint, angle: Double) {
+        contents = image.cgImage
+        contentsScale = image.scale
+        bounds.size = image.size
+        position = middle
+        setAffineTransform(CGAffineTransform(rotationAngle: angle))
     }
 }
 
