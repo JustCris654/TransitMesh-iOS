@@ -84,17 +84,21 @@ final class SearchModel {
     private(set) var sections: [Section] = []
     let feedNames: FeedNames
 
+    private let goal: SearchGoal
     private var attempt = 0
     /// The sections with the answer for the last text.
     @ObservationIgnored private var settled: Set<Source> = []
     /// Coming back to the page must not ask again.
     @ObservationIgnored private var answered: Query?
+    /// All those of the last answer.
+    @ObservationIgnored private var stops: [Place] = []
     private let backend: BackendClient
     private let addresses: AddressClient
 
     private static let signposter = OSSignposter(subsystem: "TransitMesh", category: "Search")
 
-    init(services: AppServices) {
+    init(goal: SearchGoal, services: AppServices) {
+        self.goal = goal
         backend = services.backend
         addresses = services.addresses
         feedNames = services.feedNames
@@ -195,13 +199,14 @@ final class SearchModel {
             var section = Section(source: source, failure: answer.failure, missingFeeds: answer.missingFeeds)
             switch source {
             case .stops:
-                section.results = answer.places.map { Result(end: .stop(SavedStop($0)), place: $0) }
+                stops = answer.places
+                section.results = stops.map { Result(end: .stop(SavedStop($0)), place: $0) }
             case .addresses:
                 // The stops can have come with an earlier question, when only the addresses had failed.
-                let shown = settled.contains(.stops) ? new.first { $0.source == .stops }?.results : nil
-                let stops = answers[.stops]?.places ?? shown?.compactMap(\.place) ?? []
+                let stops = answers[.stops]?.places ?? (settled.contains(.stops) ? stops : [])
                 section.results = answer.addresses.without(stops).map { Result(end: .address($0)) }
             }
+            section.results?.removeAll { goal.hasOther($0.end) }
             // The rows below are already there for a finger to find.
             if index == 0, settled.contains(order[1]) { section.fit(into: new[0]) }
             new[index] = section

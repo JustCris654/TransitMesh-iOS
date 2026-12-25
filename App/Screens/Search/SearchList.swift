@@ -182,8 +182,11 @@ extension SearchGoal {
         }
     }
 
-    /// Whether the end is already the other one of the journey: to choose it again makes no sense.
-    fileprivate func hasOther(_ end: JourneyEnd) -> Bool { other == .chosen(end) }
+    /// Whether the end is already the other one of the journey, also as another of its platforms: to choose it again makes
+    /// no sense.
+    func hasOther(_ end: JourneyEnd) -> Bool {
+        if case .chosen(let other) = other { end.repeats(other) } else { false }
+    }
 
     private var other: Route.End? {
         switch self {

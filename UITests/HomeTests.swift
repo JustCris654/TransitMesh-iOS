@@ -26,6 +26,14 @@ final class HomeTests: XCTestCase {
         station.tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
 
+        // It is the destination now: the same text finds only the others.
+        app.buttons["Partenza"].tap()
+        app.searchFields["Da dove parti?"].typeText("merano\n")
+        XCTAssertTrue(app.staticTexts["Fermate e stazioni"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons[name].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
+
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Recenti"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[name].exists)

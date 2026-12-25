@@ -52,7 +52,7 @@ final class HomeModel {
         location = services.location
         saved = services.saved
         feedNames = services.feedNames
-        search = SearchModel(services: services)
+        search = SearchModel(goal: .destination, services: services)
     }
 
     var query: Query { Query(subject: subject, count: count, attempt: attempt) }

@@ -61,7 +61,7 @@ public enum JourneyEnd: Hashable, Codable, Sendable {
     public var place: StopID? { if case .stop(let stop) = self { stop.id } else { nil } }
 
     /// Whether a list with both would seem to repeat itself.
-    fileprivate func repeats(_ other: JourneyEnd) -> Bool {
+    public func repeats(_ other: JourneyEnd) -> Bool {
         switch (self, other) {
         case (.stop(let one), .stop(let two)): one.id == two.id || one.hasNameAndPosition(of: two)
         case (.stop, _), (_, .stop): false
