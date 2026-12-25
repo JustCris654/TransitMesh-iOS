@@ -19,9 +19,17 @@ struct Card: Widget {
         } dynamicIsland: { context in
             let content = context.current
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Symbol(content: content).font(.title2).accessibilityHidden(true) }
-                DynamicIslandExpandedRegion(.center) { Context(content: content).accessibilityHidden(true) }
-                DynamicIslandExpandedRegion(.bottom) { Instruction(content: content).isOneElement(content) }
+                DynamicIslandExpandedRegion(.leading) {
+                    Symbol(content: content).font(.title2).padding(.leading, 8).dynamicTypeSize(...DynamicTypeSize.large)
+                        .accessibilityHidden(true)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    Context(content: content).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    // Out of the round corners, which iOS cuts off.
+                    IslandInstruction(content: content).padding(.horizontal, 8).isOneElement(content)
+                }
             } compactLeading: {
                 Symbol(content: content).isOneElement(content)
             } compactTrailing: {
@@ -123,6 +131,26 @@ private struct Instruction: View {
     }
 }
 
+/// With larger text the island grows beyond 160 points, but iOS draws nothing there. So what does not fit into the 90 under
+/// the camera has the usual size. For that one iOS gives the room that there is, and the text shrinks into it.
+private struct IslandInstruction: View {
+    let content: GuidanceAttributes.ContentState
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if textSize > .large {
+            ViewThatFits(in: .vertical) {
+                Instruction(content: content)
+                Instruction(content: content).dynamicTypeSize(.large)
+            }
+            .frame(maxWidth: .infinity, maxHeight: 90, alignment: .topLeading)
+        } else {
+            Instruction(content: content)
+        }
+    }
+}
+
 /// How much is left, for the small forms of the island. The unit is under the number: next to it iOS leaves no room.
 private struct Count: View {
     let count: GuidanceAttributes.Count
@@ -134,7 +162,7 @@ private struct Count: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        // Out of the round corners, which iOS cuts off.
+        // Out of the round corners here too.
         .padding(.horizontal, 3)
     }
 }
