@@ -309,17 +309,17 @@ struct JourneyRow: View {
             // Never wider than the row: a list cuts both sides of what is, and "11 h" reads as "1 h".
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    times.fixedSize()
+                    times().fixedSize()
                     Spacer(minLength: 12)
                     duration.fixedSize()
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 2) { times }.fixedSize()
+                    VStack(alignment: .leading, spacing: 2) { times() }.fixedSize()
                     Spacer(minLength: 12)
                     duration.fixedSize()
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    times
+                    times(isNarrow: true)
                     duration
                 }
             }
@@ -349,12 +349,12 @@ struct JourneyRow: View {
 
     private var isMarked: Bool { isOnMap && isMapInSight }
 
-    @ViewBuilder private var times: some View {
-        clock(journey.departure)
+    @ViewBuilder private func times(isNarrow: Bool = false) -> some View {
+        clock(journey.departure, isNarrow: isNarrow)
         if let arrival = journey.arrival {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "arrow.right").font(.footnote.weight(.semibold))
-                clock(arrival)
+                clock(arrival, isNarrow: isNarrow)
             }
         }
     }
@@ -363,15 +363,21 @@ struct JourneyRow: View {
         if let duration = journey.duration { Text(duration).fontWeight(.medium) }
     }
 
-    /// The day goes over its clock when they do not fit side by side.
-    private func clock(_ end: JourneySummary.End) -> some View {
+    /// `isNarrow`: the day goes over its clock when they do not fit side by side. Not inside a `fixedSize`: there the width that
+    /// a `ViewThatFits` has asked for can come back a hair smaller, and it draws its high form in the place of its low one.
+    @ViewBuilder private func clock(_ end: JourneySummary.End, isNarrow: Bool) -> some View {
         let parts = Group {
             if let day = end.day { Text(day).font(.footnote) }
             Text(end.clock).font(.title3.weight(.semibold)).strikethrough(journey.arrival == nil)
         }
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) { parts }
-            VStack(alignment: .leading, spacing: 0) { parts }
+        let line = HStack(alignment: .firstTextBaseline, spacing: 4) { parts }
+        if isNarrow {
+            ViewThatFits(in: .horizontal) {
+                line
+                VStack(alignment: .leading, spacing: 0) { parts }
+            }
+        } else {
+            line
         }
     }
 }
