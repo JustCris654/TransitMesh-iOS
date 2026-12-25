@@ -26,6 +26,8 @@ final class VehicleMarkers {
     var others: [MapVehicle] = [] {
         didSet { changed() }
     }
+    /// Both, for the steps. Those of the page first: they are among the others too, and one can run two rides of a journey.
+    private var all: [(vehicle: MapVehicle, isOpen: Bool)] = []
     /// The lines of a trip or of a journey say something else.
     var isFaded = false
     /// Touched, while a second tap could still make it a zoom.
@@ -50,7 +52,9 @@ final class VehicleMarkers {
     }
 
     private func changed() {
-        if open.isEmpty, others.isEmpty {
+        all = open.map { ($0, true) } + others.map { ($0, false) }
+        for (vehicle, _) in all.reversed() where !vehicle.motion.isLost(at: .now) { shown[vehicle.id]?.vehicle = vehicle }
+        if all.isEmpty {
             stop()
         } else if clock == nil {
             let clock = CADisplayLink(target: self, selector: #selector(step))
@@ -86,18 +90,17 @@ final class VehicleMarkers {
 
     @objc private func step() {
         let now = Date.now
-        let (zoom, scale) = (map.zoom, map.pointsOfMapPerScreenPoint)
+        let scale = map.pointsOfMapPerScreenPoint
+        let zoom = MapZoom.zoom(of: scale)
         let sight = map.mapRect(of: map.bounds).grown(by: 0.5)
+        let traits = map.traitCollection
+        let jumps = UIAccessibility.isReduceMotionEnabled
 
-        var seen: Set<Vehicle.ID> = []
-        var left = shown
         var new: [VehicleAnnotation] = []
         var unnamed: [VehicleAnnotation] = []
-        var badges = Badges(scale: scale)
-        // Once each: those of the page are among the others too, and one can run two rides of a journey.
-        for (vehicle, isOpen) in open.map({ ($0, true) }) + others.map({ ($0, false) })
-        where !vehicle.motion.isLost(at: now) && seen.insert(vehicle.id).inserted {
-            let place = vehicle.motion.place(at: now)
+        var badges = Badges(scale: scale, traits: traits)
+        for (vehicle, isOpen) in all where !vehicle.motion.isLost(at: now) {
+            let place = vehicle.motion.place(at: now, jumps: jumps)
             let point = MKMapPoint(place.coordinate.location)
             guard isOpen || sight.contains(point) else { continue }
             var look = VehicleAnnotation.Look()
@@ -109,9 +112,10 @@ final class VehicleMarkers {
             look.isInReach = !isOpen && zoom >= MapZoom.namedVehicles && reach.contains(point)
 
             let annotation: VehicleAnnotation
-            if let known = left.removeValue(forKey: vehicle.id) {
+            if let known = shown[vehicle.id] {
+                // Once each.
+                guard known.steppedAt != now else { continue }
                 annotation = known
-                annotation.vehicle = vehicle
                 // Less cannot be seen.
                 if hypot(point.x - known.point.x, point.y - known.point.y) > 0.3 * scale { known.move(to: point) }
             } else {
@@ -121,23 +125,25 @@ final class VehicleMarkers {
                 shown[vehicle.id] = annotation
                 new.append(annotation)
             }
+            annotation.steppedAt = now
             // Who has a badge keeps it, as long as there is room.
             if zoom >= MapZoom.namedVehicles {
                 let isFirst = isOpen || annotation.look?.isNamed == true
-                look.isNamed = isFirst && badges.add(annotation, map.traitCollection)
+                look.isNamed = isFirst && badges.add(annotation)
                 if !look.isNamed { unnamed.append(annotation) }
             }
             if isOpen { look.isNamed = true }
             annotation.nextLook = look
         }
-        for annotation in unnamed where badges.add(annotation, map.traitCollection) { annotation.nextLook.isNamed = true }
+        for annotation in unnamed where badges.add(annotation) { annotation.nextLook.isNamed = true }
 
-        for id in left.keys { shown[id] = nil }
+        let gone = shown.filter { $0.value.steppedAt != now }
+        for id in gone.keys { shown[id] = nil }
         for annotation in shown.values where annotation.look != annotation.nextLook {
             annotation.look = annotation.nextLook
-            (map.view(for: annotation) as? VehicleMarkerView)?.show(annotation, traits: map.traitCollection)
+            (map.view(for: annotation) as? VehicleMarkerView)?.show(annotation, traits: traits)
         }
-        if !left.isEmpty { map.removeAnnotations(Array(left.values)) }
+        if !gone.isEmpty { map.removeAnnotations(Array(gone.values)) }
         if !new.isEmpty { map.addAnnotations(new) }
     }
 }
@@ -145,15 +151,17 @@ final class VehicleMarkers {
 /// Where the badges are. At a terminal there are twenty vehicles at one point: those without room are small arrows.
 private struct Badges {
     let scale: Double
+    let traits: UITraitCollection
     private var taken: [CGRect] = []
 
-    init(scale: Double) {
-        self.scale = scale
+    init(scale: Double, traits: UITraitCollection) {
+        (self.scale, self.traits) = (scale, traits)
     }
 
     /// `false`: there is no room.
-    mutating func add(_ annotation: VehicleAnnotation, _ traits: UITraitCollection) -> Bool {
-        let size = VehicleMarkerView.badgeSize(of: annotation.vehicle.line, traits: traits)
+    mutating func add(_ annotation: VehicleAnnotation) -> Bool {
+        let size = annotation.badgeSize ?? VehicleMarkerView.badgeSize(of: annotation.vehicle.line, traits: traits)
+        annotation.badgeSize = size
         let box = CGRect(
             x: annotation.point.x / scale - size.width / 2, y: annotation.point.y / scale - size.height / 2,
             width: size.width, height: size.height)
@@ -175,12 +183,18 @@ final class VehicleAnnotation: NSObject, MKAnnotation {
         var heading: Double?
     }
 
-    var vehicle: MapVehicle
+    var vehicle: MapVehicle {
+        didSet { if vehicle.line != oldValue.line { (look, badgeSize) = (nil, nil) } }
+    }
     /// `nil` before the first one.
     var look: Look?
     var nextLook = Look()
+    /// The last step that had this vehicle.
+    var steppedAt = Date.distantPast
+    /// Once it was measured. With the size of the texts all annotations change.
+    var badgeSize: CGSize?
     private(set) var point: MKMapPoint
-    @objc private(set) dynamic var coordinate: CLLocationCoordinate2D
+    @objc private(set) var coordinate: CLLocationCoordinate2D
 
     init(_ vehicle: MapVehicle, at point: MKMapPoint) {
         self.vehicle = vehicle
@@ -190,7 +204,16 @@ final class VehicleAnnotation: NSObject, MKAnnotation {
 
     func move(to point: MKMapPoint) {
         self.point = point
+        willChangeValue(forKey: "coordinate")
         coordinate = point.coordinate
+        didChangeValue(forKey: "coordinate")
+    }
+
+    /// MapKit observes the coordinate, and asks for the old one each time. By itself Foundation makes an `NSInvocation` for the
+    /// change of a struct, and another one to read it: more than half of what a move costs outside of MapKit.
+    nonisolated override func value(forKey key: String) -> Any? {
+        guard key == "coordinate" else { return super.value(forKey: key) }
+        return NSValue(mkCoordinate: MainActor.assumeIsolated { coordinate })
     }
 }
 
