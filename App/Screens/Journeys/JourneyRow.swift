@@ -89,7 +89,8 @@ nonisolated struct JourneySummary: Hashable {
         // Not what has just been said: a shared vehicle by its name, and the minutes of who only walks.
         let details = [
             vehicles.isEmpty ? nil : vehicles, journey.changeFact.flatMap { vehicles.contains($0) ? nil : $0 },
-            journey.use == .onBoard ? journey.ownFact : nil, journey.traffic,
+            journey.use == .onBoard ? journey.ownFact : nil,
+            journey.distance.map { Texts.distance($0, isSpoken: true) }, journey.traffic,
             walk > 0 && !vehicles.isEmpty ? String(localized: "\(Texts.spokenDuration(minutes: walk)) a piedi") : nil,
         ]
         sentences = [times.joined(separator: ", "), details.compactMap(\.self).joined(separator: ", ")]
@@ -145,14 +146,17 @@ nonisolated extension Journey {
 
     fileprivate var facts: [String] {
         let walk = minutesOnFoot
-        let onFoot =
-            isOnFoot
-            ? Texts.distance(Double(legs.map(\.distance).reduce(0, +)))
-            : String(localized: "\(Texts.duration(.seconds(walk * 60))) a piedi")
-        let whole = use == .wholeWay ? legs.first(where: \.isOnOwnVehicle).map { Texts.distance(Double($0.distance)) } : nil
-        var facts = [changeFact, ownFact, whole, traffic, walk > 0 ? onFoot : nil].compactMap(\.self)
+        let onFoot = String(localized: "\(Texts.duration(.seconds(walk * 60))) a piedi")
+        var facts = [changeFact, ownFact, distance.map(Texts.distance), traffic, walk > 0 && !isOnFoot ? onFoot : nil]
+            .compactMap(\.self)
         if let first = facts.first { facts[0] = first.asSentence }
         return facts
+    }
+
+    /// Metres of who goes all the way by themselves, on foot or on their own vehicle: no stop tells how far it is.
+    fileprivate var distance: Double? {
+        if isOnFoot { return Double(legs.map(\.distance).reduce(0, +)) }
+        return use == .wholeWay ? legs.first(where: \.isOnOwnVehicle).map { Double($0.distance) } : nil
     }
 
     private var ownRide: OwnRide? { legs.lazy.compactMap { if case .own(let ride) = $0.kind { ride } else { nil } }.first }
