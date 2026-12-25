@@ -274,10 +274,12 @@ struct ChangeProblem: Codable, Equatable, Sendable {
     var ride: Int
     var kind: Kind
     var saidAt: Date
-    /// The rides whose news have said so, in the legs. Only other news of the same ones make it sure.
-    var sources: [Int] = []
+    /// The rides whose news have said so, in the legs. Only other news of the same ones make it sure. With the seconds that
+    /// they have taken from the change, when it is about time.
+    var sources: [Int: TimeInterval] = [:]
     var isSure = false
 
     /// The ride itself cannot be taken.
     var isLoss: Bool { kind == .lost || kind == .canceled }
+    var isAboutTime: Bool { kind == .lost || kind == .tight }
 }

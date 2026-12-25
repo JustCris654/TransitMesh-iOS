@@ -112,6 +112,34 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     }
 }
 
+/// The boat is really lost, and one of the two feeds is silent after its first answer.
+@Test func aLostChangeWithASilentFeed() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let boat = try #require(plan.journey.legs[3].ride).run
+    func played(_ answer: @escaping (Date) -> [Trip]) throws -> Played {
+        var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: 600).walk(2).stay(60) }
+        play.answer = { (answer($0), []) }
+        return play.run()
+    }
+    // That of the bus tells the delay once, at the stop. On board the position does.
+    let others = Array(plan.trips.dropFirst())
+    for silence in [plan.trips, others] {
+        let onBoard = try played { now in
+            if now < at("16:57:00") { return plan.trips }
+            return now < at("16:57:20") ? [plan.trips[0].predicted(late: 600)] + others : silence
+        }
+        let lost = try #require(onBoard.first("change_lost"))
+        #expect(at("17:08:00")..<at("17:09:00") ~= lost.at && onBoard.alerts.filter { $0 == "change_lost" }.count == 1)
+    }
+    // That of the boat has moved it by ten seconds when the delay came. Without them it is as lost.
+    let atHome = try played { now in
+        let isLate = now >= at("16:55:00")
+        let boats = others.filter { $0.run == boat }.map { $0.predicted(late: isLate ? 10 : 0) }
+        return [plan.trips[0].predicted(late: isLate ? 600 : 0)] + (now < at("16:55:20") ? boats : [])
+    }
+    #expect(try #require(atHome.first("change_lost")).at < at("16:56:00"))
+}
+
 /// Later than told, on board: once, and only on the screen.
 @Test func theArrivalChanges() throws {
     // The bus loses minutes in a jam. The boat after it leaves as planned, and so the journey ends as planned.

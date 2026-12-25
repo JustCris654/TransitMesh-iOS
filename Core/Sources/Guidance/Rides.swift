@@ -6,12 +6,12 @@ import Foundation
 
 extension Guide {
     mutating func take(_ news: JourneyNews?) {
-        let old = journey
+        let before = self
         if let news { renewRides(with: news) }
         // A feed that is down does not fail the call: with no ride known, nothing is new.
         guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
         newsAt = now
-        checkChange(since: old)
+        checkChange(since: before)
     }
 
     private mutating func renewRides(with news: JourneyNews) {
@@ -195,7 +195,7 @@ extension Guide {
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
     /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
-    private mutating func checkChange(since old: Journey) {
+    private mutating func checkChange(since before: Guide) {
         let found = rideIndex.flatMap(changeProblem)
         // Before they are on board, a loss is only as good as the times that told it.
         if let change, change.kind == .lost, change.isSure, said.contains(.givenUp(rideKey(change.ride))),
@@ -211,7 +211,7 @@ extension Guide {
             problem = change
             problem.isSure = change.isSure || isSaidAgain(change)
         } else {
-            problem.sources = sources(of: problem, since: old)
+            problem.sources = sources(of: problem, since: before)
             // The rest is as lost as it was, also for another reason: one that runs again can be too early for them.
             problem.isSure = isChangeLost && problem.isLoss
         }
@@ -220,21 +220,26 @@ extension Guide {
     }
 
     /// Where a problem comes from. That a ride or a stop is canceled, only the news of that ride say. Too little time for a
-    /// change comes from the one of the two rides that has other times now. How late the vehicle under way is, the position
-    /// knows better.
-    private func sources(of problem: ChangeProblem, since old: Journey) -> [Int] {
-        guard problem.kind == .lost || problem.kind == .tight else { return [problem.ride] }
-        let before = ride(before: problem.ride).flatMap { isMeasured($0) && hasSignal ? nil : $0 }
-        return [before, problem.ride].compactMap(\.self).filter { index in
-            let (leg, was) = (journey.legs[index], old.legs[index])
-            return leg.departure.best != was.departure.best || leg.arrival.best != was.arrival.best
-        }
+    /// change comes from the two rides around it, by as much as each of them has other times now.
+    private func sources(of problem: ChangeProblem, since before: Guide) -> [Int: TimeInterval] {
+        let index = problem.ride
+        guard problem.isAboutTime else { return [index: 0] }
+        var sources = [index: before.departure(of: index).timeIntervalSince(departure(of: index))]
+        if let ride = ride(before: index) { sources[ride] = arrival(of: ride).timeIntervalSince(before.arrival(of: ride)) }
+        return sources.filter { $0.value != 0 }
     }
 
     /// One answer can be wrong. Another one can have nothing new of these rides, and one that comes at once has the same data.
+    /// But there can be too little time also without what was said only once, and how late the vehicle under way is, the
+    /// position says too.
     private func isSaidAgain(_ problem: ChangeProblem) -> Bool {
         let other = problem.saidAt + Settings.sameAnswer
-        return now >= other && problem.sources.allSatisfy { journey.legs[$0].ride.map { $0.knownAt >= other } ?? false }
+        guard now >= other else { return false }
+        let once = problem.sources.filter { index, _ in journey.legs[index].ride.map { $0.knownAt < other } ?? true }
+        if once.isEmpty { return true }
+        guard problem.isAboutTime else { return false }
+        let unsure = once.filter { index, _ in !isMeasured(index) || !hasSignal }.values.reduce(0, +)
+        return spare(before: problem.ride) + unsure < (problem.kind == .lost ? leastSpare : Settings.tight)
     }
 
     /// Once it is sure. Behind a `loss` it waits.
