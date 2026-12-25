@@ -23,7 +23,9 @@ struct SavedChips: View {
                         end.map { "\(place.title), \($0.title)" } ?? String(localized: "\(place.title), da impostare"))
                 }
                 ForEach(saved.places.favorites) { stop in
-                    Chip(title: stop.name, symbol: "star.fill") { router.path.append(saved.page(of: stop)) }
+                    let page = saved.page(of: stop)
+                    Chip(title: stop.name, symbol: "star.fill") { router.path.append(page) }
+                        .getsFocusBack { $0 == page }
                         .accessibilityLabel("\(stop.name), fermata preferita")
                 }
                 Chip(title: String(localized: "Modifica"), symbol: "pencil") { router.path.append(.savedPlaces) }

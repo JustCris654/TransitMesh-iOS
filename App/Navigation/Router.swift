@@ -44,6 +44,9 @@ final class Router {
         }
     }
 
+    /// The page that the last "back" has closed. See `getsFocusBack`.
+    private(set) var closed: Page?
+
     private var homeHeight: PanelHeight {
         get { heightsBefore.first ?? height }
         set { if heightsBefore.isEmpty { height = newValue } else { heightsBefore[0] = newValue } }
@@ -141,6 +144,7 @@ final class Router {
         models = models.filter { path.contains($0.key) }
         let kept = zip(path, old).prefix { $0 == $1 }.count
         guard kept < max(path.count, old.count) else { return }
+        closed = kept == path.count ? old[kept] : nil
         // A page that goes away gives back the height that it found.
         if kept < heightsBefore.count {
             height = heightsBefore[kept]

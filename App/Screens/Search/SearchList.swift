@@ -118,9 +118,10 @@ private struct EndButton: View {
                 EndRow(end: end, ownPlace: ownPlace, distance: location.distance(to: end.coordinate)).foregroundStyle(
                     Color.primary)
             }
-            .accessibilityActions { if goal == .destination { Button(pageName, action: openPage) } }
+            .getsFocusBack { $0 == page }
+            .accessibilityActions { if goal == .destination { Button(pageName) { router.path.append(page) } } }
             if goal == .destination {
-                Button(pageName, systemImage: "info.circle", action: openPage)
+                Button(pageName, systemImage: "info.circle") { router.path.append(page) }
                     .labelStyle(.iconOnly)
                     .frame(minWidth: 44, maxHeight: .infinity, alignment: .trailing)
                     .contentShape(.rect)
@@ -136,12 +137,8 @@ private struct EndButton: View {
         if case .stop = end { "Apri la fermata" } else { "Mostra sulla mappa" }
     }
 
-    private func openPage() {
-        if case .stop(let stop) = end {
-            router.path.append(place.map(Page.place) ?? saved.page(of: stop))
-        } else {
-            router.path.append(.point(end))
-        }
+    private var page: Page {
+        if case .stop(let stop) = end { place.map(Page.place) ?? saved.page(of: stop) } else { .point(end) }
     }
 }
 

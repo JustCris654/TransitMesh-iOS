@@ -122,6 +122,7 @@ struct DepartureLink: View {
             DepartureRow(departure: departure)
         }
         .navigationLinkIndicatorVisibility(.hidden)
+        .getsFocusBack { $0 == .trip(departure.trip) }
     }
 }
 

@@ -30,6 +30,7 @@ The app uses the Liquid Glass of iOS and follows Apple's Human Interface Guideli
 - Actions of a row are swipes and a context menu, and the same action exists on the page that the row opens.
 - A row that changes the journey under way asks first, in the popover of the system at that row ([HIG Action sheets](https://developer.apple.com/design/human-interface-guidelines/action-sheets)). Ours: the question names what was touched, because the rows can move under the finger, and its button is not where the row was.
 - Rows that open a page have the arrow of the system ([HIG Lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)), except departures, journeys and stops of a trip. Ours: there a time is at the right edge, and an arrow on each row would take its place.
+- "Back" gives the focus of VoiceOver to the row that has opened the page, as the eye finds its place again: a row that opens a page has `getsFocusBack`. By itself the system puts it on the button at the start of the bar, or on the handle of the sheet.
 - A page to read opens at full height, a page of a place at half height ([HIG Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). One sheet at a time. A small choice, such as a time, is a popover next to its button where there is room ([HIG Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers)), and elsewhere a sheet of the page.
 - Nothing to show: `ContentUnavailableView` through `Notice`. Loading: rows of the final shape, redacted.
 

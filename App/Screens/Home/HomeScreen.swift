@@ -149,6 +149,7 @@ private struct PlaceSection: View {
     var body: some View {
         Section {
             NavigationLink(value: Page.place(group.item.place)) { PlaceTitle(group: group, model: model) }
+                .getsFocusBack { $0 == .place(group.item.place) }
                 .reportsScroll(HomeContent.RowID(place: group.id), to: $model.scroll)
             ForEach(group.rows) { row in
                 HomeRow(row: row, model: model)
