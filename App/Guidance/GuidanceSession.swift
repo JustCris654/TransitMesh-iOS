@@ -83,7 +83,7 @@ final class GuidanceSession {
     @ObservationIgnored private let file: GuidanceFile
     @ObservationIgnored private let alerts: GuidanceAlerts
     @ObservationIgnored private let track: GuidanceTrack?
-    @ObservationIgnored private var lastNews: (news: Shown.LastNews, phase: Guide.Phase)?
+    @ObservationIgnored private var lastNews: (message: Message, at: Date, phase: Guide.Phase)?
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
     @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
 
@@ -163,14 +163,8 @@ final class GuidanceSession {
         track?.add(.init(event), at: now, guide, messages)
         let isAlert = messages.contains { $0.level == .alert }
         alerts.update(guide, isNew: isAlert)
-        if let message = messages.last(where: { $0.isNews && $0.level != .touch }),
-            let spoken = words(of: message, isSpoken: true), let words = words(of: message)
-        {
-            lastNews = (.init(words: words, spoken: spoken, at: .now), guide.phase)
-        } else if lastNews?.phase != guide.phase {
-            lastNews = nil
-        }
-        let shown = Shown(guide, lastNews: lastNews?.news, news: newsFailure, search: searchFailure)
+        renewLastNews(with: messages)
+        let shown = Shown(guide, lastNews: lastNews.map { ($0.message, $0.at) }, news: newsFailure, search: searchFailure)
         if shown != self.shown { self.shown = shown }
         if guide.journey != old {
             let paths = guide.journey.mapPaths
@@ -184,6 +178,21 @@ final class GuidanceSession {
             told = Told(text: text, level: message.level, at: .now)
         }
         save()
+    }
+
+    private func renewLastNews(with messages: [Message]) {
+        let new = messages.filter { $0.isNews && $0.level != .touch && words(of: $0) != nil }
+        // A ride that runs again can have another time too.
+        if let message = new.last(where: { $0.level == .alert }) ?? new.last {
+            lastNews = (message, .now, guide.phase)
+        } else if let news = lastNews {
+            let current = GuidanceTexts(guide: guide, now: guide.now).current(news.message)
+            if news.phase != guide.phase {
+                lastNews = nil
+            } else if words(of: current) != words(of: news.message) {
+                lastNews = (current, .now, guide.phase)
+            }
+        }
     }
 
     private func words(of message: Message, isSpoken: Bool = false) -> MessageWords? {
@@ -299,11 +308,12 @@ final class GuidanceSession {
 
 extension GuidanceSession.Shown {
     /// With the failures of the last questions.
-    fileprivate init(_ guide: Guide, lastNews: LastNews?, news: BackendError?, search: BackendError?) {
+    fileprivate init(_ guide: Guide, lastNews: (message: Message, at: Date)?, news: BackendError?, search: BackendError?) {
         let texts = GuidanceTexts(guide: guide, now: guide.now)
+        let spokenTexts = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true)
         let words = texts.words
         self.words = words
-        spoken = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words
+        spoken = spokenTexts.words
         let all = guide.isOver ? [] : guide.screen.answers
         answers = all.filter { $0 != .search }
         offersSearch = guide.isWayNeeded || all.contains(.search)
@@ -312,12 +322,14 @@ extension GuidanceSession.Shown {
                 text: texts.text(question),
                 options: question.isClear ? [] : question.options.map { .init(placement: $0, text: texts.text($0)) })
         }
-        // What was canceled stands under the instruction as long as it matters.
-        let isSaid =
-            lastNews.map { news in
-                words.details.contains { $0.text.hasPrefix(news.words.title) || news.words.body?.hasPrefix($0.text) == true }
-            } ?? false
-        self.lastNews = isSaid ? nil : lastNews
+        self.lastNews = lastNews.flatMap { message, at in
+            guard let news = texts.words(of: message), let spoken = spokenTexts.words(of: message) else { return nil }
+            // What was canceled stands under the instruction as long as it matters.
+            let isSaid = words.details.contains {
+                $0.text.hasPrefix(news.title) || news.body?.hasPrefix($0.text) == true
+            }
+            return isSaid ? nil : LastNews(words: news, spoken: spoken, at: at)
+        }
         limits = guide.notes.map { note in
             if case .oldTimes = note {
                 return .init(

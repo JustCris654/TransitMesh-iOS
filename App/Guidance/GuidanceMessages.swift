@@ -73,6 +73,21 @@ nonisolated extension GuidanceTexts {
         }
     }
 
+    /// The same, with the time that the instruction has now: the guide tells another one only when it is some minutes later.
+    func current(_ message: Message) -> Message {
+        func departure(_ ride: NamedRide) -> ServiceTime { guide.journey.legs[ride.leg].departure.best }
+        switch message {
+        case .delay(var ride):
+            ride.departure = departure(ride)
+            return .delay(ride)
+        case .restored(var ride):
+            ride.departure = departure(ride)
+            return .restored(ride)
+        case .givenUp(let ride, let reason, .some): return .givenUp(ride, reason, next: departure(ride))
+        default: return message
+        }
+    }
+
     /// Whether the search still runs or is over.
     private var choice: String { String(localized: "Scegli un altro percorso nella guida.") }
 
