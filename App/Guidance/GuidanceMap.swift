@@ -41,11 +41,18 @@ final class GuidanceMap {
             coming: guide.vehicle?.coordinate)
         // Maybe on board, maybe not: the map waits too.
         if new.phase == .board { new.phase = .wait }
-        guard new != scene, new.phase != .done else { return }
         let isSameStep = scene?.isSameStep(as: new) == true
+        if isSameStep, new.phase == .walk {
+            // A new way to the same place moves nothing, until it or the traveller leaves what is shown.
+            if case .area(let shown) = focus?.sight, !guide.isWayOnFoot(in: shown) {
+                focus?.sight = .traveller(isOnFoot: true)
+            }
+            return
+        }
+        guard new != scene, new.phase != .done else { return }
         scene = new
-        // On foot nothing comes nearer by itself, and a new way to the same place moves nothing.
-        if isSameStep, new.phase == .walk || guide.journey.legs[guide.leg].mode == .walk { return }
+        // Before leaving on foot nothing comes nearer by itself.
+        if isSameStep, guide.journey.legs[guide.leg].mode == .walk { return }
         focus = MapFocus(number: (focus?.number ?? 0) + (isSameStep ? 0 : 1), sight: guide.sight)
     }
 
@@ -68,11 +75,24 @@ final class GuidanceMap {
 extension Guide {
     /// Metres from corner to corner. All of it is seen without losing the names of the streets.
     private static let shortWay = 250.0
+    /// Metres from the middle of an area. The map shows at least 200, and a dot at its edge is found by nobody.
+    private static let inSight = 175.0
     /// Metres. From farther away only a line on a map of the region would be seen of the vehicle and the stop.
     private static let nearVehicle = 5000.0
 
     fileprivate var sight: MapFocus.Sight {
         (loss == nil ? areaInSight : nil).map(MapFocus.Sight.area) ?? .traveller(isOnFoot: !isAboard)
+    }
+
+    /// Back to a stop there is no path.
+    private var wayOnFoot: [Coordinate] {
+        let leg = journey.legs[leg]
+        let way = leg.mode == .walk ? leg.path + [leg.to.coordinate] : [leg.from.coordinate]
+        return way + [mark?.coordinate].compactMap(\.self)
+    }
+
+    fileprivate func isWayOnFoot(in shown: Area) -> Bool {
+        wayOnFoot.allSatisfy { $0.distance(to: shown.center) <= Self.inSight }
     }
 
     /// `nil`: the traveller is what counts.
@@ -82,9 +102,8 @@ extension Guide {
         switch phase {
         case .ready where leg.mode == .walk: return Area(around: leg.path + [leg.to.coordinate])
         case .walk:
-            // A short way is whole, with the stop where it ends. Back to a stop there is no path.
-            let way = leg.mode == .walk ? leg.path + [leg.to.coordinate] : [leg.from.coordinate]
-            return Area(around: way + [here].compactMap(\.self)).flatMap { $0.diagonal <= Self.shortWay ? $0 : nil }
+            // A short way is whole, with the stop where it ends.
+            return Area(around: wayOnFoot).flatMap { $0.diagonal <= Self.shortWay ? $0 : nil }
         case .ready, .wait, .board:
             let stop = leg.from.coordinate
             let vehicle = vehicle.map(\.coordinate).flatMap { $0.distance(to: stop) <= Self.nearVehicle ? $0 : nil }
@@ -96,8 +115,8 @@ extension Guide {
             }
             // Who is about to get off looks for the way from there.
             let next = phase == .off && self.leg + 1 < journey.legs.count ? journey.legs[self.leg + 1] : nil
-            return Area(
-                around: rest + (next?.mode == .walk ? next?.path ?? [] : []) + [here, leg.to.coordinate].compactMap(\.self))
+            let ends = [here, leg.to.coordinate].compactMap(\.self)
+            return Area(around: rest + (next?.mode == .walk ? next?.path ?? [] : []) + ends)
         case .done: return nil
         }
     }
