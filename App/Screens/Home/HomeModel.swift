@@ -160,6 +160,7 @@ final class HomeModel {
             let new = try await find(subject)
             try Task.checkCancellation()
             await begin(new)
+            try Task.checkCancellation()
             found = new
             if !new.items.isEmpty {
                 let question = PlaceModel.Query(perLine: 3)
@@ -174,6 +175,7 @@ final class HomeModel {
             }
             places = new
             await show()
+            try Task.checkCancellation()
             failure = nil
             if content?.gaps.isEmpty == false { await feedNames.load() }
             if kind == .favorites {

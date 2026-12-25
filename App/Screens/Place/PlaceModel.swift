@@ -115,6 +115,7 @@ final class PlaceModel {
             self.known = known
             isGone = hasPlace == false && board.isEmpty
             await show()
+            try Task.checkCancellation()
             failure = nil
             if let lastAnswer { await HomeAnswer(places: [place], known: known).write(to: lastAnswer) }
             if !known.silentFeeds.isEmpty || !known.expiredFeeds.isEmpty { await feedNames.load() }

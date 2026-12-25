@@ -145,7 +145,7 @@ final class SearchModel {
             if sections.contains(where: { !$0.missingFeeds.isEmpty }) { await feedNames.load() }
             // What failed is asked again by itself, as in every list.
             let failed = sections.filter { $0.failure != nil }
-            if failed.isEmpty { answered = query }
+            if failed.isEmpty, !Task.isCancelled { answered = query }
             if !isSaid {
                 // Not while the traveller types: the next letter cancels it. To find a key by touch takes about two seconds.
                 try? await Task.sleep(for: .seconds(2))

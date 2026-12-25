@@ -32,18 +32,21 @@ final class TripModel {
     func refresh() async -> Duration? {
         do {
             var trip = try await backend.trip(reference.run)
-            try Task.checkCancellation()
+            var predictedAt = trip.receivedAt
             if trip.state == .timetable, let last = self.trip, last.state.isLive,
-                Refresh.keeps(last.calls[0].departure, seenAt: predictedAt, now: trip.receivedAt)
+                Refresh.keeps(last.calls[0].departure, seenAt: self.predictedAt, now: trip.receivedAt)
             {
                 // The run is not in the real-time data any more: see `KnownDepartures`.
-                (trip.calls, trip.state) = (last.calls, last.state)
-            } else {
-                predictedAt = trip.receivedAt
+                (trip.calls, trip.state, predictedAt) = (last.calls, last.state, self.predictedAt)
             }
             let stops = trip.calls.map(\.stop)
-            if trip.path != self.trip?.path || stops != self.trip?.calls.map(\.stop) {
-                track = await Track.made(of: trip.path, stops: stops)
+            let isKnownLine = trip.path == self.trip?.path && stops == self.trip?.calls.map(\.stop)
+            let line = isKnownLine ? track : await Track.made(of: trip.path, stops: stops)
+            // After the last wait, and before anything is written: a newer answer can be on the page by now.
+            try Task.checkCancellation()
+            self.predictedAt = predictedAt
+            if !isKnownLine {
+                track = line
                 motion = motion.map { VehicleMotion($0.vehicle, of: trip, track: track) }
             }
             let isFirst = self.trip == nil
@@ -83,9 +86,10 @@ final class TripModel {
 
     /// The trip does not wait for it, and shows by itself when nothing answers.
     func follow() async -> Duration? {
-        guard let trip, isUnderWay(trip) else { return .seconds(15) }
-        let ofRun = (try? await backend.vehicles(of: trip.line.id))?.filter { $0.run == trip.run } ?? []
-        guard !Task.isCancelled else { return nil }
+        guard let line = trip?.line.id, trip.map(isUnderWay) == true else { return .seconds(15) }
+        let ofRun = (try? await backend.vehicles(of: line))?.filter { $0.run == reference.run } ?? []
+        // As it is now: it can have other stops than before the question.
+        guard !Task.isCancelled, let trip else { return nil }
         // A feed can give two vehicles to one run: the first that was seen stays, as long as it has new positions.
         let known = ofRun.first { $0.id == motion?.vehicle.id && $0.measuredAt > .now - Vehicle.doubtAge }
         if let vehicle = known ?? ofRun.max(by: { $0.measuredAt < $1.measuredAt }) {

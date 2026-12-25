@@ -51,7 +51,9 @@ final class SharedModel {
                 let ids = Set(opened.vehicles.map(\.rental.vehicleID))
                 new.vehicles = near.filter { ids.contains($0.rental.vehicleID) }
             }
-            self.systems = Dictionary(try await systems.map { ($0.id, $0) }) { first, _ in first }
+            let known = try await systems
+            try Task.checkCancellation()
+            self.systems = Dictionary(known.map { ($0.id, $0) }) { first, _ in first }
             spot = new
             failure = nil
         } catch is CancellationError {
