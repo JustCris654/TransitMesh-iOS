@@ -262,7 +262,8 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
 
     /// It is left at a parking place near a stop, and the journey goes on by public
     /// transport. With `parked_at` the other way round: public transport to a stop
-    /// near the vehicle, and with it to `to`. For every vehicle.
+    /// near the vehicle, and with it to `to`. When it is near `from`, one itinerary
+    /// has no ride: on foot to it, and with it to `to`. For every vehicle.
     case park // = 2
 
     /// It is taken on board of rides that take it, `Leg.bicycles`, and used at both
@@ -1856,13 +1857,16 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `change`. Subsequent reads from it will return its default value.
   mutating func clearChange() {_uniqueStorage()._change = nil}
 
-  /// Other departures between the two places, up to two hours after the end of the
-  /// last ride of the request, as in `Leg.alternatives`: those that the traveller can
-  /// still catch, by `LegAlternative.walk_before_s`. For a ride that has not begun,
-  /// also a canceled one. None when the ride before cannot be taken or is not known:
-  /// when the traveller is there depends on what they take instead of that one. When
-  /// its change is VERDICT_LOST, those here are for who gets on it all the same: ask
-  /// again with what the traveller takes instead.
+  /// Other departures the traveller can still catch between the two places,
+  /// as in `Leg.alternatives`. The search ends two hours after the last ride
+  /// for which the core looks for alternatives has arrived, or after the
+  /// traveller can be at its stop if that is later.
+  /// A canceled or missed ride can have alternatives. There are none if the
+  /// traveller is already on board, this ride or the preceding one is not known,
+  /// the preceding ride cannot be taken, or this ride leaves more than 24 hours
+  /// before or after the traveller can be at its stop.
+  /// After a lost connection, the next ride's alternatives assume the traveller
+  /// still caught this ride. Ask again with the ride they actually took.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
