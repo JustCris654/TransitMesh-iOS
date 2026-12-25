@@ -184,7 +184,7 @@ A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of
 
 ## Live guidance
 
-The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works while the app is in front: the position in the background, notifications and a Live Activity are not built yet.
+The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works with the phone locked too. Notifications and a Live Activity are not built yet.
 
 ### The engine
 
@@ -245,7 +245,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | --- | --- |
 | `GuidanceService`, one for the app | The session, or none. Starts, ends, and takes up again what an earlier process left |
 | `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
-| `GuidancePositions`, in `App/Location` | A location manager of its own: every position, as exact as the phone can, while lists want one every ten metres |
+| `GuidancePositions`, in `App/Location` | A location manager of its own, also in the background: every position, as exact as the phone can, while lists want one every ten metres |
 | `GuidanceFile` | `guidance.json` |
 | `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
@@ -256,8 +256,8 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 - **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place. The next second goes on from there.
 - **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
 - **Saved** at each step of the journey and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
-- **Taken up again in `App.init`**, before anything asynchronous: in the background iOS will want it so. `AppServices` needs no view.
 - **The map** follows a page that goes on by itself through `MapContent.focus`: the traveller, or an area, with the number of the step that it belongs to. Another number moves the map in any case, the same one only while `MapModel.isWhereAsked` says that nobody has moved it since. New paths move nothing there, as they do on the other pages.
+- **Taken up again in `App.init`**, before anything asynchronous: a session of the background that is not taken up at once ends. `AppServices` needs no view. Who started the app, the system or a person, nobody can tell, so the guidance goes on in both cases.
 - **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
 - **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 - **In a simulator** `scripts/travel.py` moves the phone along the journey that the app guides: it reads the saved state, walks, waits for the time that the app knows, and rides.
@@ -276,6 +276,13 @@ What fails in the street can only be repaired when the journey can be played aga
 A line is written when it comes, by one task off the main thread: the system can stop the app at any moment. An hour is about 1.2 MB, most of it positions. To play it: `Guide(journey, from: request, at:)` with the first line, then `take(event, at:)` with each of the others. With the same engine all the messages come at the same seconds. That program and the tracks are not in the repository, because a track says where somebody was.
 
 It is in a folder that no backup takes, no log has any of it, and nothing sends it: only the share sheet of the system, from the page of the recordings. The switch counts at each line: off, the file ends there, and with the guidance. A file that has ended is read only, so a later launch does not go on with it, also with the recording on again: what is played after a hole is not the journey that was made.
+
+### In the pocket
+
+"When in use" is enough, and there is no push server. The reasons and the measures behind them are in [live-guidance-ios.md](research/live-guidance-ios.md).
+
+- **Three things together keep it alive.** `CLLocationManager` keeps the app awake, also when no position comes, as in a tunnel or at a stop. `CLLocationUpdate.liveUpdates` gives nothing that is used: only with it does iOS start the app again after a stop. `CLBackgroundActivitySession` makes both sure. They live from "Avvia" to the end, or until the traveller takes the permission away.
+- **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have `UIBackgroundModes` with `location` too: without it iOS stops the app at "Avvia".
 
 ## Budgets
 
@@ -314,7 +321,7 @@ Every row is one element with one sentence. Everything that the map shows is als
 
 ## Privacy
 
-Position only while the app is used, asked with a tap. It goes to our two servers, the backend and the one for the addresses, to find what is near, and nowhere else. Where the own vehicle was left goes to the backend, only in a search that uses it. A track of a guidance is written only for who switches it on, and leaves the phone only when they share it. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
+Position only while the app is used, asked with a tap. A guidance uses it from "Avvia" to its end, also with the screen off, and says so before iOS asks; there is no other moment in which the app measures it in the background. It stays on the phone, in the state of the guidance, which is deleted at the end. It goes to our two servers, the backend and the one for the addresses, to find what is near or another way, and nowhere else. The news of the rides are asked without it. Where the own vehicle was left goes to the backend, only in a search that uses it. A track of a guidance is written only for who switches it on, and leaves the phone only when they share it. No analytics, no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults. The label of the App Store depends on what the server keeps: today its logs hold no coordinates, no client address and no ids of a request at the default level (read in the code by the author of the backend, December 2026). Who runs the public server, and any proxy in front of it, must confirm this before a publication.
 
 ## Dependencies
 

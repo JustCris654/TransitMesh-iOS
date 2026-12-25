@@ -1,5 +1,6 @@
 import Backend
 import Domain
+import Guidance
 import SwiftUI
 
 /// The map that never goes away, and the panel: a sheet on a phone held upright, a floating column
@@ -110,8 +111,8 @@ struct RootView: View {
             services.guidance.end()
             home = HomeModel(services: services)
         }
-        // A locked phone would stop the guidance.
-        .onChange(of: services.guidance.running != nil && router.path.last == .guidance, initial: true) {
+        // Who walks looks at each corner. Else the guidance goes on with the screen off.
+        .onChange(of: services.guidance.running?.shown.phase == .walk && router.path.last == .guidance, initial: true) {
             UIApplication.shared.isIdleTimerDisabled = $1
         }
         // After the first frame.

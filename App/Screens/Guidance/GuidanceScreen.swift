@@ -51,7 +51,7 @@ private struct GuidanceList: View {
                 if !shown.isOver {
                     Section {
                         Group {
-                            if shown.isBeforeLeaving { Text("Guarda la strada e i cartelli prima del telefono.") }
+                            if shown.phase == .ready { Text("Guarda la strada e i cartelli prima del telefono.") }
                             Text("Tieni aperta questa pagina: con lo schermo bloccato non posso avvisarti.")
                         }
                         .font(.footnote)

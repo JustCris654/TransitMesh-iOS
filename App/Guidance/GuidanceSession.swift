@@ -48,7 +48,7 @@ final class GuidanceSession {
         var limits: [Limit]
         /// The journey may not go on as planned, or the traveller may want another one from here.
         var offersSearch: Bool
-        var isBeforeLeaving: Bool
+        var phase: Guide.Phase
         var isOver: Bool
     }
 
@@ -289,7 +289,7 @@ extension GuidanceSession.Shown {
                     text: String(localized: "Non riesco a cercare un altro percorso: riprovo da solo."), symbol: search.symbol,
                     isAboutPosition: false))
         }
-        isBeforeLeaving = guide.phase == .ready
+        phase = guide.phase
         isOver = guide.isOver
     }
 }

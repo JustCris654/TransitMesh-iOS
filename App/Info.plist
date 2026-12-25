@@ -21,6 +21,10 @@
 		<string>Per ordinare le fermate dalla più vicina e dirti quanto distano.</string>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Per mostrarti cosa parte vicino a te, per iniziare un viaggio da dove sei e, quando avvii la guida, per accompagnarti.</string>
+	<string>Per mostrarti cosa parte vicino a te, per iniziare un viaggio da dove sei e, quando avvii la guida, per accompagnarti anche con lo schermo spento.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>
