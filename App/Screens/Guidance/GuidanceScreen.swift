@@ -26,7 +26,17 @@ private struct GuidanceList: View {
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
     @State private var isEnding = false
+    /// Where the page moves to. Only for a moment, until the list has its height.
+    @State private var goal: Goal?
     private static let instruction = "instruction"
+
+    private struct Goal: Equatable {
+        var step: Step
+        /// `nil`: the instruction.
+        var way: GuidanceWays.Way.ID?
+        /// Of the list. `nil`: as it was.
+        var height: CGFloat?
+    }
 
     private struct Step: Equatable {
         var toDo: GuidanceSession.Shown.ToDo?
@@ -75,19 +85,27 @@ private struct GuidanceList: View {
                 guard toDo != nil || old.toDo == .choose || new.corrections != old.corrections else { return }
                 // A panel that turning the phone makes again is as low as they have left it.
                 if toDo != nil, toDo != old.toDo, router.height == .low { router.height = .half }
-                Task {
-                    // The panel has another height at once, the list a moment later, and the instruction is taller too.
-                    try? await Task.sleep(for: .milliseconds(100))
-                    withAnimation {
-                        if toDo == .choose, let way = shown.ways?.ways.first {
-                            // No farther than it takes: over it is why they have to choose.
-                            list.scrollTo(way.id)
-                        } else {
-                            // To its beginning: at a large text size it is taller than half a panel.
-                            list.scrollTo(Self.instruction, anchor: .top)
-                        }
+                goal = Goal(step: new, way: toDo == .choose ? shown.ways?.ways.first?.id : nil)
+            }
+            // Opened over a full panel, the list is as high as that until the panel is down, with every row in sight.
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                goal?.height = $0
+            }
+            .task(id: goal) {
+                // The panel has another height at once, the list a moment later, and the instruction is taller too.
+                guard let goal, (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                withAnimation {
+                    if let way = goal.way {
+                        // No farther than it takes: over it is why they have to choose.
+                        list.scrollTo(way)
+                    } else {
+                        // To its beginning: at a large text size it is taller than half a panel.
+                        list.scrollTo(Self.instruction, anchor: .top)
                     }
                 }
+                if (try? await Task.sleep(for: .seconds(1))) != nil { self.goal = nil }
             }
         }
         // The rows of the stops join into one line.
