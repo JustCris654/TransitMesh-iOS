@@ -81,7 +81,11 @@ struct PanelView: View {
                     parked: services.saved.places.parked(at: .now))
             }
             .navigationTitle("Opzioni dei viaggi")
-            .task { await services.feedNames.load() }
+            // The rows of the own vehicle come with the server, also when it is back only now.
+            .whileVisible {
+                await services.feedNames.load()
+                return services.feedNames.ownVehicles == nil ? .seconds(5) : nil
+            }
             .showsOnMap(page: page)
         case .settings:
             SettingsScreen(services: $services).showsOnMap(page: page)

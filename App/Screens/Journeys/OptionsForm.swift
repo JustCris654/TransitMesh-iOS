@@ -33,9 +33,7 @@ struct OptionsForm: View {
     let parked: ParkedVehicle?
 
     var body: some View {
-        if let vehicles = feedNames.ownVehicles, !vehicles.isEmpty {
-            OwnVehicleSection(preferences: preferences, vehicles: vehicles, parked: parked)
-        }
+        OwnVehicleSection(preferences: preferences, vehicles: feedNames.ownVehicles ?? [:], parked: parked)
         Section("Mezzi") {
             ForEach(Mode.transit, id: \.self) { mode in
                 Toggle(isOn: $preferences.options.uses(mode)) { Label(mode.transitName, systemImage: mode.transitSymbol) }
@@ -70,40 +68,48 @@ struct OptionsForm: View {
     }
 }
 
-/// What the traveller has with them, and what the journeys may do with it: only what the server can.
+/// What the traveller has with them, and what the journeys may do with it: only what the server can. Where they have left it
+/// does not need the server: who asks for it stands in a garage without a signal.
 private struct OwnVehicleSection: View {
     @Bindable var preferences: Preferences
+    /// Empty while they are not known.
     let vehicles: [Mode: Set<OwnVehicle.Use>]
     let parked: ParkedVehicle?
     @Environment(SavedPlacesModel.self) private var saved
 
     var body: some View {
-        Section("Il tuo mezzo") {
-            // Also while another one is chosen, or none: nobody finds again what the app hides.
-            if let parked = saved.places.parked {
-                AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now), canBeFetched: false) {
-                    saved.change { $0.parked = nil }
-                }
-            }
-            Picker("Mezzo", selection: $preferences.options.vehicle(of: vehicles)) {
-                Text("Nessuno").tag(Mode?.none)
-                ForEach(Mode.own.filter { vehicles[$0] != nil }, id: \.self) { Text($0.ownKind).tag(Mode?.some($0)) }
-            }
-            .tint(.quiet)
-            if let own = preferences.options.own, let possible = vehicles[own.mode] {
-                let isParked = parked?.mode == own.mode
-                // From where it stands it goes on no ride.
-                let uses = isParked ? possible.subtracting([.onBoard]) : possible
-                ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
-                    Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
-                }
-                // Nobody chooses how far it is from where it stands to their home.
-                if !isParked, own.uses != [.wholeWay] {
-                    Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
-                        ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
+        if !vehicles.isEmpty || saved.places.parked != nil {
+            Section("Il tuo mezzo") {
+                // Also while another one is chosen, or none: nobody finds again what the app hides.
+                if let parked = saved.places.parked {
+                    AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now), canBeFetched: false) {
+                        saved.change { $0.parked = nil }
                     }
-                    .tint(.quiet)
                 }
+                if !vehicles.isEmpty { choices }
+            }
+        }
+    }
+
+    @ViewBuilder private var choices: some View {
+        Picker("Mezzo", selection: $preferences.options.vehicle(of: vehicles)) {
+            Text("Nessuno").tag(Mode?.none)
+            ForEach(Mode.own.filter { vehicles[$0] != nil }, id: \.self) { Text($0.ownKind).tag(Mode?.some($0)) }
+        }
+        .tint(.quiet)
+        if let own = preferences.options.own, let possible = vehicles[own.mode] {
+            let isParked = parked?.mode == own.mode
+            // From where it stands it goes on no ride.
+            let uses = isParked ? possible.subtracting([.onBoard]) : possible
+            ForEach(OwnVehicle.Use.allCases.filter(uses.contains), id: \.self) { use in
+                Toggle(use.name(with: own.mode, isParked: isParked), isOn: $preferences.options.has(use, of: uses))
+            }
+            // Nobody chooses how far it is from where it stands to their home.
+            if !isParked, own.uses != [.wholeWay] {
+                Picker(own.mode.rideToStop, selection: $preferences.options.maxRide) {
+                    ForEach(OwnVehicle.rides, id: \.self) { Text(Texts.duration(.seconds($0))).tag($0) }
+                }
+                .tint(.quiet)
             }
         }
     }

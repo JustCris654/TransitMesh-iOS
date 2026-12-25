@@ -130,15 +130,18 @@ final class JourneysModel {
     /// The vehicle that stands somewhere at the time of the search, as far as the app knows.
     func parked(at now: Date) -> ParkedVehicle? { saved.places.parked(at: time == .now ? now : time.date) }
 
-    /// The own vehicle that the traveller wants to use and does not have with them, and where it is. `canBeFetched`: the
-    /// journeys leave it there, and could go by way of it.
+    /// The own vehicle that the traveller does not have with them, and where it is: also when the search is not to use it, or
+    /// the server does not know it. `canBeFetched`: the journeys leave it there, and could go by way of it.
     var awayVehicle: (mode: Mode, text: String, canBeFetched: Bool)? {
-        guard let own = feedNames.possible(preferences.options).own else { return nil }
-        if let parked = parked(at: now), parked.mode == own.mode {
-            return (own.mode, parked.text(at: now), !isFetching(parked) && own.left(at: parked) != nil)
+        let own = feedNames.possible(preferences.options).own
+        let parked = parked(at: now)
+        if let own, own.mode != parked?.mode, route.isWithoutVehicle == true {
+            return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"), false)
         }
-        guard route.isWithoutVehicle == true else { return nil }
-        return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"), false)
+        return parked.map { parked in
+            let canBeFetched = own?.mode == parked.mode && own?.left(at: parked) != nil && !isFetching(parked)
+            return (parked.mode, parked.text(at: now), canBeFetched)
+        }
     }
 
     /// `awayVehicle` is with the traveller again. Another one stays where it is.
