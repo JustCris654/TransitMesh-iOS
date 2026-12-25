@@ -10,3 +10,11 @@ SWIFT_VERSION = 6.0
 SWIFT_APPROACHABLE_CONCURRENCY = YES
 SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+
+// Here and not in each target: an extension must have the version of its app.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// No signing identity yet: the simulator needs none.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -

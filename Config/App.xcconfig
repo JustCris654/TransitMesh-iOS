@@ -1,7 +1,5 @@
 PRODUCT_NAME = TransitMesh
 PRODUCT_BUNDLE_IDENTIFIER = io.github.justcris654.transitmesh
-MARKETING_VERSION = 0.1.0
-CURRENT_PROJECT_VERSION = 1
 SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
 SWIFT_EMIT_LOC_STRINGS = YES
 STRING_CATALOG_GENERATE_SYMBOLS = NO
@@ -17,9 +15,6 @@ INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.navigation
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
 
-// No signing identity yet: the simulator needs none.
-CODE_SIGN_STYLE = Automatic
-CODE_SIGN_IDENTITY = -
 // Empty: a free account may not sign the only one that the app has a use for. See Local.example.xcconfig.
 APP_ENTITLEMENTS =
 CODE_SIGN_ENTITLEMENTS = $(APP_ENTITLEMENTS)
