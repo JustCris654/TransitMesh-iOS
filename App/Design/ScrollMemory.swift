@@ -60,11 +60,26 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
                     // A new list is at its top until it has opened where `memory` says.
                     if movement.hasOpened, memory.isAtTop != (offset < 1) { memory.isAtTop.toggle() }
                 }
+                // A new list in a sheet is as high as the screen, and gets its height a moment later: before that, a row near the
+                // end does not go up to the top.
+                .onScrollGeometryChange(for: CGFloat.self) {
+                    $0.containerSize.height
+                } action: { _, _ in
+                    movement.openAgain?()
+                }
                 .onChange(of: rows, initial: true) { old, new in
                     guard !new.isEmpty else { return }
                     defer { (movement.hasOpened, memory.anchor) = (true, .top) }
                     guard !memory.isAtTop, let first = memory.first else { return }
-                    guard movement.hasOpened else { return list.scrollTo(first, anchor: .top) }
+                    guard movement.hasOpened else {
+                        let open = { list.scrollTo(first, anchor: .top) }
+                        movement.openAgain = open
+                        Task {
+                            try? await Task.sleep(for: .seconds(1))
+                            movement.openAgain = nil
+                        }
+                        return open()
+                    }
                     // Under a moving finger a jump would be worse.
                     guard !movement.isGoingOn, let index = old.firstIndex(of: first) else { return }
                     let kept = Set(new)
@@ -83,6 +98,8 @@ private struct RemembersScroll<ID: Hashable>: ViewModifier {
 /// Not observed, because it changes so often.
 private final class Movement {
     var hasOpened = false
+    /// Goes to the row where the list opens. Only until the list has its height.
+    var openAgain: (() -> Void)?
     private var last = ContinuousClock.now
     private var frames = 0
 
