@@ -1,6 +1,6 @@
 #!/bin/bash
 # Records again the answers that the tests of Core use, as they come from the network: gRPC-web frames with gzip.
-# And those of the address server, a Pelias, without its own address and without what the app does not read.
+# And those of the address server, a Pelias, without its own address and without the contact details of venues (addendum).
 #   scripts/record.sh <address of a backend> <address of a Pelias>
 # Run it by day: the board needs vehicles in real time and the first journey a shared bicycle.
 # Only feeds with open data may be in the repository: another one stops the script.
@@ -47,7 +47,7 @@ record_addresses() {
     for parameter in "$@"; do parameters+=(--data-urlencode "$parameter"); done
     curl --fail --silent --show-error --get "${parameters[@]}" "$addresses/v1/$call" \
         | jq --compact-output 'del(.geocoding, .bbox) | .features[] |= del(.bbox)
-            | .features[].properties |= with_entries(select(.key | test("gid$|^country|^macroregion") | not))' >"$answer"
+            | .features[].properties |= with_entries(select(.key | test("gid$|^country|^macroregion|^addendum$") | not))' >"$answer"
 }
 
 field() { sed -n "s/^ *$2: \"\(.*\)\"/\1/p" "$work/$1.txt" | head -1; }
