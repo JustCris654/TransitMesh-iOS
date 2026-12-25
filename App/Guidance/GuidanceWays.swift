@@ -41,10 +41,22 @@ nonisolated extension GuidanceTexts {
             knownAt: journeys.flatMap(\.legs).compactMap(\.ride?.knownAt).min())
     }
 
+    /// For the instruction: the rows stand far below it.
+    var fasterWay: String? {
+        guide.proposals?.compactMap(minutesSaved).max().map {
+            String(localized: "Puoi arrivare \(duration($0)) prima con un altro viaggio.")
+        }
+    }
+
+    /// `nil` when any journey will do.
+    private func minutesSaved(by journey: Journey) -> Int? {
+        guide.isWayNeeded ? nil : journey.leaving(at: now).arrival.map { guide.arrival(at: nil).minutes(from: $0) }
+    }
+
     private func way(_ journey: Journey) -> GuidanceWays.Way {
         let shown = journey.leaving(at: now)
         var summary = JourneySummary(shown, label: nil, hasLeft: false, now: now)
-        let earlier = guide.isWayNeeded ? nil : shown.arrival.map { guide.arrival(at: nil).minutes(from: $0) }
+        let earlier = minutesSaved(by: journey)
         summary.label = earlier.map { String(localized: "\(Texts.duration(.seconds($0 * 60))) prima") }
         let spokenEarlier = earlier.map { String(localized: "Arrivi \(Texts.spokenDuration(minutes: $0)) prima") }
         let stay = guide.exit(for: journey).map { String(localized: "Resta a bordo e scendi a \($0.name)") }

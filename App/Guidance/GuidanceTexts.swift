@@ -59,6 +59,7 @@ nonisolated struct GuidanceTexts {
             // First when it is all that there is to say.
             words.details.insert(.init(text: lostRide), at: guide.isLost ? 0 : words.details.endIndex)
         }
+        if !screen.isAlert { words.details += lines(fasterWay) }
         return words
     }
 
@@ -466,7 +467,7 @@ nonisolated struct GuidanceTexts {
         minutes == 0 ? String(localized: "ora") : String(localized: "tra \(duration(minutes))")
     }
 
-    private func duration(_ minutes: Int) -> String {
+    func duration(_ minutes: Int) -> String {
         isSpoken ? Texts.spokenDuration(minutes: minutes) : Texts.duration(.seconds(minutes * 60))
     }
 
