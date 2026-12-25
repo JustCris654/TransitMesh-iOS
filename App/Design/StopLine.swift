@@ -99,6 +99,8 @@ struct StopRow: View {
     let name: String
     /// Under it.
     var note: String?
+    /// A part of its time.
+    var day: String?
     let clock: String
     var delay: Delay?
     var isLive: Bool
@@ -119,6 +121,7 @@ struct StopRow: View {
                     .strikethrough(isCanceled)
                     .multilineTextAlignment(.leading)
                 if let note { Text(note).font(.footnote).foregroundStyle(.quiet) }
+                if let day { Text(day).font(.footnote) }
                 if isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
             }
         } trailing: {

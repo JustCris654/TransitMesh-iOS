@@ -16,8 +16,8 @@ nonisolated struct TripContent: Hashable {
         var isCanceled: Bool
         /// Where the traveller gets on.
         var isOwn: Bool
-        /// Under the name of the own stop: "La tua fermata", and the day when it is not today.
-        var note: String?
+        /// Of the own stop, and where the vehicle stops first on a new day. `nil` for today.
+        var day: String?
         var spoken: String
     }
 
@@ -40,6 +40,7 @@ nonisolated struct TripContent: Hashable {
         isCanceled = trip.state == .canceled
         isTimetable = trip.state == .timetable
         var lastDelay: Delay?
+        var last: ServiceTime?
         rows = trip.calls.enumerated().map { index, call in
             // Someone who gets on wants the departure, someone who gets off the arrival.
             let isArrival = index == trip.calls.count - 1 || own.map { index > $0 } == true
@@ -48,7 +49,12 @@ nonisolated struct TripContent: Hashable {
             let isPassed = !isCanceled && time.best.instant < now
             let delay = isCanceled ? nil : Delay(time, state: call.state, seenAt: predictedAt, now: now)
 
-            let day = index == own ? time.best.day(from: now) : nil
+            let before = index == own ? nil : last
+            let isSkipped = call.state == .canceled
+            let day =
+                isSkipped && index != own
+                ? nil : before.map { time.best.day(from: now, after: $0) } ?? time.best.day(from: now)
+            if !isSkipped { last = time.best }
             var spoken = [call.stop.name]
             if index == own { spoken.append(String(localized: "la tua fermata")) }
             spoken.append([day, time.best.spokenClock].compactMap(\.self).joined(separator: " "))
@@ -64,8 +70,7 @@ nonisolated struct TripContent: Hashable {
             return Row(
                 id: index, stop: call.stop, clock: time.best.clock, isLive: delay?.isOld == false,
                 delay: showsDelay ? delay : nil, isPassed: isPassed, isCanceled: isCanceled, isOwn: index == own,
-                note: index == own ? [String(localized: "La tua fermata"), day].compactMap(\.self).joined(separator: ", ") : nil,
-                spoken: spoken.joined(separator: ", "))
+                day: day, spoken: spoken.joined(separator: ", "))
         }
         opening = (own ?? self.next ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
         if own == nil, self.next != nil, opening != nil { opening = rows.count }

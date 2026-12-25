@@ -25,9 +25,10 @@ struct TripScreen: View {
                                 let row = content.rows[index]
                                 NavigationLink(value: Page.stop(row.stop)) {
                                     StopRow(
-                                        name: row.stop.name, note: row.note, clock: row.clock, delay: row.delay,
-                                        isLive: row.isLive, isOwn: row.isOwn, isPassed: row.isPassed,
-                                        isCanceled: row.isCanceled, color: trip.line.badgeColor, isFirst: row.id == 0,
+                                        name: row.stop.name, note: row.isOwn ? String(localized: "La tua fermata") : nil,
+                                        day: row.day, clock: row.clock, delay: row.delay, isLive: row.isLive, isOwn: row.isOwn,
+                                        isPassed: row.isPassed, isCanceled: row.isCanceled, color: trip.line.badgeColor,
+                                        isFirst: row.id == 0,
                                         isLast: row.id == content.rows.count - 1, spoken: row.spoken)
                                 }
                                 .navigationLinkIndicatorVisibility(.hidden)
