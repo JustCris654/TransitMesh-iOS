@@ -25,17 +25,16 @@ private struct GuidanceList: View {
 
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
-    @Environment(\.isPanelLow) private var isPanelLow
     @State private var isEnding = false
+    private static let instruction = "instruction"
 
     var body: some View {
         let shown = session.shown
         ScrollViewReader { list in
             PanelList {
                 Section {
-                    // A list scrolls only to the rows of a `ForEach`. A new row when the panel rises: one that has changed under
-                    // a low panel keeps its old height, and is cut.
-                    ForEach([isPanelLow], id: \.self) { _ in
+                    // A list scrolls only to the rows of a `ForEach`.
+                    ForEach([Self.instruction], id: \.self) { _ in
                         InstructionRow(words: shown.words, spoken: shown.spoken.whole)
                     }
                 }
@@ -64,9 +63,8 @@ private struct GuidanceList: View {
                 Task {
                     // The panel has another height at once, the list a moment later, and the instruction is taller too.
                     try? await Task.sleep(for: .milliseconds(100))
-                    // To its beginning: at a large text size it is taller than half a panel. `false` is its row in a panel
-                    // that is not low.
-                    withAnimation { list.scrollTo(false, anchor: .top) }
+                    // To its beginning: at a large text size it is taller than half a panel.
+                    withAnimation { list.scrollTo(Self.instruction, anchor: .top) }
                 }
             }
         }
