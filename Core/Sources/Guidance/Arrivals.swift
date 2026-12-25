@@ -31,9 +31,6 @@ extension Guide {
         return holds(condition, abs(time.timeIntervalSince(old)) >= Settings.delay, for: Settings.newArrivalTime)
     }
 
-    /// The position of the traveller is that of the vehicle.
-    private func isMeasured(_ ride: Int) -> Bool { isAboard && ride == leg }
-
     /// Not `arrival(of:)`, which counts a delay only from two minutes on: from there and back to it are no four.
     private func due(_ ride: Int) -> Date {
         journey.legs[ride].arrival.best.instant + (isMeasured(ride) ? progress.lag : 0)

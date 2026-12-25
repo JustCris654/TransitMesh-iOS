@@ -309,6 +309,19 @@ private func betweenStops() throws -> Plan {
     #expect(played.first("stay_on")!.text == "Resta a bordo: il treno prosegue per Rovereto")
     #expect(play.run(until: played.first("boarded")!.at).guide.words.title == "Scendi a Rovereto")
 
+    // Late, as only the phone knows. On the first part already each time of the last stop says it, and none twice.
+    let late = Play(plan, from: play.start) {
+        $0.stay(150).walk(0).ride(1, late: 300).ride(2, late: 300).walk(3).stay(60)
+    }
+    let delayed = late.run()
+    #expect(delayed.ids == told.replacing(["boarded"], with: ["boarded", "new_arrival"]))
+    let first = late.run(until: delayed.first("boarded")!.at + 60).guide
+    guard case .ride(let riding) = first.screen.instruction, let last = first.stopsAhead?.stops.last else {
+        Issue.record("not on board")
+        return
+    }
+    #expect(first.leg == 1 && last.name == "Rovereto" && [riding.arrival.clock, last.time.clock] == ["09:56", "09:56"])
+
     // A search from on board finds the other trip: nobody gets off between the two either.
     var search = play
     search.plan.journey.legs.remove(at: 2)

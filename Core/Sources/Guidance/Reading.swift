@@ -66,8 +66,15 @@ extension Guide {
 
     /// When the traveller gets off a ride: on board, by where the vehicle is.
     func arrival(of index: Int) -> Date {
-        let isShifted = isAboard && index == leg && abs(progress.lag) >= Settings.lag
+        let isShifted = abs(progress.lag) >= Settings.lag && isMeasured(index)
         return journey.legs[index].arrival.best.instant + (isShifted ? progress.lag : 0)
+    }
+
+    /// The position of the traveller is that of the vehicle. Also where the same train goes on as other rides, when only the
+    /// timetable knows those: else their times have the delay already.
+    func isMeasured(_ index: Int) -> Bool {
+        guard isAboard, index >= leg else { return false }
+        return index == leg || (index <= exitLeg && journey.legs[index].ride?.state == .timetable)
     }
 
     /// Only the traveller knows whether they are on the ride: past the stop but not on the move yet, or without a signal long

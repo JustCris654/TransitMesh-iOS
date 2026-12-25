@@ -110,7 +110,7 @@ extension Guide {
         let ridden = Array(track.stops[track.board...track.alight])
         // As `stopsLeft` counts them: a vehicle at a stop has not left it. And where they get off is never behind them here.
         let passed = ridden.dropLast().lastIndex { $0.along + Settings.passedStop <= along } ?? 0
-        let shift = arrival(of: leg).timeIntervalSince(currentLeg.arrival.best.instant)
+        let shifts = (leg...exitLeg).map { arrival(of: $0).timeIntervalSince(journey.legs[$0].arrival.best.instant) }
         // Of a train that goes on as other rides, the stops of those too.
         let onward = (leg..<exitLeg).flatMap { index in tracks[index + 1].ridden.map { ($0, index + 1) } }
         let share =
@@ -119,7 +119,7 @@ extension Guide {
         return StopsAhead(
             stops: (ridden[passed...].map { ($0, leg) } + onward).enumerated().map { index, call in
                 .init(
-                    name: call.0.name, time: call.0.arrival.moved(by: shift), isPassed: index == 0,
+                    name: call.0.name, time: call.0.arrival.moved(by: shifts[call.1 - leg]), isPassed: index == 0,
                     isSkipped: call.0.isSkipped, leg: call.1)
             }, share: share)
     }
