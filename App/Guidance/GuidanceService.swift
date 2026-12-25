@@ -9,13 +9,16 @@ import Observation
 final class GuidanceService {
     /// Stays after its end, because its page can still be open.
     private(set) var session: GuidanceSession?
-    /// At a launch: a guidance goes on, or cannot and its page says so. `RootView` opens the page and sets it back.
+    let alerts = GuidanceAlerts()
+    /// After a tap on an alert, and at a launch when a guidance goes on, or cannot and its page says so. `RootView` opens the
+    /// page and sets it back.
     var isPageWanted = false
 
     @ObservationIgnored private let file: GuidanceFile
 
     init(folder: URL) {
         file = GuidanceFile(folder: folder)
+        alerts.onTap = { [weak self] in self?.isPageWanted = true }
     }
 
     var running: GuidanceSession? { session.flatMap { $0.isRunning ? $0 : nil } }
@@ -33,19 +36,23 @@ final class GuidanceService {
     /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous.
     func resume(_ backend: BackendClient) {
         guard let (head, state) = file.read() else { return }
-        guard let head, var guide = try? Guide(saved: state, at: .now) else {
+        guard let head, let guide = try? Guide(saved: state, at: .now) else {
             // The traveller can still be on the way, and count on it.
             isPageWanted = head.map { $0.arrival > .now } ?? true
             file.remove()
+            // The system can have started the app, as after an update: then nobody sees the page.
+            Task { await alerts.tellStopped() }
             return
         }
-        let savedAt = guide.now
-        _ = guide.take(.tick, at: .now)
-        guard !guide.isOver else {
+        // On a copy: the first second of the session brings the same messages, and gives them.
+        var next = guide
+        _ = next.take(.tick, at: .now)
+        guard !next.isOver else {
             file.remove()
+            alerts.end()
             return
         }
-        run(guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide, from: savedAt) })
+        run(guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide) })
         isPageWanted = true
     }
 
@@ -53,6 +60,7 @@ final class GuidanceService {
         _ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient, _ track: GuidanceTrack?
     ) {
         end()
-        session = GuidanceSession(guide, from: source, backend, file, track)
+        alerts.begin(with: guide.alert)
+        session = GuidanceSession(guide, from: source, backend, file, alerts, track)
     }
 }

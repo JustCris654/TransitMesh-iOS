@@ -26,6 +26,7 @@ private struct GuidanceList: View {
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
     @Environment(\.isPanelLow) private var isPanelLow
+    @Environment(\.scenePhase) private var phase
     @State private var isEnding = false
 
     var body: some View {
@@ -50,12 +51,8 @@ private struct GuidanceList: View {
                 }
                 if !shown.isOver {
                     Section {
-                        Group {
-                            if shown.phase == .ready { Text("Guarda la strada e i cartelli prima del telefono.") }
-                            Text("Tieni aperta questa pagina: con lo schermo bloccato non posso avvisarti.")
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.quiet)
+                        if shown.phase == .ready { Footnote("Guarda la strada e i cartelli prima del telefono.") }
+                        AlertPermissionRows(permission: guidance.alerts.permission)
                     }
                 }
             }
@@ -81,12 +78,23 @@ private struct GuidanceList: View {
                 Button("Termina") { isEnding = true }
                     .confirmationDialog("Vuoi terminare la guida?", isPresented: $isEnding, titleVisibility: .visible) {
                         Button("Termina la guida", role: .destructive) { close { router.path = router.path.dropLast() } }
+                    } message: {
+                        Text("Non riceverai più avvisi.")
                     }
             }
         }
         .onChange(of: session.told) { _, told in
-            if let told { VoiceOver.say(told.text, afterOthers: !told.isUrgent) }
+            if let told { VoiceOver.say(told.text, afterOthers: told.level == .touch) }
         }
+        .sensoryFeedback(trigger: session.told) { _, told in
+            switch told?.level {
+            case .alert: .warning
+            case .touch: .impact(weight: .light)
+            case .written, nil: nil
+            }
+        }
+        // They can have been changed in the settings of iOS.
+        .task(id: phase) { if phase == .active { await guidance.alerts.readPermission() } }
     }
 
     private func close(_ leave: () -> Void) {
@@ -199,6 +207,50 @@ extension Answer {
         case .search: "magnifyingglass"
         }
     }
+}
+
+/// How the alerts can be heard. The app does not know the silent switch.
+private struct AlertPermissionRows: View {
+    let permission: GuidanceAlerts.Permission?
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        switch permission {
+        case .notAsked, .refused: row("Ti avviso solo con l'app aperta")
+        case .late: row("Gli avvisi arrivano tardi, con il riepilogo programmato")
+        case .silent: row("Gli avvisi non hanno suono")
+        case .normal:
+            footnote
+            Footnote("Con una Full Immersion attiva arrivano in silenzio, se non consenti TransitMesh.")
+        case .urgent: footnote
+        case nil: EmptyView()
+        }
+    }
+
+    private var footnote: some View {
+        Footnote(
+            "Gli avvisi suonano come le altre notifiche. In silenzioso vibrano solo se la vibrazione è attiva nelle Impostazioni."
+        )
+    }
+
+    @ViewBuilder private func row(_ text: LocalizedStringKey) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "bell.slash").foregroundStyle(.late)
+        }
+        .accessibilityElement(children: .combine)
+        Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+    }
+}
+
+private struct Footnote: View {
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View { Text(text).font(.footnote).foregroundStyle(.quiet) }
 }
 
 /// What the guide cannot do now, and why.

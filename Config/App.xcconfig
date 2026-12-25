@@ -20,6 +20,9 @@ ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
 // No signing identity yet: the simulator needs none.
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -
+// Empty: a free account may not sign the only one that the app has a use for. See Local.example.xcconfig.
+APP_ENTITLEMENTS =
+CODE_SIGN_ENTITLEMENTS = $(APP_ENTITLEMENTS)
 
 // Addresses of the backend and of the server for the addresses. "$()" keeps "//" from starting a comment.
 // The real ones go in Local.xcconfig, which git ignores: see Local.example.xcconfig.

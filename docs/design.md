@@ -105,7 +105,7 @@ The edge of a mark is that of the map, light or dark, and grey where the colour 
 - A list scrolls by itself only to a row of a `ForEach` with one view for each row. An open journey does it when a tap lowers the panel, so that the leg is not under its edge.
 - The guidance is the only page that moves by itself: when the traveller has to act now, or to do something else than a moment ago, a low panel rises to half height and the list goes back to the beginning of the instruction.
 - A row that changes under a low panel keeps its old height, and is cut when the panel rises. The instruction is a new row then.
-- One haptic: a stop that becomes a favourite. Haptics are for a rare event that the traveller waits for, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
+- Haptics are for a rare event that the traveller waits for, never for a refresh: a stop that becomes a favourite, and in the guidance a warning with each alert and a light touch at a corner, when the traveller gets on and at the stop to get off ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
 
 ## Icon
 

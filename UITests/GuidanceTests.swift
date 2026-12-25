@@ -4,29 +4,15 @@ import XCTest
 /// A guidance from "Avvia" to "Termina", with the taps of a traveller. The answers are recorded.
 @MainActor
 final class GuidanceTests: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
     override func setUp() async throws {
         continueAfterFailure = false
     }
 
     /// A train and a boat, some minutes before the traveller has to leave for the train.
     func testAJourneyIsGuidedUntilTheTravellerEndsIt() throws {
-        // Some hundred metres from the station: at the station the guide sees by itself that they wait.
-        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.4850, longitude: 12.2318))
-        let app = launch(page: JourneyTests.mestreToLido, arguments: ["-now", "2026-12-23T19:51:00+01:00"])
-        let journey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
-        XCTAssertTrue(journey.firstMatch.waitForExistence(timeout: 10))
-        journey.firstMatch.tap()
-
-        let start = app.buttons["Avvia la guida"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        start.tap()
-        let reason = app.alerts["La guida segue la tua posizione"]
-        XCTAssertTrue(reason.waitForExistence(timeout: 5))
-        reason.buttons["Continua"].tap()
-        // Its texts are in the language of the device: once, while the app is used, never.
-        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        XCTAssertTrue(question.waitForExistence(timeout: 5))
-        question.buttons.element(boundBy: 1).tap()
+        let app = startGuidance(at: "19:51:00")
         XCTAssertTrue(instruction("Parti ", in: app).waitForExistence(timeout: 5))
 
         app.buttons["Sono alla fermata"].tap()
@@ -47,11 +33,54 @@ final class GuidanceTests: XCTestCase {
         back.tap()
         XCTAssertTrue(waiting.waitForExistence(timeout: 5))
 
+        end(app)
+        XCTAssertTrue(app.buttons["Avvia la guida"].waitForExistence(timeout: 5))
+    }
+
+    /// A minute later it is time to leave. The app is not in front any more, and its page of the guidance not open.
+    func testAnAlertComesWithoutTheAppAndOpensThePage() throws {
+        let app = startGuidance(at: "19:52:00")
+        XCTAssertTrue(instruction("Parti ", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCUIDevice.shared.press(.home)
+
+        let alert = springboard.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Parti ora per il treno '"))
+        XCTAssertTrue(alert.firstMatch.waitForExistence(timeout: 120))
+        alert.firstMatch.tap()
+        XCTAssertTrue(instruction("Parti ora", in: app).waitForExistence(timeout: 10))
+        end(app)
+    }
+
+    /// From the page of the journey, through the questions of the app and of iOS. `time`: on 23 December 2026.
+    private func startGuidance(at time: String) -> XCUIApplication {
+        // Some hundred metres from the station: at the station the guide sees by itself that they wait.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.4850, longitude: 12.2318))
+        let app = launch(page: JourneyTests.mestreToLido, arguments: ["-now", "2026-12-23T\(time)+01:00"])
+        let journey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
+        XCTAssertTrue(journey.firstMatch.waitForExistence(timeout: 10))
+        journey.firstMatch.tap()
+
+        let start = app.buttons["Avvia la guida"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let reason = app.alerts["Ti avviso anche con il telefono in tasca"]
+        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        reason.buttons["Continua"].tap()
+        // The texts of iOS are in the language of the device. The position: once, while the app is used, never.
+        let question = springboard.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons.element(boundBy: 1).tap()
+        // The notifications: no, yes. Asked only once after an installation, and a test cannot take the answer back.
+        if question.wait(for: \.buttons.count, toEqual: 2, timeout: 3) { question.buttons.element(boundBy: 1).tap() }
+        return app
+    }
+
+    private func end(_ app: XCUIApplication) {
         app.buttons["Termina"].tap()
         let end = app.buttons["Termina la guida"]
         XCTAssertTrue(end.waitForExistence(timeout: 5))
         end.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
     }
 
     /// The whole instruction is one element.

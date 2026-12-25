@@ -16,7 +16,7 @@ nonisolated struct TrackLine: Codable {
     enum Input: Codable {
         /// The guidance begins with these. For the guide no event.
         case start(Journey, JourneyRequest)
-        /// The app has started again, with the guide as it was at that time, and with a tick.
+        /// The app has started again, with the guide as it was at that time. For the guide no event.
         case resume(from: Date)
         case position(Position)
         case news(JourneyNews?)

@@ -52,11 +52,11 @@ final class GuidanceSession {
         var isOver: Bool
     }
 
-    /// Something for VoiceOver to say.
+    /// For who has the page in sight: something to hear with VoiceOver, and to feel.
     struct Told: Equatable {
         var text: String
-        /// Before anything else.
-        var isUrgent: Bool
+        /// `nil`: the answer to a tap.
+        var level: Message.Level?
         var at: Date
     }
 
@@ -72,6 +72,7 @@ final class GuidanceSession {
     @ObservationIgnored private var guide: Guide
     @ObservationIgnored private let backend: BackendClient
     @ObservationIgnored private let file: GuidanceFile
+    @ObservationIgnored private let alerts: GuidanceAlerts
     @ObservationIgnored private let track: GuidanceTrack?
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
     @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
@@ -89,8 +90,12 @@ final class GuidanceSession {
     /// Runs that the server does not have any more.
     @ObservationIgnored private var linesWithoutAnswer: Set<RunID> = []
 
-    init(_ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile, _ track: GuidanceTrack?) {
-        (self.guide, self.source, self.backend, self.file, self.track) = (guide, source, backend, file, track)
+    init(
+        _ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile, _ alerts: GuidanceAlerts,
+        _ track: GuidanceTrack?
+    ) {
+        (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
+        (self.alerts, self.track) = (alerts, track)
         shown = Shown(guide, news: nil, search: nil)
         paths = guide.journey.mapPaths
         map.show(guide)
@@ -111,6 +116,7 @@ final class GuidanceSession {
         for task in [clock, news, lines, search?.task] { task?.cancel() }
         track?.end()
         file.remove()
+        alerts.end()
     }
 
     // MARK: The traveller corrects
@@ -122,7 +128,7 @@ final class GuidanceSession {
     private func correct(_ event: Event) {
         before = (guide, .now)
         take(event)
-        told = Told(text: shown.spoken.whole, isUrgent: true, at: .now)
+        told = Told(text: shown.spoken.whole, at: .now)
     }
 
     /// The guide goes on from there. When that was long ago it looks for the traveller first.
@@ -133,7 +139,7 @@ final class GuidanceSession {
         paths = guide.journey.mapPaths
         self.before = nil
         take(.tick)
-        told = Told(text: shown.spoken.whole, isUrgent: true, at: .now)
+        told = Told(text: shown.spoken.whole, at: .now)
     }
 
     // MARK: Events
@@ -145,6 +151,8 @@ final class GuidanceSession {
         let now = Date.now
         let messages = guide.take(event, at: now)
         track?.add(.init(event), at: now, guide, messages)
+        let isAlert = messages.contains { $0.level == .alert }
+        alerts.update(guide, isNew: isAlert)
         let shown = Shown(guide, news: newsFailure, search: searchFailure)
         if shown != self.shown { self.shown = shown }
         if guide.journey != old {
@@ -152,9 +160,11 @@ final class GuidanceSession {
             if paths != self.paths { self.paths = paths }
         }
         map.show(guide)
-        let isAlert = messages.contains { $0.level == .alert }
-        if isAlert || messages.contains(where: { $0.level == .touch }) {
-            told = Told(text: isAlert ? shown.spoken.whole : shown.spoken.headline, isUrgent: isAlert, at: .now)
+        // Not for later: who comes back to the page would hear what is over.
+        if alerts.isPageInSight, let message = messages.last(where: { $0.level == (isAlert ? .alert : .touch) }) {
+            let words = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words(of: message)
+            let text = [words?.whole, isAlert ? nil : shown.spoken.headline].compactMap(\.self).joined(separator: " ")
+            told = Told(text: text, level: message.level, at: .now)
         }
         save()
     }
@@ -165,6 +175,7 @@ final class GuidanceSession {
         arrivedAt = guide.phase == .done ? arrivedAt ?? .now : nil
         // For a minute after the arrival a wrong "Sono sceso" can be taken back, with the positions still on.
         if guide.isOver, arrivedAt.map({ $0.duration(to: .now) > .seconds(60) }) ?? true { return end() }
+        alerts.postponeStopped()
         ask()
     }
 
@@ -174,12 +185,15 @@ final class GuidanceSession {
         var phase: Guide.Phase
         var leg: Int
         var loss: Loss?
+        /// Else it would be given again after a restart.
+        var alert: Message?
         var journey: Journey.ID
     }
 
     /// At each step, and every ten seconds: the guide takes more than twenty without an event for a pause.
     private func save() {
-        let step = Step(phase: guide.phase, leg: guide.leg, loss: guide.loss, journey: guide.journey.id)
+        let step = Step(
+            phase: guide.phase, leg: guide.leg, loss: guide.loss, alert: guide.alert, journey: guide.journey.id)
         if let saved, saved.step == step, saved.at.duration(to: .now) < .seconds(10) { return }
         saved = (step, .now)
         file.write(guide, from: source)

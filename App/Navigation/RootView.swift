@@ -94,10 +94,7 @@ struct RootView: View {
             map.onPickPoint = pick
             map.onPickLive = pick
             if services.guidance.session == nil { router.path.removeAll { $0 == .guidance } }
-            if services.guidance.isPageWanted {
-                router.showGuidance()
-                services.guidance.isPageWanted = false
-            }
+            showGuidanceIfWanted()
             #if DEBUG
                 if let page = TestHooks.page { router.path = [page] }
             #endif
@@ -110,6 +107,10 @@ struct RootView: View {
             router.path.removeAll { $0 != .settings }
             services.guidance.end()
             home = HomeModel(services: services)
+        }
+        .onChange(of: services.guidance.isPageWanted, showGuidanceIfWanted)
+        .onChange(of: router.path.last == .guidance && phase == .active, initial: true) {
+            services.guidance.alerts.isPageInSight = $1
         }
         // Who walks looks at each corner. Else the guidance goes on with the screen off.
         .onChange(of: services.guidance.running?.shown.phase == .walk && router.path.last == .guidance, initial: true) {
@@ -133,6 +134,12 @@ struct RootView: View {
                 self.leftAt = nil
             }
         }
+    }
+
+    private func showGuidanceIfWanted() {
+        guard services.guidance.isPageWanted else { return }
+        router.showGuidance()
+        services.guidance.isPageWanted = false
     }
 
     /// The list of the home says what is near: a journey that was open leaves the map over half of Italy.

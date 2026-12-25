@@ -169,10 +169,10 @@ The options of the journeys, clear recents, a developer section with the address
 │ 🚶 Sono sceso                    │
 ```
 
-Accompanies the traveller through one journey, with the phone in the hand. It is read while walking: one instruction at a time, large, with its number, and under it only what helps to follow it.
+Accompanies the traveller through one journey, with the phone in the hand or in the pocket. In the hand it is read while walking: one instruction at a time, large, with its number, and under it only what helps to follow it. In the pocket it is heard, and only when there is something to do.
 
 - **"Avvia"** is on the page of the journey from an hour before its departure to its arrival. Earlier the bar says from when on. A journey with a shared vehicle, or one that cannot be made any more, has none.
-- It needs the exact position, and says why before the system asks. Refused, or only the approximate one: it does not start and says what is missing, because an alert to get off that is kilometres wrong is worse than none.
+- The first time it says what it does before the system asks: "Ti avviso anche con il telefono in tasca". Then come the two questions of iOS, the position and the notifications. It needs the exact position. Refused, or only the approximate one: it does not start and says what is missing, because an alert to get off that is kilometres wrong is worse than none. Without the notifications it starts, and a row says "Ti avviso solo con l'app aperta".
 - **The position is measured from "Avvia" to the end, also with the screen off.** iOS shows its arrow for as long as that lasts. Without a guidance the app measures it only while it is in front.
 - **The page** opens at half height, over the map. It leads through the moments of a journey: when to leave, each corner on foot, the wait at the stop with the vehicle and where to get off, the stops that are left, getting off, the walk or the change after it, the arrival. When the traveller has to act at once the text is larger, has a bell, and is brought into sight: a low panel rises. The title of the bar is the short instruction, so that a low panel still says it.
 - **The map shows what matters now**, in the part that the panel leaves free, with north at the top. Before leaving: the way to the first stop. On foot: a way of up to 250 metres as a whole, with the stop where it ends, and on a longer one the map goes with the traveller, close enough to read the name of an alley. It does so on a short one too, once the traveller or a new path leaves what is shown. At the stop: the stop, and the vehicle that comes once it is within five kilometres. On board: what is left of the ride, up to where they get off, also when the train goes on as another ride before. With the alert to get off: also the way after it. When something is lost: where the traveller is. The vehicle of the ride, or of the next one, is there as on the page of the journey.
@@ -181,10 +181,26 @@ Accompanies the traveller through one journey, with the phone in the hand. It is
 - After a pause of more than 20 seconds, as when the app did not run, it finds the traveller again. When two places are as likely it asks "Dove sei adesso?", with the places to choose from.
 - What is only the timetable never sounds as if somebody had seen the vehicle: once its time is past it "doveva passare alle 16:35" and is not "in arrivo". What the guide cannot do now is a row: no signal, an uncertain position, old times with their age.
 - A ride that is canceled or lost is named, with the one that takes its place. When none does, "Cerca altri viaggi" opens the search from the own position. The journey under way stays until another one is started, which asks first: there is one guidance.
+- **What is heard**, with the screen locked, another app in front or this one:
+
+  | When | For example |
+  | --- | --- |
+  | It is time to leave | Parti ora per il bus 4L |
+  | The vehicle has left the stop before | Il bus 4L sta arrivando |
+  | The same, when only the timetable knows it | Bus 4L previsto alle 16:58 |
+  | Before the stop to get off at. When the last hop is short also one stop earlier | Scendi alla prossima: VENEZIA |
+  | The same without a signal, by the clock | Preparati a scendere: VENEZIA |
+  | The stop was passed, or is skipped | Hai passato la tua fermata. Fermata soppressa: VENEZIA |
+  | A ride is canceled or lost, or nothing takes the place of one that was missed | Il bus 4L delle 16:58 è soppresso |
+  | The vehicle leaves the way | Non sei più sul percorso previsto |
+
+  The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it stands what helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
+- **When the guidance stops by itself**, because the traveller has swiped the app away or the phone has ended it, they hear it within three minutes: "La guida si è fermata. Apri TransitMesh per continuare."
+- **The sound is that of every notification.** The page says that in silent mode only the vibration is left, and that a Focus keeps the alerts silent. When iOS does not let them sound, or keeps them for later, a row says so.
 - It goes on until "Termina", which asks, or until a minute after the arrival: a wrong "Sono sceso" can be taken back until then. Half an hour after the time of the arrival it ends by itself. A tap on the map only closes its page: a button over the map and the first row of the home bring it back.
 - It survives a new launch, and its page is then the first one. When it cannot go on, as after an update of the app, the page says so.
 - **A recording of a guidance**, for who tries the app in the street: with "Registra i viaggi guidati" in the settings each guidance writes a file, with which it can be played again when an alert came too late or not at all. The page of the recordings has the date, the destination and the size of each one, shares them and deletes them. The file says where the traveller was, so it is off until somebody wants it, and stays on the phone until they share it.
-- Nothing is told with the phone locked yet, and a row says so. The screen stays on only while the traveller walks and the page is in front.
+- The screen stays on only while the traveller walks and the page is in front.
 - VoiceOver has the instruction as one element, and says the corners, and what the traveller must do now, while the page is in sight.
 
 ## States of every list
@@ -216,7 +232,7 @@ Checked at each release (R 3).
 | --- | --- |
 | Foundation | Map with places, stop page with today's calls, settings, sources of the data |
 | First product | Home, stop page and trip page complete, search, journeys, detail, favourites and recents, shared vehicles, vehicles on the map |
-| Later | Guidance with the phone in the pocket, line page, alerts chosen by the traveller, widget |
+| Later | Guidance on the lock screen and on the map, line page, alerts chosen by the traveller, widget |
 
 ## Left out, with the reason
 

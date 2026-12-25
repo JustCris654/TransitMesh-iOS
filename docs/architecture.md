@@ -184,7 +184,7 @@ A favourite stop keeps `feed_id`, `stop_id`, name and position: the main stop of
 
 ## Live guidance
 
-The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works with the phone locked too. Notifications and a Live Activity are not built yet.
+The engine is `Guidance` in `Core`, `App/Guidance` feeds it, and `App/Screens/Guidance` shows it. It works with the phone locked, and tells what cannot wait with notifications. A Live Activity is not built yet.
 
 ### The engine
 
@@ -246,19 +246,20 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceService`, one for the app | The session, or none. Starts, ends, and takes up again what an earlier process left |
 | `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
 | `GuidancePositions`, in `App/Location` | A location manager of its own, also in the background: every position, as exact as the phone can, while lists want one every ten metres |
+| `GuidanceAlerts` | The notifications, and what iOS allows of them |
 | `GuidanceFile` | `guidance.json` |
 | `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
-| `GuidanceTexts` | All the words, from the values of the engine |
+| `GuidanceTexts`, `GuidanceMessages` | All the words, from the values of the engine: those of the page, and those of what the guide says by itself |
 
 - **On the main actor.** A second of the engine takes 0.02 ms on a Mac, also with 7,000 points of path, so an actor of its own would only bring an order to protect.
 - **One place changes the guide**, `take`. It compares what the page shows with what it showed before, and sets it only when it differs: a page that reads the guide would be drawn again each second. For the same reason the words are made there and not in the views. An age or a time that stops being live is then right within a second too.
 - **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place. The next second goes on from there.
 - **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
-- **Saved** at each step of the journey and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
+- **Saved** at each step of the journey, with each alert and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
 - **The map** follows a page that goes on by itself through `MapContent.focus`: the traveller, or an area, with the number of the step that it belongs to. Another number moves the map in any case, the same one only while `MapModel.isWhereAsked` says that nobody has moved it since. New paths move nothing there, as they do on the other pages.
 - **Taken up again in `App.init`**, before anything asynchronous: a session of the background that is not taken up at once ends. `AppServices` needs no view. Who started the app, the system or a person, nobody can tell, so the guidance goes on in both cases.
-- **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
+- **The end** stops the positions, the questions, the file and the notifications at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
 - **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 - **In a simulator** `scripts/travel.py` moves the phone along the journey that the app guides: it reads the saved state, walks, waits for the time that the app knows, and rides.
 
@@ -282,6 +283,10 @@ It is in a folder that no backup takes, no log has any of it, and nothing sends 
 "When in use" is enough, and there is no push server. The reasons and the measures behind them are in [live-guidance-ios.md](research/live-guidance-ios.md).
 
 - **Three things together keep it alive.** `CLLocationManager` keeps the app awake, also when no position comes, as in a tunnel or at a stop. `CLLocationUpdate.liveUpdates` gives nothing that is used: only with it does iOS start the app again after a stop. `CLBackgroundActivitySession` makes both sure. They live from "Avvia" to the end, or until the traveller takes the permission away.
+- **An alert is a local notification**, always, also with the app in front: one way, that Siri can read and that vibrates as people know it. There is one identifier. A new message of level `alert` is given with its sound and takes the place of the one before. Else `Guide.alert` is compared after each event with what is on the lock screen: gone, the notification is removed; another one, its text changes in silence.
+- **Only once.** What was said is in the saved state, which is written with each alert. After a restart the lock screen is taken as that state has it, and the first second of the session gives what was due in the gap.
+- **The safety net** is a second notification, for in three minutes, put off every 30 seconds. It comes when nobody does that any more. When another version of the app cannot read the state, it comes at once.
+- **Time sensitive** needs an entitlement that a free account cannot sign, so it is off in the repository: `APP_ENTITLEMENTS` in `Local.xcconfig` turns it on. The code is the same: without it iOS takes the alert for a normal one, and the page says that a Focus silences it.
 - **An Info.plist of one's own** in `Local.xcconfig`, as for a phone that needs another one, must have `UIBackgroundModes` with `location` too: without it iOS stops the app at "Avvia".
 
 ## Budgets

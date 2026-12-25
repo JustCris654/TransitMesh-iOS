@@ -28,9 +28,8 @@ final class GuidanceTrack {
         add(.start(guide.journey, guide.request), at: guide.now, guide)
     }
 
-    /// The one of an earlier launch. `guide`: after its first tick, of a state that was saved at `savedAt`. `nil` when it was
-    /// deleted, or has ended.
-    init?(_ name: String, goingOn guide: Guide, from savedAt: Date) {
+    /// The one of an earlier launch. `guide`: as it was saved. `nil` when it was deleted, or has ended.
+    init?(_ name: String, goingOn guide: Guide) {
         self.name = name
         guard Self.isWanted else {
             end()
@@ -40,7 +39,7 @@ final class GuidanceTrack {
             (try? file.seekToEnd()) != nil
         else { return nil }
         lines = Self.lines(to: file)
-        add(.resume(from: savedAt), at: guide.now, guide)
+        add(.resume(from: guide.now), at: .now, guide)
     }
 
     /// `guide`, `messages`: what the input has made of it.

@@ -36,7 +36,7 @@ private struct GuidanceStart: ViewModifier {
                 case .otherJourney:
                     Button("Avvia questo", action: ask)
                     Button("Annulla", role: .cancel) {}
-                // One button: the question of the system comes after it, and there the traveller can say no.
+                // One button: the questions of the system come after it, and there the traveller can say no.
                 case .reason: Button("Continua", action: ask)
                 case .denied, .approximate:
                     Button("Impostazioni") { openURL(.settingsOfTheApp) }
@@ -78,10 +78,11 @@ private struct GuidanceStart: ViewModifier {
     private func start() {
         if let running = guidance.running {
             tell(.otherJourney(running.source.route.destination?.nameInText))
-        } else if location.permission == .notAsked {
-            tell(.reason)
         } else {
-            ask()
+            Task {
+                await guidance.alerts.readPermission()
+                if location.permission == .notAsked || guidance.alerts.permission == .notAsked { tell(.reason) } else { ask() }
+            }
         }
     }
 
@@ -89,6 +90,8 @@ private struct GuidanceStart: ViewModifier {
         Task {
             switch await location.requestForGuidance() {
             case .precise:
+                // Refused, the guidance has its page.
+                await guidance.alerts.request()
                 guidance.start(model.journey, of: model.open, model.backend)
                 router.showGuidance()
             case .approximate: tell(.approximate)
@@ -103,7 +106,7 @@ private struct GuidanceStart: ViewModifier {
         switch dialog {
         case .otherJourney(let name?): String(localized: "Stai già seguendo il viaggio per \(name)")
         case .otherJourney(nil): String(localized: "Stai già seguendo un altro viaggio")
-        case .reason: String(localized: "La guida segue la tua posizione")
+        case .reason: String(localized: "Ti avviso anche con il telefono in tasca")
         case .denied: String(localized: "Posizione non consentita")
         case .approximate: String(localized: "Serve la posizione esatta")
         }
@@ -115,8 +118,8 @@ private struct GuidanceStart: ViewModifier {
         case .reason:
             String(
                 localized: """
-                    Così ti dice quando partire, dove girare e quando scendere. La posizione va al server solo quando serve un \
-                    nuovo percorso.
+                    TransitMesh segue la tua posizione solo durante la guida, anche con lo schermo spento, e ti dice quando \
+                    partire e quando scendere. La posizione va al server solo quando serve un nuovo percorso.
                     """)
         case .denied: String(localized: "Senza la tua posizione la guida non può dirti quando scendere.")
         case .approximate:

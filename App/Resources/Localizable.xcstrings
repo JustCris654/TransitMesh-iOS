@@ -1,26 +1,6 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
-    "%@ Il prossimo passa %@." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ Il prossimo passa %2$@."
-          }
-        }
-      }
-    },
-    "%@ La prossima passa %@." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ La prossima passa %2$@."
-          }
-        }
-      }
-    },
     "%@ a %@" : {
       "localizations" : {
         "it" : {
@@ -73,7 +53,7 @@
     "%@ dopo" : {
 
     },
-    "%@ doveva già passare." : {
+    "%@ doveva già passare" : {
 
     },
     "%@ doveva già passare. Se arriva, sali: ti seguo lo stesso." : {
@@ -102,12 +82,12 @@
     "%@ fa" : {
 
     },
-    "%@ non ferma a %@." : {
+    "%@ non ferma a %@" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ non ferma a %2$@."
+            "value" : "%1$@ non ferma a %2$@"
           }
         }
       }
@@ -115,12 +95,42 @@
     "%@ non è con te" : {
 
     },
+    "%@ ora passa %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ ora passa %2$@"
+          }
+        }
+      }
+    },
     "%@ per %@" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ per %2$@"
+          }
+        }
+      }
+    },
+    "%@ prevista %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ prevista %2$@"
+          }
+        }
+      }
+    },
+    "%@ previsto %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ previsto %2$@"
           }
         }
       }
@@ -148,6 +158,9 @@
         }
       }
     },
+    "%@ sta arrivando" : {
+
+    },
     "%@ è a %@" : {
       "localizations" : {
         "it" : {
@@ -158,22 +171,22 @@
         }
       }
     },
-    "%@ è passata." : {
+    "%@ è passata" : {
 
     },
     "%@ è passata. Se la vedi ancora, sali: ti seguo lo stesso." : {
 
     },
-    "%@ è passato." : {
+    "%@ è passato" : {
 
     },
     "%@ è passato. Se lo vedi ancora, sali: ti seguo lo stesso." : {
 
     },
-    "%@ è soppressa." : {
+    "%@ è soppressa" : {
 
     },
-    "%@ è soppresso." : {
+    "%@ è soppresso" : {
 
     },
     "%@ è vicino a %@" : {
@@ -586,6 +599,9 @@
     "Approssimativa, entro %@" : {
 
     },
+    "Apri TransitMesh per continuare." : {
+
+    },
     "Apri in %@" : {
 
     },
@@ -593,6 +609,9 @@
 
     },
     "Apri la fermata" : {
+
+    },
+    "Apri la guida per cercare da qui." : {
 
     },
     "Arriva %@ entro le %@" : {
@@ -800,6 +819,9 @@
     "Cerco le fermate" : {
 
     },
+    "Cerco un altro percorso." : {
+
+    },
     "Cerco un percorso…" : {
 
     },
@@ -830,6 +852,9 @@
     "Con più cambi" : {
 
     },
+    "Con una Full Immersion attiva arrivano in silenzio, se non consenti TransitMesh." : {
+
+    },
     "Condividi" : {
 
     },
@@ -857,9 +882,6 @@
     "Corse in più" : {
 
     },
-    "Così ti dice quando partire, dove girare e quando scendere. La posizione va al server solo quando serve un nuovo percorso." : {
-
-    },
     "Cultura e studio" : {
 
     },
@@ -870,6 +892,9 @@
 
     },
     "Da orario, senza dati in tempo reale" : {
+
+    },
+    "Da orario: può essere in ritardo" : {
 
     },
     "Da qui ci sono altri percorsi." : {
@@ -920,6 +945,12 @@
     "Doveva passare %@" : {
 
     },
+    "Dovrebbe essere la prossima fermata. Controlla il nome." : {
+
+    },
+    "Dovrebbe essere tra %lld fermate. Controlla il nome." : {
+
+    },
     "Elimina tutti" : {
 
     },
@@ -927,6 +958,9 @@
 
     },
     "Fermata" : {
+
+    },
+    "Fermata soppressa: %@" : {
 
     },
     "Fermata spostata" : {
@@ -967,6 +1001,15 @@
 
     },
     "Fuori percorso" : {
+
+    },
+    "Gli avvisi arrivano tardi, con il riepilogo programmato" : {
+
+    },
+    "Gli avvisi non hanno suono" : {
+
+    },
+    "Gli avvisi suonano come le altre notifiche. In silenzioso vibrano solo se la vibrazione è attiva nelle Impostazioni." : {
 
     },
     "Gli indirizzi non rispondono" : {
@@ -1029,6 +1072,12 @@
     "Il mezzo è sulla mappa" : {
 
     },
+    "Il problema di prima è risolto: passa %@." : {
+
+    },
+    "Il prossimo passa %@." : {
+
+    },
     "Il server non risponde" : {
 
     },
@@ -1089,13 +1138,7 @@
     "L'arrivo è fuori dalla zona coperta" : {
 
     },
-    "La fermata %@ è soppressa." : {
-
-    },
     "La fermata è a %@ a piedi" : {
-
-    },
-    "La guida segue la tua posizione" : {
 
     },
     "La guida si è fermata" : {
@@ -1117,6 +1160,9 @@
 
     },
     "La prossima dello stesso operatore" : {
+
+    },
+    "La prossima passa %@." : {
 
     },
     "La stazione è a %@ a piedi" : {
@@ -1389,13 +1435,16 @@
     "Non consentita: apri le Impostazioni" : {
 
     },
-    "Non fai in tempo per %@." : {
+    "Non fai in tempo per %@" : {
 
     },
     "Non ferma a %@" : {
 
     },
     "Non ferma qui" : {
+
+    },
+    "Non riceverai più avvisi." : {
 
     },
     "Non riesco a cercare un altro percorso: riprovo da solo." : {
@@ -1438,6 +1487,12 @@
 
     },
     "Nuovo binario: %@" : {
+
+    },
+    "Nuovo percorso a piedi" : {
+
+    },
+    "Nuovo percorso: torna indietro" : {
 
     },
     "Offline, aggiornato %@" : {
@@ -1553,6 +1608,9 @@
     "Parti ora" : {
 
     },
+    "Parti ora per %@" : {
+
+    },
     "Parti quando vuoi" : {
 
     },
@@ -1589,7 +1647,7 @@
     "Percorso deviato" : {
 
     },
-    "Perdi %@." : {
+    "Perdi %@" : {
 
     },
     "Poi %@" : {
@@ -1641,6 +1699,9 @@
     "Preparati a scendere" : {
 
     },
+    "Preparati a scendere: %@" : {
+
+    },
     "Prezzo" : {
 
     },
@@ -1654,6 +1715,9 @@
 
     },
     "Punto sulla mappa" : {
+
+    },
+    "Puoi prendere %@" : {
 
     },
     "Può essere in ritardo: se arriva, sali." : {
@@ -1690,6 +1754,9 @@
 
     },
     "Registra i viaggi guidati" : {
+
+    },
+    "Resta a bordo: il treno prosegue per %@" : {
 
     },
     "Ricorda che %@ è qui" : {
@@ -1751,7 +1818,16 @@
         }
       }
     },
+    "Scendi a %@." : {
+
+    },
     "Scendi alla prossima" : {
+
+    },
+    "Scendi alla prossima." : {
+
+    },
+    "Scendi alla prossima: %@" : {
 
     },
     "Scendi qui" : {
@@ -1759,6 +1835,16 @@
     },
     "Scendi tra %lld fermate" : {
 
+    },
+    "Scendi tra %lld fermate: %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Scendi tra %1$lld fermate: %2$@"
+          }
+        }
+      }
     },
     "Scooter" : {
 
@@ -1925,10 +2011,13 @@
     "Testo della licenza" : {
 
     },
-    "Ti seguo in silenzio" : {
+    "Ti avviso anche con il telefono in tasca" : {
 
     },
-    "Tieni aperta questa pagina: con lo schermo bloccato non posso avvisarti." : {
+    "Ti avviso solo con l'app aperta" : {
+
+    },
+    "Ti seguo in silenzio" : {
 
     },
     "Tocca la stella nella pagina di una fermata" : {
@@ -1968,6 +2057,9 @@
 
     },
     "Tram %@" : {
+
+    },
+    "TransitMesh segue la tua posizione solo durante la guida, anche con lo schermo spento, e ti dice quando partire e quando scendere. La posizione va al server solo quando serve un nuovo percorso." : {
 
     },
     "Treni e metro" : {

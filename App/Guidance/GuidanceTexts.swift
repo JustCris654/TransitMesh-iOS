@@ -33,8 +33,7 @@ nonisolated struct GuidanceWords: Hashable {
     var headline: String { [line?.spokenName, trainNumber, title, figure].compactMap(\.self).joined(separator: " ") }
     var whole: String {
         let details = details.map { [$0.text, $0.delay?.spoken].compactMap(\.self).joined(separator: ", ") }
-        return ([context, headline].compactMap(\.self) + details)
-            .map { $0.last?.isPunctuation == true ? $0 : "\($0)." }.joined(separator: " ")
+        return ([context, headline].compactMap(\.self) + details).map(\.asWholeSentence).joined(separator: " ")
     }
 }
 
@@ -73,7 +72,7 @@ nonisolated struct GuidanceTexts {
             GuidanceWords(
                 title: by.map { String(localized: "Torna entro le \($0.clock)") } ?? String(localized: "Torna alla fermata"),
                 figure: distance(metres),
-                details: lines(name(stop, of: ride).capitalizedFirst) + [passes(ride)],
+                details: lines(name(stop, of: ride).asSentence) + [passes(ride)],
                 symbol: "arrow.uturn.backward", short: String(localized: "Torna alla fermata"))
         case .wait(let waiting): words(waiting)
         case .askAboard(let ride):
@@ -95,18 +94,21 @@ nonisolated struct GuidanceTexts {
     // MARK: On foot
 
     private func words(_ leaving: Instruction.Leaving) -> GuidanceWords {
-        let isStation = isStation(at: leaving.ride.leg)
-        let walk = leaving.walking.map(duration).map {
-            isStation ? String(localized: "La stazione è a \($0) a piedi") : String(localized: "La fermata è a \($0) a piedi")
-        }
-        return GuidanceWords(
+        GuidanceWords(
             title: leaving.minutes == nil ? String(localized: "Parti ora") : String(localized: "Parti"),
             figure: leaving.minutes.map(until),
             details: [passes(leaving.ride)]
                 + lines(
-                    walk, words(leaving.spare)?.capitalizedFirst, leaving.turn.map(text),
+                    walk(of: leaving), words(leaving.spare)?.asSentence, leaving.turn.map(text),
                     arrival(leaving.arrival)),
             symbol: "figure.walk")
+    }
+
+    func walk(of leaving: Instruction.Leaving) -> String? {
+        leaving.walking.map(duration).map {
+            isStation(at: leaving.ride.leg)
+                ? String(localized: "La stazione è a \($0) a piedi") : String(localized: "La fermata è a \($0) a piedi")
+        }
     }
 
     private func words(_ walking: Instruction.Walking) -> GuidanceWords {
@@ -119,11 +121,11 @@ nonisolated struct GuidanceTexts {
         case .stop(let stop, let ride, let minutes, let spare):
             let name = name(stop, of: ride)
             title = String(localized: "Vai alla \(name)")
-            (short, place) = (String(localized: "Vai alla fermata"), name.capitalizedFirst)
-            let time = minutes.map { "\(ride.vehicle.name) \(until($0))".capitalizedFirst }
+            (short, place) = (String(localized: "Vai alla fermata"), name.asSentence)
+            let time = minutes.map { "\(ride.vehicle.name) \(until($0))".asSentence }
             details =
                 [time.map { .init(text: $0, delay: delay(of: ride)) } ?? passes(ride)]
-                + lines(words(spare)?.capitalizedFirst) + platform(of: ride)
+                + lines(words(spare)?.asSentence) + platform(of: ride)
         }
         var words = GuidanceWords(
             context: walking.change.map { String(localized: "Cambio: hai \(duration($0))") } ?? walking.street.map(text),
@@ -142,10 +144,10 @@ nonisolated struct GuidanceTexts {
             words.details = lines(text) + details
         case .turns(let turns):
             let first = turns.steps[0]
-            (words.title, words.symbol) = (first.text().capitalizedFirst, first.symbol)
-            words.short = first.text(isShort: true).capitalizedFirst
+            (words.title, words.symbol) = (first.text().asSentence, first.symbol)
+            words.short = first.text(isShort: true).asSentence
             words.figure = turns.metres.map { String(localized: "tra \(distance($0))") } ?? String(localized: "ora")
-            words.details = lines(following(turns)?.capitalizedFirst) + lines(toPlace) + details
+            words.details = lines(following(turns)?.asSentence) + lines(toPlace) + details
         }
         if walking.isQuiet { words.details += lines(String(localized: "Ti seguo in silenzio")) }
         return words
@@ -159,7 +161,7 @@ nonisolated struct GuidanceTexts {
     private func text(_ turns: Turns) -> String {
         let first = turns.steps[0].text()
         let start = turns.metres.map { String(localized: "tra \(distance($0)) \(first)") } ?? first
-        return [start, following(turns)].compactMap(\.self).joined(separator: ", ").capitalizedFirst
+        return [start, following(turns)].compactMap(\.self).joined(separator: ", ").asSentence
     }
 
     /// What comes at once after the first corner.
@@ -168,7 +170,7 @@ nonisolated struct GuidanceTexts {
         return steps.isEmpty ? nil : steps.joined(separator: ", ")
     }
 
-    private func words(_ spare: Instruction.Spare) -> String? {
+    func words(_ spare: Instruction.Spare) -> String? {
         switch spare {
         case .early(let minutes): minutes > 0 ? String(localized: "arrivi con \(duration(minutes)) di anticipo") : nil
         case .justInTime: String(localized: "arrivi giusto in tempo")
@@ -195,7 +197,7 @@ nonisolated struct GuidanceTexts {
             details += lines("\(place) · \(Texts.age(of: vehicle.measuredAt, now: now, isSpoken: isSpoken))")
         }
         details += platform(of: ride)
-        details += lines(String(localized: "Scendi a \(waiting.exit.stop.name), alla \(waiting.exit.stopsLeft)ª fermata"))
+        details += lines(text(waiting.exit))
         if !waiting.later.isEmpty {
             let later = waiting.later.map { other in
                 [other.departure.clock, other.otherLine.map { "(\($0.name))" }].compactMap(\.self).joined(separator: " ")
@@ -208,15 +210,17 @@ nonisolated struct GuidanceTexts {
         }
         let figure = waiting.minutes.map(until) ?? (isKnown(ride) ? String(localized: "in arrivo") : nil)
         return GuidanceWords(
-            context: name(waiting.stop, of: ride).capitalizedFirst, line: ride.line, trainNumber: ride.trainNumber,
+            context: name(waiting.stop, of: ride).asSentence, line: ride.line, trainNumber: ride.trainNumber,
             title: ride.headsign ?? waiting.exit.stop.name, figure: figure, details: details + warning(waiting.change),
             symbol: ride.line.symbol,
-            short: figure == nil ? String(localized: "Aspetta \(ride.vehicle.the)") : ride.vehicle.name.capitalizedFirst)
+            short: figure == nil ? String(localized: "Aspetta \(ride.vehicle.the)") : ride.vehicle.name.asSentence)
     }
+
+    func text(_ exit: Exit) -> String { String(localized: "Scendi a \(exit.stop.name), alla \(exit.stopsLeft)ª fermata") }
 
     private func text(_ givenUp: Instruction.Waiting.GivenUp) -> String {
         let ride = givenUp.ride
-        let name = String(localized: "\(ride.vehicle.the) delle \(ride.departure.clock)").capitalizedFirst
+        let name = name(ride).asSentence
         guard givenUp.wasSeen else {
             return String(localized: "\(name) doveva già passare. Se arriva, sali: ti seguo lo stesso.")
         }
@@ -248,18 +252,21 @@ nonisolated struct GuidanceTexts {
             words.details = lines(String(localized: "Controlla il nome della fermata."))
         }
         if let next = gettingOff.next {
-            let ride = next.ride.map { String(localized: "prendi \($0.vehicle.the) delle \($0.departure.clock)") }
-            let after =
-                switch (next.walk.map(distance), ride) {
-                case (let walk?, let ride?): String(localized: "Poi cammina \(walk) e \(ride)")
-                case (let walk?, nil): String(localized: "Poi cammina \(walk)")
-                case (nil, let ride?): String(localized: "Poi \(ride)")
-                case (nil, nil): String(localized: "Poi sei arrivato")
-                }
-            words.details += lines(after, next.turns.map { String(localized: "Dalla fermata: \(text($0).lowercasedFirst)") })
+            words.details += lines(
+                text(next), next.turns.map { String(localized: "Dalla fermata: \(text($0).lowercasedFirst)") })
         }
         words.details += warning(gettingOff.change)
         return words
+    }
+
+    func text(_ next: Instruction.GettingOff.Next) -> String {
+        let ride = next.ride.map { String(localized: "prendi \($0.vehicle.the) delle \($0.departure.clock)") }
+        return switch (next.walk.map(distance), ride) {
+        case (let walk?, let ride?): String(localized: "Poi cammina \(walk) e \(ride)")
+        case (let walk?, nil): String(localized: "Poi cammina \(walk)")
+        case (nil, let ride?): String(localized: "Poi \(ride)")
+        case (nil, nil): String(localized: "Poi sei arrivato")
+        }
     }
 
     private func words(_ loss: Loss, _ others: Instruction.OtherWays?) -> GuidanceWords {
@@ -293,11 +300,11 @@ nonisolated struct GuidanceTexts {
         }
     }
 
-    private func warning(_ change: Instruction.ChangeWarning?) -> [GuidanceWords.Detail] {
+    func warning(_ change: Instruction.ChangeWarning?) -> [GuidanceWords.Detail] {
         switch change {
         case nil: return []
         case .exitSkipped(let stop, let others):
-            return lines(String(localized: "La fermata \(stop.name) è soppressa."), others.map(text))
+            return lines(text(skipped: stop).asWholeSentence, others.map(text))
         case .tight(let time):
             let walk = time.walking.map(duration)
             let time = duration(time.minutes)
@@ -311,36 +318,38 @@ nonisolated struct GuidanceTexts {
                 case .endSkipped: .endSkipped
                 default: .canceled
                 }
-            return lines(text(ride, reason), others.map(text))
-        case .lost(let ride, let others): return lines(text(ride, .changeLost), others.map(text))
+            return lines(text(ride, reason).asWholeSentence, others.map(text))
+        case .lost(let ride, let others): return lines(text(ride, .changeLost).asWholeSentence, others.map(text))
         }
     }
 
+    func text(skipped stop: LegEnd) -> String { String(localized: "Fermata soppressa: \(stop.name)") }
+
     /// Why a ride cannot be taken.
-    private func text(_ ride: NamedRide, _ reason: Message.GivingUp) -> String {
-        let (leg, vehicle) = (guide.journey.legs[ride.leg], ride.vehicle)
-        let ride = String(localized: "\(vehicle.the) delle \(ride.departure.clock)")
-        let name = ride.capitalizedFirst
+    func text(_ ride: NamedRide, _ reason: Message.GivingUp) -> String {
+        let (leg, vehicle, ride) = (guide.journey.legs[ride.leg], ride.vehicle, name(ride))
+        let name = ride.asSentence
         return switch reason {
         case .canceled:
-            vehicle.isFeminine ? String(localized: "\(name) è soppressa.") : String(localized: "\(name) è soppresso.")
-        case .startSkipped: String(localized: "\(name) non ferma a \(leg.from.name).")
-        case .endSkipped: String(localized: "\(name) non ferma a \(leg.to.name).")
-        case .changeLost: String(localized: "Perdi \(ride).")
-        case .missed: String(localized: "Non fai in tempo per \(ride).")
-        case .gone: vehicle.isFeminine ? String(localized: "\(name) è passata.") : String(localized: "\(name) è passato.")
-        case .overdue: String(localized: "\(name) doveva già passare.")
+            vehicle.isFeminine ? String(localized: "\(name) è soppressa") : String(localized: "\(name) è soppresso")
+        case .startSkipped: String(localized: "\(name) non ferma a \(leg.from.name)")
+        case .endSkipped: String(localized: "\(name) non ferma a \(leg.to.name)")
+        case .changeLost: String(localized: "Perdi \(ride)")
+        case .missed: String(localized: "Non fai in tempo per \(ride)")
+        case .gone: vehicle.isFeminine ? String(localized: "\(name) è passata") : String(localized: "\(name) è passato")
+        case .overdue: String(localized: "\(name) doveva già passare")
         }
+    }
+
+    func text(next: ServiceTime, of ride: NamedRide) -> String {
+        ride.vehicle.isFeminine
+            ? String(localized: "La prossima passa \(at(next)).") : String(localized: "Il prossimo passa \(at(next)).")
     }
 
     /// Until they are on another ride: the instruction shows only what has taken the place of the lost one.
     private var lostRide: String? {
         guard case .givenUp(let ride, let reason, let next) = guide.alert else { return nil }
-        let text = text(ride, reason)
-        guard let next else { return text }
-        return ride.vehicle.isFeminine
-            ? String(localized: "\(text) La prossima passa \(at(next)).")
-            : String(localized: "\(text) Il prossimo passa \(at(next)).")
+        return sentences([text(ride, reason), next.map { text(next: $0, of: ride) }])
     }
 
     // MARK: Around the instruction
@@ -389,14 +398,20 @@ nonisolated struct GuidanceTexts {
 
     // MARK: Parts of sentences
 
+    /// `nil` without any.
+    func sentences(_ texts: [String?]) -> String? {
+        let texts = texts.compactMap(\.self)
+        return texts.isEmpty ? nil : texts.map(\.asWholeSentence).joined(separator: " ")
+    }
+
     private func lines(_ texts: String?...) -> [GuidanceWords.Detail] { texts.compactMap { $0.map { .init(text: $0) } } }
 
     /// "Bus 4L alle 16:58".
     private func passes(_ ride: NamedRide) -> GuidanceWords.Detail {
         let text =
             hasPassed(ride)
-            ? String(localized: "\(ride.vehicle.the.capitalizedFirst) doveva passare \(at(ride.departure))")
-            : "\(ride.vehicle.name.capitalizedFirst) \(at(ride.departure))"
+            ? String(localized: "\(ride.vehicle.the.asSentence) doveva passare \(at(ride.departure))")
+            : "\(ride.vehicle.name.asSentence) \(at(ride.departure))"
         return .init(text: text, delay: delay(of: ride))
     }
 
@@ -410,12 +425,17 @@ nonisolated struct GuidanceTexts {
     }
 
     /// Somebody has seen its vehicle, or predicts it.
-    private func isKnown(_ ride: NamedRide) -> Bool { guide.vehicle != nil || delay(of: ride)?.isOld == false }
+    func isKnown(_ ride: NamedRide) -> Bool { guide.vehicle != nil || delay(of: ride)?.isOld == false }
 
     /// Nearly no feed says where a train stops, the boards of the station do.
     private func platform(of ride: NamedRide) -> [GuidanceWords.Detail] {
         if let platform = guide.journey.legs[ride.leg].from.newPlatform { return lines(platform.text(of: ride.line)) }
         return ride.hasPlatformOnBoards ? lines(String(localized: "Il binario è sui tabelloni")) : []
+    }
+
+    /// "il bus 4L delle 16:58", "il treno RV 3632": the number of a train says which one it is.
+    private func name(_ ride: NamedRide) -> String {
+        ride.trainNumber == nil ? String(localized: "\(ride.vehicle.the) delle \(ride.departure.clock)") : ride.vehicle.the
     }
 
     private func name(_ stop: LegEnd, of ride: NamedRide) -> String { name(stop, isStation: isStation(at: ride.leg)) }
@@ -434,7 +454,7 @@ nonisolated struct GuidanceTexts {
     }
 
     /// Without the day: also after midnight nobody waits for a ride of tomorrow.
-    private func at(_ time: ServiceTime) -> String { isSpoken ? time.spokenClock : String(localized: "alle \(time.clock)") }
+    func at(_ time: ServiceTime) -> String { isSpoken ? time.spokenClock : String(localized: "alle \(time.clock)") }
 
     private func arrival(_ time: ServiceTime) -> String {
         String(localized: "Arrivo \(time.moment(from: now, isSpoken: isSpoken))")
@@ -467,7 +487,7 @@ nonisolated extension Answer {
 }
 
 /// A vehicle in the middle of a sentence, with what agrees with it.
-private nonisolated struct NamedVehicle {
+nonisolated struct NamedVehicle {
     /// "bus 4L", "treno RV 3632".
     var name: String
     var isFeminine: Bool
@@ -477,7 +497,7 @@ private nonisolated struct NamedVehicle {
 }
 
 nonisolated extension NamedRide {
-    fileprivate var vehicle: NamedVehicle {
+    var vehicle: NamedVehicle {
         let noun =
             switch (line.routeType, line.mode) {
             case _ where line.isMetro: String(localized: "metro")
@@ -512,6 +532,7 @@ nonisolated extension WalkStep {
 }
 
 nonisolated extension String {
-    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
     fileprivate var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    /// With a stop at its end. The names of some stops end with another sign: `Ferrovia "B"`.
+    var asWholeSentence: String { last.map(".…?!".contains) == true ? self : "\(self)." }
 }

@@ -123,7 +123,7 @@ final class Router {
     /// "Back" leads to the journey that it was started from, else to the home.
     func showGuidance() {
         switch path.last {
-        case .guidance: break
+        case .guidance: if height == .low { height = .half }
         case .journey: path = path.filter { $0 != .guidance } + [.guidance]
         default: path = [.guidance]
         }

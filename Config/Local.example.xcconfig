@@ -3,3 +3,6 @@
 // Servers on this Mac, for the simulator:
 SERVER_URL = http:/$()/127.0.0.1:8080
 ADDRESS_SERVER_URL = http:/$()/127.0.0.1:4000
+
+// With a paid Apple account: the alerts of the guidance are heard also while a Focus is on.
+// APP_ENTITLEMENTS = Config/TimeSensitive.entitlements
