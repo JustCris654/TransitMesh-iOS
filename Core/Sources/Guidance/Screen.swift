@@ -373,7 +373,7 @@ extension Guide {
 extension ServiceTime {
     func moved(by seconds: TimeInterval) -> ServiceTime { moved(to: instant + seconds) }
 
-    /// On the clock of then: see `instant`.
+    /// With the UTC offset in effect at `instant`, which can differ after a daylight saving time transition.
     fileprivate func moved(to instant: Date) -> ServiceTime {
         var time = self
         time.instant = instant

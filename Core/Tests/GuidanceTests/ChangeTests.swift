@@ -23,7 +23,7 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
 
 private let last = RunID(feed: "", trip: "last", serviceDate: "")
 
-/// After the boat the journey goes on with another one, an hour later.
+/// The same journey with a second boat after the first one, an hour later.
 private func withLastBoat(_ plan: Plan) throws -> Plan {
     var plan = withoutOtherBoats(plan)
     var trip = try #require(plan.trips.first { $0.run == plan.journey.legs[3].ride?.run }).predicted(late: 3600)
@@ -276,8 +276,8 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     #expect(played.alerts == ["canceled", "restored", "leave_now"])
     #expect(played.guide.words.title == "Parti ora" && played.guide.words.isAlert && played.guide.proposals == nil)
 
-    // The bus gives way to the next one, because the boat is ten minutes late. When that runs again it is on time, and too
-    // early for them.
+    // The next bus replaces the canceled one, because the boat is ten minutes late. The boat is then canceled and
+    // reinstated on time, too early for that connection.
     let bus = plan.journey.legs[1].ride?.run
     let canceled = times { trip, now in
         trip.run == bus ? now >= at("16:40:00") : trip.run == boat && at("16:45:00")..<at("16:50:00") ~= now
@@ -346,15 +346,15 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     #expect(play.run().alerts == ["canceled", "canceled"])
 }
 
-/// The last boat is canceled, and at the stop the bus and the one after it are too. The first one runs again: what is left is
-/// that boat.
+/// The last boat is canceled, and then the bus and the one after it while the traveller waits. When the first bus is
+/// reinstated, the canceled boat is the only problem left.
 @Test func whatIsLeftOfThreeLosses() throws {
     let plan = try withLastBoat(try Plan(named: "mestre-rialto-4l-boat")).withBusAmongOthers
     let (bus, next) = (plan.trips[0].run, try #require(plan.journey.legs[1].ride?.alternatives[1].run))
     let boat = plan.journey.legs[3].ride?.run
     var play = try busPlay(plan) { $0.stay(20).walk(0).stay(200) }
     play.answer = { now in
-        // The boat before it is ten minutes late, and so in time also for the next bus.
+        // The first boat is ten minutes late, so the next bus also makes the connection.
         let boats = plan.trips.filter { $0.run == boat }.map { $0.predicted(late: 600) } + plan.trips.filter { $0.run == last }
         var trips = [plan.trips[0].predicted(late: 0), plan.trips[0].predicted(late: 600)] + boats
         trips[1].run = next

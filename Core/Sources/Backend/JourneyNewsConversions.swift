@@ -38,7 +38,8 @@ extension Journey {
 }
 
 extension JourneyNews {
-    /// `left`: the rides of `journey` that were asked for, by their positions in `legs`. `isAboard`: on the first one.
+    /// `left`: the rides of `journey` that were asked for, by their positions in `legs`. `isAboard`: the traveller is on
+    /// board the first of them.
     init(
         _ wire: Transitmesh_V1_RefreshItineraryResponse, of left: [Int], in journey: Journey, isAboard: Bool,
         alternatives: Bool, at now: Date

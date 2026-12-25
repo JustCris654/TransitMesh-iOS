@@ -367,8 +367,8 @@ import Testing
     #expect(play.run().ids == ["boarded", "next_off", "last_stop", "off_here", "arrived"])
 }
 
-/// They say that they are on the bus, and still wait for it. In the meantime the boat was canceled, and the answer with its
-/// other departures has none for the bus: the backend does not look for those of who is on board.
+/// The traveller reports being on board the bus by mistake. Meanwhile the boat is canceled, and the response with its
+/// alternative departures has none for the bus, because the backend does not search for those of a ride under way.
 @Test func theNextDepartureForWhoIsNotOnBoard() throws {
     let plan = try Plan(named: "mestre-rialto-4l-boat")
     var play = try busPlay(plan) { $0.stay(80).walk(0).stay(520) }
@@ -377,7 +377,7 @@ import Testing
         if now >= at("16:59:00") {
             for index in trips.indices where trips[index].run == plan.journey.legs[3].ride?.run { trips[index].state = .canceled }
         }
-        // Nothing comes after the correction.
+        // The backend does not respond after the correction.
         return now < at("17:03:30") ? (trips, []) : nil
     }
     play.taps = [(at("16:58:30"), .tap(.boarded)), (at("17:03:30"), .tap(Answer.stillAtStop.tap))]

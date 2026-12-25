@@ -77,7 +77,7 @@ extension Calendar {
 }
 
 nonisolated extension ServiceTime {
-    /// A time that the traveller has chosen, or a limit of a search or of a guidance: no stop gives its offset.
+    /// A time that no stop provides an offset for: chosen by the traveller, the limit of a search, or when guidance opens.
     init(chosen date: Date) {
         self.init(instant: date, offset: TimeZone.italy.secondsFromGMT(for: date))
     }

@@ -234,7 +234,7 @@ struct Play {
                 ready = nil
                 continue
             }
-            // None for the ride that the traveller is on, nor after one that is not known or cannot be taken.
+            // No alternatives for the ride the traveller is on, or for a ride after one that is unknown or cannot be taken.
             let findsOthers = needs.asksAlternatives && ready != nil
             let stops = trip.calls[ride.board...ride.alight].map {
                 RideNews.Stop(arrival: $0.arrival.best, departure: $0.departure.best, state: $0.state, newPlatform: nil)

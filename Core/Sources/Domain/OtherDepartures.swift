@@ -70,8 +70,8 @@ extension Journey {
 
     /// After an answer without other departures for a ride: those that it would have do not run any more, or are too early.
     ///
-    /// The backend looks only until two hours after the last ride that it looks for, and the plan can know a later one. For the
-    /// ride that the traveller is on, and after one that cannot be taken or of which it knows nothing, it does not look at all.
+    /// The backend looks only until two hours after the last ride that it looks for, and the plan can know a later one. It does
+    /// not search at all for the ride the traveller is on, or for a ride after one that is unknown or cannot be taken.
     mutating func forgetAlternatives(missingIn news: JourneyNews) {
         var asked: [(ride: Int, news: RideNews)] = []
         var isReached = true

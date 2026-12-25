@@ -357,7 +357,7 @@ extension Transitmesh_V1_RideUpdate {
         let known = try await others(forRideAt: 1) { ($0.rides[0].state, $0.rides[0].alternatives) = (state, []) }
         #expect(known == runs)
     }
-    // Nor for the bus, when they are on it: the two hours count from the end of the boat, and take nothing of the bus away.
+    // With the traveller on board the bus, its alternatives stay: the two-hour limit applies only to those of the boat.
     var answer: Answer = try await message(recorded: "refresh")
     for index in answer.rides.indices { answer.rides[index].alternatives = [] }
     let aboard = journey.updated(
