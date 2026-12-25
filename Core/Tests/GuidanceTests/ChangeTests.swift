@@ -74,6 +74,31 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(!wrong.run().ids.contains("change_lost"))
 }
 
+/// Something wrong is said once of a ride, and then its feed is silent. The answers about the other ride confirm nothing.
+@Test func onlyNewsOfTheSameRideConfirm() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let (bus, boat) = (try #require(plan.journey.legs[1].ride), try #require(plan.journey.legs[3].ride))
+    let wrong: [(run: RunID, from: String, change: (inout Trip) -> Void)] = [
+        (bus.run, "17:02:00", { $0.calls[bus.alight].state = .canceled }), (boat.run, "17:02:00", { $0.state = .canceled }),
+        (bus.run, "16:50:00", { $0 = $0.predicted(late: 900) }),
+    ]
+    for (run, start, change) in wrong {
+        var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).walk(2).ride(3).walk(4).stay(60) }
+        play.answer = { now in
+            var trips = plan.trips
+            if (at(start)..<at(start) + 30).contains(now) {
+                for index in trips.indices where trips[index].run == run { change(&trips[index]) }
+            } else if (at(start) + 30..<at(start) + 150).contains(now) {
+                trips.removeAll { $0.run == run }
+            }
+            return (trips, [])
+        }
+        let played = play.run()
+        #expect(Set(played.alerts).isDisjoint(with: ["canceled", "change_lost", "exit_skipped"]))
+        #expect(played.guide.journey.legs[1].to == plan.journey.legs[1].to)
+    }
+}
+
 /// Later than told, on board: once, and only on the screen.
 @Test func theArrivalChanges() throws {
     // The bus loses minutes in a jam. The boat after it leaves as planned, and so the journey ends as planned.

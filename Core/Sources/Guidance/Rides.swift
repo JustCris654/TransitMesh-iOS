@@ -6,12 +6,12 @@ import Foundation
 
 extension Guide {
     mutating func take(_ news: JourneyNews?) {
+        let old = journey
         if let news { renewRides(with: news) }
         // A feed that is down does not fail the call: with no ride known, nothing is new.
         guard let news, news.rides.values.contains(where: { $0 != .unanswered }) else { return }
-        let isAnother = seconds(since: newsAt) >= Settings.sameAnswer
         newsAt = now
-        checkChange(isAnother)
+        checkChange(since: old)
     }
 
     private mutating func renewRides(with news: JourneyNews) {
@@ -177,7 +177,7 @@ extension Guide {
     private mutating func takeBackLoss(of index: Int) {
         // As sure as what is taken back: the same answer says both.
         change = rideIndex.flatMap(changeProblem)
-        if change?.isLoss == true { change?.seen = Settings.agreeingAnswers }
+        if change?.isLoss == true { change?.isSure = true }
         if isChangeLost, let change { explainAlert(about: index, with: change.ride, refusal(of: change.ride) ?? .changeLost) }
         if lostChange == rideKey(index) { lostChange = nil }
         said.subtract([
@@ -194,7 +194,7 @@ extension Guide {
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
     /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
-    private mutating func checkChange(_ isAnotherAnswer: Bool) {
+    private mutating func checkChange(since old: Journey) {
         let found = rideIndex.flatMap(changeProblem)
         // Before they are on board, a loss is only as good as the times that told it.
         if let change, change.kind == .lost, change.isSure, said.contains(.givenUp(rideKey(change.ride))),
@@ -206,12 +206,34 @@ extension Guide {
             change = nil
             return
         }
-        // The rest is as lost as it was, also for another reason: one that runs again can be too early for them.
-        if let change, (change.ride, change.kind) == (problem.ride, problem.kind) || (isChangeLost && problem.isLoss) {
-            problem.seen = change.seen + (isAnotherAnswer ? 1 : 0)
+        if let change, (change.ride, change.kind) == (problem.ride, problem.kind) {
+            problem = change
+            problem.isSure = change.isSure || isSaidAgain(change)
+        } else {
+            problem.sources = sources(of: problem, since: old)
+            // The rest is as lost as it was, also for another reason: one that runs again can be too early for them.
+            problem.isSure = isChangeLost && problem.isLoss
         }
         change = problem
         tellChange()
+    }
+
+    /// Where a problem comes from. That a ride or a stop is canceled, only the news of that ride say. Too little time for a
+    /// change comes from the one of the two rides that has other times now. How late the vehicle under way is, the position
+    /// knows better.
+    private func sources(of problem: ChangeProblem, since old: Journey) -> [Int] {
+        guard problem.kind == .lost || problem.kind == .tight else { return [problem.ride] }
+        let before = ride(before: problem.ride).flatMap { isMeasured($0) && hasSignal ? nil : $0 }
+        return [before, problem.ride].compactMap(\.self).filter { index in
+            let (leg, was) = (journey.legs[index], old.legs[index])
+            return leg.departure.best != was.departure.best || leg.arrival.best != was.arrival.best
+        }
+    }
+
+    /// One answer can be wrong. Another one can have nothing new of these rides, and one that comes at once has the same data.
+    private func isSaidAgain(_ problem: ChangeProblem) -> Bool {
+        let other = problem.saidAt + Settings.sameAnswer
+        return now >= other && problem.sources.allSatisfy { journey.legs[$0].ride.map { $0.knownAt >= other } ?? false }
     }
 
     /// Once it is sure. Behind a `loss` it waits.
@@ -249,22 +271,24 @@ extension Guide {
 
     private func changeProblem(after current: Int) -> ChangeProblem? {
         if isAboard, currentLeg.ride?.skipsEnd == true, !goesOn(after: leg) {
-            return ChangeProblem(ride: leg, kind: .exitSkipped)
+            return ChangeProblem(ride: leg, kind: .exitSkipped, saidAt: now)
         }
         // What follows is open until another way is chosen.
         if skippedExit != nil { return nil }
         var tight: ChangeProblem?
         for index in journey.rides where index > current {
-            if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled) }
+            if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled, saidAt: now) }
             if goesOn(after: index - 1) { continue }
             let spare = spare(before: index)
             // What was told stays so on board, where the times waver: whether they are in time after all shows at the stop.
             // Before that until the times leave enough for it again.
             let wasLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
-            if wasLost ? isAboard || spare < 0 : spare < leastSpare { return ChangeProblem(ride: index, kind: .lost) }
+            if wasLost ? isAboard || spare < 0 : spare < leastSpare {
+                return ChangeProblem(ride: index, kind: .lost, saidAt: now)
+            }
             // Of a ride that seldom leaves, the backend calls tight also a little more.
             let isTight = journey.changes.first { $0.ride == index }?.verdict == .tight
-            if spare < Settings.tight || isTight { tight = tight ?? ChangeProblem(ride: index, kind: .tight) }
+            if spare < Settings.tight || isTight { tight = tight ?? ChangeProblem(ride: index, kind: .tight, saidAt: now) }
         }
         // It does not hide a later one that is lost.
         return tight

@@ -268,10 +268,8 @@ enum Settings {
     /// Shortly before getting off the times are good. Until then a change counts as lost only when `lostFar` is missing.
     static let changeSoon = 600.0
     static let lostFar = 180.0
-    /// One answer of the backend can be wrong.
-    static let agreeingAnswers = 2
-    /// One that comes so soon after another has the same data: as soon as a change is in doubt, the app asks for the other
-    /// departures too.
+    /// An answer that comes so soon after another has the same data: as soon as a change is in doubt, the app asks for the
+    /// other departures too.
     static let sameAnswer = 10.0
 
     // MARK: What to ask

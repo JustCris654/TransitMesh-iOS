@@ -272,10 +272,11 @@ struct ChangeProblem: Codable, Equatable, Sendable {
     /// In the legs.
     var ride: Int
     var kind: Kind
-    /// How many answers in a row have said so.
-    var seen = 1
+    var saidAt: Date
+    /// The rides whose news have said so, in the legs. Only other news of the same ones make it sure.
+    var sources: [Int] = []
+    var isSure = false
 
     /// The ride itself cannot be taken.
     var isLoss: Bool { kind == .lost || kind == .canceled }
-    var isSure: Bool { seen >= Settings.agreeingAnswers }
 }
