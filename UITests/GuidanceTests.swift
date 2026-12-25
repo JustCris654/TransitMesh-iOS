@@ -55,11 +55,31 @@ final class GuidanceTests: XCTestCase {
         end(app)
     }
 
+    /// The train is canceled once the guidance runs, and another journey takes the place of the whole one.
+    func testALostJourneyGoesOnWithAnotherOne() throws {
+        let app = startGuidance(at: "19:51:00", "-cancelsRideLater")
+        let lost = instruction("Serve un altro percorso", in: app)
+        XCTAssertTrue(lost.waitForExistence(timeout: 10))
+        try audit(app, without: .overMap)
+
+        let ways = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
+        XCTAssertTrue(ways.firstMatch.waitForExistence(timeout: 5))
+        ways.firstMatch.tap()
+        // The tap only asks.
+        XCTAssertTrue(lost.exists)
+        let follow = app.buttons["Segui questo viaggio"]
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
+        follow.tap()
+        XCTAssertTrue(lost.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Annulla"].exists)
+        end(app)
+    }
+
     /// From the page of the journey, through the questions of the app and of iOS. `time`: on 23 December 2026.
-    private func startGuidance(at time: String) -> XCUIApplication {
+    private func startGuidance(at time: String, _ arguments: String...) -> XCUIApplication {
         // Some hundred metres from the station: at the station the guide sees by itself that they wait.
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.4850, longitude: 12.2318))
-        let app = launch(page: JourneyTests.mestreToLido, arguments: ["-now", "2026-12-23T\(time)+01:00"])
+        let app = launch(page: JourneyTests.mestreToLido, arguments: ["-now", "2026-12-23T\(time)+01:00"] + arguments)
         let journey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
         XCTAssertTrue(journey.firstMatch.waitForExistence(timeout: 10))
         journey.firstMatch.tap()

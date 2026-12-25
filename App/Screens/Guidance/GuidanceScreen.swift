@@ -30,6 +30,7 @@ private struct GuidanceList: View {
 
     var body: some View {
         let shown = session.shown
+        let ways = shown.ways.map { WaySection(ways: $0, choose: session.choose) }
         ScrollViewReader { list in
             PanelList {
                 Section {
@@ -39,8 +40,11 @@ private struct GuidanceList: View {
                     }
                 }
                 Section { AnswerRows(session: session, shown: shown) }
+                // What the traveller has to choose comes before what they may read.
+                if shown.needsChoice { ways }
                 if let news = shown.lastNews { Section { NewsRow(news: news) } }
                 Section { if session.isRunning { LimitRows(limits: shown.limits) } }
+                if !shown.needsChoice { ways }
                 if shown.offersSearch, !shown.isOver {
                     Section {
                         Button("Cerca altri viaggi", systemImage: "magnifyingglass") {
@@ -61,14 +65,23 @@ private struct GuidanceList: View {
             }
             // The only time that the page moves by itself: what to do now must be in sight. Also when that changes, as from
             // "Scendi alla prossima" to "Scendi qui".
-            .onChange(of: shown.words.isAlert ? shown.words.title : nil) { _, title in
-                guard title != nil else { return }
-                if router.height == .low { router.height = .half }
+            .onChange(of: shown.toDo, initial: true) { old, toDo in
+                // After a choice the instruction is another one.
+                guard toDo != nil || old == .choose else { return }
+                // A panel that turning the phone makes again is as low as they have left it.
+                if toDo != nil, toDo != old, router.height == .low { router.height = .half }
                 Task {
                     // The panel has another height at once, the list a moment later, and the instruction is taller too.
                     try? await Task.sleep(for: .milliseconds(100))
-                    // To its beginning: at a large text size it is taller than half a panel.
-                    withAnimation { list.scrollTo(Self.instruction, anchor: .top) }
+                    withAnimation {
+                        if toDo == .choose, let way = shown.ways?.ways.first {
+                            // No farther than it takes: over it is why they have to choose.
+                            list.scrollTo(way.id)
+                        } else {
+                            // To its beginning: at a large text size it is taller than half a panel.
+                            list.scrollTo(Self.instruction, anchor: .top)
+                        }
+                    }
                 }
             }
         }
@@ -109,6 +122,20 @@ extension View {
             }
         }
     }
+}
+
+extension GuidanceSession.Shown {
+    /// What the traveller has to do at once.
+    fileprivate enum ToDo: Equatable {
+        /// What the instruction says.
+        case act(String)
+        /// How to go on.
+        case choose
+    }
+
+    fileprivate var toDo: ToDo? { words.isAlert ? .act(words.title) : needsChoice ? .choose : nil }
+    /// The journey does not go on before they choose.
+    fileprivate var needsChoice: Bool { ways?.areNeeded == true }
 }
 
 /// One element for VoiceOver, with one sentence.
@@ -201,7 +228,7 @@ private struct AnswerRows: View {
                 Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }
             }
         }
-        if session.before != nil { Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo) }
+        if session.canUndo { Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo) }
     }
 }
 

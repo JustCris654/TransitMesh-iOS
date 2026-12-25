@@ -13,7 +13,7 @@ final class GuidanceSession {
     nonisolated struct Source: Codable {
         /// For the name of the destination.
         var route: Route
-        /// As it was started: the guide can have another departure now.
+        /// As it was started, or chosen on the way: the guide can have another departure now.
         var journey: Journey.ID
         /// The name of its `GuidanceTrack`, to go on with it after a new launch.
         var track: String?
@@ -55,7 +55,9 @@ final class GuidanceSession {
         /// What the instruction does not say: only its numbers are others. Until the next step of the journey.
         var lastNews: LastNews?
         var limits: [Limit]
-        /// The journey may not go on as planned, or the traveller may want another one from here.
+        /// Other journeys to go on with.
+        var ways: GuidanceWays?
+        /// One is needed, and the guide has none to offer.
         var offersSearch: Bool
         var stops: GuidanceStops?
         var phase: Guide.Phase
@@ -65,19 +67,28 @@ final class GuidanceSession {
     /// For who has the page in sight: something to hear with VoiceOver, and to feel.
     struct Told: Equatable {
         var text: String
-        /// `nil`: the answer to a tap.
+        /// `nil`: the answer to a tap, or a choice to make.
         var level: Message.Level?
         var at: Date
     }
 
-    let source: Source
+    /// What a correction can take back.
+    private struct Before {
+        var guide: Guide
+        var source: Source
+        var lastNews: (message: Message, at: Date, phase: Guide.Phase)?
+        var at = ContinuousClock.now
+    }
+
+    private(set) var source: Source
     private(set) var isRunning = true
     private(set) var shown: Shown
     private(set) var paths: [MapPath]
     let map = GuidanceMap()
     private(set) var told: Told?
-    /// The guide before the last correction, for a minute: a tap can be a mistake.
-    private(set) var before: (guide: Guide, at: ContinuousClock.Instant)?
+    /// Before the last correction, for a minute: a tap can be a mistake.
+    private var before: Before?
+    var canUndo: Bool { before != nil }
     var showsAllStops = false
 
     @ObservationIgnored private var guide: Guide
@@ -139,8 +150,19 @@ final class GuidanceSession {
     func confirm() { take(.tap(.confirm)) }
     func place(_ placement: Placement) { correct(.place(placement)) }
 
+    /// One of `shown.ways` takes the place of the journey under way.
+    func choose(_ way: GuidanceWays.Way) {
+        // It can have gone while the page asked.
+        if guide.proposals?.contains(way.journey) == true { correct(.choose(way.journey)) }
+    }
+
     private func correct(_ event: Event) {
-        before = (guide, .now)
+        before = Before(guide: guide, source: source, lastNews: lastNews)
+        if case .choose(let journey) = event {
+            // The last news speak of the rides of the one before, and its page has "Avvia" again.
+            (source.journey, lastNews) = (journey.id, nil)
+            map.beginAnew()
+        }
         take(event)
         told = Told(text: shown.spoken.whole, at: .now)
     }
@@ -148,7 +170,8 @@ final class GuidanceSession {
     /// The guide goes on from there. When that was long ago it looks for the traveller first.
     func undo() {
         guard let before else { return }
-        guide = before.guide
+        if source.journey != before.source.journey { map.beginAnew() }
+        (guide, source, lastNews) = (before.guide, before.source, before.lastNews)
         track?.add(.undo, at: .now, guide)
         paths = guide.journey.mapPaths
         self.before = nil
@@ -170,6 +193,7 @@ final class GuidanceSession {
         let isPageInSight = alerts.update(guide, isNew: isAlert)
         renewLastNews(with: messages)
         let shown = Shown(guide, lastNews: lastNews.map { ($0.message, $0.at) }, news: newsFailure, search: searchFailure)
+        let isNewChoice = shown.ways?.areNeeded == true && self.shown.ways?.areNeeded != true
         if shown != self.shown { self.shown = shown }
         if guide.journey != old {
             let paths = guide.journey.mapPaths
@@ -181,6 +205,8 @@ final class GuidanceSession {
             let words = words(of: message, isSpoken: true)
             let text = [words?.whole, isAlert ? nil : shown.spoken.headline].compactMap(\.self).joined(separator: " ")
             told = Told(text: text, level: message.level, at: .now)
+        } else if isPageInSight, isNewChoice, let ways = shown.ways {
+            told = Told(text: ways.announcement, at: .now)
         }
         save()
     }
@@ -323,9 +349,12 @@ extension GuidanceSession.Shown {
         let words = texts.words
         self.words = words
         spoken = spokenTexts.words
-        let all = guide.isOver ? [] : guide.screen.answers
-        answers = all.filter { $0 != .search }
-        offersSearch = guide.isWayNeeded || all.contains(.search)
+        let screen = guide.screen
+        // The guide looks by itself, or has looked. Else only once the traveller wants it.
+        let isAsked = if case .lost(_, nil) = screen.instruction { false } else { true }
+        answers = guide.isOver ? [] : screen.answers.filter { $0 != .search || !isAsked }
+        ways = texts.ways
+        offersSearch = guide.isWayNeeded && (guide.proposals?.isEmpty == true || search != nil)
         stops = texts.stops
         asked = guide.question.map { question in
             .init(

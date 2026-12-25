@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "it",
   "strings" : {
+    "%@ %@, da %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@, da %3$@"
+          }
+        }
+      }
+    },
     "%@ a %@" : {
       "localizations" : {
         "it" : {
@@ -516,6 +526,28 @@
     "%lld scooter" : {
 
     },
+    "%lld viaggi" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld viaggio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld viaggi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld viaggi, il primo parte %@" : {
       "localizations" : {
         "it" : {
@@ -640,6 +672,12 @@
 
     },
     "Arriva entro…" : {
+
+    },
+    "Arrivi %@ prima" : {
+
+    },
+    "Arrivi prima così:" : {
 
     },
     "Arrivo" : {
@@ -1782,6 +1820,9 @@
     "Registra i viaggi guidati" : {
 
     },
+    "Resta a bordo e scendi a %@" : {
+
+    },
     "Resta a bordo: il treno prosegue per %@" : {
 
     },
@@ -1811,6 +1852,9 @@
 
     },
     "Scambia partenza e arrivo" : {
+
+    },
+    "Scegli come proseguire:" : {
 
     },
     "Scegli la destinazione" : {
@@ -1881,6 +1925,9 @@
 
     },
     "Secondo l'orario sei qui" : {
+
+    },
+    "Segui questo viaggio" : {
 
     },
     "Sei a bordo %@?" : {
@@ -2190,6 +2237,9 @@
 
     },
     "Vie, luoghi e numeri civici" : {
+
+    },
+    "Vuoi cambiare viaggio?" : {
 
     },
     "Vuoi terminare la guida?" : {

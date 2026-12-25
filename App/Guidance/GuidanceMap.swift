@@ -34,6 +34,9 @@ final class GuidanceMap {
     @ObservationIgnored private var seen: Seen?
     @ObservationIgnored private var following: Task<Void, Never>?
 
+    /// Another journey can be at the same step of its own.
+    func beginAnew() { scene = nil }
+
     func show(_ guide: Guide) {
         follow(guide.journey.legs[guide.leg...].first { $0.ride != nil })
 

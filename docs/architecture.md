@@ -257,11 +257,12 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
 | `GuidanceTexts`, `GuidanceMessages` | All the words, from the values of the engine: those of the page, and those of what the guide says by itself |
-| `GuidanceStops` | The same for the rows of the stops that are left |
+| `GuidanceWays`, `GuidanceStops` | The same for the rows of other journeys and of the stops that are left |
 
 - **On the main actor.** A second of the engine takes 0.02 ms on a Mac, also with 7,000 points of path, so an actor of its own would only bring an order to protect.
 - **One place changes the guide**, `take`. It compares what the page shows with what it showed before, and sets it only when it differs: a page that reads the guide would be drawn again each second. For the same reason the words are made there and not in the views. An age or a time that stops being live is then right within a second too.
-- **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place. The next second goes on from there.
+- **"Annulla" is a copy.** The guide is a value, so the one of before the tap takes its place, with the journey that the session says it follows and its last news. The next second goes on from there.
+- **Another journey** is an event as every tap. The page has the journeys that the guide offers and gives one of them back: when the guide has it no more, nothing happens. The session stays, with its file and its track, and forgets what belongs to the old journey: the last news, which knows its rides by their place, and what the map has shown.
 - **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
 - **Saved** at each step of the journey, with each alert and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, the card, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
 - **The map** follows a page that goes on by itself through `MapContent.focus`: the traveller, or an area, with the number of the step that it belongs to. Another number moves the map in any case, the same one only while `MapModel.isWhereAsked` says that nobody has moved it since. New paths move nothing there, as they do on the other pages.

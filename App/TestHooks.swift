@@ -20,6 +20,9 @@
         /// `-cancelsRide`: the first ride of the open journey is canceled.
         nonisolated static let cancelsRide = ProcessInfo.processInfo.arguments.contains("-cancelsRide")
 
+        /// `-cancelsRideLater`: only when it is asked for the second time, by a guidance that has started.
+        nonisolated static let cancelsRideLater = ProcessInfo.processInfo.arguments.contains("-cancelsRideLater")
+
         /// `-noStops`: the timetables of the server have nothing any more.
         nonisolated static let noStops = ProcessInfo.processInfo.arguments.contains("-noStops")
 
@@ -92,7 +95,7 @@
         override func startLoading() {
             let method = request.url?.lastPathComponent ?? ""
             let isNew = Self.answered.withLock { $0.insert(method).inserted }
-            guard isNew || !TestHooks.answersOnce, let answer = Self.answer(to: method) else {
+            guard isNew || !TestHooks.answersOnce, let answer = Self.answer(to: method, isFirst: isNew) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
                 return
             }
@@ -105,7 +108,7 @@
             client?.urlProtocolDidFinishLoading(self)
         }
 
-        private static func answer(to method: String) -> (type: String, body: Data)? {
+        private static func answer(to method: String, isFirst: Bool) -> (type: String, body: Data)? {
             if let addresses = addressFiles[method].flatMap({ TestHooks.answers?[$0] }) { return ("application/json", addresses) }
             // Empty messages, but for the place of the one stop that was asked, which is there and empty.
             let nothing = method == "GetPlaces" ? "\n\0" : ""
@@ -114,7 +117,9 @@
             // Not all of the sharing systems have open data: none is recorded.
             let isEmpty = TestHooks.noStops || method == "ListSharingSystems"
             guard var message = isEmpty ? nothing : file.flatMap(message) else { return nil }
-            if method == "RefreshItinerary", TestHooks.cancelsRide, let state = message.firstRange(of: "\u{08}\u{01}") {
+            if method == "RefreshItinerary", TestHooks.cancelsRide || (TestHooks.cancelsRideLater && !isFirst),
+                let state = message.firstRange(of: "\u{08}\u{01}")
+            {
                 // The state of a ride is a number of one byte.
                 message.replaceSubrange(state, with: "\u{08}\u{03}")
             }
