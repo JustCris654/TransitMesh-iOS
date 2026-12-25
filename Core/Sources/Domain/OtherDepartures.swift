@@ -5,7 +5,8 @@ extension Journey {
     ///
     /// `trip` is the run of `alternative`, and tells its present times. When they do not fit any more, or when the
     /// alternative is one that does not keep the connections, the result has an `obstacle`: see
-    /// `search(fromRideAt:toCatch:of:at:)`. `nil` when `trip` is another run.
+    /// `search(fromRideAt:toCatch:of:at:)`. `nil` when `trip` is another run, or has other stops where the alternative starts
+    /// and ends: a new timetable has moved its positions.
     ///
     /// `walk` finds the way on foot between two places. The journey has only the ways to the stops of its own ride, and
     /// nobody may guess the one to another stop: a pier can be on the other side of a canal. `request` is the search that
@@ -18,7 +19,8 @@ extension Journey {
         // A refresh can have come since the traveller chose it: the run is the same, its times are not.
         let alternative = old.alternatives.first { $0.run == alternative.run } ?? alternative
         guard trip.run == alternative.run, 0 <= alternative.board, alternative.board < alternative.alight,
-            alternative.alight < trip.calls.count
+            alternative.alight < trip.calls.count, alternative.from.kind == .stop(trip.calls[alternative.board].stop.id),
+            alternative.to.kind == .stop(trip.calls[alternative.alight].stop.id)
         else { return nil }
         let start = legs[..<index].lastIndex { $0.ride != nil }.map { $0 + 1 } ?? 0
         let end = legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count

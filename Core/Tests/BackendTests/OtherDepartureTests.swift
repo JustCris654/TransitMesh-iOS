@@ -61,6 +61,11 @@ private let request = JourneyRequest(
     let back = try #require(ride.alternatives.first { $0.run == old.run })
     #expect(back.keepsConnections && back.departure == journey.legs[3].departure && back.board == old.board)
     #expect(!ride.alternatives.contains { $0.run == other.run })
+    // A new timetable since the plan: the run has one stop more, and at its old position is another one.
+    var renewed = recording
+    renewed.stopTimes.insert(recording.stopTimes[0], at: 0)
+    let otherVersion = try await FakeServer(.message(renewed)).client.trip(other.run)
+    #expect(try await journey.taking(other, forRideAt: 3, trip: otherVersion, of: request, at: now, walk: noWalk) == nil)
     // With the stops of another run there is no journey.
     #expect(try await taken.taking(back, forRideAt: 3, trip: trip, of: request, at: now, walk: noWalk) == nil)
 }
