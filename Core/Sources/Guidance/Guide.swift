@@ -118,7 +118,7 @@ public struct Guide: Codable, Equatable, Sendable {
         canFollow(journey) ? journey.departure.instant - Settings.opens : nil
     }
 
-    private static func canFollow(_ journey: Journey) -> Bool {
+    static func canFollow(_ journey: Journey) -> Bool {
         // One with the own bicycle on board can have only walks and rides, but not those of who is without it.
         journey.use == nil && journey.legs.allSatisfy { if case .shared = $0.kind { false } else { true } }
     }

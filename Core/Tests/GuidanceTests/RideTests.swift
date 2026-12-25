@@ -174,6 +174,15 @@ extension Plan {
     #expect(missed.text == "Non prendi il bus 4L delle 16:58. Il prossimo passa alle 17:08")
     #expect(played.searches.map(\.time) == [.departure(missed.at)])
     #expect(played.guide.proposals == [better])
+    // On foot they are there earlier only when they set out soon.
+    var walk = plan.journey
+    walk.legs = [walk.legs[0]]
+    walk.legs[0].departure.best.instant = missed.at
+    walk.legs[0].arrival.best.instant = missed.at + 900
+    play.traveller = play.traveller.stay(300)
+    play.find = { [walk] _ in [walk] }
+    #expect(play.run(until: at("17:01:00")).guide.proposals == [walk])
+    #expect(play.run(until: at("17:07:00")).guide.proposals == nil)
 
     // Nothing else leaves: another journey from here is needed.
     plan.journey.legs[1].change { $0.alternatives = [] }
@@ -194,6 +203,14 @@ extension Plan {
     #expect(guide.loss == nil && guide.isWayNeeded && waiting.otherWays == .found)
     _ = guide.take(.choose(other), at: guide.now + 1)
     #expect(!guide.isWayNeeded && guide.proposals == nil && guide.phase == .wait)
+
+    // From a stop a kilometre away: over when nobody can be there in time any more, not only when it leaves.
+    var far = found(leaving: "17:15:00", arriving: "17:29:00")
+    far.legs[1].from.coordinate.latitude += 0.01
+    play.traveller = play.traveller.stay(300)
+    play.find = { [far] _ in [far] }
+    #expect(play.run(until: at("17:03:00")).guide.proposals == [far])
+    #expect(play.run(until: at("17:06:00")).guide.proposals == [])
 }
 
 /// The next bus of the line is the first one of tomorrow.
@@ -275,7 +292,7 @@ private func lastBusPlay(late: Double = 0) throws -> Play {
     let plan = try Plan(named: "rovereto-marco-1")
     let (stops, alight) = (plan.trips[0].calls.map(\.stop), try #require(plan.journey.legs[1].ride).alight)
     var play = Play(plan, from: at("16:28:00")) { $0.stay(80).walk(0).ride(1, stopsMore: 2) }
-    let found = plan.journey.moved(byLater: 4200)
+    let found = Journey(legs: [plan.journey.legs[2]]).moved(byLater: 4200)
     play.find = { _ in [found] }
     let played = play.run()
     #expect(played.ids.suffix(2) == ["off_here", "passed"])
@@ -287,7 +304,13 @@ private func lastBusPlay(late: Double = 0) throws -> Play {
 
     // Who stays on board hears of each stop only on the screen, with one search for each.
     play = Play(plan, from: at("16:28:00")) { $0.stay(80).walk(0).ride(1, stopsMore: 3) }
-    play.find = { _ in [found] }
+    play.find = { request in
+        guard let next = request.onBoard?.nextStop else { return [] }
+        // Off there, and back on foot. It stays until the vehicle is past that stop.
+        var ride = plan.journey.legs[1]
+        ride.change { ($0.board, $0.alight) = (next - 1, next) }
+        return [Journey(legs: [ride] + found.legs)]
+    }
     var alerts: Set<Message> = []
     let further = play.run { if $0.loss != nil, let alert = $0.alert { alerts.insert(alert) } }
     #expect(further.ids.filter { $0 == "passed" }.count == 1)

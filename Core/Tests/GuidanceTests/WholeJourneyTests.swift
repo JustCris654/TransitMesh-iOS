@@ -317,7 +317,7 @@ private func betweenStops() throws -> Plan {
     search.taps = [(at("09:41:00", day: 24), .tap(.search))]
     let found = search.run(until: at("09:41:03", day: 24)).guide
     let journey = try #require(found.proposals?.first)
-    #expect(found.beginsAboard(journey))
+    #expect(found.exit(for: journey)?.name == "Rovereto")
     search.taps.append((at("09:41:05", day: 24), .choose(journey)))
     let chosen = search.run()
     #expect(chosen.ids == told)

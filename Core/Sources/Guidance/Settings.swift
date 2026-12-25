@@ -287,6 +287,8 @@ enum Settings {
     static let maxLag = 7200.0
     /// What another journey must save to be proposed when the next departure is taken.
     static let better = 300.0
+    /// Those that arrive no earlier any more go away again.
+    static let stillBetter = 60.0
     static let maxProposals = 3
     /// How long before the departure a guidance can start: earlier it would be hours of positions for nothing.
     static let opens = 3600.0

@@ -43,6 +43,8 @@ public struct StopsAhead: Hashable, Sendable {
         public var time: ServiceTime
         public var isPassed: Bool
         public var isSkipped: Bool
+        /// Of its ride, in `Guide.journey`: a train can go on as another one.
+        public var leg: Int
     }
 
     public var stops: [Stop]
@@ -109,14 +111,15 @@ extension Guide {
         let passed = ridden.lastIndex { $0.along <= along } ?? 0
         let shift = arrival(of: leg).timeIntervalSince(currentLeg.arrival.best.instant)
         // Of a train that goes on as other rides, the stops of those too.
-        let onward = tracks[(leg + 1)..<(exitLeg + 1)].flatMap(\.ridden)
+        let onward = (leg..<exitLeg).flatMap { index in tracks[index + 1].ridden.map { ($0, index + 1) } }
         let share =
             passed + 1 < ridden.count
             ? min(1, (along - ridden[passed].along) / max(1, ridden[passed + 1].along - ridden[passed].along)) : 0
         return StopsAhead(
-            stops: (ridden[passed...] + onward).enumerated().map {
+            stops: (ridden[passed...].map { ($0, leg) } + onward).enumerated().map { index, call in
                 .init(
-                    name: $1.name, time: $1.arrival.moved(by: shift), isPassed: $0 == 0, isSkipped: $1.isSkipped)
+                    name: call.0.name, time: call.0.arrival.moved(by: shift), isPassed: index == 0,
+                    isSkipped: call.0.isSkipped, leg: call.1)
             }, share: share)
     }
 }

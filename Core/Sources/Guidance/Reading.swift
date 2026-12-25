@@ -151,9 +151,18 @@ extension Guide {
     }
 
     /// Whether a journey that was found begins on the vehicle under way.
-    public func beginsAboard(_ other: Journey) -> Bool {
+    func beginsAboard(_ other: Journey) -> Bool {
         guard isAboard, let own = currentLeg.ride, let first = other.legs[0].ride else { return false }
         return first.run == own.run || other.legs[0].isSameTrain(as: currentLeg)
+    }
+
+    /// Where to get off the vehicle under way for a journey that was found. `nil`: it does not begin there.
+    public func exit(for other: Journey) -> LegEnd? {
+        guard beginsAboard(other) else { return nil }
+        let legs = other.legs
+        // A train can go on as another ride there too.
+        let joints = legs.indices.dropLast().prefix { legs[$0].isSameTrain(as: legs[$0 + 1]) }
+        return legs[joints.count].to
     }
 
     // MARK: Changes

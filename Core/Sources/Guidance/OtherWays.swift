@@ -91,7 +91,7 @@ extension Guide {
         switch search.kind {
         case .journey(let deadline):
             let found = journeys.filter { other in
-                guard let arrival = other.arrival?.instant, canBeTaken(other) else { return false }
+                guard let arrival = other.arrival?.instant, Self.canFollow(other), canBeTaken(other) else { return false }
                 return deadline.map { arrival <= $0 } ?? true
             }
             proposals = found.isEmpty && deadline != nil ? nil : Array(found.prefix(Settings.maxProposals))
@@ -123,11 +123,16 @@ extension Guide {
         return min(degrees, 360 - degrees) > Settings.turnBackDegrees
     }
 
-    /// What was found is over once its first vehicle has left, or the one under way is at its stop. Where they get off
-    /// anyway, it stays.
+    /// What was found is over once its first vehicle cannot be caught any more, or the one under way is at its stop. Where
+    /// they get off anyway, it stays. And one that is only better must be.
     mutating func dropGone() {
         guard let proposals else { return }
-        let left = proposals.filter(canBeTaken)
+        let latest = isWayNeeded ? .distantFuture : journeyArrival - Settings.stillBetter
+        let left = proposals.filter { other in
+            // Who sets out on foot later arrives later.
+            let arrival = (other.moved(to: now) ?? other).arrival
+            return canBeTaken(other) && arrival.map { $0.instant <= latest } ?? false
+        }
         if left.count == proposals.count { return }
         self.proposals = left.isEmpty ? nil : left
         if left.isEmpty, isWayNeeded { searchJourney(before: nil) }
@@ -135,12 +140,23 @@ extension Guide {
 
     private func canBeTaken(_ other: Journey) -> Bool {
         guard let first = other.rides.first, let ride = other.legs[first].ride else { return true }
-        guard beginsAboard(other) else { return other.legs[first].departure.best.instant >= now }
+        guard beginsAboard(other) else {
+            let start = other.legs[first].from.coordinate
+            // The way of the plan, but for what they have gone of it: a straight line can go through houses and over water.
+            let planned = Double(other.legs[..<first].map(\.distance).reduce(0, +))
+            let walk = placeNow.map { here in
+                max(here.distance(to: start) * Settings.detour, planned - here.distance(to: other.legs[0].from.coordinate))
+            }
+            return other.legs[first].departure.best.instant >= now && !isTooFar(from: other.legs[first], walk: walk ?? 0)
+        }
         let track = track
         if let own = currentLeg.ride, ride.run == own.run {
             let stop = track.isWhole ? ride.alight : ride.alight - own.board
             if track.stops.indices.contains(stop) {
-                return stop == track.alight || track.stops[stop].along > rideAlong + Settings.button
+                let along = track.stops[stop].along
+                // Who has passed their stop is told to get off there.
+                if case .passed(let next) = loss, next?.along == along { return true }
+                return stop == track.alight || along > rideAlong + Settings.button
             }
         }
         // On the other trip of a train there is only the time.

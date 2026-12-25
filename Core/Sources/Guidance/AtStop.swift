@@ -145,17 +145,20 @@ extension Guide {
     /// On foot: too far to be at the stop in time, or the vehicle has gone.
     mutating func checkMissed(_ index: Int) -> Bool {
         guard let fix, !mayBeAboard, !isGoingAlong(index, fix) else { return false }
-        let left = seconds(until: departure(of: index))
-        let leg = journey.legs[index]
-        let isFar =
-            fix.coordinate.distance(to: leg.from.coordinate) > (leg.mode == .rail ? Settings.platform : Settings.missedFrom)
-        let isTooFar = isFar && walkLeft / Settings.hurrySpeed > left + Settings.missedGrace
-        if isTooFar || hasVehiclePassed(index) {
+        if isTooFar(from: journey.legs[index], walk: walkLeft) || hasVehiclePassed(index) {
             replaceRide(index, .missed)
             return true
         }
         // Beside the stop, as good as at it.
-        if left < -Settings.goneAfter { passOver(index) }
+        if seconds(since: departure(of: index)) > Settings.goneAfter { passOver(index) }
         return false
+    }
+
+    /// Whether so many metres are too much for a ride, also in a hurry. Not for who is at its stop.
+    func isTooFar(from ride: Leg, walk: Double) -> Bool {
+        guard let fix else { return false }
+        let isFar =
+            fix.coordinate.distance(to: ride.from.coordinate) > (ride.mode == .rail ? Settings.platform : Settings.missedFrom)
+        return isFar && walk / Settings.hurrySpeed > seconds(until: ride.departure.best.instant) + Settings.missedGrace
     }
 }
