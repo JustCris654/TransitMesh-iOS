@@ -106,7 +106,7 @@ The card of the guidance follows the page of Apple for [Live Activities](https:/
 
 - **Background, corners and margins of the system.** No colour of ours, also none for a line: on a display that is always on and in the night mode of StandBy the colours go, and "4L VENEZIA" is what stands on the front of the vehicle.
 - All of it is `.primary` and at least medium: title `title3`, semibold, the number `title2`, bold, the clock `headline`, the rest `subheadline`. What is live has no symbol here but its words, "+3 min" or "da orario".
-- **iOS cuts a card that is higher than 160 points.** First a text shrinks to 70 %, then the last lines give way. At accessibility sizes only the instruction, its number and the clock are left, and the text grows no further than `accessibility2`.
+- **iOS cuts a card that is higher than 160 points.** First a text shrinks to 70 %, then the last lines give way. At accessibility sizes iOS leaves more room: only the line over the title goes, because the last lines can be the instruction ("Se arriva, sali"), and the text grows no further than `accessibility2`.
 - In the island a symbol, and the number over its unit: "5" alone could be minutes or stops, and iOS leaves the text next to the camera about 20 points.
 - **In the open island iOS draws 160 points and cuts the corners**, also through a letter, and with larger text it grows without showing more. So the words keep 8 points more from the sides, and have the usual size when the larger one does not fit.
 - Nothing moves but what the system moves, and nothing counts by itself.

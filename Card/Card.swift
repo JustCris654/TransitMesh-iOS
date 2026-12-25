@@ -69,7 +69,7 @@ private struct LockScreen: View {
         }
         // As a notification.
         .padding(14)
-        // iOS cuts a card that is higher than 160 points: with a larger text there would be only half of the instruction.
+        // iOS cuts a card that is too high: with a larger text there would be only half of the instruction.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
@@ -114,8 +114,8 @@ private struct Instruction: View {
                 }
             }
             .layoutPriority(1)
-            if let detail = content.detail, !textSize.isAccessibilitySize {
-                Text(detail).font(.subheadline.weight(.medium)).lineLimit(2)
+            if let detail = content.detail {
+                Text(detail).font(.subheadline.weight(.medium)).lineLimit(textSize.isAccessibilitySize ? 3 : 2)
             }
         }
         .monospacedDigit()
