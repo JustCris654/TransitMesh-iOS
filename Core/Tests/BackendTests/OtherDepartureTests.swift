@@ -126,7 +126,7 @@ extension Stop {
             var moved = back
             moved.legs[3].departure.best.instant = ready + spare
             let bus = try #require(moved.alternatives(forRideAt: 1, at: now).first)
-            #expect(bus.keepsConnections == isInTime)
+            #expect(bus.keepsConnections == isInTime && moved.canTake(bus, forRideAt: 1) == isInTime)
             #expect((moved.arrival(with: bus, insteadOfRideAt: 1) == moved.arrival) == isInTime)
         }
     }

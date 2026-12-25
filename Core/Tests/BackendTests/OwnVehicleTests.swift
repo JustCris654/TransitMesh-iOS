@@ -121,6 +121,56 @@ private let university = Coordinate(latitude: 45.478, longitude: 12.255)
     #expect(journey.search(fromRideAt: 3, toCatch: nil, of: request, at: later).options.own == request.options.own)
 }
 
+/// Another train, with the bicycle: from another platform it is the same way, from another station nobody knows it.
+@Test func anotherTrainWithTheBicycle() async throws {
+    var request = JourneyRequest(
+        origin: Coordinate(latitude: 46.675, longitude: 11.15), destination: Coordinate(latitude: 46.529, longitude: 11.406))
+    request.options.own = OwnVehicle(mode: .bicycle, uses: [.onBoard])
+    let plan = try await FakeServer(.recorded("journeys-on-board")).client.journeys(request)
+    let journeys = plan.journeys.filter { $0.use == .onBoard }
+    let (earlier, journey) = (journeys[0], journeys[1])
+    // The train half an hour before, at both ends from the platform next to it: it can just be reached.
+    let now = earlier.departure.instant - 9
+    let other = try #require(journey.alternatives(forRideAt: 1, at: now).first)
+    #expect(other.run == earlier.legs[1].ride?.run && other.from.kind != journey.legs[1].from.kind)
+    #expect(journey.canTake(other, forRideAt: 1))
+    let taken = try #require(
+        try await journey.taking(other, forRideAt: 1, trip: trip(of: other, at: now), of: request, at: now, walk: noWalk))
+    #expect(taken.legs.map(\.mode) == [.bicycle, .rail, .bicycle, .rail, .bicycle] && taken.obstacle == nil)
+    // It is the journey that the plan has with this train, up to the cable car.
+    #expect(taken.departure == earlier.departure && taken.legs[0].to == other.from && taken.legs[2].from == other.to)
+    #expect(taken.legs[..<3].map(\.duration) == earlier.legs[..<3].map(\.duration))
+    #expect(taken.changes.first?.verdict == .safe && taken.arrival == journey.arrival)
+
+    // From another station it is only looked for, with the time to get there.
+    var (elsewhere, far) = (journey, other)
+    far.from.name = "Merano-Maia Bassa"
+    guard case .ride(var ride) = elsewhere.legs[1].kind else { throw BackendError.notFound }
+    ride.alternatives = [far]
+    elsewhere.legs[1].kind = .ride(ride)
+    #expect(!elsewhere.canTake(far, forRideAt: 1))
+    #expect(
+        try await elsewhere.taking(far, forRideAt: 1, trip: trip(of: far, at: now), of: request, at: now, walk: noWalk) == nil)
+    let search = elsewhere.search(fromRideAt: 1, toCatch: far, of: request, at: now)
+    #expect(search.origin == request.origin && search.options.own == request.options.own)
+    // At a change too it is where the train before ends, and not the next station: the other one can be nearer from there.
+    var closer = try #require(journey.alternatives(forRideAt: 3, at: now).first)
+    closer.from.name += " Sud"
+    closer.walkBefore = 250
+    let (end, start) = (journey.legs[1].arrival.best.instant, journey.legs[3].from.coordinate)
+    closer.departure.best.instant = end + 330
+    var change = journey.search(fromRideAt: 3, toCatch: closer, of: request, at: now)
+    #expect(change.origin == journey.legs[1].to.coordinate && change.time == .departure(end))
+    #expect(change.options.own == request.options.own)
+    // Who is on the way goes on to it.
+    change = journey.search(fromRideAt: 3, toCatch: closer, of: request, at: end + 1)
+    #expect(change.origin == start && change.time == .departure(journey.legs[2].arrival.best.instant))
+    // On foot the way there can be asked for.
+    var onFoot = elsewhere
+    onFoot.use = nil
+    #expect(onFoot.canTake(far, forRideAt: 1))
+}
+
 /// In the evening: by public transport to where it was left, then with it.
 @Test func bicycleOnTheWayHome() async throws {
     let recording: Transitmesh_V1_GetTripResponse = try await message(recorded: "trip-own-vehicle")

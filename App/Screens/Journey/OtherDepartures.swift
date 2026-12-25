@@ -1,7 +1,8 @@
 import Domain
 import SwiftUI
 
-/// Another departure of a ride. A tap takes it in the place of the ride. When it breaks the connections, it looks for how to go on.
+/// Another departure of a ride. A tap takes it in the place of the ride. When it breaks the connections, or the
+/// way to it is not known, it looks for how to go on.
 struct OtherDepartureRow: View {
     let other: Ride.Alternative
     /// The position of the ride in the journey.
@@ -16,7 +17,7 @@ struct OtherDepartureRow: View {
 
     var body: some View {
         Button {
-            if other.keepsConnections {
+            if canTake {
                 model.take(other, forRideAt: ride)
             } else {
                 model.search(model.route(fromRideAt: ride, of: journey, toCatch: other), router)
@@ -54,7 +55,7 @@ struct OtherDepartureRow: View {
                     ProgressView()
                 } else {
                     // The whole row is the button, and the system does not know that only this looks like one.
-                    Text(other.keepsConnections ? "Prendi" : "Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
+                    Text(canTake ? "Prendi" : "Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
                 }
             }
             .padding(.vertical, 8)
@@ -63,11 +64,12 @@ struct OtherDepartureRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spoken)
-        .accessibilityHint(other.keepsConnections ? "Cambia il viaggio" : "Cerca come continuare")
-        .accessibilityInputLabels([other.keepsConnections ? "Prendi" : "Cerca"])
+        .accessibilityHint(canTake ? "Cambia il viaggio" : "Cerca come continuare")
+        .accessibilityInputLabels([canTake ? "Prendi" : "Cerca"])
     }
 
     private var leg: Leg { journey.legs[ride] }
+    private var canTake: Bool { journey.canTake(other, forRideAt: ride) }
     private var delay: Delay? { other.delay(at: model.now) }
 
     /// "Perdi la coincidenza, arrivi alle 11:49, 14 min dopo".

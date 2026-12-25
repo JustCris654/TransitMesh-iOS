@@ -6,7 +6,7 @@ extension Journey {
     /// `trip` is the run of `alternative`, and tells its present times. When they do not fit any more, or when the
     /// alternative is one that does not keep the connections, the result has an `obstacle`: see
     /// `search(fromRideAt:toCatch:of:at:)`. `nil` when `trip` is another run, or has other stops where the alternative starts
-    /// and ends: a new timetable has moved its positions.
+    /// and ends: a new timetable has moved its positions. And for one that is only to be searched: see `canTake(_:forRideAt:)`.
     ///
     /// `walk` finds the way on foot between two places. The journey has only the ways to the stops of its own ride, and
     /// nobody may guess the one to another stop: a pier can be on the other side of a canal. `request` is the search that
@@ -20,7 +20,7 @@ extension Journey {
         let alternative = old.alternatives.first { $0.run == alternative.run } ?? alternative
         guard trip.run == alternative.run, 0 <= alternative.board, alternative.board < alternative.alight,
             alternative.alight < trip.calls.count, alternative.from.kind == .stop(trip.calls[alternative.board].stop.id),
-            alternative.to.kind == .stop(trip.calls[alternative.alight].stop.id)
+            alternative.to.kind == .stop(trip.calls[alternative.alight].stop.id), hasWay(to: alternative, forRideAt: index)
         else { return nil }
         let start = legs[..<index].lastIndex { $0.ride != nil }.map { $0 + 1 } ?? 0
         let end = legs[(index + 1)...].firstIndex { $0.ride != nil } ?? legs.count
@@ -47,7 +47,7 @@ extension Journey {
             next.alternatives = []
             journey.legs[end].kind = .ride(next)
         }
-        let before = try await way(start..<index, to: alternative.from, of: request, at: now, walk)
+        let before = try await way(start..<index, to: alternative, of: request, at: now, walk)
         let after = try await way(index + 1..<end, after: alternative, walk)
         journey.legs.replaceSubrange(start..<end, with: before + [leg] + after)
         // Who takes another first ride after the time to leave may still be at home, or at the stop already. The way from
@@ -92,11 +92,35 @@ extension Journey {
         }
     }
 
+    /// Whether to offer `alternative` for `taking`, or only for a search: when it breaks the connections, and when nobody can
+    /// tell the way to it.
+    public func canTake(_ alternative: Ride.Alternative, forRideAt index: Int) -> Bool {
+        keepsConnections(alternative, forRideAt: index) && hasWay(to: alternative, forRideAt: index)
+    }
+
+    /// The backend gives ways on foot, and says only how long those on the bicycle that the traveller takes along are. Between
+    /// the platforms of a station that is enough: the way is the one that the journey has.
+    private func hasWay(to alternative: Ride.Alternative, forRideAt index: Int) -> Bool {
+        let leg = legs[index]
+        func isNear(_ stop: LegEnd, _ old: LegEnd) -> Bool {
+            stop.kind == old.kind || (stop.name == old.name && leg.mode == .rail && alternative.line.mode == .rail)
+        }
+        return (isNear(alternative.from, leg.from) || !isByBicycle(index - 1))
+            && (isNear(alternative.to, leg.to) || !isByBicycle(index + 1))
+    }
+
+    /// With the vehicle that the traveller takes along.
+    private func isByBicycle(_ way: Int) -> Bool {
+        guard use == .onBoard, legs.indices.contains(way), case .own = legs[way].kind else { return false }
+        return true
+    }
+
     /// The search that takes the place of the rest of the journey, from the stop where the ride at `index` starts. For
     /// an `obstacle`, and for an `alternative` that does not keep the connections: it finds that one, or what is better.
     ///
     /// Who has not left yet starts where the journey does, because the way to the first stop has to change too. Who has is
-    /// at one stop, also of a place that they chose as the origin: to its other stops they have to walk, so it is a point.
+    /// at one stop, also of a place that they chose as the origin: to its other stops they have to walk, so it is a point. With
+    /// the bicycle on board it is where the ride before ends, until they are there: another station can be nearer.
     /// Their own vehicle is only a part of it when they have it on board, or are on their way to it.
     public func search(
         fromRideAt index: Int, toCatch alternative: Ride.Alternative?, of request: JourneyRequest, at now: Date
@@ -105,8 +129,11 @@ extension Journey {
         // Some minutes more: a prediction can still move.
         let catching = alternative.map { $0.departure.best.instant - ($0.walkBefore ?? durationOfWay(to: index)) - 300 }
         if index != rides.first || hasLeft(at: now) {
-            let ready = readyAt(index).instant
-            (search.origin, search.originPlace) = (legs[index].from.coordinate, nil)
+            var (start, ready) = (legs[index].from, readyAt(index).instant)
+            if let last = rides.last(where: { $0 < index }), now < legs[last].arrival.best.instant, isByBicycle(index - 1) {
+                (start, ready) = (legs[last].to, legs[last].arrival.best.instant)
+            }
+            (search.origin, search.originPlace) = (start.coordinate, nil)
             search.options.own = vehicleOnTheWay(of: request)
             search.time = .departure(max(now, ready, catching ?? ready))
         } else if let catching {
@@ -119,13 +146,14 @@ extension Journey {
 
     private func duration(of legs: Range<Int>) -> TimeInterval { self.legs[legs].map(\.duration).reduce(0, +) }
 
-    /// The legs before a ride, for one that leaves from `stop`. Who has set out goes on from the stop of the ride, where they
+    /// The legs before a ride, for another departure. Who has set out goes on from the stop of the ride, where they
     /// wait or will be soon: a way from the start would be of no use to them.
     private func way(
-        _ range: Range<Int>, to stop: LegEnd, of request: JourneyRequest, at now: Date,
+        _ range: Range<Int>, to alternative: Ride.Alternative, of request: JourneyRequest, at now: Date,
         _ walk: (LegEnd, LegEnd) async throws -> Leg
     ) async rethrows -> [Leg] {
         var way = Array(legs[range])
+        let stop = alternative.from
         var start = legs[range.upperBound].from
         if stop.kind == start.kind { return way }
         let hasSetOut = now >= (range.lowerBound > 0 ? legs[range.lowerBound - 1].arrival.best : departure).instant
@@ -134,6 +162,12 @@ extension Journey {
             stop.coordinate == request.origin || (startsAtStop && request.originPlace != nil)
         {
             return [Leg(noWalkFrom: legs[0].from, to: stop)]
+        }
+        if use == .onBoard, case .own = way.last?.kind {
+            // To another platform: see `hasWay`.
+            let old = durationOfWay(to: range.upperBound)
+            way[way.count - 1].arrival.best.instant += (alternative.walkBefore ?? old) - old
+            return way
         }
         // A walk that nobody has to finish: it has not begun, comes from `stop`, or is itself one to another stop, chosen a
         // moment ago.
@@ -161,6 +195,10 @@ extension Journey {
             return [Leg(noWalkFrom: stop, to: last.to)]
         }
         if range.upperBound < legs.count, legs[range.upperBound].from.kind == stop.kind { return [] }
+        if use == .onBoard, case .own = way.first?.kind {
+            way[0].arrival.best.instant += alternative.walkAfter - duration(of: range)
+            return way
+        }
         let end = way.first?.mode == .walk ? way.removeFirst().to : legs[range.lowerBound - 1].to
         return [try await walk(stop, end)] + way
     }
