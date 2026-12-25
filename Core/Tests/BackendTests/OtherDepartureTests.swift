@@ -23,7 +23,7 @@ private let request = JourneyRequest(
     // What it costs is known before the traveller takes it, also when it is the first ride that is missed.
     #expect(journey.arrival(with: other, insteadOfRideAt: 3)?.instant == other.arrival.best.instant + other.walkAfter)
     var late = try #require(journey.legs[1].ride?.alternatives.first ?? old.alternatives.first)
-    late.arrival.best.instant = journey.legs[3].departure.best.instant - late.walkAfter
+    late.arrival.best.instant = journey.legs[3].departure.best.instant - late.walkAfter - 60
     #expect(journey.arrival(with: late, insteadOfRideAt: 1) == journey.arrival)
     late.arrival.best.instant += 1
     let next = try #require(journey.next(insteadOfRideAt: 3, at: now))
@@ -51,7 +51,7 @@ private let request = JourneyRequest(
     #expect(path[path.count - 1].distance(to: other.to.coordinate) < 200)
     #expect(taken.legs[3].distance > Int(other.from.coordinate.distance(to: other.to.coordinate)) - 400)
     // What comes before stays, what comes after moves.
-    #expect(taken.legs[..<3] == journey.legs[..<3])
+    #expect(taken.legs[..<3].map(\.arrival) == journey.legs[..<3].map(\.arrival) && taken.legs[2] == journey.legs[2])
     #expect(taken.arrival?.instant == trip.calls[other.alight].arrival.best.instant + other.walkAfter)
 
     // The refresh asks for the new run, and the traveller can go back to the old one.
@@ -66,7 +66,75 @@ private let request = JourneyRequest(
 }
 
 /// For a departure at the stops of the plan: there is no other way to look for.
-private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw BackendError.notFound }
+func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw BackendError.notFound }
+
+/// The run of `other`, with the times and the stops that it had when it was offered.
+func trip(of other: Ride.Alternative, state: RunState = .timetable, at now: Date) -> Trip {
+    let calls = (0...other.alight).map { index in
+        let (end, time) = index > other.board ? (other.to, other.arrival) : (other.from, other.departure)
+        return Trip.Call(stop: Stop(at: end), arrival: time, departure: time, state: .timetable)
+    }
+    return Trip(
+        run: other.run, line: other.line, headsign: nil, calls: calls, path: [], state: state, alerts: [], receivedAt: now)
+}
+
+extension Stop {
+    fileprivate init(at end: LegEnd) {
+        guard case .stop(let id) = end.kind else { fatalError("\(end.name) is no stop") }
+        self.init(id: id, name: end.name, coordinate: end.coordinate)
+    }
+}
+
+/// The boat of a journey gives way to a later one: then a later bus is in time too.
+@Test func aBusBeforeALaterBoat() async throws {
+    let server = FakeServer(.recorded("journeys-places"))
+    let journey = try await server.client.journeys(request).journeys[0]
+    let now = journey.departure.instant - 3600
+    #expect(journey.alternatives(forRideAt: 1, at: now).map(\.keepsConnections) == [false])
+    func taking(_ boat: Ride.Alternative, _ journey: Journey) async throws -> Journey {
+        let taken = await journey.taking(boat, forRideAt: 3, trip: trip(of: boat, at: now), of: request, at: now) {
+            // To another pier it takes a minute longer.
+            var walk = journey.legs[2]
+            (walk.from, walk.to) = ($0, $1)
+            walk.arrival.best.instant += 60
+            return walk
+        }
+        return try #require(taken)
+    }
+    // From the same pier and from another one.
+    let boats = journey.alternatives(forRideAt: 3, at: now)
+    for name in ["P.le Roma \"B\"", "P.le Roma \"E\""] {
+        let boat = try #require(boats.last { $0.from.name == name })
+        let later = try await taking(boat, journey)
+        let bus = try #require(later.alternatives(forRideAt: 1, at: now).first)
+        #expect(bus.keepsConnections && later.arrival(with: bus, insteadOfRideAt: 1) == later.arrival)
+        // It is as good as it was told.
+        let taken = try await later.taking(bus, forRideAt: 1, trip: trip(of: bus, at: now), of: request, at: now, walk: noWalk)
+        #expect(taken?.changes.first?.verdict == .safe && taken?.arrival == later.arrival)
+        // With the boat of before it is too late again.
+        let old = try #require(later.legs[3].ride?.alternatives.first { $0.run == journey.legs[3].ride?.run })
+        let back = try await taking(old, later)
+        #expect(back.alternatives(forRideAt: 1, at: now).map(\.keepsConnections) == [false])
+        // Then the boat gets late: by enough, with the minute for the change, or by a second less.
+        let ready = bus.arrival.best.instant + back.legs[2].duration
+        for (spare, isInTime) in [(60.0, true), (59, false)] {
+            var moved = back
+            moved.legs[3].departure.best.instant = ready + spare
+            let bus = try #require(moved.alternatives(forRideAt: 1, at: now).first)
+            #expect(bus.keepsConnections == isInTime)
+            #expect((moved.arrival(with: bus, insteadOfRideAt: 1) == moved.arrival) == isInTime)
+        }
+    }
+    // One that ends at another stop: nobody knows the way from there to the other pier.
+    var elsewhere = journey
+    guard case .ride(var ride) = elsewhere.legs[1].kind else { throw BackendError.notFound }
+    ride.alternatives[0].to.kind = .stop(StopID(feed: "actv-aut", stop: "other"))
+    elsewhere.legs[1].kind = .ride(ride)
+    for (name, count) in [("P.le Roma \"B\"", 1), ("P.le Roma \"E\"", 0)] {
+        let boat = try #require(boats.last { $0.from.name == name })
+        #expect(try await taking(boat, elsewhere).alternatives(forRideAt: 1, at: now).count == count)
+    }
+}
 
 /// Live by the last answer about the journey, and by its trip only at a stop on the way.
 @Test func aLiveDeparture() async throws {
@@ -126,16 +194,9 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     func take(
         _ other: Ride.Alternative, forRideAt index: Int, of journey: Journey, state: RunState = .timetable, at now: Date
     ) async -> Journey? {
-        let calls = (0...other.alight).map { index in
-            let (end, time) = index > other.board ? (other.to, other.arrival) : (other.from, other.departure)
-            return Trip.Call(
-                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: time,
-                departure: time, state: .timetable)
-        }
-        let trip = Trip(
-            run: other.run, line: other.line, headsign: nil, calls: calls, path: [], state: state, alerts: [],
-            receivedAt: now)
-        return await journey.taking(other, forRideAt: index, trip: trip, of: request, at: now) { start, end in
+        await journey.taking(
+            other, forRideAt: index, trip: trip(of: other, state: state, at: now), of: request, at: now
+        ) { start, end in
             var walk = way
             (walk.from, walk.to) = (start, end)
             walk.arrival.best.instant = walk.departure.best.instant + longer
@@ -197,7 +258,8 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
     for index in [1, 3] {
         let there = journey.legs[index - 1].arrival.best.instant + 120
         let (other, moved) = try await taking(index, of: journey, minutes: 10, keeps: true, at: there)
-        #expect(moved.legs[..<index] == journey.legs[..<index] && moved.legs[index + 1].from == other.from)
+        #expect(moved.legs[..<index].map(\.arrival) == journey.legs[..<index].map(\.arrival))
+        #expect(moved.legs[index - 1] == journey.legs[index - 1] && moved.legs[index + 1].from == other.from)
         #expect(moved.legs[index].from == journey.legs[index].from && moved.legs[index].to == other.from)
         #expect(moved.legs[index].departure.best.instant == there && moved.legs[index].duration == longer)
         // A boat that leaves before they can be there is lost.
@@ -275,6 +337,9 @@ private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw Ba
                 departure: leg.departure, state: .timetable)
         }, path: shape, state: .timetable, alerts: [], receivedAt: now)
     func path(from board: Int, to alight: Int) async throws -> [Coordinate]? {
+        var trip = trip
+        if case .stop(let start) = leg.from.kind { trip.calls[board].stop.id = start }
+        if case .stop(let end) = leg.to.kind { trip.calls[alight].stop.id = end }
         let other = Ride.Alternative(
             run: trip.run, line: line, headsign: nil, trainNumber: nil, from: leg.from, to: leg.to, departure: leg.departure,
             arrival: leg.arrival, state: .timetable, knownAt: now, board: board, alight: alight, walkAfter: 0,

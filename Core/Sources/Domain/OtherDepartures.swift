@@ -54,6 +54,15 @@ extension Journey {
         let isAtStop = latest < now || before.contains { $0.notBefore != nil }
         let staysLeft = hasLeft(at: now) && (index != rides.first || isAtStop)
         journey.fitWalks(leaving: staysLeft ? departure.instant : max(now, latest))
+        if start > 0, alternative.from.kind != legs[index].from.kind, case .ride(var last) = legs[start - 1].kind {
+            // The ways after its other departures went to the stop of the ride that goes away. Those that end where nobody
+            // knows the way to the new one go, until the backend tells them again.
+            last.alternatives.removeAll { $0.to.kind != legs[start - 1].to.kind }
+            for other in last.alternatives.indices {
+                last.alternatives[other].walkAfter = journey.durationOfWay(to: start + before.count)
+            }
+            journey.legs[start - 1].kind = .ride(last)
+        }
         return journey
     }
 

@@ -132,18 +132,28 @@ extension Journey {
     /// `taking(_:forRideAt:trip:at:)`, or `search(fromRideAt:toCatch:of:at:)` when it does not keep the connections.
     public func alternatives(forRideAt index: Int, at now: Date) -> [Ride.Alternative] {
         guard let ride = legs[index].ride else { return [] }
-        let next = rides.first { $0 > index }
         // The backend counts with the arrival of the ride before that it knows. The traveller can come later.
         return ride.alternatives.filter {
             $0.state != .canceled && $0.departure.best.instant > now
                 && $0.departure.best.instant >= canBeAtStop(of: $0, insteadOfRideAt: index, at: now)
         }.map {
             var alternative = $0
-            let end = alternative.end.instant
-            let keepsNext = next.map { legs[$0].ride?.refusal == nil && end <= departure(of: $0).instant } ?? true
-            alternative.keepsConnections = alternative.keepsConnections && keepsNext
+            alternative.keepsConnections = keepsConnections($0, forRideAt: index)
             return alternative
         }
+    }
+
+    /// Whether the traveller is in time for the next ride with `alternative` instead of the ride at `index`, by the times of
+    /// now. What the backend says is about the next ride as that was when it was asked. It counts only for the last ride:
+    /// there it is about the latest arrival that was asked for.
+    package func keepsConnections(_ alternative: Ride.Alternative, forRideAt index: Int) -> Bool {
+        guard let next = rides.first(where: { $0 > index }) else { return alternative.keepsConnections }
+        return isInTime(alternative.end, forRideAt: next)
+    }
+
+    /// The rule of the backend for another departure: with less than a minute for the change it offers none.
+    private func isInTime(_ end: ServiceTime, forRideAt next: Int) -> Bool {
+        legs[next].ride?.refusal == nil && end.instant + 60 <= departure(of: next).instant
     }
 
     /// What to take when the ride at `index` of `legs` is missed or cannot be taken: for an `obstacle`, and to say what a
@@ -159,16 +169,18 @@ extension Journey {
 
     /// When the traveller arrives with `alternative` instead of the ride at `index` of `legs`: what a missed ride costs.
     ///
-    /// Each ride after it that leaves too early gives way to the first departure that is known for it, with a minute for the
-    /// change: with less the server offers none. `nil` when there is no departure, or when the traveller would come more than
-    /// half an hour late: the server knows only those of the same feed between the same stops, and a train of somebody else
-    /// can leave hours before them. So what is told is never wrong by more than that, and for the rest only a search can tell.
+    /// Each ride after it that leaves too early gives way to the first departure that is known for it. Both have a minute for
+    /// the change: with less the server offers none. After a ride of the journey its changes are as they are. `nil` when there
+    /// is no departure, or when the traveller would come more than half an hour late: the server knows only those of the same
+    /// feed between the same stops, and a train of somebody else can leave hours before them. So what is told is never wrong
+    /// by more than that, and for the rest only a search can tell.
     public func arrival(with alternative: Ride.Alternative, insteadOfRideAt index: Int) -> ServiceTime? {
         var end = alternative.end
-        var isConnectionLost = false
+        var (isConnectionLost, isOnJourney) = (false, false)
         for next in rides where next > index {
             guard let ride = legs[next].ride else { continue }
-            if ride.refusal == nil, departure(of: next).instant >= end.instant {
+            isOnJourney = isOnJourney ? problem(ofRideAt: next) == nil : isInTime(end, forRideAt: next)
+            if isOnJourney {
                 end = legs[(rides.first { $0 > next } ?? legs.count) - 1].arrival.best
             } else {
                 // `end` is at the stop of this ride. Another departure can leave from one that is nearer, or farther.

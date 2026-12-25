@@ -15,20 +15,6 @@ private let request = {
     return request
 }()
 
-/// The run of another departure, with the times that it was offered with.
-private func trip(of other: Ride.Alternative, at now: Date) -> Trip {
-    Trip(
-        run: other.run, line: other.line, headsign: nil,
-        calls: (0...other.alight).map { index in
-            let (end, time) = index > other.board ? (other.to, other.arrival) : (other.from, other.departure)
-            return Trip.Call(
-                stop: Stop(id: StopID(feed: "f", stop: "s"), name: end.name, coordinate: end.coordinate), arrival: time,
-                departure: time, state: .timetable)
-        }, path: [], state: .timetable, alerts: [], receivedAt: now)
-}
-
-private func noWalk(from start: LegEnd, to end: LegEnd) throws -> Leg { throw BackendError.notFound }
-
 @Test func aJourneyBetweenTwoPlaces() async throws {
     let server = FakeServer(.recorded("journeys-places"))
     let plan = try await server.client.journeys(request)

@@ -453,7 +453,8 @@ public struct Ride: Hashable, Codable, Sendable, Identifiable {
         public var walkBefore: TimeInterval?
         /// Seconds from `to` to the next ride, or to the destination.
         public var walkAfter: TimeInterval
-        /// It fits between the legs before and after. `false`: what a missed ride costs.
+        /// It fits between the legs before and after. `false`: what a missed ride costs. As the backend said it of the rides of
+        /// then: see `Journey.keepsConnections(_:forRideAt:)`.
         public var keepsConnections: Bool
 
         public init(
