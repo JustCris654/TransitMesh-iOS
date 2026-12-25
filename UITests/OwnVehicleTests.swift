@@ -36,13 +36,19 @@ final class OwnVehicleTests: XCTestCase {
         try audit(app)
         memory.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
 
-        // The list was one for who has the bicycle with them. The next one goes by where it is, and says so.
+        // The list was one for who has the bicycle with them. The next one says where it is, and leaves it there: this is not
+        // the way home.
         app.navigationBars.buttons.firstMatch.tap()
         let place = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'La tua bici è vicino a Spinea, dalle '"))
         XCTAssertTrue(place.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(journey.waitForExistence(timeout: 5))
         try audit(app)
-        app.buttons["È con me"].tap()
+        XCTAssertTrue(app.buttons["Opzioni"].exists)
+        app.buttons["Passa a prenderla"].tap()
+        let isBack = app.buttons["È con me"]
+        XCTAssertTrue(isBack.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Opzioni: con la tua bici"].exists && place.firstMatch.exists)
+        isBack.tap()
         XCTAssertTrue(place.firstMatch.waitForNonExistence(timeout: 5))
     }
 

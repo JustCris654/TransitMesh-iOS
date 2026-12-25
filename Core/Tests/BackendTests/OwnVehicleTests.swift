@@ -63,6 +63,9 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     let parked = try #require(journey.parked(at: 0))
     #expect(parked.parkingID == "way/819408016" && parked.name == nil && parked.stop == "Spinea")
     #expect(parked.since == journey.legs[0].arrival.best)
+    // Who goes back fetches it, and nobody else: not even for lunch near the Rialto.
+    #expect(parked.isOnTheWay(to: home, home: nil) && !parked.isOnTheWay(to: rialto, home: home))
+    #expect(parked.isOnTheWay(to: rialto, home: rialto))
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: now).options.own == request.options.own)
     let later = journey.legs[2].departure.best.instant
     #expect(journey.search(fromRideAt: 2, toCatch: nil, of: request, at: later).options.own == nil)
@@ -124,7 +127,7 @@ private let rialto = Coordinate(latitude: 45.437, longitude: 12.335)
     let parked = ParkedVehicle(
         mode: .bicycle, parkingID: "way/819408016", name: nil, stop: "Spinea",
         coordinate: Coordinate(latitude: 45.4897006, longitude: 12.1756346),
-        since: ServiceTime(instant: Date(timeIntervalSince1970: 1_798_000_000), offset: 3600))
+        since: ServiceTime(instant: Date(timeIntervalSince1970: 1_798_000_000), offset: 3600), start: home)
     var request = JourneyRequest(origin: rialto, destination: home)
     request.options.own = OwnVehicle(mode: .bicycle, uses: [.wholeWay, .park, .onBoard]).left(at: parked)
     let journey = try #require(try await server.client.journeys(request).journeys.first { $0.use == .park })

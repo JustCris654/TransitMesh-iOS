@@ -51,14 +51,26 @@ public struct ParkedVehicle: Hashable, Codable, Sendable {
     public var stop: String?
     public var coordinate: Coordinate
     public var since: ServiceTime
+    /// Where the traveller came from with it.
+    public var start: Coordinate
 
-    public init(mode: Mode, parkingID: String?, name: String?, stop: String?, coordinate: Coordinate, since: ServiceTime) {
+    public init(
+        mode: Mode, parkingID: String?, name: String?, stop: String?, coordinate: Coordinate, since: ServiceTime,
+        start: Coordinate
+    ) {
         self.mode = mode
         self.parkingID = parkingID
         self.name = name
         self.stop = stop
         self.coordinate = coordinate
         self.since = since
+        self.start = start
+    }
+
+    /// Whether who goes to `destination` wants to fetch it: back to where they came from, or home. Within a walk of it, because
+    /// an address, a stop and the own position are never the same point.
+    public func isOnTheWay(to destination: Coordinate, home: Coordinate?) -> Bool {
+        [start, home].compactMap(\.self).contains { $0.distance(to: destination) <= 1000 }
     }
 }
 
@@ -122,7 +134,8 @@ extension Journey {
         guard case .own(let ride) = leg.kind, case .parking(let parking) = leg.to.kind else { return nil }
         return ParkedVehicle(
             mode: ride.mode, parkingID: parking.id, name: leg.to.name.isEmpty ? nil : leg.to.name,
-            stop: legs[index...].first { $0.ride != nil }?.from.name, coordinate: leg.to.coordinate, since: leg.arrival.best)
+            stop: legs[index...].first { $0.ride != nil }?.from.name, coordinate: leg.to.coordinate, since: leg.arrival.best,
+            start: legs[0].from.coordinate)
     }
 
     /// The own vehicle for who goes on from a stop of this journey: with them on board, or still to be fetched. `nil` when it

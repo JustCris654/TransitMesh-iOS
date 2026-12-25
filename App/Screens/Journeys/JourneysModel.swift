@@ -113,19 +113,32 @@ final class JourneysModel {
         var options = feedNames.possible(preferences.options)
         if route.isWithoutVehicle == true { options.own = nil }
         // That the bicycle is at the station says nothing of the car.
-        if let parked = parked(at: now), parked.mode == options.own?.mode { options.own = options.own?.left(at: parked) }
+        if let parked = parked(at: now), parked.mode == options.own?.mode {
+            options.own = isFetching(parked) ? options.own?.left(at: parked) : nil
+        }
         return options
+    }
+
+    /// Whether the journeys go by way of the vehicle. The server lists such ways also when they take longer: who goes to
+    /// lunch with the car at the edge of the town would find it in half of the list.
+    private func isFetching(_ parked: ParkedVehicle) -> Bool {
+        if let isWithoutVehicle = route.isWithoutVehicle { return !isWithoutVehicle }
+        guard case .chosen(let end) = route.destination else { return false }
+        return parked.isOnTheWay(to: end.coordinate, home: saved.places.home?.coordinate)
     }
 
     /// The vehicle that stands somewhere at the time of the search, as far as the app knows.
     func parked(at now: Date) -> ParkedVehicle? { saved.places.parked(at: time == .now ? now : time.date) }
 
-    /// The own vehicle that the traveller wants to use and does not have with them, and where it is.
-    var awayVehicle: (mode: Mode, text: String)? {
+    /// The own vehicle that the traveller wants to use and does not have with them, and where it is. `canBeFetched`: the
+    /// journeys leave it there, and could go by way of it.
+    var awayVehicle: (mode: Mode, text: String, canBeFetched: Bool)? {
         guard let own = feedNames.possible(preferences.options).own else { return nil }
-        if let parked = parked(at: now), parked.mode == own.mode { return (own.mode, parked.text(at: now)) }
+        if let parked = parked(at: now), parked.mode == own.mode {
+            return (own.mode, parked.text(at: now), !isFetching(parked) && own.left(at: parked) != nil)
+        }
         guard route.isWithoutVehicle == true else { return nil }
-        return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"))
+        return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"), false)
     }
 
     /// `awayVehicle` is with the traveller again. Another one stays where it is.

@@ -30,6 +30,10 @@ nonisolated extension Mode {
         default: String(localized: "l'auto")
         }
     }
+
+    fileprivate var fetchText: String {
+        self == .scooter ? String(localized: "Passa a prenderlo") : String(localized: "Passa a prenderla")
+    }
 }
 
 nonisolated extension Parking {
@@ -104,18 +108,19 @@ nonisolated extension ParkedVehicle {
     }
 }
 
-/// Where the own vehicle is when it is not with the traveller, and the way to say that it is again.
+/// Where the own vehicle is when it is not with the traveller, and the way to say that it is again, or to go by way of it.
 struct AwayVehicleRow: View {
     let mode: Mode
     let text: String
-    let isBack: () -> Void
+    let canBeFetched: Bool
+    let action: () -> Void
 
     var body: some View {
         PairLayout {
             Label(text, systemImage: mode.vehicleSymbol)
         } trailing: {
-            Button(action: isBack) {
-                Text("È con me").frame(minHeight: 44).contentShape(.rect)
+            Button(action: action) {
+                Text(canBeFetched ? mode.fetchText : String(localized: "È con me")).frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.borderless)
         }

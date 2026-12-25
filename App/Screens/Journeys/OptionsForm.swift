@@ -79,7 +79,9 @@ private struct OwnVehicleSection: View {
         Section("Il tuo mezzo") {
             // Also while another one is chosen, or none: nobody finds again what the app hides.
             if let parked = saved.places.parked {
-                AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now)) { saved.change { $0.parked = nil } }
+                AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now), canBeFetched: false) {
+                    saved.change { $0.parked = nil }
+                }
             }
             Picker("Mezzo", selection: $preferences.options.vehicle(of: vehicles)) {
                 Text("Nessuno").tag(Mode?.none)

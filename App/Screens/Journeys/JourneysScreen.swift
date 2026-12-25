@@ -57,7 +57,11 @@ private struct JourneysPage: View {
                 EndsRow(route: model.route, positionDetail: positionDetail)
                 ChoicesRow(model: model, wheels: wheels, chooseTime: show)
                 if let vehicle = model.awayVehicle {
-                    AwayVehicleRow(mode: vehicle.mode, text: vehicle.text, isBack: hasVehicle).labelStyle(.aligned)
+                    AwayVehicleRow(
+                        mode: vehicle.mode, text: vehicle.text, canBeFetched: vehicle.canBeFetched,
+                        action: vehicle.canBeFetched ? fetchVehicle : hasVehicle
+                    )
+                    .labelStyle(.aligned)
                 }
             }
             results
@@ -81,6 +85,12 @@ private struct JourneysPage: View {
             // Command-F opens the search also over an open sheet.
             if page != .journeys(model.route) { model.sheet = nil }
         }
+    }
+
+    private func fetchVehicle() {
+        var route = model.route
+        route.isWithoutVehicle = false
+        router.show(route)
     }
 
     private func hasVehicle() {
