@@ -142,9 +142,9 @@ enum Said: Hashable, Codable, Sendable {
         var departure: Date?
     }
 
-    /// Said again for another stop to get off at of the same ride.
+    /// Of a stop to get off at: said again for another one of the same ride. In another journey it is still the same.
     struct StopKey: Hashable, Codable, Sendable {
-        var ride: RideKey
+        var run: RunID?
         var stop: StopID?
     }
 
@@ -154,6 +154,14 @@ enum Said: Hashable, Codable, Sendable {
     case nextOff(StopKey, isSure: Bool), lastStop(StopKey, isSure: Bool), offHere(StopKey), passed(StopKey)
     /// `nextOff` came a stop earlier, and `lastStop` is still to come.
     case early(StopKey)
+
+    /// The stop to get off at that it is about.
+    var exit: StopKey? {
+        switch self {
+        case .nextOff(let stop, _), .lastStop(let stop, _), .offHere(let stop), .passed(let stop), .early(let stop): stop
+        case .leaveNow, .lateRisk, .arriving, .givenUp, .restored, .boarded, .changeRisk, .stayOn, .atStop: nil
+        }
+    }
 }
 
 /// The last alert that was given, while it is true.
@@ -272,7 +280,7 @@ extension Guide {
     func timeKey(_ index: Int) -> Said.TimeKey { Said.TimeKey(ride: rideKey(index), departure: toldDeparture) }
 
     /// Of the ride under way.
-    var stopKey: Said.StopKey { Said.StopKey(ride: rideKey(leg), stop: currentLeg.to.stop) }
+    var stopKey: Said.StopKey { Said.StopKey(run: currentLeg.ride?.run, stop: currentLeg.to.stop) }
 
     func named(_ index: Int) -> NamedRide {
         guard let name = NamedRide(journey.legs[index], at: index) else { preconditionFailure("only a ride has a name") }

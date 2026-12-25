@@ -233,7 +233,9 @@ extension Guide {
     /// stay, only the stop to get off at can be another.
     private mutating func stayOnBoard(from before: Guide) {
         enter(.ride)
-        (said, placingSince, progress.lag) = (before.said, nil, before.progress.lag)
+        (placingSince, progress.lag) = (nil, before.progress.lag)
+        // They have heard of the stop. The rest was about other rides, or about these in another place.
+        said = before.said.filter { $0.exit != nil }
         guard let ride = currentLeg.ride, ride.run == before.currentLeg.ride?.run, before.track.isWhole,
             0 <= ride.board, ride.board < ride.alight, ride.alight < before.track.stops.count
         else { return }

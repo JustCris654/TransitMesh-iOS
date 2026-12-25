@@ -302,19 +302,63 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(over != nil)
 }
 
-@Test func aNewWayFromOnBoard() throws {
-    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
-    // Off at the third stop, and on foot from there.
-    let (calls, last) = (plan.trips[0].calls, plan.journey.legs[4])
+/// On in the bus from one of its stops to another one, and on foot from there, as the backend finds it.
+private func onTheSameBus(_ plan: Plan, from board: Int, to alight: Int) -> Journey {
+    let calls = plan.trips[0].calls
     var first = plan.journey.legs[1]
-    (first.from, first.to, first.arrival) = (LegEnd(calls[4].stop), LegEnd(calls[7].stop), calls[7].arrival)
+    (first.from, first.to, first.arrival) = (LegEnd(calls[board].stop), LegEnd(calls[alight].stop), calls[alight].arrival)
     first.change {
-        ($0.board, $0.alight) = (4, 7)
-        $0.passes = calls[5..<7].map {
+        ($0.board, $0.alight) = (board, alight)
+        $0.passes = calls[(board + 1)..<alight].map {
             .init(stop: $0.stop, arrival: $0.arrival.best, departure: $0.departure.best, isSkipped: false)
         }
     }
-    let other = Journey(legs: [first, last])
+    return Journey(legs: [first, plan.journey.legs[4]])
+}
+
+/// The boat is canceled, and what they choose instead goes on in the bus. What they have heard of its stop is not said again,
+/// but another stop is.
+@Test func aChoiceAfterTheAlertToGetOff() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let (alight, boat) = (try #require(plan.journey.legs[1].ride).alight, try #require(plan.journey.legs[3].ride).run)
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).walk(4).stay(60) }
+    play.answer = { now in
+        (
+            plan.trips.map { trip in
+                var trip = trip
+                if trip.run == boat, now >= at("17:02:00") { trip.state = .canceled }
+                return trip
+            }, []
+        )
+    }
+    let whole = play.run()
+    #expect(whole.alerts == ["leave_now", "arriving", "canceled", "next_off", "last_stop"])
+    /// Chosen four seconds after an alert. The backend has them on board from the stop that the bus has left.
+    func chosen(after id: String, to alight: Int) throws -> (play: Play, time: Date) {
+        let time = try #require(whole.first(id)).at + 4
+        var play = play
+        play.find = { request in
+            request.onBoard.map { [onTheSameBus(plan, from: min($0.nextStop, alight) - 1, to: alight)] } ?? []
+        }
+        play.taps = [(time, .choose(onTheSameBus(plan, from: alight - 1, to: alight)))]
+        return (play, time)
+    }
+    for id in ["next_off", "last_stop"] {
+        let (same, time) = try chosen(after: id, to: alight)
+        #expect(same.run(until: time).guide.leg == 0 && same.run().alerts == whole.alerts)
+        #expect(same.run(until: time).guide.alert?.sentence == same.run(until: time - 1).guide.alert?.sentence)
+    }
+    let (other, time) = try chosen(after: "next_off", to: alight - 1)
+    #expect(
+        other.run(until: time + 1).messages.last?.message.sentence
+            == "Scendi alla prossima: \(plan.trips[0].calls[alight - 1].stop.name)")
+}
+
+@Test func aNewWayFromOnBoard() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    // Off at the third stop, and on foot from there.
+    let calls = plan.trips[0].calls
+    let other = onTheSameBus(plan, from: 4, to: 7)
     var play = try latePlay(plan, 420)
     play.find = { _ in [other] }
     // To unlock the phone is what one does to read the proposals.
