@@ -229,11 +229,12 @@ final class JourneysModel {
     /// Who does not see the list does not know that it is there: the focus is on the ends of the journey.
     private func sayAnswer() {
         guard let plan else { return }
-        guard let first = remaining.journeys.first ?? plan.journeys.first else {
-            return VoiceOver.say(feedNames.nothing(in: plan))
-        }
+        // What the page says over the list, and the button next to it.
+        if isTooLate { return VoiceOver.say("\(Self.tooLate). \(wayOut)") }
+        let journeys = remaining.journeys
+        guard let first = journeys.first else { return VoiceOver.say(feedNames.nothing(in: plan)) }
         let moment = first.departure.moment(from: now, isSpoken: true)
-        VoiceOver.say(String(localized: "\(plan.journeys.count) viaggi, il primo parte \(moment)"))
+        VoiceOver.say(String(localized: "\(journeys.count) viaggi, il primo parte \(moment)"))
     }
 
     /// As long as the traveller had made it, so that an update takes away nothing that they read.
@@ -308,6 +309,10 @@ final class JourneysModel {
         let timed = plan?.journeys.filter(\.isTimed) ?? []
         return !timed.isEmpty && timed.allSatisfy(hasLeft)
     }
+
+    static let tooLate = String(localized: "Ormai è tardi per queste corse")
+    /// The button for who is too late.
+    var wayOut: String { time == .now ? String(localized: "Aggiorna") : String(localized: "Parti ora") }
 
     /// The feeds at the ends that have a timetable today, and none for the day of the search. Nobody sees in a list that the
     /// metro is missing: trains take its place.

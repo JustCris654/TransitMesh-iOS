@@ -207,12 +207,12 @@ private struct JourneysPage: View {
 
     private var tooLate: some View {
         PairLayout {
-            Label("Ormai è tardi per queste corse", systemImage: "clock").labelStyle(.aligned)
+            Label(JourneysModel.tooLate, systemImage: "clock").labelStyle(.aligned)
         } trailing: {
             Button {
                 if model.time == .now { model.searchAgain() } else { show(.now) }
             } label: {
-                Text(model.time == .now ? "Aggiorna" : "Parti ora").frame(minHeight: 44).contentShape(.rect)
+                Text(model.wayOut).frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.borderless)
         }
