@@ -376,13 +376,13 @@ Measured on a release build. A simulator tells whether the main thread is free, 
 | Main thread blocked | never more than 50 ms by our code | 250 ms |
 | Hitches while moving the map over Rome | under 5 ms/s | 10 ms/s |
 | The same with all the vehicles of Rome (release build, simulator, a December morning: 0.7 to 2.0 ms/s in nine runs of ten, main thread blocked 16 to 28 ms; in the other one 9.5 ms/s with a single block of 218 ms, on a busy Mac and never seen again; 1.5 % of CPU for 370 vehicles on a still map) | under 5 ms/s | 10 ms/s |
-| Main thread for one update of 1,000 vehicles around Rome: a step, an answer, a first step after a move (95 of 100 took less than 1.3, 7.7 and 2.4 ms, with the 245 of a December noon 0.5, 2.1 and 2.2 ms) | 2, 10 and 4 ms | 50 ms |
+| Main thread for one update of 1,000 vehicles around Rome: a step, an answer, a first step after a move (95 of 100 took less than 1.3, 7.7 and 2.4 ms, with the 245 of a December noon a step 0.5 and an answer 2.1 ms) | 2, 10 and 4 ms | 50 ms |
 | Memory added by our data to an empty map, all of Rome | 40 MB (an empty `MKMapView` alone was at 312 MB after a tour in the simulator) | 80 MB |
 | Requests for a stop page | 1, and another one for live runs that are missing, or once when nothing leaves | |
 | Requests while the map moves inside a loaded area | 0 | |
 | Size to download | 20 MB | 40 MB |
 
-The updates of the vehicles were measured on a busy Mac, so in CPU time of the thread, 5 runs of 68 seconds of each version in turns. Before December 2026 they took 2.3, 50 and 4.7 ms, with the 245 vehicles 0.7, 9.8 and 3.4. The share that was saved should hold on a phone, the milliseconds do not. To measure them again: time `step()`, `view(for:)` and `vehicleLoader.onChange` with `CLOCK_THREAD_CPUTIME_ID` in a release build, while a local server plays the same recorded answers to both versions.
+The updates of the vehicles were measured on a busy Mac, so in CPU time of the thread, 5 runs of 68 seconds of each version in turns. Before December 2026 they took 2.3, 50 and 4.7 ms, with the 245 vehicles a step 0.7 and an answer 9.8. With so few there are only nine first steps after a move in a run, too few to say what 95 of 100 take: half of them took less than 0.9 ms before and take 0.4 now. The share that was saved should hold on a phone, the milliseconds do not. To measure them again: time `step()`, `view(for:)` and `vehicleLoader.onChange` with `CLOCK_THREAD_CPUTIME_ID` in a release build, while a local server plays the same recorded answers to both versions.
 
 Signposts mark launch to map, query to results, tap to departures and answer to map features, so that Instruments shows them by name.
 
