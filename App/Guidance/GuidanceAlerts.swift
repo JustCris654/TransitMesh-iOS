@@ -26,14 +26,16 @@ final class GuidanceAlerts: NSObject {
     private(set) var permission: Permission?
     /// iOS shows nothing then, not even over the app: only the page of the guidance can tell an alert.
     var needPage: Bool { permission == .refused || permission == .notAsked }
-    /// With the app in front. The page says the same as an alert, larger.
+    /// With the app in front. The page says the same as an alert, larger: who has seen it has read the alert.
     @ObservationIgnored var isPageInSight = false {
-        didSet { if isPageInSight { center.removeDeliveredNotifications(withIdentifiers: [Self.stopped]) } }
+        didSet { if isPageInSight { center.removeDeliveredNotifications(withIdentifiers: [Self.alert, Self.stopped]) } }
     }
     @ObservationIgnored var openPage: () -> Void = {}
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private var shown: MessageWords?
+    /// The last silent one.
+    @ObservationIgnored private var change: Task<Void, Never>?
     /// It needs the page, and the app is not in front.
     @ObservationIgnored private var isUntold = false
     @ObservationIgnored private var postponedAt: ContinuousClock.Instant?
@@ -87,12 +89,24 @@ final class GuidanceAlerts: NSObject {
         // The words and not only the alert: in "Scendi alla prossima" the time of the next ride can move.
         let words = Self.words(guide)
         guard isNew || words != shown else { return }
+        let isThere = shown != nil
         shown = words
+        change?.cancel()
         guard let words else {
             return center.removeDeliveredNotifications(withIdentifiers: [Self.alert])
         }
-        // One with the same identifier takes the place of the one before.
-        give(Self.alert, words, isHeard: isNew)
+        guard isThere, !isNew else { return give(Self.alert, words, isHeard: isNew) }
+        change = Task { await change(to: words) }
+    }
+
+    /// In silence, and only while the alert is still there: who has cleared it, or opened the guidance, has read it.
+    private func change(to words: MessageWords) async {
+        // At the edge of a minute the words go back and forth, and for iOS each change is a new notification. One that was given
+        // just now is not there yet either.
+        try? await Task.sleep(for: .seconds(5))
+        let old = await center.deliveredNotifications().first { $0.request.identifier == Self.alert }?.request.content
+        guard !Task.isCancelled, let old, old.title != words.title || old.body != words.body ?? "" else { return }
+        give(Self.alert, words, isHeard: false)
     }
 
     private static func words(_ guide: Guide) -> MessageWords? {
@@ -101,6 +115,7 @@ final class GuidanceAlerts: NSObject {
 
     func end() {
         shown = nil
+        change?.cancel()
         cancelStopped()
         center.removeDeliveredNotifications(withIdentifiers: [Self.alert, Self.stopped])
     }
@@ -112,6 +127,7 @@ final class GuidanceAlerts: NSObject {
         content.sound = isHeard ? .default : nil
         // Without the entitlement iOS takes it for a normal one.
         content.interruptionLevel = isHeard ? .timeSensitive : .passive
+        // One with the same identifier takes the place of the one before.
         let trigger = seconds.map { UNTimeIntervalNotificationTrigger(timeInterval: $0, repeats: false) }
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }

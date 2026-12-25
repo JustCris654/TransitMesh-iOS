@@ -195,7 +195,7 @@ Accompanies the traveller through one journey, with the phone in the hand or in 
   | A ride that was given up can be taken after all | Puoi prendere il bus 4L |
   | The vehicle leaves the way | Non sei più sul percorso previsto |
 
-  The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it there is room for several lines, with the name of the stop and what else helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
+  The title alone is a whole instruction, because Siri can read it into the headphones, and what matters is at its beginning, because the lock screen cuts it after some 35 letters. Under it there is room for several lines, with the name of the stop and what else helps: the time of the ride, the walk after it, the time for the change. There is one alert at a time, and it leaves the lock screen as soon as it is not true any more. While it is there its words follow the journey, in silence. Who has cleared it, or has opened the page of the guidance since, has read it: it does not come back for another word. A corner and "Scendi qui" are only felt, by who has the page in front. A tap on an alert opens the page.
 - **A card on the lock screen and in the Dynamic Island** (a Live Activity) says from "Avvia" to the end what the page says:
 
   ```
