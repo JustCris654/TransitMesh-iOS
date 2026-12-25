@@ -275,7 +275,7 @@ What fails in the street can only be repaired when the journey can be played aga
 
 A line is written when it comes, by one task off the main thread: the system can stop the app at any moment. An hour is about 1.2 MB, most of it positions. To play it: `Guide(journey, from: request, at:)` with the first line, then `take(event, at:)` with each of the others. With the same engine all the messages come at the same seconds. That program and the tracks are not in the repository, because a track says where somebody was.
 
-It is in a folder that no backup takes, no log has any of it, and nothing sends it: only the share sheet of the system, from the page of the recordings. The switch counts at each line: off, the file ends there.
+It is in a folder that no backup takes, no log has any of it, and nothing sends it: only the share sheet of the system, from the page of the recordings. The switch counts at each line: off, the file ends there, and with the guidance. A file that has ended is read only, so a later launch does not go on with it, also with the recording on again: what is played after a hole is not the journey that was made.
 
 ## Budgets
 

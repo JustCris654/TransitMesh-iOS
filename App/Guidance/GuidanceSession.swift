@@ -109,6 +109,7 @@ final class GuidanceSession {
         before = nil
         positions?.stop()
         for task in [clock, news, lines, search?.task] { task?.cancel() }
+        track?.end()
         file.remove()
     }
 

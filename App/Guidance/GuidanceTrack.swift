@@ -13,7 +13,8 @@ final class GuidanceTrack {
 
     /// Of its file.
     let name: String
-    private let lines: AsyncStream<TrackLine>.Continuation
+    /// `nil` once it has ended.
+    private var lines: AsyncStream<TrackLine>.Continuation?
     private var step: TrackLine.Step?
     private var batteryAt = Date.distantPast
 
@@ -28,11 +29,14 @@ final class GuidanceTrack {
     }
 
     /// The one of an earlier launch. `guide`: after its first tick, of a state that was saved at `savedAt`. `nil` when it was
-    /// deleted, or nobody wants it any more.
+    /// deleted, or has ended.
     init?(_ name: String, goingOn guide: Guide, from savedAt: Date) {
         self.name = name
-        guard Self.isWanted,
-            let file = try? FileHandle(forWritingTo: AppServices.tracksFolder.appending(path: name)),
+        guard Self.isWanted else {
+            end()
+            return nil
+        }
+        guard let file = try? FileHandle(forWritingTo: Self.url(name)),
             (try? file.seekToEnd()) != nil
         else { return nil }
         lines = Self.lines(to: file)
@@ -41,7 +45,8 @@ final class GuidanceTrack {
 
     /// `guide`, `messages`: what the input has made of it.
     func add(_ input: TrackLine.Input?, at time: Date, _ guide: Guide, _ messages: [Message] = []) {
-        guard Self.isWanted else { return lines.finish() }
+        guard let lines else { return }
+        guard Self.isWanted else { return end() }
         var line = TrackLine(at: time, input: input)
         if !messages.isEmpty { line.said = messages.map { .init(level: "\($0.level)", message: $0) } }
         let step = TrackLine.Step(phase: guide.phase, leg: guide.leg, loss: guide.loss)
@@ -55,7 +60,18 @@ final class GuidanceTrack {
         lines.yield(line)
     }
 
+    /// For good: the file can only be read from now on. With the recording off for a while and on again, a later launch
+    /// would go on after a hole, and what is played then is not the journey that was made.
+    func end() {
+        lines?.finish()
+        lines = nil
+        try? FileManager.default.setAttributes(
+            [.posixPermissions: 0o444], ofItemAtPath: Self.url(name).path(percentEncoded: false))
+    }
+
     // MARK: The file
+
+    private static func url(_ name: String) -> URL { AppServices.tracksFolder.appending(path: name) }
 
     /// "2026-12-25 07.41.05".
     private static func stamp(_ time: ServiceTime) -> String {
@@ -74,7 +90,7 @@ final class GuidanceTrack {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
-        let url = folder.appending(path: name)
+        let url = url(name)
         try (JSONEncoder().encode(head) + newLine).write(to: url)
         let file = try FileHandle(forWritingTo: url)
         try file.seekToEnd()
@@ -83,7 +99,7 @@ final class GuidanceTrack {
 
     private nonisolated static let newLine = Data("\n".utf8)
 
-    /// They are written one after the other, off the main thread, until the track is gone.
+    /// They are written one after the other, off the main thread, until the track ends.
     private static func lines(to file: FileHandle) -> AsyncStream<TrackLine>.Continuation {
         let (lines, continuation) = AsyncStream.makeStream(of: TrackLine.self)
         Task { await write(lines, to: file) }
