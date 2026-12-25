@@ -205,7 +205,7 @@ final class GuidanceSession {
         arrivedAt = guide.phase == .done ? arrivedAt ?? .now : nil
         // For a minute after the arrival a wrong "Sono sceso" can be taken back, with the positions still on.
         if guide.isOver, arrivedAt.map({ $0.duration(to: .now) > .seconds(60) }) ?? true { return end() }
-        alerts.postponeStopped()
+        if guide.isOver { alerts.cancelStopped() } else { alerts.postponeStopped() }
         ask()
     }
 

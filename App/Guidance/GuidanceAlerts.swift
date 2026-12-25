@@ -79,8 +79,8 @@ final class GuidanceAlerts: NSObject {
     }
 
     func end() {
-        (shown, postponedAt) = (nil, nil)
-        center.removePendingNotificationRequests(withIdentifiers: [Self.stopped])
+        shown = nil
+        cancelStopped()
         center.removeDeliveredNotifications(withIdentifiers: [Self.alert, Self.stopped])
     }
 
@@ -108,6 +108,12 @@ final class GuidanceAlerts: NSObject {
             Self.stopped,
             .init(title: String(localized: "La guida si è fermata"), body: String(localized: "Apri TransitMesh per continuare.")),
             after: 180)
+    }
+
+    /// Who has arrived counts on nothing any more, also when they close the app.
+    func cancelStopped() {
+        postponedAt = nil
+        center.removePendingNotificationRequests(withIdentifiers: [Self.stopped])
     }
 
     /// The guidance cannot go on. Not again when that was told already.
