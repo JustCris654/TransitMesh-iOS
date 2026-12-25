@@ -97,9 +97,9 @@ extension Guide {
         guard let ride = leg.ride else { return nil }
         let earliest = max(ready, leg.departure.best.instant)
         return ride.alternatives.first {
-            ($0.keepsConnections || !keepsConnections) && $0.state != .canceled && $0.from.kind == leg.from.kind
-                && $0.line.label == ride.line.label && $0.departure.best.instant > earliest
-                && $0.departure.best.instant <= earliest + Settings.longestWait
+            $0.state != .canceled && $0.from.kind == leg.from.kind && $0.line.label == ride.line.label
+                && $0.departure.best.instant > earliest && $0.departure.best.instant <= earliest + Settings.longestWait
+                && (!keepsConnections || journey.keepsConnections($0, forRideAt: index))
         }
     }
 
@@ -167,7 +167,7 @@ extension Guide {
     private mutating func restoreEarlier() {
         guard phase == .wait, loss == nil || loss == .missed, givenUp?.wasSeen != true, let ride = currentLeg.ride else { return }
         let earlier = ride.alternatives.first {
-            $0.state == .live && $0.keepsConnections && $0.departure.best < currentLeg.departure.best
+            $0.state == .live && journey.keepsConnections($0, forRideAt: leg) && $0.departure.best < currentLeg.departure.best
                 && $0.departure.best.instant >= now && said.contains(.givenUp(Said.RideKey(leg: leg, run: $0.run)))
         }
         guard let earlier else { return }

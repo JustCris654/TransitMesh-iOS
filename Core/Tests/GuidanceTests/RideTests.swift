@@ -17,7 +17,6 @@ extension Plan {
     var withBusAmongOthers: Plan {
         var plan = self
         plan.journey.legs[1].change {
-            $0.alternatives[0].keepsConnections = true
             let next = $0.alternatives[0]
             var own = next
             (own.run, own.state, own.board, own.alight) = ($0.run, .live, $0.board, $0.alight)
