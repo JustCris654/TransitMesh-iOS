@@ -20,12 +20,14 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// Journey endpoints, time constraints and travel preferences.
 nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Required without `on_board`, not used with it.
+  /// Origin coordinates. Required unless `on_board` is set, in which case the core
+  /// ignores this field.
   var from: Transitmesh_V1_LatLon {
     get {_storage._from ?? Transitmesh_V1_LatLon()}
     set {_uniqueStorage()._from = newValue}
@@ -35,6 +37,8 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `from`. Subsequent reads from it will return its default value.
   mutating func clearFrom() {_uniqueStorage()._from = nil}
 
+  /// Required destination coordinates, including when a destination place is
+  /// specified.
   var to: Transitmesh_V1_LatLon {
     get {_storage._to ?? Transitmesh_V1_LatLon()}
     set {_uniqueStorage()._to = newValue}
@@ -44,14 +48,17 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `to`. Subsequent reads from it will return its default value.
   mutating func clearTo() {_uniqueStorage()._to = nil}
 
-  /// RFC 3339 ("2026-11-30T08:15:00+01:00"), or local time in the timezone of
-  /// the server without offset ("2026-11-30T08:15:00"). Empty: now.
+  /// Requested departure time, or arrival deadline for an arrival search. Supply an
+  /// RFC 3339 timestamp ("2026-11-30T08:15:00+01:00") or a local time in the planning
+  /// time zone from `GetInfo` ("2026-11-30T08:15:00"). Leave empty to depart now.
   var departure: String {
     get {_storage._departure}
     set {_uniqueStorage()._departure = newValue}
   }
 
-  /// 3 to 5, default 3. An upper bound: fewer may come back.
+  /// Maximum number of standard itineraries, from 3 to 5, default 3. The core may
+  /// return fewer. Shared vehicle options and itineraries using the traveller's own
+  /// vehicle are additional.
   var maxItineraries: UInt32 {
     get {_storage._maxItineraries ?? 0}
     set {_uniqueStorage()._maxItineraries = newValue}
@@ -61,8 +68,10 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `maxItineraries`. Subsequent reads from it will return its default value.
   mutating func clearMaxItineraries() {_uniqueStorage()._maxItineraries = nil}
 
-  /// 1800 to 43200, default 10800. Itineraries leave from `departure` to
-  /// `departure` plus this many seconds.
+  /// Search window in seconds, from 1800 to 43200, default 10800. For a departure
+  /// search the window runs from `departure` to `departure` plus this duration,
+  /// inclusive. If no itinerary qualifies and a direct walk is unavailable, the core
+  /// may return the next departure beyond the window.
   var searchWindowS: UInt32 {
     get {_storage._searchWindowS ?? 0}
     set {_uniqueStorage()._searchWindowS = newValue}
@@ -72,8 +81,8 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `searchWindowS`. Subsequent reads from it will return its default value.
   mutating func clearSearchWindowS() {_uniqueStorage()._searchWindowS = nil}
 
-  /// 100 to 5000, default 1000. Longest walk to the first stop, and from the
-  /// last stop.
+  /// Maximum walking distance in metres, from 100 to 5000, default 1000. The limit
+  /// applies separately to the walk to the first stop and the walk from the last stop.
   var maxAccessM: UInt32 {
     get {_storage._maxAccessM ?? 0}
     set {_uniqueStorage()._maxAccessM = newValue}
@@ -83,23 +92,23 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `maxAccessM`. Subsequent reads from it will return its default value.
   mutating func clearMaxAccessM() {_uniqueStorage()._maxAccessM = nil}
 
-  /// `departure` is the latest arrival at `to` instead of the earliest
-  /// departure from `from`, and must be set. The search window then goes back
-  /// from it.
+  /// Interprets `departure` as the latest arrival at `to` instead of the earliest
+  /// departure from `from`. The time is then required and the search window extends
+  /// backwards from it.
   var arriveBy: Bool {
     get {_storage._arriveBy}
     set {_uniqueStorage()._arriveBy = newValue}
   }
 
-  /// Shared vehicles the journey may use: MODE_BICYCLE, MODE_SCOOTER,
-  /// MODE_MOPED, MODE_CAR. Empty: public transport and walking only.
+  /// Permitted shared vehicle modes. Choose from MODE_BICYCLE, MODE_SCOOTER,
+  /// MODE_MOPED and MODE_CAR. An empty list excludes shared vehicles.
   var sharingModes: [Transitmesh_V1_Mode] {
     get {_storage._sharingModes}
     set {_uniqueStorage()._sharingModes = newValue}
   }
 
-  /// Most changes of vehicle, 0 for direct journeys only. The limit of the
-  /// server (default 10) holds next to it.
+  /// Maximum number of transfers. Use 0 for direct itineraries only. The core also
+  /// enforces its own limit, which defaults to 10.
   var maxTransfers: UInt32 {
     get {_storage._maxTransfers ?? 0}
     set {_uniqueStorage()._maxTransfers = newValue}
@@ -109,14 +118,17 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `maxTransfers`. Subsequent reads from it will return its default value.
   mutating func clearMaxTransfers() {_uniqueStorage()._maxTransfers = nil}
 
-  /// Public transport not to use: MODE_BUS, MODE_TRAM, MODE_RAIL, MODE_FERRY.
+  /// Public transport modes to exclude. Choose from MODE_BUS, MODE_TRAM, MODE_RAIL and
+  /// MODE_FERRY.
   var avoidModes: [Transitmesh_V1_Mode] {
     get {_storage._avoidModes}
     set {_uniqueStorage()._avoidModes = newValue}
   }
 
-  /// 0.5 to 2.0 metres per second, default 1.3. Walks take longer or shorter,
-  /// how far they may go stays the same.
+  /// Walking speed in metres per second, from 0.5 to 2.0, default 1.3. Changing speed
+  /// affects walking times only. Distance limits remain fixed. Walks to and from
+  /// shared vehicles and walks pushing the traveller's own bicycle use the default
+  /// speed.
   var walkSpeedMps: Double {
     get {_storage._walkSpeedMps ?? 0}
     set {_uniqueStorage()._walkSpeedMps = newValue}
@@ -126,24 +138,27 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `walkSpeedMps`. Subsequent reads from it will return its default value.
   mutating func clearWalkSpeedMps() {_uniqueStorage()._walkSpeedMps = nil}
 
-  /// Also list the `alternatives` of every transit leg.
+  /// Requests `alternatives` for transit legs.
   var legAlternatives: Bool {
     get {_storage._legAlternatives}
     set {_uniqueStorage()._legAlternatives = newValue}
   }
 
-  /// Also list the `steps` of every walk leg.
+  /// Requests navigation `steps` for walking legs and legs on the traveller's own
+  /// bicycle or kick scooter.
   var walkSteps: Bool {
     get {_storage._walkSteps}
     set {_uniqueStorage()._walkSteps = newValue}
   }
 
-  /// Start on this vehicle, where the traveller is at `departure`, instead of a
-  /// place. Every itinerary then begins with a leg on it, from the stop before the
-  /// next one to where the traveller gets off: at a change, or to walk to `to`. A
-  /// train that goes on after the end of this trip, as a trip of another feed or
-  /// version with the same `trip_short_name`, is no change: the leg is on that trip.
-  /// Not with `arrive_by` or `own_vehicle`. `sharing_modes` has no effect.
+  /// Trip instance the traveller is already riding at `departure`. Every itinerary
+  /// begins on this vehicle, from the stop preceding the next stop to the stop where
+  /// the traveller transfers or walks to `to`. If a matching train continues under
+  /// another feed or trip version with the same `trip_short_name`, the leg may use the
+  /// continuing trip without a transfer.
+  ///
+  /// This option is incompatible with `arrive_by` and `own_vehicle`. The core checks
+  /// `sharing_modes` for valid values but offers no shared vehicles.
   var onBoard: Transitmesh_V1_OnBoard {
     get {_storage._onBoard ?? Transitmesh_V1_OnBoard()}
     set {_uniqueStorage()._onBoard = newValue}
@@ -153,14 +168,13 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `onBoard`. Subsequent reads from it will return its default value.
   mutating func clearOnBoard() {_uniqueStorage()._onBoard = nil}
 
-  /// `from` or `to` is a place: a station, or the stops that a traveller sees as
-  /// one. It is named by any of its stops, best the first one of
-  /// `StopPlace.stops`, and has all those that `GetPlaces` gives for it. Each of
-  /// them is the end itself: a journey starts or ends there without a walk. The
-  /// walks to other stops, the whole way on foot and the shared vehicles count from
-  /// the coordinates, best the `position` of the place. With a stop that is not
-  /// known, or is not part of any place, only the coordinates count.
-  /// `from_place` is not used with `on_board`.
+  /// Origin place identified by any member stop, preferably the first in
+  /// `StopPlace.stops`. The journey may start at any stop returned by `GetPlaces`
+  /// without an access walk. The core ignores `from_place` with `on_board`.
+  ///
+  /// For `from` and `to`, the place's `position` is the preferred coordinate pair.
+  /// Coordinates determine walks to other stops, the direct walk and shared vehicle
+  /// access. If the stop is unknown or belongs to no place, only the coordinates apply.
   var fromPlace: Transitmesh_V1_StopRef {
     get {_storage._fromPlace ?? Transitmesh_V1_StopRef()}
     set {_uniqueStorage()._fromPlace = newValue}
@@ -170,6 +184,8 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `fromPlace`. Subsequent reads from it will return its default value.
   mutating func clearFromPlace() {_uniqueStorage()._fromPlace = nil}
 
+  /// Destination place identified by a member stop. The journey may end at any stop in
+  /// the place without an egress walk.
   var toPlace: Transitmesh_V1_StopRef {
     get {_storage._toPlace ?? Transitmesh_V1_StopRef()}
     set {_uniqueStorage()._toPlace = newValue}
@@ -179,8 +195,9 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
   mutating func clearToPlace() {_uniqueStorage()._toPlace = nil}
 
-  /// A vehicle of the traveller, for itineraries of its own next to those without
-  /// it, which stay as they are. No itinerary has an own and a shared vehicle.
+  /// The traveller's own vehicle for additional itineraries. Results without it stay
+  /// unchanged. No itinerary combines a shared vehicle with the traveller's own
+  /// vehicle.
   var ownVehicle: Transitmesh_V1_OwnVehicle {
     get {_storage._ownVehicle ?? Transitmesh_V1_OwnVehicle()}
     set {_uniqueStorage()._ownVehicle = newValue}
@@ -197,24 +214,25 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// A bicycle, a kick scooter or a car of the traveller, and what they may do with
-/// it.
+/// The traveller's bicycle, kick scooter or car and the permitted uses for this
+/// journey.
 ///
-/// INVALID_ARGUMENT for a use that the vehicle does not have, for no use at all,
-/// and for `parked_at` with USE_ON_BOARD.
+/// The core returns INVALID_ARGUMENT for an unsupported use, an empty list of uses or
+/// a combination of `parked_at` and USE_ON_BOARD.
 nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// MODE_BICYCLE, MODE_SCOOTER or MODE_CAR.
+  /// Vehicle mode, one of MODE_BICYCLE, MODE_SCOOTER or MODE_CAR.
   var mode: Transitmesh_V1_Mode = .unspecified
 
-  /// At least one. Each gives its own itineraries, `Itinerary.vehicle_use`.
+  /// Permitted uses of the vehicle. Specify at least one. Each use yields separate
+  /// itineraries identified by `Itinerary.vehicle_use`.
   var uses: [Transitmesh_V1_OwnVehicle.Use] = []
 
-  /// Where the vehicle stands, for the way back. Not set: the traveller has it with
-  /// them at `from`.
+  /// Location of the parked vehicle for the return journey. Omit if the traveller has
+  /// the vehicle at `from`.
   var parkedAt: Transitmesh_V1_LatLon {
     get {_parkedAt ?? Transitmesh_V1_LatLon()}
     set {_parkedAt = newValue}
@@ -224,9 +242,9 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
   /// Clears the value of `parkedAt`. Subsequent reads from it will return its default value.
   mutating func clearParkedAt() {self._parkedAt = nil}
 
-  /// The `Parking.parking_id` of that place, if it is known: the answer then says
-  /// what the place is. One that the server does not know, or not any more, is no
-  /// error. Not without `parked_at`.
+  /// Parking reference from `Parking.parking_id` in an earlier itinerary. Requires
+  /// `parked_at`. The core returns details for recognised facilities and accepts
+  /// unknown or obsolete IDs.
   var parkingID: String {
     get {_parkingID ?? String()}
     set {_parkingID = newValue}
@@ -236,11 +254,11 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
   /// Clears the value of `parkingID`. Subsequent reads from it will return its default value.
   mutating func clearParkingID() {self._parkingID = nil}
 
-  /// 300 to 3600. Longest way on the vehicle to a stop, from one or between two, in
-  /// seconds. Default: 1200 for a bicycle, 900 for a kick scooter, 1800 for a car,
-  /// and 3600 with `parked_at`: from there it goes home, however far that is.
-  /// `max_access_m` stays the limit of what is walked, and the whole way has a limit
-  /// of the server.
+  /// Maximum riding or driving time in seconds to, from or between stops, from 300 to
+  /// 3600. This limit excludes pickup and parking time. Defaults are 1200 for
+  /// bicycles, 900 for kick scooters, 1800 for cars and 3600 for all modes with
+  /// `parked_at`. The `max_access_m` limit still applies to walks. The core has a
+  /// separate limit for door-to-door travel.
   var maxRideS: UInt32 {
     get {_maxRideS ?? 0}
     set {_maxRideS = newValue}
@@ -252,23 +270,24 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// How the traveller uses the vehicle in an itinerary.
   nonisolated enum Use: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// From door to door without public transport: one itinerary. For a bicycle
-    /// and a kick scooter.
+    /// Travel door to door by bicycle or kick scooter without public transport. The
+    /// core returns at most one such itinerary.
     case wholeWay // = 1
 
-    /// It is left at a parking place near a stop, and the journey goes on by public
-    /// transport. With `parked_at` the other way round: public transport to a stop
-    /// near the vehicle, and with it to `to`. When it is near `from`, one itinerary
-    /// has no ride: on foot to it, and with it to `to`. For every vehicle.
+    /// Park near a stop and continue by public transport. All vehicle modes support
+    /// this use. With `parked_at`, take public transport to a stop near the parked
+    /// vehicle and use it to reach `to`. If the vehicle is near `from`, an itinerary
+    /// may consist solely of a walk to the vehicle and the vehicle leg to `to`.
     case park // = 2
 
-    /// It is taken on board of rides that take it, `Leg.bicycles`, and used at both
-    /// ends and between two rides. Only for a bicycle: a folded kick scooter is
-    /// luggage.
+    /// Carry a bicycle on transit rides that permit it (`Leg.bicycles`). The traveller
+    /// can cycle at both endpoints and between rides. This use applies only to
+    /// bicycles. A folded kick scooter travels as luggage.
     case onBoard // = 3
     case UNRECOGNIZED(Int)
 
@@ -313,7 +332,7 @@ nonisolated struct Transitmesh_V1_OwnVehicle: Sendable {
   fileprivate var _maxRideS: UInt32? = nil
 }
 
-/// A vehicle under way.
+/// A trip instance already in progress and the traveller's next opportunity to alight.
 nonisolated struct Transitmesh_V1_OnBoard: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -323,11 +342,11 @@ nonisolated struct Transitmesh_V1_OnBoard: Sendable {
 
   var tripID: String = String()
 
-  /// YYYY-MM-DD, as in the leg of the ride.
+  /// Service date in YYYY-MM-DD format, copied from the transit leg.
   var serviceDate: String = String()
 
-  /// Position in the stops of the trip of the next stop, or of the one where the
-  /// vehicle stands and the traveller can still get off. At least 1.
+  /// Zero-based index of the next stop, or the current stop if the vehicle is
+  /// stationary and the traveller can still alight. The minimum index is 1.
   var nextIndex: UInt32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -335,15 +354,19 @@ nonisolated struct Transitmesh_V1_OnBoard: Sendable {
   init() {}
 }
 
+/// Itineraries for the requested journey, with timing details and warnings.
 nonisolated struct Transitmesh_V1_PlanResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Ordered by arrival, then transfers. Can be empty. Two that differ only by the
-  /// feed of the same trains are one, with the feed that has real time.
+  /// Itineraries sorted by arrival time and then transfers, or by latest departure
+  /// first and then transfers for an arrival search. The list may be empty. For
+  /// duplicate train itineraries, the core prefers fewer transfers and then better
+  /// real-time coverage.
   var itineraries: [Transitmesh_V1_Itinerary] = []
 
+  /// Planning time and graph usage for this request.
   var timing: Transitmesh_V1_PlanTiming {
     get {_timing ?? Transitmesh_V1_PlanTiming()}
     set {_timing = newValue}
@@ -353,7 +376,7 @@ nonisolated struct Transitmesh_V1_PlanResponse: Sendable {
   /// Clears the value of `timing`. Subsequent reads from it will return its default value.
   mutating func clearTiming() {self._timing = nil}
 
-  /// Problems that did not stop the plan, such as a feed that did not answer.
+  /// Non-fatal problems such as an unresponsive feed.
   var warnings: [Transitmesh_V1_PlanWarning] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -363,6 +386,7 @@ nonisolated struct Transitmesh_V1_PlanResponse: Sendable {
   fileprivate var _timing: Transitmesh_V1_PlanTiming? = nil
 }
 
+/// A problem affecting part of a plan.
 nonisolated struct Transitmesh_V1_PlanWarning: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -383,15 +407,17 @@ nonisolated struct Transitmesh_V1_PlanWarning: Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Reason a selected graph could not supply all requested data.
   nonisolated enum Code: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// A graph failed or timed out. The plan was made without it, or with
-    /// straight lines as its leg geometry.
+    /// A graph call failed or timed out. The core excludes the graph or, if only
+    /// segment retrieval failed, retains its legs with straight-line geometry and no
+    /// real-time details.
     case graphUnavailable // = 1
 
-    /// The departure date is outside the timetable of this graph.
+    /// The requested date falls outside this graph's timetable.
     case graphOutOfRange // = 2
     case UNRECOGNIZED(Int)
 
@@ -431,30 +457,35 @@ nonisolated struct Transitmesh_V1_PlanWarning: Sendable {
   fileprivate var _feedID: String? = nil
 }
 
+/// One journey option with its ordered legs and travel totals.
 nonisolated struct Transitmesh_V1_Itinerary: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// RFC 3339 with the offset at the stop, as every time of an itinerary: a ride
-  /// can end in another offset than it starts. The way to the first stop and from
-  /// the last one has the offset of that stop.
+  /// Departure time of the first leg. Itinerary timestamps use RFC 3339 with the local
+  /// UTC offset at each stop. A ride may cross time zones. Access and egress use the
+  /// offset of the associated stop.
   var departure: String = String()
 
+  /// Arrival time of the final leg.
   var arrival: String = String()
 
+  /// Elapsed time in seconds, including waits and transfers.
   var durationS: UInt32 = 0
 
-  /// Transit legs minus one, never negative.
+  /// Number of transit legs minus one, with a minimum of zero.
   var transfers: UInt32 = 0
 
-  /// Of the walk legs. The ways with an own vehicle do not count, also where it is
-  /// pushed.
+  /// Total distance of walking legs in metres. Legs on the traveller's own vehicle are
+  /// excluded, including sections where the vehicle is pushed.
   var walkDistanceM: UInt32 = 0
 
+  /// Consecutive legs in travel order. Gaps between legs represent waiting time.
   var legs: [Transitmesh_V1_Leg] = []
 
-  /// How it uses the `own_vehicle` of the request. USE_UNSPECIFIED: it does not.
+  /// Use of the requested `own_vehicle` in this itinerary. USE_UNSPECIFIED means the
+  /// itinerary does not use it.
   var vehicleUse: Transitmesh_V1_OwnVehicle.Use = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -462,8 +493,9 @@ nonisolated struct Transitmesh_V1_Itinerary: Sendable {
   init() {}
 }
 
-/// For a walk leg and for a ride on a shared or an own vehicle, `feed_id`, `route`,
-/// `trip_id` and `headsign` are not set and `intermediate_stops` is empty.
+/// One continuous stage of an itinerary. Walking legs and legs by shared vehicle or
+/// the traveller's own vehicle omit `feed_id`, `route`, `trip_id` and `headsign` and
+/// have an empty `intermediate_stops` list.
 nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -474,6 +506,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
     set {_uniqueStorage()._mode = newValue}
   }
 
+  /// Starting location or boarding stop.
   var from: Transitmesh_V1_Place {
     get {_storage._from ?? Transitmesh_V1_Place()}
     set {_uniqueStorage()._from = newValue}
@@ -483,6 +516,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `from`. Subsequent reads from it will return its default value.
   mutating func clearFrom() {_uniqueStorage()._from = nil}
 
+  /// Final location or alighting stop.
   var to: Transitmesh_V1_Place {
     get {_storage._to ?? Transitmesh_V1_Place()}
     set {_uniqueStorage()._to = newValue}
@@ -492,26 +526,31 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `to`. Subsequent reads from it will return its default value.
   mutating func clearTo() {_uniqueStorage()._to = nil}
 
+  /// Time the leg begins, including any vehicle pickup time.
   var departure: String {
     get {_storage._departure}
     set {_uniqueStorage()._departure = newValue}
   }
 
+  /// Time the leg ends, including any parking or return time.
   var arrival: String {
     get {_storage._arrival}
     set {_uniqueStorage()._arrival = newValue}
   }
 
+  /// Duration of this leg in seconds.
   var durationS: UInt32 {
     get {_storage._durationS}
     set {_uniqueStorage()._durationS = newValue}
   }
 
+  /// Length of the leg in metres along its geometry.
   var distanceM: UInt32 {
     get {_storage._distanceM}
     set {_uniqueStorage()._distanceM = newValue}
   }
 
+  /// Path of the leg in travel order.
   var geometry: Transitmesh_V1_Polyline {
     get {_storage._geometry ?? Transitmesh_V1_Polyline()}
     set {_uniqueStorage()._geometry = newValue}
@@ -557,19 +596,19 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `route`. Subsequent reads from it will return its default value.
   mutating func clearRoute() {_uniqueStorage()._route = nil}
 
-  /// The stops between `from` and `to`, both left out.
+  /// Stops strictly between `from` and `to` in trip order.
   var intermediateStops: [Transitmesh_V1_StopCall] {
     get {_storage._intermediateStops}
     set {_uniqueStorage()._intermediateStops = newValue}
   }
 
-  /// Transit legs: whether `departure` and `arrival` are predicted.
+  /// Real-time status of the transit leg at `departure` and `arrival`.
   var realtimeState: Transitmesh_V1_RealtimeState {
     get {_storage._realtimeState}
     set {_uniqueStorage()._realtimeState = newValue}
   }
 
-  /// Transit legs with real-time data: the times of the timetable.
+  /// Scheduled departure for an updated transit leg.
   var scheduledDeparture: String {
     get {_storage._scheduledDeparture ?? String()}
     set {_uniqueStorage()._scheduledDeparture = newValue}
@@ -579,6 +618,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
   mutating func clearScheduledDeparture() {_uniqueStorage()._scheduledDeparture = nil}
 
+  /// Scheduled arrival for an updated transit leg.
   var scheduledArrival: String {
     get {_storage._scheduledArrival ?? String()}
     set {_uniqueStorage()._scheduledArrival = newValue}
@@ -588,13 +628,14 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
 
-  /// Transit legs: alerts in force for the trip, its route or the two stops.
+  /// Alerts active during the ride that affect the trip, its route, or the boarding or
+  /// alighting stop.
   var alerts: [Transitmesh_V1_Alert] {
     get {_storage._alerts}
     set {_uniqueStorage()._alerts = newValue}
   }
 
-  /// Set for the ride on a shared vehicle.
+  /// Rental details for a shared vehicle leg only.
   var rental: Transitmesh_V1_RentalVehicle {
     get {_storage._rental ?? Transitmesh_V1_RentalVehicle()}
     set {_uniqueStorage()._rental = newValue}
@@ -604,8 +645,8 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `rental`. Subsequent reads from it will return its default value.
   mutating func clearRental() {_uniqueStorage()._rental = nil}
 
-  /// Transit legs: service date of the trip, YYYY-MM-DD, as `GetTrip` takes it.
-  /// After midnight it can be the day before `departure`.
+  /// Trip service date in YYYY-MM-DD format for `GetTrip`. After midnight the service
+  /// date may precede the calendar date of `departure`.
   var serviceDate: String {
     get {_storage._serviceDate ?? String()}
     set {_uniqueStorage()._serviceDate = newValue}
@@ -615,33 +656,37 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `serviceDate`. Subsequent reads from it will return its default value.
   mutating func clearServiceDate() {_uniqueStorage()._serviceDate = nil}
 
-  /// Transit legs, with `leg_alternatives`: other departures of any line of the feed
-  /// between the two stops, or others of the same places (`StopPlace`: a pier, a
-  /// platform, the other side of the road), by departure. Up to 3 that fit between the
-  /// legs before and after this one, and the next one after this leg's. A departure
-  /// is there once, and never when it is the one of this leg, also when the feed has
-  /// it as two trips. In an itinerary with USE_ON_BOARD all of them take the bicycle.
+  /// Alternative departures for a transit leg requested with `leg_alternatives`. They
+  /// may use any route in the same feed between the same two places (`StopPlace`),
+  /// including different piers, platforms or sides of a road.
+  ///
+  /// The core lists up to 3 departures that preserve connections, plus the best later
+  /// departure if available. Results are in departure order. Each departure appears
+  /// once. The leg's own departure never appears, even if two trip IDs represent it.
+  /// With USE_ON_BOARD all alternatives permit bicycles.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
   }
 
-  /// Transit legs after a change: there is little time to spare, and the next
-  /// departure arrives more than 30 minutes later.
+  /// Indicates a tight connection before this leg. Little time remains after the
+  /// transfer walk and missing the connection would delay onward travel by more than
+  /// 30 minutes according to the available timetable.
   var tightChange: Bool {
     get {_storage._tightChange}
     set {_uniqueStorage()._tightChange = newValue}
   }
 
-  /// Walk legs, with `walk_steps`: what to do on the way, from MANEUVER_DEPART to
-  /// MANEUVER_ARRIVE. Also on an own bicycle or kick scooter, not in a car.
+  /// Navigation instructions requested with `walk_steps`, from MANEUVER_DEPART to
+  /// MANEUVER_ARRIVE. Available for walking and for the traveller's own bicycle or
+  /// kick scooter. Car legs have no steps.
   var steps: [Transitmesh_V1_WalkStep] {
     get {_storage._steps}
     set {_uniqueStorage()._steps = newValue}
   }
 
-  /// Transit legs: positions of `from` and `to` in the stops of the trip, from 0,
-  /// as in the `stop_times` of `GetTrip`. A trip can call at the same stop twice.
+  /// Boarding index of `from` in the trip's `stop_times` from `GetTrip`, starting at
+  /// 0. Use the indices to distinguish repeated visits to a stop.
   var fromIndex: UInt32 {
     get {_storage._fromIndex ?? 0}
     set {_uniqueStorage()._fromIndex = newValue}
@@ -651,6 +696,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `fromIndex`. Subsequent reads from it will return its default value.
   mutating func clearFromIndex() {_uniqueStorage()._fromIndex = nil}
 
+  /// Alighting index of `to` in the trip's `stop_times` from `GetTrip`, starting at 0.
   var toIndex: UInt32 {
     get {_storage._toIndex ?? 0}
     set {_uniqueStorage()._toIndex = newValue}
@@ -660,15 +706,16 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `toIndex`. Subsequent reads from it will return its default value.
   mutating func clearToIndex() {_uniqueStorage()._toIndex = nil}
 
-  /// Transit legs: `geometry` is the line that the vehicle follows. False: it goes
-  /// straight from stop to stop, because the feed has no line for the trip.
+  /// Indicates whether `geometry` follows the vehicle's route shape. When false on a
+  /// transit leg, straight lines connect successive stops because shape data is
+  /// unavailable.
   var geometryFollowsLine: Bool {
     get {_storage._geometryFollowsLine}
     set {_uniqueStorage()._geometryFollowsLine = newValue}
   }
 
-  /// Number of the train, such as "3571". Not set for any other vehicle: the rules
-  /// are those of `StopDeparture.trip_short_name`.
+  /// Train number, for example "3571", under the rules for
+  /// `StopDeparture.trip_short_name`. Absent for other modes.
   var tripShortName: String {
     get {_storage._tripShortName ?? String()}
     set {_uniqueStorage()._tripShortName = newValue}
@@ -678,7 +725,7 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `tripShortName`. Subsequent reads from it will return its default value.
   mutating func clearTripShortName() {_uniqueStorage()._tripShortName = nil}
 
-  /// Set for a way on the traveller's own vehicle: then `rental` is not.
+  /// Details of a leg on the traveller's own vehicle. Such legs omit `rental`.
   var ownVehicle: Transitmesh_V1_OwnRide {
     get {_storage._ownVehicle ?? Transitmesh_V1_OwnRide()}
     set {_uniqueStorage()._ownVehicle = newValue}
@@ -688,8 +735,8 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   /// Clears the value of `ownVehicle`. Subsequent reads from it will return its default value.
   mutating func clearOwnVehicle() {_uniqueStorage()._ownVehicle = nil}
 
-  /// Transit legs: the timetable says that the ride takes a bicycle that is not
-  /// folded. False: it says no, or nothing, as most do.
+  /// Indicates explicit timetable permission to carry an unfolded bicycle on this
+  /// transit leg. False covers both a prohibition and missing information.
   var bicycles: Bool {
     get {_storage._bicycles}
     set {_uniqueStorage()._bicycles = newValue}
@@ -702,28 +749,30 @@ nonisolated struct Transitmesh_V1_Leg: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// A way on the traveller's own vehicle. Its times are without traffic, also those
-/// of a car.
+/// Details of a leg on the traveller's own vehicle. Travel times exclude traffic,
+/// including for cars.
 nonisolated struct Transitmesh_V1_OwnRide: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Seconds in the leg before the vehicle moves: to unlock it, to get into the car,
-  /// or to get the bicycle off a platform.
+  /// Seconds before movement begins, for example to unlock the vehicle, enter a car or
+  /// take a bicycle off a platform.
   var takeS: UInt32 = 0
 
-  /// Seconds in the leg after it has stopped: to park and lock it, or to get the
-  /// bicycle to the platform. From the parking place to the stop there is a walk
-  /// leg.
+  /// Seconds after movement ends, for example to park and lock the vehicle or take a
+  /// bicycle onto a platform. A separate walking leg covers the distance from parking
+  /// to the stop.
   var leaveS: UInt32 = 0
 
-  /// Where it is pushed: no riding there, or against a oneway.
+  /// Sections where the traveller pushes a bicycle or kick scooter, for example where
+  /// riding is prohibited or against the permitted direction on a one-way street.
   var pushed: [Transitmesh_V1_OwnRide.Stretch] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// Points of the leg's `geometry`, both included, 0 being the first one.
+  /// A section of the leg's `geometry` bounded by inclusive point indices starting at
+  /// 0.
   nonisolated struct Stretch: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -741,13 +790,12 @@ nonisolated struct Transitmesh_V1_OwnRide: Sendable {
   init() {}
 }
 
-/// One instruction of a walk, as data: the client writes the sentence.
+/// One structured navigation instruction for the client to express in words. Each step
+/// continues until the next begins. The core provides steps at decision points and
+/// features along the route, skipping ordinary bends and side streets.
 ///
-/// There is a step where the traveller could take a wrong way, not at every bend
-/// or side street. A step lasts until the next one starts.
-///
-/// Maneuver and WayKind can get new values. A client that does not know one shows
-/// the `name` and goes on along the line.
+/// Future versions may extend Maneuver and WayKind. For an unfamiliar value, display
+/// the `name` and continue along the geometry.
 nonisolated struct Transitmesh_V1_WalkStep: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -755,22 +803,22 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
 
   var maneuver: Transitmesh_V1_WalkStep.Maneuver = .unspecified
 
-  /// The change of direction where the step starts. For MANEUVER_ARRIVE the side
-  /// where the place is, DIRECTION_STRAIGHT when it is ahead or right there.
+  /// Turn at the start of the step. For MANEUVER_ARRIVE this indicates the side of the
+  /// destination. DIRECTION_STRAIGHT means the destination is ahead or at the current
+  /// position.
   var direction: Transitmesh_V1_WalkStep.Direction = .unspecified
 
-  /// The point of the leg's `geometry` where the step starts, 0 being the first
-  /// one. Every point of the polyline counts, also one at the same place as the
-  /// one before.
+  /// Index of the first point of the step in the leg's `geometry`, starting at 0.
+  /// Count every point, including consecutive points with identical coordinates.
   var startIndex: UInt32 = 0
 
-  /// Length of the step. Those of all steps add up to the `distance_m` of the leg.
+  /// Step length in metres. Step lengths sum to the leg's `distance_m`.
   var distanceM: UInt32 = 0
 
-  /// The way that the step takes.
+  /// Type of path followed by this step.
   var way: Transitmesh_V1_WalkStep.WayKind = .unspecified
 
-  /// Name of that way. Not set when it is not known.
+  /// Path or adjacent street name, if known.
   var name: String {
     get {_name ?? String()}
     set {_name = newValue}
@@ -780,9 +828,10 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
   /// Clears the value of `name`. Subsequent reads from it will return its default value.
   mutating func clearName() {self._name = nil}
 
+  /// Source of the displayed name.
   var nameSource: Transitmesh_V1_WalkStep.NameSource = .unspecified
 
-  /// MANEUVER_CROSS: name of the street, not set when it is not known.
+  /// Name of the street crossed during MANEUVER_CROSS, if known.
   var crossedStreet: String {
     get {_crossedStreet ?? String()}
     set {_crossedStreet = newValue}
@@ -792,41 +841,44 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
   /// Clears the value of `crossedStreet`. Subsequent reads from it will return its default value.
   mutating func clearCrossedStreet() {self._crossedStreet = nil}
 
-  /// MANEUVER_CROSS: there are traffic lights.
+  /// Indicates traffic lights at a MANEUVER_CROSS crossing.
   var trafficLights: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Action or landmark at the start of a navigation step.
   nonisolated enum Maneuver: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// The first step of every walk. It has no direction: take the first heading
-    /// from the line.
+    /// First step of the route. Derive the initial heading from the geometry because
+    /// this step has no direction.
     case depart // = 1
+
+    /// Turn or fork where the traveller must choose a direction.
     case turn // = 2
 
-    /// Nothing to do: a street with a name starts here. It can have a direction:
-    /// show it, without an alert.
+    /// Start of a named street that requires no action. Display any direction without
+    /// a turn alert.
     case `continue` // = 3
 
-    /// Crosses `crossed_street`. The step goes on along what comes after it.
+    /// Crossing of `crossed_street`. The step continues along the path beyond the
+    /// crossing.
     case cross // = 4
 
-    /// Goes over a roundabout and into the street of the step.
+    /// Route through a roundabout to the street specified by this step.
     case roundabout // = 5
     case stairs // = 6
     case elevator // = 7
 
-    /// A bridge for pedestrians, with the stairs at its ends. When a street with a
-    /// name follows, the next step is where the bridge ends; the same holds for
-    /// stairs and underpasses.
+    /// Pedestrian bridge including stairs at either end. If a named street follows a
+    /// bridge, stairs or an underpass, the next step begins at the exit.
     case bridge // = 8
 
-    /// An underpass, with the stairs at its ends.
+    /// Underpass including stairs at either end.
     case underpass // = 9
 
-    /// The last step of every walk: from the street to the place itself.
+    /// Final step from the street to the destination.
     case arrive // = 10
     case UNRECOGNIZED(Int)
 
@@ -885,10 +937,11 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
 
   }
 
+  /// Turn direction or side of the destination.
   nonisolated enum Direction: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
 
-    /// For MANEUVER_DEPART.
+    /// No direction applies to MANEUVER_DEPART.
     case unspecified // = 0
     case straight // = 1
     case slightLeft // = 2
@@ -945,23 +998,24 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
 
   }
 
+  /// Type of street or path followed during the step.
   nonisolated enum WayKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
 
-    /// For MANEUVER_ARRIVE, which leaves the streets, and for a MANEUVER_DEPART
-    /// that only leads to where the next step starts.
+    /// No path type applies to MANEUVER_ARRIVE or to a MANEUVER_DEPART that only
+    /// connects the origin to the next step.
     case unspecified // = 0
 
-    /// Open to traffic. The walk may be on its sidewalk.
+    /// Street open to traffic. The route may follow its pavement.
     case street // = 1
     case pedestrianStreet // = 2
     case square // = 3
 
-    /// Sidewalks and crossings included.
+    /// Pedestrian path, including pavements and crossings.
     case footway // = 4
     case cycleway // = 5
 
-    /// Unpaved or narrow, in a park or in the country.
+    /// Narrow or unpaved path, often in a park or the countryside.
     case path // = 6
     case steps // = 7
     case UNRECOGNIZED(Int)
@@ -1012,17 +1066,18 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
 
   }
 
+  /// Source of the displayed path name.
   nonisolated enum NameSource: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
 
-    /// There is no `name`.
+    /// The step has no `name`.
     case unspecified // = 0
 
-    /// The way itself has the name: turn into it.
+    /// The name belongs to the path itself. Direct the traveller onto it.
     case way // = 1
 
-    /// The way has none, and the name is that of the street next to it, as for
-    /// most sidewalks: turn along it.
+    /// The unnamed path runs alongside the named street, as many pavements do. Direct
+    /// the traveller along that street.
     case streetAlongside // = 2
     case UNRECOGNIZED(Int)
 
@@ -1063,13 +1118,15 @@ nonisolated struct Transitmesh_V1_WalkStep: Sendable {
   fileprivate var _crossedStreet: String? = nil
 }
 
-/// Another vehicle for a transit leg.
+/// An alternative departure for a transit leg.
 nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Can be another stop of the place than in the leg, as `to`: a client says which.
+  /// Boarding stop for the alternative. Both this stop and `to` can differ from the
+  /// original leg's stops within the same places. Show the actual stops to the
+  /// traveller.
   var from: Transitmesh_V1_Place {
     get {_storage._from ?? Transitmesh_V1_Place()}
     set {_uniqueStorage()._from = newValue}
@@ -1079,6 +1136,7 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `from`. Subsequent reads from it will return its default value.
   mutating func clearFrom() {_uniqueStorage()._from = nil}
 
+  /// Alighting stop for the alternative.
   var to: Transitmesh_V1_Place {
     get {_storage._to ?? Transitmesh_V1_Place()}
     set {_uniqueStorage()._to = newValue}
@@ -1088,11 +1146,13 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `to`. Subsequent reads from it will return its default value.
   mutating func clearTo() {_uniqueStorage()._to = nil}
 
+  /// Best available departure time at the alternative's boarding stop.
   var departure: String {
     get {_storage._departure}
     set {_uniqueStorage()._departure = newValue}
   }
 
+  /// Best available arrival time at the alternative's alighting stop.
   var arrival: String {
     get {_storage._arrival}
     set {_uniqueStorage()._arrival = newValue}
@@ -1112,7 +1172,7 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
     set {_uniqueStorage()._tripID = newValue}
   }
 
-  /// Service date of the trip, YYYY-MM-DD, as `GetTrip` takes it.
+  /// Service date in YYYY-MM-DD format for `GetTrip`.
   var serviceDate: String {
     get {_storage._serviceDate ?? String()}
     set {_uniqueStorage()._serviceDate = newValue}
@@ -1131,15 +1191,16 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `headsign`. Subsequent reads from it will return its default value.
   mutating func clearHeadsign() {_uniqueStorage()._headsign = nil}
 
-  /// It fits between the legs before and after this one. False for the next
-  /// departure when it comes too late for the rest of the itinerary, and in a
-  /// refresh for all when the next ride cannot be taken or is not known.
+  /// Indicates whether the alternative fits between the surrounding rides. A later
+  /// departure may miss a connection or the arrival deadline. During a refresh, the
+  /// value is false for all alternatives if the next ride is unusable (see
+  /// `RideUpdate.change`).
   var keepsConnections: Bool {
     get {_storage._keepsConnections}
     set {_uniqueStorage()._keepsConnections = newValue}
   }
 
-  /// As in the leg.
+  /// Train number under the same rules as on the original leg.
   var tripShortName: String {
     get {_storage._tripShortName ?? String()}
     set {_uniqueStorage()._tripShortName = newValue}
@@ -1149,20 +1210,22 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `tripShortName`. Subsequent reads from it will return its default value.
   mutating func clearTripShortName() {_uniqueStorage()._tripShortName = nil}
 
-  /// Positions of `from` and `to` in the stops of the trip, as in the leg.
+  /// Boarding index of `from` in the alternative trip's stop sequence.
   var fromIndex: UInt32 {
     get {_storage._fromIndex}
     set {_uniqueStorage()._fromIndex = newValue}
   }
 
+  /// Alighting index of `to` in the alternative trip's stop sequence.
   var toIndex: UInt32 {
     get {_storage._toIndex}
     set {_uniqueStorage()._toIndex = newValue}
   }
 
-  /// Seconds from `arrival` to the stop of the next ride, or to the destination:
-  /// what `ItineraryRide.walk_after_s` is for who takes this one. From another
-  /// stop it is not the walk after the leg.
+  /// Travel time in seconds from `arrival` to the next boarding stop or the
+  /// destination, excluding the minimum transfer time. Use this value for
+  /// `ItineraryRide.walk_after_s` if the traveller takes the alternative. A different
+  /// alighting stop may change the duration.
   var walkAfterS: UInt32 {
     get {_storage._walkAfterS ?? 0}
     set {_uniqueStorage()._walkAfterS = newValue}
@@ -1172,13 +1235,14 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `walkAfterS`. Subsequent reads from it will return its default value.
   mutating func clearWalkAfterS() {_uniqueStorage()._walkAfterS = nil}
 
-  /// As in the leg, also in a refresh: whether `departure` and `arrival` are
-  /// predicted, and with real-time data the times of the timetable.
+  /// Real-time status of `departure` and `arrival`, with the same meaning in plans and
+  /// refreshes.
   var realtimeState: Transitmesh_V1_RealtimeState {
     get {_storage._realtimeState}
     set {_uniqueStorage()._realtimeState = newValue}
   }
 
+  /// Scheduled departure time for an updated alternative.
   var scheduledDeparture: String {
     get {_storage._scheduledDeparture ?? String()}
     set {_uniqueStorage()._scheduledDeparture = newValue}
@@ -1188,6 +1252,7 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
   mutating func clearScheduledDeparture() {_uniqueStorage()._scheduledDeparture = nil}
 
+  /// Scheduled arrival time for an updated alternative.
   var scheduledArrival: String {
     get {_storage._scheduledArrival ?? String()}
     set {_uniqueStorage()._scheduledArrival = newValue}
@@ -1197,23 +1262,24 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
 
-  /// Seconds to `from` from where the ride before ends, or from the origin: to
-  /// another stop it is not the walk before the leg. A refresh does not know the
-  /// origin: for its first ride they count from the stop of that ride, where the
-  /// traveller is at `ready_at`.
+  /// Travel time in seconds to `from`, measured from the preceding alighting stop or
+  /// the origin. A different boarding stop may change the duration. For the first ride
+  /// in a refresh the core knows only the original boarding stop, where the traveller
+  /// can be at `ready_at`.
   ///
-  /// One rule says in a plan and in a refresh whether the traveller catches this one:
-  /// `departure` is at least so long after they set out. That is at the `arrival` of
-  /// the ride before; for the first ride when they leave the origin, in a refresh at
-  /// `ready_at`; and now, when that is later. After a ride the list has only those
-  /// that leave at least 60 seconds later still, the time to change vehicles, or what
-  /// is left of it for who is at the stop already.
+  /// The traveller catches the alternative if `departure` is at least this duration
+  /// after they set out. They set out at the previous ride's `arrival`. For the first
+  /// ride they set out from the origin in a plan and at `ready_at` in a refresh. In a
+  /// refresh, the current time applies if it is later. After a ride, the core lists only
+  /// alternatives that also leave the minimum transfer time of 60 seconds, or the
+  /// remaining part of that interval if the traveller has reached the stop.
   ///
-  /// A ride whose arrival is over can still be in a refresh, because the vehicle may be
-  /// late. Who is on board of it, with an empty `ready_at`, gets off now at the
-  /// earliest. Else the traveller is on the way to the stop of the ride after it, or
-  /// there: these are then the seconds left to that stop, and to another one those on
-  /// from there, or back to where the ride ends and from there, whichever is shorter.
+  /// A previous ride may still appear after its expected arrival. With an empty
+  /// `ready_at` the traveller is aboard the first ride and can alight no earlier than
+  /// now. Otherwise the core assumes the traveller is walking to the planned boarding
+  /// stop or waiting there. It uses the remaining walking time. For a different
+  /// boarding stop it chooses the shorter route via the planned boarding stop or back
+  /// via the previous alighting stop.
   var walkBeforeS: UInt32 {
     get {_storage._walkBeforeS ?? 0}
     set {_uniqueStorage()._walkBeforeS = newValue}
@@ -1230,24 +1296,26 @@ nonisolated struct Transitmesh_V1_LegAlternative: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// Location at the start or end of an itinerary leg.
 nonisolated struct Transitmesh_V1_Place: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Name of the stop, sharing station or parking place, "Origin" and "Destination"
-  /// for the ends of the request. Empty where a shared vehicle is taken or left in
-  /// the street (`rental` of its leg says what stands there) and for a parking place
-  /// without a name.
+  /// Name of the stop, sharing station or parking facility, or "Origin" or
+  /// "Destination" for request endpoints. Unnamed parking and on-street rental
+  /// locations have an empty name. The leg's `rental` identifies the shared vehicle.
   var name: String = String()
 
-  /// Of the stop, or as in the request. An end that is a place is where the stop
-  /// of the ride there is, with a walk of 0 metres and 0 seconds between the two.
+  /// Latitude of the location. When the journey starts or ends at a member stop of a
+  /// requested place, both endpoints of the connecting walk use that stop's
+  /// coordinates. The walk covers 0 metres in 0 seconds.
   var lat: Double = 0
 
+  /// Longitude of the location.
   var lon: Double = 0
 
-  /// Set when the place is a stop.
+  /// Feed containing this stop. Absent for other locations.
   var feedID: String {
     get {_feedID ?? String()}
     set {_feedID = newValue}
@@ -1257,6 +1325,7 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   /// Clears the value of `feedID`. Subsequent reads from it will return its default value.
   mutating func clearFeedID() {self._feedID = nil}
 
+  /// Stop identifier within the feed, if this location is a stop.
   var stopID: String {
     get {_stopID ?? String()}
     set {_stopID = newValue}
@@ -1266,8 +1335,7 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   /// Clears the value of `stopID`. Subsequent reads from it will return its default value.
   mutating func clearStopID() {self._stopID = nil}
 
-  /// Set when the place is a sharing station, together with the `system_id` of
-  /// the leg's `rental`.
+  /// Sharing station identifier. Pair it with `system_id` from the leg's `rental`.
   var stationID: String {
     get {_stationID ?? String()}
     set {_stationID = newValue}
@@ -1277,8 +1345,8 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   /// Clears the value of `stationID`. Subsequent reads from it will return its default value.
   mutating func clearStationID() {self._stationID = nil}
 
-  /// Set where the own vehicle is left, and where it is taken when the server knows
-  /// the place of `OwnVehicle.parking_id`.
+  /// Parking details where the traveller parks a vehicle or retrieves it using a
+  /// recognised `OwnVehicle.parking_id`.
   var parking: Transitmesh_V1_Parking {
     get {_parking ?? Transitmesh_V1_Parking()}
     set {_parking = newValue}
@@ -1298,16 +1366,16 @@ nonisolated struct Transitmesh_V1_Place: Sendable {
   fileprivate var _parking: Transitmesh_V1_Parking? = nil
 }
 
-/// A place to park, as OpenStreetMap has it: its text in
-/// `GetInfoResponse.attributions` covers this too. What is not set is not known,
-/// which is not a no.
+/// Parking information from OpenStreetMap, covered by the credit in
+/// `GetInfoResponse.attributions`. An absent value means the information is unknown. A
+/// missing flag does not indicate a prohibition.
 nonisolated struct Transitmesh_V1_Parking: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// For `OwnVehicle.parking_id`. It stays the same as long as the map has the
-  /// place. Not set for KIND_NONE_KNOWN.
+  /// Opaque identifier to reuse in `OwnVehicle.parking_id`. It remains stable while
+  /// the facility remains on the map. Absent for KIND_NONE_KNOWN.
   var parkingID: String {
     get {_parkingID ?? String()}
     set {_parkingID = newValue}
@@ -1319,6 +1387,7 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
 
   var kind: Transitmesh_V1_Parking.Kind = .unspecified
 
+  /// Indicates whether the parking facility is covered.
   var covered: Bool {
     get {_covered ?? false}
     set {_covered = newValue}
@@ -1328,7 +1397,7 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
   /// Clears the value of `covered`. Subsequent reads from it will return its default value.
   mutating func clearCovered() {self._covered = nil}
 
-  /// Somebody watches over it.
+  /// Indicates whether the parking facility is supervised.
   var supervised: Bool {
     get {_supervised ?? false}
     set {_supervised = newValue}
@@ -1338,7 +1407,7 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
   /// Clears the value of `supervised`. Subsequent reads from it will return its default value.
   mutating func clearSupervised() {self._supervised = nil}
 
-  /// It has to be paid.
+  /// Indicates whether parking requires payment.
   var fee: Bool {
     get {_fee ?? false}
     set {_fee = newValue}
@@ -1348,7 +1417,7 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
   /// Clears the value of `fee`. Subsequent reads from it will return its default value.
   mutating func clearFee() {self._fee = nil}
 
-  /// Places in all, not those that are free now.
+  /// Total number of spaces, including occupied spaces.
   var capacity: UInt32 {
     get {_capacity ?? 0}
     set {_capacity = newValue}
@@ -1358,7 +1427,7 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
   /// Clears the value of `capacity`. Subsequent reads from it will return its default value.
   mutating func clearCapacity() {self._capacity = nil}
 
-  /// In the syntax of OpenStreetMap, such as "Mo-Fr 06:00-22:00".
+  /// Opening hours in OpenStreetMap syntax, for example "Mo-Fr 06:00-22:00".
   var openingHours: String {
     get {_openingHours ?? String()}
     set {_openingHours = newValue}
@@ -1370,18 +1439,23 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Type of parking available at this location.
   nonisolated enum Kind: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
+
+    /// Mapped parking for bicycles and kick scooters.
     case bicycleParking // = 1
+
+    /// Designated park and ride facility.
     case parkAndRide // = 2
 
-    /// A public car park beside a station, not marked as a park and ride. It can have
-    /// rules that the map does not have.
+    /// Public car park beside a rail or metro station without a park and ride
+    /// designation. Additional local rules may apply.
     case carPark // = 3
 
-    /// No place for bicycles is known at this station: the traveller has to find
-    /// something to lock it to. The position is that of the stop.
+    /// Station without known bicycle parking. The coordinates identify the stop. The
+    /// traveller must find a suitable place to lock the bicycle.
     case noneKnown // = 4
     case UNRECOGNIZED(Int)
 
@@ -1432,11 +1506,13 @@ nonisolated struct Transitmesh_V1_Parking: Sendable {
   fileprivate var _openingHours: String? = nil
 }
 
+/// An intermediate call on a transit leg.
 nonisolated struct Transitmesh_V1_StopCall: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Stop identifier within the leg's feed.
   var stopID: String = String()
 
   var name: String = String()
@@ -1449,7 +1525,7 @@ nonisolated struct Transitmesh_V1_StopCall: Sendable {
 
   var departure: String = String()
 
-  /// REALTIME_STATE_CANCELED: the vehicle skips this stop.
+  /// Status of the call. REALTIME_STATE_CANCELED means the vehicle skips this stop.
   var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1457,27 +1533,29 @@ nonisolated struct Transitmesh_V1_StopCall: Sendable {
   init() {}
 }
 
+/// Elapsed planning time, graph calls and RAPTOR rounds for one request.
 nonisolated struct Transitmesh_V1_PlanTiming: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// From request received to response ready.
+  /// Elapsed planning time in milliseconds, excluding the initial queue wait.
   var totalMs: UInt32 = 0
 
-  /// Time waited on graph calls, summed over the calls.
+  /// Sum of the elapsed times of all graph calls in milliseconds.
   var graphMs: UInt32 = 0
 
-  /// Time waited on graph calls. Less than `graph_ms` when calls ran in
-  /// parallel.
+  /// Elapsed time in milliseconds spent waiting for graphs. Overlapping requests can
+  /// make this smaller than `graph_ms`.
   var graphWallMs: UInt32 = 0
 
+  /// Number of graph calls, excluding cache hits.
   var graphCalls: UInt32 = 0
 
-  /// RAPTOR rounds scanned, 0 when no transit search ran.
+  /// Number of RAPTOR rounds scanned, or 0 if no transit search ran.
   var rounds: UInt32 = 0
 
-  /// The graphs selected for this plan.
+  /// Timing and status for each graph selected for the plan.
   var graphs: [Transitmesh_V1_GraphTiming] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1485,6 +1563,7 @@ nonisolated struct Transitmesh_V1_PlanTiming: Sendable {
   init() {}
 }
 
+/// Role, status and request totals for a selected graph.
 nonisolated struct Transitmesh_V1_GraphTiming: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1496,21 +1575,24 @@ nonisolated struct Transitmesh_V1_GraphTiming: Sendable {
 
   var status: Transitmesh_V1_GraphTiming.Status = .unspecified
 
+  /// Number of calls to this graph.
   var calls: UInt32 = 0
 
+  /// Cumulative call time for this graph in milliseconds.
   var ms: UInt32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// Why the graph was selected.
+  /// Reason the core selected this graph.
   nonisolated enum Role: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// It has a stop within walking distance of the origin or destination.
+    /// The graph serves a stop reachable from the origin or destination on foot, by
+    /// vehicle or through a selected place.
     case endpoint // = 1
 
-    /// It has stops between the two and connects to an endpoint graph.
+    /// The graph has stops in the search corridor and connects to an endpoint graph.
     case bridge // = 2
     case UNRECOGNIZED(Int)
 
@@ -1545,18 +1627,21 @@ nonisolated struct Transitmesh_V1_GraphTiming: Sendable {
 
   }
 
+  /// Outcome of querying or checking this graph for the plan.
   nonisolated enum Status: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
+
+    /// The core used the graph in the search.
     case used // = 1
 
-    /// No trip runs in the search window.
+    /// The service calendar check found no active service for the search.
     case noService // = 2
 
-    /// The departure date is outside its timetable.
+    /// The requested date falls outside the feed's validity period.
     case outOfRange // = 3
 
-    /// A call failed. See `PlanResponse.warnings`.
+    /// A graph call failed. See `PlanResponse.warnings` for details.
     case failed // = 4
     case UNRECOGNIZED(Int)
 
@@ -1600,31 +1685,33 @@ nonisolated struct Transitmesh_V1_GraphTiming: Sendable {
   init() {}
 }
 
+/// Remaining transit rides and travel constraints for an itinerary refresh.
 nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The rides that are left, in order: the one under way first, without those
-  /// that are over. 1 to 20.
+  /// Remaining rides in travel order, from 1 to 20 entries. Start with the ride in
+  /// progress, if any, and omit completed rides.
   var rides: [Transitmesh_V1_ItineraryRide] = []
 
-  /// When the traveller can be at the stop where the first ride starts, as
-  /// `PlanRequest.departure`. Who is there already sends the time when they got
-  /// there, not the present one: with that the ride would be lost as soon as its
-  /// timetable is over, and the vehicle may just be late. Empty: on board of the
-  /// first ride already.
+  /// Time the traveller can reach the first boarding stop, in the format of
+  /// `PlanRequest.departure`. If already there, keep sending the time the traveller
+  /// reached the stop. Updating that time to the present could mark a delayed vehicle
+  /// as missed after its scheduled departure. Leave empty when the traveller is
+  /// already aboard the first ride.
   var readyAt: String = String()
 
-  /// Also list the `alternatives` of the rides that have not begun. It costs the
-  /// server more than the rest: ask for them when they are to be shown.
+  /// Requests `alternatives` for rides the traveller has yet to board. These require
+  /// additional graph queries, so request them only when displaying them.
   var alternatives: Bool = false
 
-  /// As in `PlanRequest`, and best the same as in the plan of the journey: the
-  /// other departures are none of these modes, and the walks between the stops of a
-  /// place take as long as at this speed. The rides stay as they are.
+  /// Modes to exclude from alternative departures, as in `PlanRequest`. Reuse the
+  /// original plan's exclusions. The core preserves the requested rides.
   var avoidModes: [Transitmesh_V1_Mode] = []
 
+  /// Walking speed in metres per second for transfers to alternative stops, from 0.5 to
+  /// 2.0, default 1.3, as in `PlanRequest`. Use the speed from the original plan.
   var walkSpeedMps: Double {
     get {_walkSpeedMps ?? 0}
     set {_walkSpeedMps = newValue}
@@ -1634,11 +1721,11 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// Clears the value of `walkSpeedMps`. Subsequent reads from it will return its default value.
   mutating func clearWalkSpeedMps() {self._walkSpeedMps = nil}
 
-  /// Where the journey ends, as in `PlanRequest`: with them the `walk_after_s` of the
-  /// other departures of the last ride goes straight there, and is 0 at a stop of
-  /// `to_place`. Without them it goes from another stop by way of that of the ride, and
-  /// so it does when that is shorter, maybe with a shared vehicle that stands there.
-  /// The `walk_after_s` of the ride itself stays, also in the `arrival`.
+  /// Destination coordinates for computing `walk_after_s` on alternatives to the final
+  /// ride, as in `PlanRequest`. Without a destination, the core routes from a
+  /// different alighting stop via the original stop. It also uses that route if
+  /// faster, for example when a shared vehicle is available there. The original ride's
+  /// `walk_after_s` still determines the reported `arrival`.
   var to: Transitmesh_V1_LatLon {
     get {_to ?? Transitmesh_V1_LatLon()}
     set {_to = newValue}
@@ -1648,6 +1735,8 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// Clears the value of `to`. Subsequent reads from it will return its default value.
   mutating func clearTo() {self._to = nil}
 
+  /// Destination place used for final alternatives. Stops within `to_place` require
+  /// 0 seconds of walking unless the traveller must retrieve a parked vehicle.
   var toPlace: Transitmesh_V1_StopRef {
     get {_toPlace ?? Transitmesh_V1_StopRef()}
     set {_toPlace = newValue}
@@ -1657,10 +1746,12 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   /// Clears the value of `toPlace`. Subsequent reads from it will return its default value.
   mutating func clearToPlace() {self._toPlace = nil}
 
-  /// As in `PlanRequest`, when the journey uses it, with that one use in `uses`:
-  /// not USE_WHOLE_WAY, which has no rides. With USE_ON_BOARD the other departures
-  /// take the bicycle. With it, and with `parked_at`, the ways to `to` and those to
-  /// and from other stops take as long as with the vehicle.
+  /// The traveller's own vehicle as specified in `PlanRequest`, with the itinerary's
+  /// `vehicle_use` as the only entry in `uses`. The core returns INVALID_ARGUMENT for
+  /// several uses and for USE_WHOLE_WAY, which has no rides to refresh. With
+  /// USE_ON_BOARD all alternatives must permit bicycles. Travel times between stops
+  /// and to `to` account for the bicycle. With `parked_at`, the final connection to
+  /// the destination includes retrieving the vehicle.
   var ownVehicle: Transitmesh_V1_OwnVehicle {
     get {_ownVehicle ?? Transitmesh_V1_OwnVehicle()}
     set {_ownVehicle = newValue}
@@ -1680,30 +1771,35 @@ nonisolated struct Transitmesh_V1_RefreshItineraryRequest: Sendable {
   fileprivate var _ownVehicle: Transitmesh_V1_OwnVehicle? = nil
 }
 
-/// A ride of the journey, with the names it has in its `Leg`.
+/// One remaining transit leg, identified by the values in its `Leg` message.
 nonisolated struct Transitmesh_V1_ItineraryRide: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Feed serving the ride.
   var feedID: String = String()
 
+  /// Trip identifier within that feed.
   var tripID: String = String()
 
-  /// YYYY-MM-DD.
+  /// Service date of this trip instance in YYYY-MM-DD format.
   var serviceDate: String = String()
 
+  /// Zero-based boarding index in the trip's stop sequence.
   var fromIndex: UInt32 = 0
 
+  /// Zero-based alighting index, strictly greater than the boarding index.
   var toIndex: UInt32 = 0
 
-  /// Seconds after the ride to the stop of the next one, or to the destination, on
-  /// foot or with a vehicle. As in the plan, or as the client expects them.
+  /// Seconds from alighting to the next boarding stop or the destination, on foot or
+  /// by vehicle. Supply the planned duration or the client's current estimate, at most
+  /// 86400 seconds.
   var walkAfterS: UInt32 = 0
 
-  /// `stop_id` of the two stops. When they are set and the trip has other stops
-  /// there, it is another version of the trip, and the ride is STATE_UNKNOWN. A
-  /// new platform of the same station is not another stop.
+  /// Boarding `stop_id` from the original leg. If either supplied stop ID no longer
+  /// matches the call at its index, the ride becomes STATE_UNKNOWN. A platform change
+  /// within the same parent station still matches.
   var fromStopID: String {
     get {_fromStopID ?? String()}
     set {_fromStopID = newValue}
@@ -1713,6 +1809,7 @@ nonisolated struct Transitmesh_V1_ItineraryRide: Sendable {
   /// Clears the value of `fromStopID`. Subsequent reads from it will return its default value.
   mutating func clearFromStopID() {self._fromStopID = nil}
 
+  /// Alighting `stop_id` from the original leg. The core checks it like `from_stop_id`.
   var toStopID: String {
     get {_toStopID ?? String()}
     set {_toStopID = newValue}
@@ -1730,18 +1827,18 @@ nonisolated struct Transitmesh_V1_ItineraryRide: Sendable {
   fileprivate var _toStopID: String? = nil
 }
 
+/// Current status of all requested rides and the expected destination arrival.
 nonisolated struct Transitmesh_V1_RefreshItineraryResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// One for each ride of the request, in the same order.
+  /// One update per ride, in request order.
   var rides: [Transitmesh_V1_RideUpdate] = []
 
-  /// At the destination, RFC 3339 with the offset at the last stop. Not set when
-  /// the journey does not work any more, or when a ride of it is not known: a ride
-  /// that is not STATE_SCHEDULED or STATE_LIVE, a skipped stop at its start or end,
-  /// a change that is lost.
+  /// Expected destination arrival in RFC 3339 format with the offset at the last stop.
+  /// The core omits it if any ride is unusable (see `RideUpdate.change`) or a connection
+  /// is lost.
   var arrival: String {
     get {_arrival ?? String()}
     set {_arrival = newValue}
@@ -1751,9 +1848,9 @@ nonisolated struct Transitmesh_V1_RefreshItineraryResponse: Sendable {
   /// Clears the value of `arrival`. Subsequent reads from it will return its default value.
   mutating func clearArrival() {self._arrival = nil}
 
-  /// About how old the real-time data of the rides in STATE_LIVE is: the time
-  /// since a vehicle of their feed last sent its position, of the feed where that
-  /// is longest ago. Not set when no such feed has positions.
+  /// Approximate age of real-time data in seconds. For each feed with a ride in
+  /// STATE_LIVE, the core takes the newest vehicle position in that feed, then reports
+  /// the greatest age across feeds. Absent when none of those feeds reports positions.
   var realtimeAgeS: UInt32 {
     get {_realtimeAgeS ?? 0}
     set {_realtimeAgeS = newValue}
@@ -1771,6 +1868,7 @@ nonisolated struct Transitmesh_V1_RefreshItineraryResponse: Sendable {
   fileprivate var _realtimeAgeS: UInt32? = nil
 }
 
+/// Updated times, stops and connection status for one requested ride.
 nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1781,10 +1879,10 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
     set {_uniqueStorage()._state = newValue}
   }
 
-  /// At the two stops of the ride, RFC 3339 with the offset at each of them, as
-  /// every time of this message. Best known: predicted, else from the
-  /// timetable. The predictions for a stop usually end when the vehicle has left
-  /// it: `departure` is then the last one.
+  /// Best available departure time at the boarding stop. Timestamps use RFC 3339 with
+  /// the local offset at each stop. The core uses predictions when available and
+  /// scheduled times otherwise. After the vehicle leaves a stop, `departure` usually
+  /// retains its last prediction.
   var departure: String {
     get {_storage._departure ?? String()}
     set {_uniqueStorage()._departure = newValue}
@@ -1794,6 +1892,7 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `departure`. Subsequent reads from it will return its default value.
   mutating func clearDeparture() {_uniqueStorage()._departure = nil}
 
+  /// Best available arrival time at the alighting stop.
   var arrival: String {
     get {_storage._arrival ?? String()}
     set {_uniqueStorage()._arrival = newValue}
@@ -1803,7 +1902,7 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `arrival`. Subsequent reads from it will return its default value.
   mutating func clearArrival() {_uniqueStorage()._arrival = nil}
 
-  /// Times of the timetable, in STATE_LIVE. Not set for an added trip.
+  /// Scheduled departure for a ride in STATE_LIVE. Absent for added trips.
   var scheduledDeparture: String {
     get {_storage._scheduledDeparture ?? String()}
     set {_uniqueStorage()._scheduledDeparture = newValue}
@@ -1813,6 +1912,7 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
   mutating func clearScheduledDeparture() {_uniqueStorage()._scheduledDeparture = nil}
 
+  /// Scheduled arrival for a live ride with a timetable.
   var scheduledArrival: String {
     get {_storage._scheduledArrival ?? String()}
     set {_uniqueStorage()._scheduledArrival = newValue}
@@ -1822,21 +1922,23 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {_uniqueStorage()._scheduledArrival = nil}
 
-  /// Every stop from the first to the last of the ride, both included. When the
-  /// first or the last one is REALTIME_STATE_CANCELED, the vehicle runs but does
-  /// not stop there.
+  /// All stops from boarding to alighting, inclusive. On a trip still in service,
+  /// REALTIME_STATE_CANCELED at the first or last entry means that the vehicle skips the
+  /// boarding or alighting stop.
   var stops: [Transitmesh_V1_StopUpdate] {
     get {_storage._stops}
     set {_uniqueStorage()._stops = newValue}
   }
 
-  /// In force during the ride, for the trip, its route or the two stops.
+  /// Alerts active during the ride that affect the trip, its route, or the boarding or
+  /// alighting stop.
   var alerts: [Transitmesh_V1_Alert] {
     get {_storage._alerts}
     set {_uniqueStorage()._alerts = newValue}
   }
 
-  /// The vehicle that runs the trip, when the feed says where it is.
+  /// Latest vehicle position matching both the trip and its service date, if
+  /// available.
   var vehicle: Transitmesh_V1_VehiclePosition {
     get {_storage._vehicle ?? Transitmesh_V1_VehiclePosition()}
     set {_uniqueStorage()._vehicle = newValue}
@@ -1846,8 +1948,12 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `vehicle`. Subsequent reads from it will return its default value.
   mutating func clearVehicle() {_uniqueStorage()._vehicle = nil}
 
-  /// Whether the traveller gets on in time. Not set when on board already, or
-  /// when this ride or the one before cannot be taken or is not known.
+  /// Assessment of whether the traveller can board in time. Absent when the traveller is
+  /// already aboard this ride, or when this ride or the preceding ride is unusable.
+  ///
+  /// A ride is unusable if it is neither STATE_SCHEDULED nor STATE_LIVE, or if the
+  /// vehicle skips the boarding or alighting stop. A skipped boarding stop does not
+  /// matter if the traveller is already aboard.
   var change: Transitmesh_V1_Change {
     get {_storage._change ?? Transitmesh_V1_Change()}
     set {_uniqueStorage()._change = newValue}
@@ -1857,16 +1963,18 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   /// Clears the value of `change`. Subsequent reads from it will return its default value.
   mutating func clearChange() {_uniqueStorage()._change = nil}
 
-  /// Other departures the traveller can still catch between the two places,
-  /// as in `Leg.alternatives`. The search ends two hours after the last ride
-  /// for which the core looks for alternatives has arrived, or after the
-  /// traveller can be at its stop if that is later.
-  /// A canceled or missed ride can have alternatives. There are none if the
-  /// traveller is already on board, this ride or the preceding one is not known,
-  /// the preceding ride cannot be taken, or this ride leaves more than 24 hours
-  /// before or after the traveller can be at its stop.
-  /// After a lost connection, the next ride's alternatives assume the traveller
-  /// still caught this ride. Ask again with the ride they actually took.
+  /// Alternative departures still reachable between the same places, as in
+  /// `Leg.alternatives`. The schedule window extends two hours beyond the latest
+  /// arrival or boarding readiness time among rides considered for alternatives,
+  /// subject to the graph's maximum window of 36 hours.
+  ///
+  /// Canceled or missed rides may have alternatives. The core omits alternatives for a
+  /// ride already in progress, a ride in STATE_UNKNOWN or STATE_UNAVAILABLE, a ride
+  /// following an unusable ride, or a ride departing more than 24 hours before or after
+  /// the traveller can reach the boarding stop.
+  ///
+  /// After a missed connection, alternatives for the next ride assume the traveller
+  /// caught the missed ride. Refresh again with the ride actually taken.
   var alternatives: [Transitmesh_V1_LegAlternative] {
     get {_storage._alternatives}
     set {_uniqueStorage()._alternatives = newValue}
@@ -1874,28 +1982,31 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Availability and real-time status of the ride.
   nonisolated enum State: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// The times are those of the timetable: nothing else is known. A ride goes back
-    /// to this from STATE_LIVE when what the source said is given up, at the latest 10
-    /// minutes after its last answer with the trip. The vehicle is not on time again:
-    /// on board, keep its last live times.
+    /// Only scheduled times are available. A ride may revert from STATE_LIVE when
+    /// predictions expire, at most 10 minutes after the last update containing the
+    /// trip. This does not confirm that the vehicle is on time. If the traveller is
+    /// aboard, retain the last live predictions.
     case scheduled // = 1
 
-    /// At least one stop of the ride is predicted or measured. When it is one in
-    /// between, `departure` and `arrival` can be those of the timetable.
+    /// At least one stop has updated times, an assigned platform or added service.
+    /// If only intermediate stops have updates, `departure` and `arrival` may still
+    /// be scheduled times.
     case live // = 2
 
-    /// The trip does not run. The times are those of the timetable.
+    /// The trip is canceled. The response shows scheduled times.
     case canceled // = 3
 
-    /// The feed has no such ride on that day, or not any more. Look for another
-    /// journey. Nothing else is set.
+    /// The trip or requested stops no longer match the timetable for this service
+    /// date. Plan a new journey. All other fields are absent or empty.
     case unknown // = 4
 
-    /// The feed did not answer. The last times still count. Nothing else is set.
+    /// The feed is unavailable or failed to respond. Keep the last known times. All
+    /// other fields are absent or empty.
     case unavailable // = 5
     case UNRECOGNIZED(Int)
 
@@ -1944,16 +2055,19 @@ nonisolated struct Transitmesh_V1_RideUpdate: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// Updated information for one stop on a requested ride.
 nonisolated struct Transitmesh_V1_StopUpdate: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Identifier of the actual stop, including any platform change.
   var stopID: String = String()
 
+  /// Best available arrival time at this stop.
   var arrival: String = String()
 
-  /// Not set when it is the same as `arrival`.
+  /// Best available departure time, omitted if equal to `arrival`.
   var departure: String {
     get {_departure ?? String()}
     set {_departure = newValue}
@@ -1963,11 +2077,11 @@ nonisolated struct Transitmesh_V1_StopUpdate: Sendable {
   /// Clears the value of `departure`. Subsequent reads from it will return its default value.
   mutating func clearDeparture() {self._departure = nil}
 
-  /// REALTIME_STATE_CANCELED: the vehicle skips this stop.
+  /// Status of this call. REALTIME_STATE_CANCELED indicates a skipped stop or a
+  /// canceled trip.
   var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
 
-  /// Only when `stop_id` is another platform than in the timetable: its name, and
-  /// the code shown to passengers there, as in `Stop`, if the feed has one.
+  /// Name of the assigned platform when `stop_id` differs from the scheduled platform.
   var name: String {
     get {_name ?? String()}
     set {_name = newValue}
@@ -1977,6 +2091,7 @@ nonisolated struct Transitmesh_V1_StopUpdate: Sendable {
   /// Clears the value of `name`. Subsequent reads from it will return its default value.
   mutating func clearName() {self._name = nil}
 
+  /// Passenger-facing code of the reassigned platform, if supplied in `Stop`.
   var code: String {
     get {_code ?? String()}
     set {_code = newValue}
@@ -1995,30 +2110,37 @@ nonisolated struct Transitmesh_V1_StopUpdate: Sendable {
   fileprivate var _code: String? = nil
 }
 
-/// From being at the stop to the departure of a ride: after `ready_at` for the
-/// first one, after the arrival of the ride before and the walk for the others.
+/// Time available before boarding and the resulting connection assessment. For the
+/// first ride, time starts at `ready_at`. For later rides, it starts after the
+/// preceding arrival and transfer walk.
 nonisolated struct Transitmesh_V1_Change: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Negative when the traveller is there too late.
+  /// Seconds between reaching the boarding stop and departure. A negative value
+  /// indicates a missed connection.
   var spareS: Int32 = 0
 
   var verdict: Transitmesh_V1_Change.Verdict = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Assessment of whether the traveller can catch this departure.
   nonisolated enum Verdict: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
+
+    /// The available time meets the transfer requirements and the connection is not
+    /// tight.
     case safe // = 1
 
-    /// Less than the 60 seconds that a plan asks for, or little and the next
-    /// departure arrives more than 30 minutes later, as `Leg.tight_change`.
+    /// The traveller can still board but has less than the minimum transfer time of
+    /// 60 seconds, or little time to spare and a delay of more than 30 minutes if
+    /// the connection is missed (see `Leg.tight_change`).
     case tight // = 2
 
-    /// The vehicle leaves before the traveller is there.
+    /// The vehicle departs before the traveller can reach the boarding stop.
     case lost // = 3
     case UNRECOGNIZED(Int)
 
@@ -2059,6 +2181,7 @@ nonisolated struct Transitmesh_V1_Change: Sendable {
   init() {}
 }
 
+/// Request for the current coverage and capabilities of the core.
 nonisolated struct Transitmesh_V1_GetInfoRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2069,12 +2192,13 @@ nonisolated struct Transitmesh_V1_GetInfoRequest: Sendable {
   init() {}
 }
 
+/// Street coverage, planning time zone, feed metadata and available vehicle options.
 nonisolated struct Transitmesh_V1_GetInfoResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Extent of the street network: the area where `Plan` can succeed.
+  /// Extent of the street network, the area in which `Plan` can find itineraries.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -2084,19 +2208,21 @@ nonisolated struct Transitmesh_V1_GetInfoResponse: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// IANA name of the timezone used for a `departure` without offset.
+  /// IANA time zone used to interpret a `departure` without an offset.
   var timezone: String = String()
 
+  /// Active feeds in configuration order, then dynamic feeds in registration order.
   var feeds: [Transitmesh_V1_Feed] = []
 
-  /// Texts that a map of this data must show.
+  /// Attribution lines that clients must display on maps that use this data.
   var attributions: [String] = []
 
-  /// Optional graphs that did not answer at startup.
+  /// Optional static graphs still unavailable after the startup deadline.
   var unavailableFeeds: [String] = []
 
-  /// What `PlanRequest.own_vehicle` can ask for on this server: no other vehicle or
-  /// use finds anything. USE_ON_BOARD needs a feed with `Feed.bicycles`.
+  /// Vehicle modes and uses available through `PlanRequest.own_vehicle` on this
+  /// core. Other combinations yield no matching itinerary. USE_ON_BOARD requires a
+  /// feed with `Feed.bicycles` enabled.
   var ownVehicles: [Transitmesh_V1_OwnVehicleUses] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2106,6 +2232,7 @@ nonisolated struct Transitmesh_V1_GetInfoResponse: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// Permitted uses of one vehicle mode on this core.
 nonisolated struct Transitmesh_V1_OwnVehicleUses: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2120,18 +2247,21 @@ nonisolated struct Transitmesh_V1_OwnVehicleUses: Sendable {
   init() {}
 }
 
+/// A timetable dataset served by one graph in the active planner.
 nonisolated struct Transitmesh_V1_Feed: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Identifier of this feed within the planner.
   var feedID: String = String()
 
   var name: String = String()
 
-  /// First and last day of the timetable, "YYYY-MM-DD".
+  /// First service date in "YYYY-MM-DD" format, inclusive.
   var validFrom: String = String()
 
+  /// Last service date in "YYYY-MM-DD" format, inclusive.
   var validTo: String = String()
 
   var licence: Transitmesh_V1_Licence {
@@ -2143,7 +2273,8 @@ nonisolated struct Transitmesh_V1_Feed: Sendable {
   /// Clears the value of `licence`. Subsequent reads from it will return its default value.
   mutating func clearLicence() {self._licence = nil}
 
-  /// Extent of the stops linked to the street network. Not set if none is.
+  /// Bounding box of stops linked to the street network. Absent if no stops are
+  /// linked.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -2153,15 +2284,17 @@ nonisolated struct Transitmesh_V1_Feed: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// Stops linked to the street network.
+  /// Number of stops linked to the street network.
   var stopCount: UInt32 = 0
 
+  /// Distinct modes served by the feed.
   var modes: [Transitmesh_V1_Mode] = []
 
-  /// Feeds that can be reached from this one on foot between two stops.
+  /// Feeds connected to this feed by at least one walking transfer between stops.
   var connectedFeeds: [String] = []
 
-  /// At least one of its trips takes a bicycle, as `Leg.bicycles` has it.
+  /// Indicates whether at least one trip permits an unfolded bicycle under the rules
+  /// for `Leg.bicycles`.
   var bicycles: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()

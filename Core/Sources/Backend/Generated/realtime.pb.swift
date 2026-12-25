@@ -20,6 +20,7 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// A service alert and the entities it affects.
 nonisolated struct Transitmesh_V1_Alert: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -27,13 +28,17 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
 
   var feedID: String = String()
 
+  /// Alert identifier within the feed.
   var alertID: String = String()
 
-  /// In the language of the feed, Italian or English first when it has several.
+  /// Alert headline in a language supplied by the feed. If there are several, Italian
+  /// takes precedence, then English, then the first one.
   var header: String = String()
 
+  /// Full alert text, in the language chosen by the rule for `header`.
   var description_p: String = String()
 
+  /// Link to the operator's information about the alert.
   var url: String {
     get {_url ?? String()}
     set {_url = newValue}
@@ -45,8 +50,9 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
 
   var effect: Transitmesh_V1_Alert.Effect = .unspecified
 
-  /// RFC 3339 with the offset of the feed timezone, or of the one of `GetInfo`
-  /// for a feed in UTC. Not set: no known limit.
+  /// Start of the active period in RFC 3339 format. Times use the feed's UTC offset,
+  /// falling back to the time zone from `GetInfo` for feeds in UTC. An absent value
+  /// means the start is unknown.
   var startsAt: String {
     get {_startsAt ?? String()}
     set {_startsAt = newValue}
@@ -56,6 +62,7 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
   /// Clears the value of `startsAt`. Subsequent reads from it will return its default value.
   mutating func clearStartsAt() {self._startsAt = nil}
 
+  /// End of the active period in RFC 3339 format. Absent if the end is unknown.
   var endsAt: String {
     get {_endsAt ?? String()}
     set {_endsAt = newValue}
@@ -65,11 +72,13 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
   /// Clears the value of `endsAt`. Subsequent reads from it will return its default value.
   mutating func clearEndsAt() {self._endsAt = nil}
 
-  /// What the alert is about: any of these. Empty: the whole feed.
+  /// Entities affected by the alert. A match on any target suffices. An empty list
+  /// applies to the whole feed.
   var targets: [Transitmesh_V1_AlertTarget] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Effect of the disruption on the affected services.
   nonisolated enum Effect: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
@@ -139,14 +148,15 @@ nonisolated struct Transitmesh_V1_Alert: Sendable {
   fileprivate var _endsAt: String? = nil
 }
 
-/// Everything that is set must match: a route and a stop mean that route at
-/// that stop.
+/// A set of conditions identifying affected services or stops. All specified fields
+/// must match. A route and a stop together restrict the alert to that route at that
+/// stop.
 nonisolated struct Transitmesh_V1_AlertTarget: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// `Route.agency_name`.
+  /// Name of the affected operator, as reported in `Route.agency_name`.
   var agencyName: String {
     get {_agencyName ?? String()}
     set {_agencyName = newValue}
@@ -193,17 +203,19 @@ nonisolated struct Transitmesh_V1_AlertTarget: Sendable {
   fileprivate var _stopID: String? = nil
 }
 
+/// Feed filter and pagination settings for active alerts.
 nonisolated struct Transitmesh_V1_ListAlertsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Only the alerts of this feed. Empty: all feeds.
+  /// Feed to query for alerts. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// At most this many alerts: 1 to 1000. 0 means 100.
+  /// Maximum number of alerts per page, from 1 to 1000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -211,6 +223,7 @@ nonisolated struct Transitmesh_V1_ListAlertsRequest: Sendable {
   init() {}
 }
 
+/// One page of active alerts.
 nonisolated struct Transitmesh_V1_ListAlertsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -218,7 +231,7 @@ nonisolated struct Transitmesh_V1_ListAlertsResponse: Sendable {
 
   var alerts: [Transitmesh_V1_Alert] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -226,18 +239,19 @@ nonisolated struct Transitmesh_V1_ListAlertsResponse: Sendable {
   init() {}
 }
 
+/// Filters and pagination settings for transit vehicle positions.
 nonisolated struct Transitmesh_V1_ListVehiclePositionsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Only the vehicles of this feed. Empty: all feeds.
+  /// Feed to query for vehicle positions. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// Only the vehicles of this route. Needs `feed_id`.
+  /// Route to include in the results. A route filter requires `feed_id`.
   var routeID: String = String()
 
-  /// Only the vehicles inside this box. Not set: everywhere.
+  /// Geographic bounds for vehicle positions. Omit to include all locations.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -247,9 +261,11 @@ nonisolated struct Transitmesh_V1_ListVehiclePositionsRequest: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// At most this many vehicles: 1 to 5000. 0 means 100.
+  /// Maximum number of vehicles per page, from 1 to 5000. Use 0 for the default of
+  /// 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -259,6 +275,7 @@ nonisolated struct Transitmesh_V1_ListVehiclePositionsRequest: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// One page of transit vehicle positions.
 nonisolated struct Transitmesh_V1_ListVehiclePositionsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -266,7 +283,7 @@ nonisolated struct Transitmesh_V1_ListVehiclePositionsResponse: Sendable {
 
   var vehicles: [Transitmesh_V1_VehiclePosition] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -274,6 +291,7 @@ nonisolated struct Transitmesh_V1_ListVehiclePositionsResponse: Sendable {
   init() {}
 }
 
+/// Latest position reported for a vehicle in a transit feed.
 nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -281,9 +299,10 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
 
   var feedID: String = String()
 
+  /// Vehicle identifier within the feed.
   var vehicleID: String = String()
 
-  /// Name of the vehicle for passengers, such as its fleet number.
+  /// Vehicle label shown to passengers, such as a fleet number.
   var label: String {
     get {_label ?? String()}
     set {_label = newValue}
@@ -297,7 +316,7 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
 
   var lon: Double = 0
 
-  /// Degrees clockwise from north.
+  /// Heading in degrees clockwise from north.
   var bearing: Float {
     get {_bearing ?? 0}
     set {_bearing = newValue}
@@ -307,6 +326,7 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `bearing`. Subsequent reads from it will return its default value.
   mutating func clearBearing() {self._bearing = nil}
 
+  /// Route assigned to the vehicle, if known.
   var routeID: String {
     get {_routeID ?? String()}
     set {_routeID = newValue}
@@ -316,6 +336,7 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `routeID`. Subsequent reads from it will return its default value.
   mutating func clearRouteID() {self._routeID = nil}
 
+  /// Trip assigned to the vehicle, if known.
   var tripID: String {
     get {_tripID ?? String()}
     set {_tripID = newValue}
@@ -325,8 +346,8 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `tripID`. Subsequent reads from it will return its default value.
   mutating func clearTripID() {self._tripID = nil}
 
-  /// The stop that the source names: the next one or the one where the vehicle
-  /// stands, in some sources the last one until it is at the next.
+  /// Stop reported by the source. This may be the current or next stop. Some sources
+  /// report the previous stop until the vehicle reaches the next one.
   var stopID: String {
     get {_stopID ?? String()}
     set {_stopID = newValue}
@@ -336,10 +357,12 @@ nonisolated struct Transitmesh_V1_VehiclePosition: Sendable {
   /// Clears the value of `stopID`. Subsequent reads from it will return its default value.
   mutating func clearStopID() {self._stopID = nil}
 
-  /// When the position was measured, RFC 3339 with the offset of an `Alert`.
+  /// Measurement time in RFC 3339 format using the same offset convention as an
+  /// `Alert`.
   var measuredAt: String = String()
 
-  /// Service date of `trip_id`, YYYY-MM-DD.
+  /// Service date of `trip_id` in YYYY-MM-DD format, if the graph can identify the
+  /// trip instance.
   var serviceDate: String {
     get {_serviceDate ?? String()}
     set {_serviceDate = newValue}

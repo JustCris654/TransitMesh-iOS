@@ -20,17 +20,19 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// Feed filter and pagination settings for boarding stops.
 nonisolated struct Transitmesh_V1_ListStopsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Only the stops of this feed. Empty: all feeds.
+  /// Feed to query for stops. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// At most this many stops: 1 to 5000. 0 means 100.
+  /// Maximum number of stops per page, from 1 to 5000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -38,6 +40,7 @@ nonisolated struct Transitmesh_V1_ListStopsRequest: Sendable {
   init() {}
 }
 
+/// One page of boarding stops.
 nonisolated struct Transitmesh_V1_ListStopsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -45,7 +48,7 @@ nonisolated struct Transitmesh_V1_ListStopsResponse: Sendable {
 
   var stops: [Transitmesh_V1_Stop] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -53,11 +56,13 @@ nonisolated struct Transitmesh_V1_ListStopsResponse: Sendable {
   init() {}
 }
 
+/// Geographic and feed filters for a page of stops.
 nonisolated struct Transitmesh_V1_ListStopsInBboxRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Required bounding box for stop coordinates, including its boundary.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -67,12 +72,13 @@ nonisolated struct Transitmesh_V1_ListStopsInBboxRequest: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// Only the stops of this feed. Empty: all feeds.
+  /// Feed to query for stops. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// At most this many stops: 1 to 5000. 0 means 100.
+  /// Maximum number of stops per page, from 1 to 5000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -82,6 +88,7 @@ nonisolated struct Transitmesh_V1_ListStopsInBboxRequest: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// One page of stops within the requested bounds.
 nonisolated struct Transitmesh_V1_ListStopsInBboxResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -89,7 +96,7 @@ nonisolated struct Transitmesh_V1_ListStopsInBboxResponse: Sendable {
 
   var stops: [Transitmesh_V1_Stop] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -97,24 +104,27 @@ nonisolated struct Transitmesh_V1_ListStopsInBboxResponse: Sendable {
   init() {}
 }
 
+/// Search terms and optional location for ranking place suggestions.
 nonisolated struct Transitmesh_V1_SearchStopsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// At most 200 characters. Every word must be the start of a word of the name
-  /// or of the town (`StopPlace.locality`), in any order: "mestre ven" finds
-  /// "Venezia Mestre", "rialto venezia" the stop "Rialto" in Venice. The town is
-  /// also found by its name in the other language of the place, such as "Bozen".
-  /// Case and accents do not matter, and common abbreviations are understood:
-  /// "S. Lucia" is "Santa Lucia", "Staz. F.S." is a station. Without any letter
-  /// or digit nothing is found.
+  /// Search text of at most 200 characters. Each word must match the beginning of a
+  /// word in the place name or municipality (`StopPlace.locality`), in any order. For
+  /// example, "mestre ven" matches "Venezia Mestre" and "rialto venezia" matches
+  /// "Rialto" in Venice. Local variants of municipality names such as "Bozen" also
+  /// match.
+  ///
+  /// Matching ignores case and accents and recognises common abbreviations. "S. Lucia"
+  /// matches "Santa Lucia" and "Staz. F.S." identifies a station. A query without
+  /// letters or digits returns no results.
   var query: String = String()
 
-  /// Where the traveller is, or the map shows. Places less than 10 km away come
-  /// before the others, stations too, when every word of the query is a whole
-  /// word: "ospedale" gives the hospital of the city. And of places alike, the
-  /// nearest one comes first.
+  /// Reference point for ranking, such as the traveller's location or map centre. For
+  /// complete query words, places less than 10 km away take priority over distant
+  /// matches, including stations. For example, "ospedale" favours the local hospital.
+  /// Proximity also breaks ties between similar places.
   var near: Transitmesh_V1_LatLon {
     get {_near ?? Transitmesh_V1_LatLon()}
     set {_near = newValue}
@@ -124,7 +134,7 @@ nonisolated struct Transitmesh_V1_SearchStopsRequest: Sendable {
   /// Clears the value of `near`. Subsequent reads from it will return its default value.
   mutating func clearNear() {self._near = nil}
 
-  /// At most this many places: 1 to 50. 0 means 10.
+  /// Maximum number of places to return, from 1 to 50. Use 0 for the default of 10.
   var limit: Int32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -134,27 +144,29 @@ nonisolated struct Transitmesh_V1_SearchStopsRequest: Sendable {
   fileprivate var _near: Transitmesh_V1_LatLon? = nil
 }
 
+/// Ranked place suggestions and any gaps in feed coverage.
 nonisolated struct Transitmesh_V1_SearchStopsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// For the whole name of a town, one place of the town comes first, together
-  /// with the stations and the other places of that name that are in the town, or
-  /// near it or `near`: "aosta" gives a stop of Aosta before a station "Aosta" in
-  /// another city, but not for somebody in that city.
+  /// Places ranked by relevance to the query. An exact municipality name promotes a
+  /// place in that municipality, together with matching stations and places in or near
+  /// the municipality or close to `near`. A search for "aosta" normally ranks a stop
+  /// in Aosta above a station named "Aosta" in another city. A traveller in that city
+  /// may see the local station first.
   ///
-  /// Then come the places with the fewest words of the query that are only in
-  /// the town (none, when the query is their whole name with the town), then
-  /// those where every word of the query is a whole word (a last word of one or
-  /// two letters is half typed, and always counts as one), then those with the
-  /// words in their own name, or in the one that another railway gives them, and
-  /// not only in that of a bus stop merged into them, then those near `near`,
-  /// then those served by rail, then those whose whole name is the query (without
-  /// the town first, then with it), then those with more routes.
+  /// The core favours fewer words matching only the municipality. An exact place name
+  /// combined with its municipality incurs no penalty. Complete words rank above
+  /// prefixes. A final word of one or two letters counts as complete.
+  ///
+  /// Matches in the place's own name or an alternative rail name outrank those found
+  /// only in a grouped bus stop's name. Subsequent criteria favour proximity to
+  /// `near`, rail service, exact names (first without the municipality, then with it)
+  /// and more routes.
   var places: [Transitmesh_V1_StopPlace] = []
 
-  /// Those of `GetInfoResponse`: their places are not here.
+  /// Optional feeds missing from the results, as listed in `GetInfoResponse`.
   var unavailableFeeds: [String] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -162,16 +174,18 @@ nonisolated struct Transitmesh_V1_SearchStopsResponse: Sendable {
   init() {}
 }
 
-/// A station, or a group of stops that a traveller sees as one: the platforms,
-/// the two sides of a road, the same station in several feeds.
+/// A station or group of stops that travellers recognise as one place. A place can
+/// include several platforms, stops on opposite sides of a road or records for the
+/// same station in different feeds.
 nonisolated struct Transitmesh_V1_StopPlace: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Display name for the place.
   var name: String = String()
 
-  /// Of its main stop, the first of `stops`.
+  /// Coordinates of the main stop, the first entry in `stops`.
   var position: Transitmesh_V1_LatLon {
     get {_position ?? Transitmesh_V1_LatLon()}
     set {_position = newValue}
@@ -181,24 +195,23 @@ nonisolated struct Transitmesh_V1_StopPlace: Sendable {
   /// Clears the value of `position`. Subsequent reads from it will return its default value.
   mutating func clearPosition() {self._position = nil}
 
-  /// The modes that serve it, each once.
+  /// Distinct modes serving this place.
   var modes: [Transitmesh_V1_Mode] = []
 
-  /// All its stops, the main one first. Stops that no trip uses, and those
-  /// outside the street map of the core, are left out: no journey can start or
-  /// end there.
+  /// Member stops in the place, with the main stop first. The core excludes stops
+  /// without trips and stops outside its street network because journeys cannot start
+  /// or end there.
   ///
-  /// A place has no id. The main stop can change when a feed or the set of feeds
-  /// changes, and so can the stops of a place: `GetPlaces` gives the place that
-  /// a stop belongs to now.
+  /// A place has no permanent ID. Both its main stop and its membership can change
+  /// when feeds change. Use `GetPlaces` to find the current place for a saved stop.
   var stops: [Transitmesh_V1_Stop] = []
 
-  /// How many routes serve it, each counted once per feed.
+  /// Number of routes serving the place, counting each route once per feed.
   var routeCount: UInt32 = 0
 
-  /// The municipality (comune) of `position`, with its name in Italian: many
-  /// places have the same name in different towns. Not set when it is not known:
-  /// abroad, and when the core has no boundaries.
+  /// Italian name of the municipality (comune) containing `position`. Use it to
+  /// distinguish places with the same name. The core omits it when unknown, including
+  /// outside Italy or when boundary data is unavailable.
   var locality: String {
     get {_locality ?? String()}
     set {_locality = newValue}
@@ -216,7 +229,7 @@ nonisolated struct Transitmesh_V1_StopPlace: Sendable {
   fileprivate var _locality: String? = nil
 }
 
-/// A stop of any feed.
+/// A stop identified by its feed and its ID within that feed.
 nonisolated struct Transitmesh_V1_StopRef: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -231,12 +244,13 @@ nonisolated struct Transitmesh_V1_StopRef: Sendable {
   init() {}
 }
 
+/// Geographic bounds and pagination settings for places.
 nonisolated struct Transitmesh_V1_ListPlacesInBboxRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The places whose `position` is inside.
+  /// Required bounding box containing each returned place's `position`.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -246,9 +260,10 @@ nonisolated struct Transitmesh_V1_ListPlacesInBboxRequest: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// At most this many places: 1 to 1000. 0 means 100.
+  /// Maximum number of places per page, from 1 to 1000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -258,21 +273,22 @@ nonisolated struct Transitmesh_V1_ListPlacesInBboxRequest: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// One page of places within the requested bounds.
 nonisolated struct Transitmesh_V1_ListPlacesInBboxResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Those with `MODE_RAIL` (rail and metro) come first, then the others. Within
-  /// each group ordered by `route_count`, the highest first, then by `feed_id`
-  /// and `stop_id` of the main stop. When the feeds change between two pages, a
-  /// place can come twice or be missing.
+  /// Places served by `MODE_RAIL` (rail and metro) precede other places. Within each
+  /// group, the core sorts by descending `route_count`, then by the main stop's
+  /// `feed_id` and `stop_id`. A feed update between pages may cause a place to appear
+  /// twice or be omitted.
   var places: [Transitmesh_V1_StopPlace] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
-  /// Those of `GetInfoResponse`: their places are on no page.
+  /// Optional feeds absent from every page, as listed in `GetInfoResponse`.
   var unavailableFeeds: [String] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -280,12 +296,13 @@ nonisolated struct Transitmesh_V1_ListPlacesInBboxResponse: Sendable {
   init() {}
 }
 
+/// Stop references to resolve to places.
 nonisolated struct Transitmesh_V1_GetPlacesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// 1 to 200.
+  /// List of 1 to 200 stops, which may span feeds.
   var stops: [Transitmesh_V1_StopRef] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -293,13 +310,14 @@ nonisolated struct Transitmesh_V1_GetPlacesRequest: Sendable {
   init() {}
 }
 
+/// Current place membership for the requested stops.
 nonisolated struct Transitmesh_V1_GetPlacesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// One for each stop of the request, in its order. Without `stops` when the
-  /// stop is unknown, or is not part of any place.
+  /// One place per requested stop, in request order. An entry has no `stops` if the
+  /// reference is unknown or belongs to no place.
   var places: [Transitmesh_V1_StopPlace] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -307,6 +325,7 @@ nonisolated struct Transitmesh_V1_GetPlacesResponse: Sendable {
   init() {}
 }
 
+/// Stop and service date for a single-stop departure board.
 nonisolated struct Transitmesh_V1_GetStopRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -316,8 +335,8 @@ nonisolated struct Transitmesh_V1_GetStopRequest: Sendable {
 
   var stopID: String = String()
 
-  /// Service day of the departures, "YYYY-MM-DD". Empty: today in the timezone
-  /// of the feed.
+  /// Service date for departures in "YYYY-MM-DD" format. Leave empty for today in the
+  /// feed's time zone.
   var date: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -325,6 +344,7 @@ nonisolated struct Transitmesh_V1_GetStopRequest: Sendable {
   init() {}
 }
 
+/// One stop, with the routes that serve it and departures for the selected service date.
 nonisolated struct Transitmesh_V1_GetStopResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -339,20 +359,22 @@ nonisolated struct Transitmesh_V1_GetStopResponse: Sendable {
   /// Clears the value of `stop`. Subsequent reads from it will return its default value.
   mutating func clearStop() {self._stop = nil}
 
-  /// The routes with at least one trip at this stop, on any day, ordered by
+  /// Routes with at least one trip serving this stop on any date, sorted by
   /// `route_id`.
   var routes: [Transitmesh_V1_Route] = []
 
-  /// The service day of `departures`, "YYYY-MM-DD".
+  /// Service date of `departures` in "YYYY-MM-DD" format.
   var date: String = String()
 
-  /// The trips of that service day that take passengers at this stop, in time
-  /// order. Canceled ones are included, with their timetable times. Of two trips of
-  /// a line with the same times at every stop one is listed, on the first of their
-  /// service days: 04:36 can be on the day before, as 28:36.
+  /// Departures allowing boarding here on the selected service date, in time order.
+  /// Canceled trips appear at their scheduled times. Duplicate trips with identical
+  /// stop times normally appear on the earlier service date, so 04:36 may appear as
+  /// 28:36 on the previous day. Real-time updates can determine which duplicate
+  /// appears. Distinct departure instants across a daylight saving time transition
+  /// remain separate.
   var departures: [Transitmesh_V1_StopDeparture] = []
 
-  /// Alerts in force for this stop.
+  /// Alerts affecting the stop during the selected service day.
   var alerts: [Transitmesh_V1_Alert] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -362,6 +384,7 @@ nonisolated struct Transitmesh_V1_GetStopResponse: Sendable {
   fileprivate var _stop: Transitmesh_V1_Stop? = nil
 }
 
+/// A trip's arrival and departure at a boarding stop.
 nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -371,8 +394,7 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
 
   var routeID: String = String()
 
-  /// Where the trip goes: the text of the feed, or the name of the last stop when
-  /// the feed has none.
+  /// Destination text from the feed, falling back to the final stop name.
   var headsign: String {
     get {_headsign ?? String()}
     set {_headsign = newValue}
@@ -382,14 +404,15 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   /// Clears the value of `headsign`. Subsequent reads from it will return its default value.
   mutating func clearHeadsign() {self._headsign = nil}
 
-  /// Best known time: predicted when there is real-time data, else from the
-  /// timetable. RFC 3339 with the offset at the stop, as every time of this
-  /// message.
+  /// Best available arrival time, predicted when available and scheduled otherwise.
+  /// All timestamps in this message use RFC 3339 with the local UTC offset at the
+  /// stop.
   var arrival: String = String()
 
+  /// Best available departure time at the stop.
   var departure: String = String()
 
-  /// Times of the timetable. Not set for an added trip.
+  /// Scheduled arrival time at the stop. Absent for an added trip.
   var scheduledArrival: String {
     get {_scheduledArrival ?? String()}
     set {_scheduledArrival = newValue}
@@ -399,6 +422,7 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {self._scheduledArrival = nil}
 
+  /// Scheduled departure time at the stop. Absent for an added trip.
   var scheduledDeparture: String {
     get {_scheduledDeparture ?? String()}
     set {_scheduledDeparture = newValue}
@@ -408,10 +432,11 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   /// Clears the value of `scheduledDeparture`. Subsequent reads from it will return its default value.
   mutating func clearScheduledDeparture() {self._scheduledDeparture = nil}
 
+  /// Real-time status of this call at the stop.
   var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
 
-  /// Service day of the trip, "YYYY-MM-DD", which `GetTrip` takes as `date`. A
-  /// trip after midnight can belong to the day before.
+  /// Service date in "YYYY-MM-DD" format. Pass this value as `date` to `GetTrip`. A
+  /// departure after midnight may belong to the previous service day.
   var serviceDate: String {
     get {_serviceDate ?? String()}
     set {_serviceDate = newValue}
@@ -421,9 +446,9 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   /// Clears the value of `serviceDate`. Subsequent reads from it will return its default value.
   mutating func clearServiceDate() {self._serviceDate = nil}
 
-  /// Number of the train, as on the board of a station: "3571". Not set for an
-  /// added trip, nor for any other vehicle, metro included: there it is a code of
-  /// the operator.
+  /// Train number displayed to passengers, for example "3571". Added trips and other
+  /// modes, including metro, omit this field because their short names may be internal
+  /// operator codes.
   var tripShortName: String {
     get {_tripShortName ?? String()}
     set {_tripShortName = newValue}
@@ -444,21 +469,22 @@ nonisolated struct Transitmesh_V1_StopDeparture: Sendable {
   fileprivate var _tripShortName: String? = nil
 }
 
+/// Stops and time window for a departure board spanning service dates.
 nonisolated struct Transitmesh_V1_ListDeparturesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// 1 to 200. A stop that is repeated has its departures only at its first place in
-  /// the answer, and is empty at the others.
+  /// List of 1 to 200 stops. Only the first occurrence of a repeated stop receives
+  /// departures. Later entries have empty lists.
   var stops: [Transitmesh_V1_StopRef] = []
 
-  /// Start of the window: RFC 3339, or a local time without offset, as in
-  /// `PlanRequest.departure`. Empty: now.
+  /// Inclusive start of the window in RFC 3339 format or local time without an offset,
+  /// as in `PlanRequest.departure`. Leave empty for the current time.
   var from: String = String()
 
-  /// Length of the window in seconds, 1 to 86400. Default 7200. A departure at
-  /// its very end is not in it: the next window can start there.
+  /// Window duration in seconds, from 1 to 86400, default 7200. The end is exclusive,
+  /// so the next window can start at that instant.
   var windowS: UInt32 {
     get {_windowS ?? 0}
     set {_windowS = newValue}
@@ -468,10 +494,10 @@ nonisolated struct Transitmesh_V1_ListDeparturesRequest: Sendable {
   /// Clears the value of `windowS`. Subsequent reads from it will return its default value.
   mutating func clearWindowS() {self._windowS = nil}
 
-  /// Only the first departures of the window for each stop, route and headsign,
-  /// at least 1. Canceled ones do not count: they are listed until the limit is
-  /// reached. A train that is listed from another feed counts all the same. Not
-  /// set: no limit.
+  /// Maximum number of departures per stop, route and headsign, at least 1 if
+  /// specified. Omit for no limit. The core includes cancellations until the limit is
+  /// reached but excludes them from the count. A train displayed under another feed
+  /// still counts towards its original route's limit.
   var maxPerLine: UInt32 {
     get {_maxPerLine ?? 0}
     set {_maxPerLine = newValue}
@@ -489,24 +515,26 @@ nonisolated struct Transitmesh_V1_ListDeparturesRequest: Sendable {
   fileprivate var _maxPerLine: UInt32? = nil
 }
 
+/// Departures, routes, alerts and coverage warnings for the selected window.
 nonisolated struct Transitmesh_V1_ListDeparturesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// One for each stop of the request, in its order.
+  /// One departure list per requested stop, in request order.
   var stops: [Transitmesh_V1_StopDepartures] = []
 
-  /// The routes of these departures, each once, ordered by `feed_id`, then
+  /// Distinct routes for the listed departures, sorted by `feed_id` and then
   /// `route_id`.
   var routes: [Transitmesh_V1_Route] = []
 
-  /// Alerts in force during the window for these stops and routes, each once, and
-  /// for the routes of a train that is listed from another feed.
+  /// Distinct alerts active during the window for these stops and routes. Alerts for a
+  /// duplicate train's route remain even if the core displays the train under another
+  /// feed.
   var alerts: [Transitmesh_V1_Alert] = []
 
-  /// The feeds that did not answer, whose stops have no departures here, and
-  /// those without a timetable for the day of `from`.
+  /// Feeds that failed to respond or whose timetables exclude the date of `from`.
+  /// Unavailable feeds contribute no departures.
   var warnings: [Transitmesh_V1_DeparturesWarning] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -514,6 +542,7 @@ nonisolated struct Transitmesh_V1_ListDeparturesResponse: Sendable {
   init() {}
 }
 
+/// Departure board for one requested stop.
 nonisolated struct Transitmesh_V1_StopDepartures: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -528,19 +557,18 @@ nonisolated struct Transitmesh_V1_StopDepartures: Sendable {
   /// Clears the value of `stop`. Subsequent reads from it will return its default value.
   mutating func clearStop() {self._stop = nil}
 
-  /// The trips that take passengers at this stop, of any service day, by best
-  /// known time of departure: a late trip is listed until it leaves. Canceled
-  /// ones are included, with their timetable times. Empty for an unknown stop. Two
-  /// trips of a line with the same times at every stop are one departure: listed is
-  /// the one with real-time data, or the one of the first service day.
+  /// Departures across service dates, sorted by the best available departure time.
+  /// Delayed trips remain visible until departure. Canceled trips appear at their
+  /// scheduled times. Unknown stops have empty lists. For duplicate departures with
+  /// identical stop times, the core prefers real-time data and then the earlier
+  /// service date.
   ///
-  /// A train is at one of the stops of the request only: trains with the same
-  /// `trip_short_name` that leave stops at most 1 km apart within 2 minutes, by the
-  /// timetable, are one when one of them ends where the other calls too. Listed is
-  /// the one that real time says something about, then the one with more stops
-  /// ahead, then one with a `headsign`, then the first by `feed_id` and `trip_id`.
-  /// A canceled one takes only the place of trains of other feeds that have no
-  /// real-time data.
+  /// The core compares distinct trips with the same `trip_short_name`, departure stops
+  /// at most 1 km apart and scheduled departures at most 2 minutes apart. One train
+  /// must terminate at a subsequent station of the other. The core prefers real-time
+  /// updates, then more remaining stops, then a `headsign` and finally the lowest
+  /// `feed_id` and `trip_id` in sort order. A canceled departure can replace a
+  /// non-canceled one only in another feed with scheduled data alone.
   var departures: [Transitmesh_V1_StopDeparture] = []
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -550,6 +578,7 @@ nonisolated struct Transitmesh_V1_StopDepartures: Sendable {
   fileprivate var _stop: Transitmesh_V1_StopRef? = nil
 }
 
+/// A feed-specific problem affecting the departure board.
 nonisolated struct Transitmesh_V1_DeparturesWarning: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -570,16 +599,17 @@ nonisolated struct Transitmesh_V1_DeparturesWarning: Sendable {
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
+  /// Reason a feed may have incomplete departures.
   nonisolated enum Code: SwiftProtobuf.Enum, Swift.CaseIterable {
     typealias RawValue = Int
     case unspecified // = 0
 
-    /// The feed is not loaded, or its graph failed or timed out.
+    /// The core has not loaded this feed, or its graph failed or timed out.
     case graphUnavailable // = 1
 
-    /// The day of `from` is outside the timetable of this feed, as in
-    /// `PlanWarning`. Its stops have only what is left of the last night, or
-    /// what the window reaches of the first day.
+    /// The date of `from` falls outside this feed's timetable, as in `PlanWarning`.
+    /// The window may still include overnight service from the previous day or
+    /// departures on the first covered day.
     case graphOutOfRange // = 2
     case UNRECOGNIZED(Int)
 
@@ -619,17 +649,19 @@ nonisolated struct Transitmesh_V1_DeparturesWarning: Sendable {
   fileprivate var _feedID: String? = nil
 }
 
+/// Feed filter and pagination settings for routes.
 nonisolated struct Transitmesh_V1_ListRoutesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Only the routes of this feed. Empty: all feeds.
+  /// Feed to query for routes. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// At most this many routes: 1 to 1000. 0 means 100.
+  /// Maximum number of routes per page, from 1 to 1000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -637,6 +669,7 @@ nonisolated struct Transitmesh_V1_ListRoutesRequest: Sendable {
   init() {}
 }
 
+/// One page of public transport routes.
 nonisolated struct Transitmesh_V1_ListRoutesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -644,7 +677,7 @@ nonisolated struct Transitmesh_V1_ListRoutesResponse: Sendable {
 
   var routes: [Transitmesh_V1_Route] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -652,6 +685,7 @@ nonisolated struct Transitmesh_V1_ListRoutesResponse: Sendable {
   init() {}
 }
 
+/// A trip's route, service calendar and times at its first and last stops.
 nonisolated struct Transitmesh_V1_Trip: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -663,7 +697,7 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
 
   var routeID: String = String()
 
-  /// As in `StopDeparture`.
+  /// Destination text with the same fallback as `StopDeparture`.
   var headsign: String {
     get {_headsign ?? String()}
     set {_headsign = newValue}
@@ -673,7 +707,7 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
   /// Clears the value of `headsign`. Subsequent reads from it will return its default value.
   mutating func clearHeadsign() {self._headsign = nil}
 
-  /// Number of the train, as `StopDeparture.trip_short_name`.
+  /// Passenger-facing train number, as in `StopDeparture.trip_short_name`.
   var shortName: String {
     get {_shortName ?? String()}
     set {_shortName = newValue}
@@ -683,7 +717,7 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
   /// Clears the value of `shortName`. Subsequent reads from it will return its default value.
   mutating func clearShortName() {self._shortName = nil}
 
-  /// GTFS `direction_id`, 0 or 1.
+  /// GTFS `direction_id` for the trip, either 0 or 1.
   var directionID: UInt32 {
     get {_directionID ?? 0}
     set {_directionID = newValue}
@@ -693,14 +727,16 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
   /// Clears the value of `directionID`. Subsequent reads from it will return its default value.
   mutating func clearDirectionID() {self._directionID = nil}
 
-  /// GTFS `service_id`: the calendar of the trip.
+  /// GTFS `service_id` identifying the trip's service calendar. Empty for an added
+  /// trip.
   var serviceID: String = String()
 
-  /// Departure from the first stop, in seconds from the start of the service
-  /// day (GTFS time). Can exceed 86400.
+  /// First departure in seconds from the start of the GTFS service day. Values can
+  /// exceed 86400.
   var startTimeS: Int32 = 0
 
-  /// Arrival at the last stop, on the same clock.
+  /// Final arrival in seconds from the start of the GTFS service day. Values can exceed
+  /// 86400.
   var endTimeS: Int32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -712,20 +748,23 @@ nonisolated struct Transitmesh_V1_Trip: Sendable {
   fileprivate var _directionID: UInt32? = nil
 }
 
+/// Feed and date filters for a page of trips.
 nonisolated struct Transitmesh_V1_ListTripsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Only the trips of this feed. Empty: all feeds.
+  /// Feed to query for trips. Leave empty to include all feeds.
   var feedID: String = String()
 
-  /// Only the trips that run on this service day, "YYYY-MM-DD". Empty: all.
+  /// Service date in "YYYY-MM-DD" format. Leave empty to include trips from all
+  /// service dates.
   var date: String = String()
 
-  /// At most this many trips: 1 to 1000. 0 means 100.
+  /// Maximum number of trips per page, from 1 to 1000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -733,6 +772,7 @@ nonisolated struct Transitmesh_V1_ListTripsRequest: Sendable {
   init() {}
 }
 
+/// One page of trips matching the requested filters.
 nonisolated struct Transitmesh_V1_ListTripsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -740,7 +780,7 @@ nonisolated struct Transitmesh_V1_ListTripsResponse: Sendable {
 
   var trips: [Transitmesh_V1_Trip] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -748,6 +788,7 @@ nonisolated struct Transitmesh_V1_ListTripsResponse: Sendable {
   init() {}
 }
 
+/// Trip identifier and optional service date for a detailed timetable.
 nonisolated struct Transitmesh_V1_GetTripRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -757,8 +798,9 @@ nonisolated struct Transitmesh_V1_GetTripRequest: Sendable {
 
   var tripID: String = String()
 
-  /// Service day, "YYYY-MM-DD". When set, `stop_times` carry absolute times, and
-  /// the call answers NOT_FOUND if the trip does not run on that day.
+  /// Service date in "YYYY-MM-DD" format. Specify a date to receive absolute
+  /// timestamps in `stop_times`. The call returns NOT_FOUND if the trip has no service
+  /// that day. Canceled instances remain available.
   var date: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -766,6 +808,7 @@ nonisolated struct Transitmesh_V1_GetTripRequest: Sendable {
   init() {}
 }
 
+/// Trip details with stop times, geometry and any applicable updates.
 nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -789,13 +832,14 @@ nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
   /// Clears the value of `route`. Subsequent reads from it will return its default value.
   mutating func clearRoute() {_uniqueStorage()._route = nil}
 
+  /// All calls in trip order, including skipped stops.
   var stopTimes: [Transitmesh_V1_StopTime] {
     get {_storage._stopTimes}
     set {_uniqueStorage()._stopTimes = newValue}
   }
 
-  /// From the first to the last stop. Straight lines between the stops when the
-  /// feed has no shape for the trip.
+  /// Geometry from the first to the last stop. If the feed lacks a shape, straight
+  /// lines connect successive stops.
   var geometry: Transitmesh_V1_Polyline {
     get {_storage._geometry ?? Transitmesh_V1_Polyline()}
     set {_uniqueStorage()._geometry = newValue}
@@ -805,19 +849,21 @@ nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
   /// Clears the value of `geometry`. Subsequent reads from it will return its default value.
   mutating func clearGeometry() {_uniqueStorage()._geometry = nil}
 
-  /// State of the trip on the requested `date`. Not set without a `date`.
+  /// Trip status on the requested `date`, always REALTIME_STATE_UNSPECIFIED without a
+  /// `date`.
   var realtimeState: Transitmesh_V1_RealtimeState {
     get {_storage._realtimeState}
     set {_uniqueStorage()._realtimeState = newValue}
   }
 
-  /// Alerts in force for this trip or its route.
+  /// Alerts affecting the trip or route during the trip, or currently active alerts
+  /// for an undated request.
   var alerts: [Transitmesh_V1_Alert] {
     get {_storage._alerts}
     set {_uniqueStorage()._alerts = newValue}
   }
 
-  /// As in `Leg.bicycles`.
+  /// Indicates explicit permission to carry an unfolded bicycle, as in `Leg.bicycles`.
   var bicycles: Bool {
     get {_storage._bicycles}
     set {_uniqueStorage()._bicycles = newValue}
@@ -830,11 +876,13 @@ nonisolated struct Transitmesh_V1_GetTripResponse: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// Arrival and departure information for one call in a trip's stop sequence.
 nonisolated struct Transitmesh_V1_StopTime: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Stop served, including any platform reassignment.
   var stop: Transitmesh_V1_Stop {
     get {_stop ?? Transitmesh_V1_Stop()}
     set {_stop = newValue}
@@ -844,15 +892,17 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   /// Clears the value of `stop`. Subsequent reads from it will return its default value.
   mutating func clearStop() {self._stop = nil}
 
-  /// Timetable, in seconds from the start of the service day (GTFS time). Can
-  /// exceed 86400.
+  /// Scheduled arrival in seconds from the start of the GTFS service day. The value
+  /// can exceed 86400. Added trips use the predicted time.
   var arrivalS: Int32 = 0
 
+  /// Scheduled departure in seconds from the start of the GTFS service day. The value
+  /// can exceed 86400. Added trips use the predicted time.
   var departureS: Int32 = 0
 
-  /// Best known time, predicted when there is real-time data. RFC 3339 with the
-  /// offset at this stop: a trip can cross timezones. Set when the request has a
-  /// `date`.
+  /// Best available arrival time, including predictions, when the request specifies a
+  /// `date`. Timestamps use RFC 3339 with the UTC offset at this stop. Offsets can
+  /// differ along a trip.
   var arrival: String {
     get {_arrival ?? String()}
     set {_arrival = newValue}
@@ -862,6 +912,7 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   /// Clears the value of `arrival`. Subsequent reads from it will return its default value.
   mutating func clearArrival() {self._arrival = nil}
 
+  /// Best available departure time for a dated request.
   var departure: String {
     get {_departure ?? String()}
     set {_departure = newValue}
@@ -871,11 +922,11 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   /// Clears the value of `departure`. Subsequent reads from it will return its default value.
   mutating func clearDeparture() {self._departure = nil}
 
-  /// State of this stop on the requested `date`.
+  /// Status of this stop on the requested `date`.
   var realtimeState: Transitmesh_V1_RealtimeState = .unspecified
 
-  /// Times of the timetable, written as `arrival` and `departure` and set like
-  /// them. Not set for an added trip.
+  /// Scheduled arrival in the same format as `arrival`. Absent for added trips and
+  /// undated requests.
   var scheduledArrival: String {
     get {_scheduledArrival ?? String()}
     set {_scheduledArrival = newValue}
@@ -885,6 +936,8 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   /// Clears the value of `scheduledArrival`. Subsequent reads from it will return its default value.
   mutating func clearScheduledArrival() {self._scheduledArrival = nil}
 
+  /// Scheduled departure in the same format as `departure`. Absent for added trips and
+  /// undated requests.
   var scheduledDeparture: String {
     get {_scheduledDeparture ?? String()}
     set {_scheduledDeparture = newValue}
@@ -905,6 +958,7 @@ nonisolated struct Transitmesh_V1_StopTime: Sendable {
   fileprivate var _scheduledDeparture: String? = nil
 }
 
+/// Route, service date and direction filters for a page of trips.
 nonisolated struct Transitmesh_V1_ListRouteTripsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -914,10 +968,12 @@ nonisolated struct Transitmesh_V1_ListRouteTripsRequest: Sendable {
 
   var routeID: String = String()
 
-  /// Only the trips that run on this service day, "YYYY-MM-DD". Empty: all.
+  /// Service date in "YYYY-MM-DD" format. Leave empty to include trips from all
+  /// service dates.
   var date: String = String()
 
-  /// Only this GTFS `direction_id`, 0 or 1.
+  /// GTFS `direction_id` to include, either 0 or 1. Omit to include all trips,
+  /// including those without a direction.
   var directionID: UInt32 {
     get {_directionID ?? 0}
     set {_directionID = newValue}
@@ -927,9 +983,10 @@ nonisolated struct Transitmesh_V1_ListRouteTripsRequest: Sendable {
   /// Clears the value of `directionID`. Subsequent reads from it will return its default value.
   mutating func clearDirectionID() {self._directionID = nil}
 
-  /// At most this many trips: 1 to 1000. 0 means 100.
+  /// Maximum number of trips per page, from 1 to 1000. Use 0 for the default of 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -939,6 +996,7 @@ nonisolated struct Transitmesh_V1_ListRouteTripsRequest: Sendable {
   fileprivate var _directionID: UInt32? = nil
 }
 
+/// One page of trips on the requested route.
 nonisolated struct Transitmesh_V1_ListRouteTripsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -955,7 +1013,7 @@ nonisolated struct Transitmesh_V1_ListRouteTripsResponse: Sendable {
 
   var trips: [Transitmesh_V1_Trip] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()

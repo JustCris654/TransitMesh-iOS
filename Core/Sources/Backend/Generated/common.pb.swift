@@ -20,6 +20,8 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// Mode of travel for a route or itinerary leg. A vehicle leg identifies whether the
+/// vehicle is shared or belongs to the traveller.
 nonisolated enum Transitmesh_V1_Mode: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -27,15 +29,14 @@ nonisolated enum Transitmesh_V1_Mode: SwiftProtobuf.Enum, Swift.CaseIterable {
   case bus // = 2
   case tram // = 3
 
-  /// Rail and metro.
+  /// Rail services include trains and metro services.
   case rail // = 4
   case ferry // = 5
 
-  /// The modes below are shared vehicles, or one of the traveller's own: a leg
-  /// says which.
+  /// A bicycle may be shared or belong to the traveller.
   case bicycle // = 6
 
-  /// Kick scooter, ridden standing or seated.
+  /// A kick scooter may be ridden standing or seated.
   case scooter // = 7
   case moped // = 8
   case car // = 9
@@ -93,21 +94,21 @@ nonisolated enum Transitmesh_V1_Mode: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// How the times of a trip or of one of its stops relate to the timetable.
+/// Real-time status of a trip instance or an individual stop on that trip.
 nonisolated enum Transitmesh_V1_RealtimeState: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
 
-  /// No real-time data: the times are those of the timetable.
+  /// The times come from the timetable. No real-time update applies.
   case unspecified // = 0
 
-  /// The times are predicted or measured. What the source said last about the trip
-  /// can be 10 minutes old.
+  /// A real-time update affects the times or platform. Predicted or measured times
+  /// may come from a trip update up to 10 minutes old.
   case updated // = 1
 
-  /// The trip does not run, or skips this stop.
+  /// The trip is canceled or the vehicle skips this stop.
   case canceled // = 2
 
-  /// A trip that is not in the timetable.
+  /// The real-time source added a trip absent from the timetable.
   case added // = 3
   case UNRECOGNIZED(Int)
 
@@ -145,14 +146,16 @@ nonisolated enum Transitmesh_V1_RealtimeState: SwiftProtobuf.Enum, Swift.CaseIte
 
 }
 
-/// WGS84 degrees.
+/// Geographic point in WGS84 degrees.
 nonisolated struct Transitmesh_V1_LatLon: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Latitude in degrees north of the equator.
   var lat: Double = 0
 
+  /// Longitude in degrees east of the prime meridian.
   var lon: Double = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -160,7 +163,8 @@ nonisolated struct Transitmesh_V1_LatLon: Sendable {
   init() {}
 }
 
-/// WGS84 degrees, bounds included. A box cannot cross the antimeridian.
+/// Geographic bounds in WGS84 degrees, inclusive on all sides. A box cannot cross the
+/// antimeridian.
 nonisolated struct Transitmesh_V1_BoundingBox: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -179,13 +183,14 @@ nonisolated struct Transitmesh_V1_BoundingBox: Sendable {
   init() {}
 }
 
-/// A line in the encoded polyline format (precision 5), as OpenTripPlanner and
-/// the usual map libraries read it.
+/// Route geometry in encoded polyline format with precision 5. OpenTripPlanner and
+/// common mapping libraries support this format.
 nonisolated struct Transitmesh_V1_Polyline: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Encoded sequence of points in travel order.
   var points: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -193,15 +198,17 @@ nonisolated struct Transitmesh_V1_Polyline: Sendable {
   init() {}
 }
 
-/// Where vehicles pick up passengers (GTFS `location_type` 0). Stations and
-/// entrances are not returned.
+/// A boarding location in a transit feed (GTFS `location_type` 0). The API excludes
+/// stations and entrances from stop lists.
 nonisolated struct Transitmesh_V1_Stop: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Identifier of the feed that defines this record.
   var feedID: String = String()
 
+  /// Stop identifier within the feed.
   var stopID: String = String()
 
   var name: String = String()
@@ -210,7 +217,7 @@ nonisolated struct Transitmesh_V1_Stop: Sendable {
 
   var lon: Double = 0
 
-  /// Code shown to passengers at the stop.
+  /// Stop code displayed to passengers.
   var code: String {
     get {_code ?? String()}
     set {_code = newValue}
@@ -220,7 +227,7 @@ nonisolated struct Transitmesh_V1_Stop: Sendable {
   /// Clears the value of `code`. Subsequent reads from it will return its default value.
   mutating func clearCode() {self._code = nil}
 
-  /// `stop_id` of the station this stop belongs to.
+  /// The parent station's `stop_id`, if the feed specifies one.
   var parentStationID: String {
     get {_parentStationID ?? String()}
     set {_parentStationID = newValue}
@@ -238,15 +245,19 @@ nonisolated struct Transitmesh_V1_Stop: Sendable {
   fileprivate var _parentStationID: String? = nil
 }
 
+/// A public transport route and its display information.
 nonisolated struct Transitmesh_V1_Route: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Identifier of the feed that defines this record.
   var feedID: String = String()
 
+  /// Route identifier within the feed.
   var routeID: String = String()
 
+  /// Short name shown to passengers, such as a route number.
   var shortName: String {
     get {_shortName ?? String()}
     set {_shortName = newValue}
@@ -256,6 +267,7 @@ nonisolated struct Transitmesh_V1_Route: Sendable {
   /// Clears the value of `shortName`. Subsequent reads from it will return its default value.
   mutating func clearShortName() {self._shortName = nil}
 
+  /// Full name of the route.
   var longName: String {
     get {_longName ?? String()}
     set {_longName = newValue}
@@ -267,9 +279,10 @@ nonisolated struct Transitmesh_V1_Route: Sendable {
 
   var mode: Transitmesh_V1_Mode = .unspecified
 
-  /// GTFS `route_type`, basic or extended.
+  /// Basic or extended GTFS `route_type` for this route.
   var routeType: Int32 = 0
 
+  /// Name of the agency operating the route.
   var agencyName: String {
     get {_agencyName ?? String()}
     set {_agencyName = newValue}
@@ -279,7 +292,7 @@ nonisolated struct Transitmesh_V1_Route: Sendable {
   /// Clears the value of `agencyName`. Subsequent reads from it will return its default value.
   mutating func clearAgencyName() {self._agencyName = nil}
 
-  /// "#RRGGBB".
+  /// Route background colour in "#RRGGBB" format.
   var color: String {
     get {_color ?? String()}
     set {_color = newValue}
@@ -289,7 +302,7 @@ nonisolated struct Transitmesh_V1_Route: Sendable {
   /// Clears the value of `color`. Subsequent reads from it will return its default value.
   mutating func clearColor() {self._color = nil}
 
-  /// "#RRGGBB".
+  /// Route text colour in "#RRGGBB" format.
   var textColor: String {
     get {_textColor ?? String()}
     set {_textColor = newValue}
@@ -310,7 +323,7 @@ nonisolated struct Transitmesh_V1_Route: Sendable {
   fileprivate var _textColor: String? = nil
 }
 
-/// Licence of a data source, and the text to show with its data.
+/// Licence and required attribution for a data source.
 nonisolated struct Transitmesh_V1_Licence: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -320,6 +333,7 @@ nonisolated struct Transitmesh_V1_Licence: Sendable {
 
   var url: String = String()
 
+  /// Credit line to display alongside the data.
   var attribution: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()

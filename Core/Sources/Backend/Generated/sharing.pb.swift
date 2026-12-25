@@ -20,6 +20,7 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// Request for all configured sharing systems.
 nonisolated struct Transitmesh_V1_ListSharingSystemsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -30,6 +31,8 @@ nonisolated struct Transitmesh_V1_ListSharingSystemsRequest: Sendable {
   init() {}
 }
 
+/// Sharing systems known to the core, including those without current availability
+/// data.
 nonisolated struct Transitmesh_V1_ListSharingSystemsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -42,18 +45,22 @@ nonisolated struct Transitmesh_V1_ListSharingSystemsResponse: Sendable {
   init() {}
 }
 
+/// A vehicle sharing system and the coverage of its latest snapshot.
 nonisolated struct Transitmesh_V1_SharingSystem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Stable identifier of the configured system.
   var systemID: String = String()
 
   var name: String = String()
 
-  /// What it rents: MODE_BICYCLE, MODE_SCOOTER, MODE_MOPED, MODE_CAR.
+  /// Vehicle modes offered by the system. Possible values are MODE_BICYCLE,
+  /// MODE_SCOOTER, MODE_MOPED and MODE_CAR.
   var modes: [Transitmesh_V1_Mode] = []
 
+  /// Link to the operator's website.
   var url: String {
     get {_url ?? String()}
     set {_url = newValue}
@@ -72,7 +79,8 @@ nonisolated struct Transitmesh_V1_SharingSystem: Sendable {
   /// Clears the value of `licence`. Subsequent reads from it will return its default value.
   mutating func clearLicence() {self._licence = nil}
 
-  /// Extent of its vehicles and stations. Not set while there is none.
+  /// Bounding box enclosing the system's vehicles and stations. Absent when neither is
+  /// available.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -82,12 +90,15 @@ nonisolated struct Transitmesh_V1_SharingSystem: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
+  /// Number of individually listed vehicles outside stations.
   var vehicleCount: UInt32 = 0
 
+  /// Number of stations in the snapshot.
   var stationCount: UInt32 = 0
 
-  /// How recent the data is, RFC 3339 in UTC: when it was last read with success,
-  /// or when the operator last updated it, if that is older. Not set: never read.
+  /// Timestamp of the latest successful retrieval or the operator's last update,
+  /// whichever is earlier, in RFC 3339 format in UTC. Absent until the first
+  /// successful retrieval.
   var updatedAt: String {
     get {_updatedAt ?? String()}
     set {_updatedAt = newValue}
@@ -107,11 +118,13 @@ nonisolated struct Transitmesh_V1_SharingSystem: Sendable {
   fileprivate var _updatedAt: String? = nil
 }
 
+/// Filters and pagination settings for vehicles outside stations.
 nonisolated struct Transitmesh_V1_ListSharingVehiclesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Geographic bounds for the query. Omit to include all locations.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -121,15 +134,17 @@ nonisolated struct Transitmesh_V1_ListSharingVehiclesRequest: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// Only this system. Empty: all systems.
+  /// System to query. Leave empty to include all systems.
   var systemID: String = String()
 
-  /// Only these modes. Empty: all.
+  /// Vehicle modes to include. An empty list includes all modes.
   var modes: [Transitmesh_V1_Mode] = []
 
-  /// At most this many vehicles: 1 to 5000. 0 means 100.
+  /// Maximum number of vehicles per page, from 1 to 5000. Use 0 for the default of
+  /// 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -139,6 +154,7 @@ nonisolated struct Transitmesh_V1_ListSharingVehiclesRequest: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// One page of vehicles available outside stations.
 nonisolated struct Transitmesh_V1_ListSharingVehiclesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -146,7 +162,7 @@ nonisolated struct Transitmesh_V1_ListSharingVehiclesResponse: Sendable {
 
   var vehicles: [Transitmesh_V1_SharedVehicle] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -154,6 +170,7 @@ nonisolated struct Transitmesh_V1_ListSharingVehiclesResponse: Sendable {
   init() {}
 }
 
+/// A vehicle available for pickup at the reported coordinates.
 nonisolated struct Transitmesh_V1_SharedVehicle: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -179,7 +196,7 @@ nonisolated struct Transitmesh_V1_SharedVehicle: Sendable {
   fileprivate var _rental: Transitmesh_V1_RentalVehicle? = nil
 }
 
-/// A vehicle, or a kind of vehicle at a station, that can be rented.
+/// Rental details for an individual vehicle or a vehicle type at a station.
 nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -191,8 +208,8 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
 
   var mode: Transitmesh_V1_Mode = .unspecified
 
-  /// Not set for a vehicle taken at a station. Operators change it after every
-  /// ride.
+  /// Identifier of an individual vehicle outside a station. Station pickups omit this
+  /// field. Operators change the identifier after each ride.
   var vehicleID: String {
     get {_vehicleID ?? String()}
     set {_vehicleID = newValue}
@@ -202,7 +219,7 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `vehicleID`. Subsequent reads from it will return its default value.
   mutating func clearVehicleID() {self._vehicleID = nil}
 
-  /// Name of the vehicle type.
+  /// Vehicle type name supplied by the operator.
   var typeName: String {
     get {_typeName ?? String()}
     set {_typeName = newValue}
@@ -212,10 +229,10 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `typeName`. Subsequent reads from it will return its default value.
   mutating func clearTypeName() {self._typeName = nil}
 
-  /// Has a motor: electric, assisted or fuel.
+  /// Indicates whether the vehicle has an electric, pedal-assist or combustion motor.
   var motorized: Bool = false
 
-  /// Distance it can still go.
+  /// Estimated remaining range in metres.
   var rangeM: UInt32 {
     get {_rangeM ?? 0}
     set {_rangeM = newValue}
@@ -225,7 +242,7 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `rangeM`. Subsequent reads from it will return its default value.
   mutating func clearRangeM() {self._rangeM = nil}
 
-  /// Links that open the rental in the app or on the site of the operator.
+  /// Link to the rental in the operator's Android app.
   var androidURL: String {
     get {_androidURL ?? String()}
     set {_androidURL = newValue}
@@ -235,6 +252,7 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `androidURL`. Subsequent reads from it will return its default value.
   mutating func clearAndroidURL() {self._androidURL = nil}
 
+  /// Link to the rental in the operator's iOS app.
   var iosURL: String {
     get {_iosURL ?? String()}
     set {_iosURL = newValue}
@@ -244,6 +262,7 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `iosURL`. Subsequent reads from it will return its default value.
   mutating func clearIosURL() {self._iosURL = nil}
 
+  /// Link to the rental on the operator's website.
   var webURL: String {
     get {_webURL ?? String()}
     set {_webURL = newValue}
@@ -253,7 +272,7 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   /// Clears the value of `webURL`. Subsequent reads from it will return its default value.
   mutating func clearWebURL() {self._webURL = nil}
 
-  /// Price as the operator describes it.
+  /// Price description supplied by the operator.
   var price: String {
     get {_price ?? String()}
     set {_price = newValue}
@@ -276,11 +295,13 @@ nonisolated struct Transitmesh_V1_RentalVehicle: Sendable {
   fileprivate var _price: String? = nil
 }
 
+/// Filters and pagination settings for sharing stations.
 nonisolated struct Transitmesh_V1_ListSharingStationsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Geographic bounds for the query. Omit to include all locations.
   var bbox: Transitmesh_V1_BoundingBox {
     get {_bbox ?? Transitmesh_V1_BoundingBox()}
     set {_bbox = newValue}
@@ -290,15 +311,18 @@ nonisolated struct Transitmesh_V1_ListSharingStationsRequest: Sendable {
   /// Clears the value of `bbox`. Subsequent reads from it will return its default value.
   mutating func clearBbox() {self._bbox = nil}
 
-  /// Only this system. Empty: all systems.
+  /// System to query. Leave empty to include all systems.
   var systemID: String = String()
 
-  /// Only stations that rent one of these modes. Empty: all.
+  /// Modes offered by matching stations. A station qualifies if it supports any
+  /// requested mode. An empty list includes all modes.
   var modes: [Transitmesh_V1_Mode] = []
 
-  /// At most this many stations: 1 to 5000. 0 means 100.
+  /// Maximum number of stations per page, from 1 to 5000. Use 0 for the default of
+  /// 100.
   var pageSize: Int32 = 0
 
+  /// Opaque token from the previous response. Leave empty for the first page.
   var pageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -308,6 +332,7 @@ nonisolated struct Transitmesh_V1_ListSharingStationsRequest: Sendable {
   fileprivate var _bbox: Transitmesh_V1_BoundingBox? = nil
 }
 
+/// One page of sharing stations.
 nonisolated struct Transitmesh_V1_ListSharingStationsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -315,7 +340,7 @@ nonisolated struct Transitmesh_V1_ListSharingStationsResponse: Sendable {
 
   var stations: [Transitmesh_V1_SharingStation] = []
 
-  /// Empty on the last page.
+  /// Token for the next page. An empty value marks the last page.
   var nextPageToken: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -323,6 +348,7 @@ nonisolated struct Transitmesh_V1_ListSharingStationsResponse: Sendable {
   init() {}
 }
 
+/// Pickup and return availability at a sharing station.
 nonisolated struct Transitmesh_V1_SharingStation: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -330,6 +356,7 @@ nonisolated struct Transitmesh_V1_SharingStation: Sendable {
 
   var systemID: String = String()
 
+  /// Station identifier within the sharing system.
   var stationID: String = String()
 
   var name: String = String()
@@ -338,10 +365,10 @@ nonisolated struct Transitmesh_V1_SharingStation: Sendable {
 
   var lon: Double = 0
 
-  /// What can be rented here now, by mode.
+  /// Vehicles currently available to rent at this station, grouped by mode.
   var vehicles: [Transitmesh_V1_VehicleCount] = []
 
-  /// Free places to return a vehicle. Not set when the operator does not say.
+  /// Number of free docks for returns. Absent if the operator does not report it.
   var freeDocks: UInt32 {
     get {_freeDocks ?? 0}
     set {_freeDocks = newValue}
@@ -351,8 +378,10 @@ nonisolated struct Transitmesh_V1_SharingStation: Sendable {
   /// Clears the value of `freeDocks`. Subsequent reads from it will return its default value.
   mutating func clearFreeDocks() {self._freeDocks = nil}
 
+  /// Indicates whether the station currently allows pickups.
   var isRenting: Bool = false
 
+  /// Indicates whether the station currently accepts returns.
   var isReturning: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -362,6 +391,7 @@ nonisolated struct Transitmesh_V1_SharingStation: Sendable {
   fileprivate var _freeDocks: UInt32? = nil
 }
 
+/// Number of available vehicles of a single mode.
 nonisolated struct Transitmesh_V1_VehicleCount: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
