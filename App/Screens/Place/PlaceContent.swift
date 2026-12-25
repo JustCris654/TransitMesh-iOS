@@ -91,7 +91,7 @@ nonisolated struct PlaceContent: Hashable {
         switch order {
         case .time:
             rows = visible.map { Row(id: .run($0.departure.id), runs: [$0]) }
-            if let end = Self.end(of: known, among: visible) {
+            if let end = Self.end(of: known, chosen: chosen) {
                 missingFrom = visible.firstIndex { $0.departure.time.best > end } ?? visible.count
             }
         case .line:
@@ -134,16 +134,16 @@ nonisolated struct PlaceContent: Hashable {
     }
 
     /// The moment until which no run is missing: the last run of the first line that ends at the limit of the answer.
-    private static func end(of known: KnownDepartures, among visible: [KnownDepartures.Run]) -> ServiceTime? {
+    private static func end(of known: KnownDepartures, chosen: Set<LineKey>) -> ServiceTime? {
         struct Limited: Hashable {
             var stop: StopID
             var line: LineID
             var headsign: String?
         }
         guard let limit = known.query.perLine else { return nil }
-        let lines = Set(visible.map(\.departure.line.id))
         // Also those that have left: they counted when the answer was made.
-        let taking = known.runs.map(\.departure).filter { $0.state != .canceled && lines.contains($0.line.id) }
+        let taking = known.runs.map(\.departure)
+            .filter { $0.state != .canceled && (chosen.isEmpty || chosen.contains(LineKey($0.line))) }
         return Dictionary(grouping: taking) { Limited(stop: $0.stop, line: $0.line.id, headsign: $0.headsign) }
             .values.filter { $0.count >= limit }.compactMap { $0.last?.time.best }.min()
     }
