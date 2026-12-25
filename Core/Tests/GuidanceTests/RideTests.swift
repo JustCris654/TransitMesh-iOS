@@ -93,6 +93,67 @@ extension Plan {
     #expect(ran.alerts == ["leave_now", "arriving", "canceled"])
 }
 
+/// The backend takes a cancellation back, as that of two boats in a night of December 2026.
+@Test func aRideThatIsNotCanceledAnyMore() throws {
+    let plan = try Plan(named: "mestre-venezia-4l")
+    var alone = plan
+    alone.journey.legs[1].change { $0.alternatives = [] }
+    func play(_ plan: Plan, canceled: [ClosedRange<Date>], isSkipped: Bool = false) throws -> Play {
+        var play = try busPlay(plan)
+        let runs = plan.trips[0].predicted(late: 0)
+        var bus = runs
+        if isSkipped { bus.calls[plan.journey.legs[1].ride!.alight].state = .canceled } else { bus.state = .canceled }
+        play.answer = { [bus] now in ([canceled.contains { $0 ~= now } ? bus : runs] + plan.trips.dropFirst(), []) }
+        return play
+    }
+
+    // At the stop, where nothing else leaves: back to the wait, heard as the bad news was, and on to the arrival.
+    let bad = at("16:55:30")...at("16:56:20")
+    for isSkipped in [false, true] {
+        let wait = try play(alone, canceled: [bad], isSkipped: isSkipped)
+        #expect(wait.run(until: at("16:56:20")).guide.loss == .missed)
+        let back = wait.run(until: at("16:57:20"))
+        #expect(back.first("restored")!.text == "Il bus 4L delle 16:58 passa, puoi prenderlo")
+        #expect(back.guide.phase == .wait && back.guide.loss == nil && !back.guide.isWayNeeded && back.guide.needs.search == nil)
+        #expect(wait.run().alerts == ["leave_now", "canceled", "restored", "arriving", "next_off", "last_stop"])
+    }
+
+    // Each time that it changes is told, and the lock screen has the last one.
+    let again = try play(alone, canceled: [at("16:52:00")...at("16:53:00"), at("16:55:00")...at("16:59:00")])
+    #expect(again.run(until: at("16:57:00")).alerts == ["leave_now", "canceled", "restored", "canceled"])
+    guard case .restored = again.run(until: at("16:54:50")).guide.alert else {
+        Issue.record("the alert is not true any more")
+        return
+    }
+
+    // On the way, and before it, for who is in time: else it is still lost, but not canceled.
+    let start = try play(alone, canceled: [at("16:49:00")...at("16:50:00")])
+    #expect(start.run().alerts == ["canceled", "restored", "leave_now", "arriving", "next_off", "last_stop"])
+    var late = try play(alone, canceled: [at("16:49:00")...at("16:57:20")])
+    late.traveller = late.traveller.leaving(at: at("16:49:00")).stay(600)
+    let missed = late.run().guide
+    #expect(missed.loss == .missed)
+    guard case .givenUp(_, .missed, nil) = missed.alert else {
+        Issue.record("said to be canceled")
+        return
+    }
+
+    // The next one has taken its place. At the stop the backend has it among the other departures again.
+    var other = plan
+    other.journey.legs[1].change {
+        let next = $0.alternatives[0]
+        var own = next
+        (own.run, own.state) = (plan.trips[0].run, .live)
+        (own.board, own.alight, own.keepsConnections) = ($0.board, $0.alight, true)
+        (own.departure, own.arrival) = (plan.journey.legs[1].departure, plan.journey.legs[1].arrival)
+        $0.alternatives = [own, next]
+    }
+    let first = try play(other, canceled: [bad]).run()
+    #expect(first.alerts == ["leave_now", "canceled", "restored", "arriving", "next_off", "last_stop"])
+    #expect(first.first("canceled")!.text.hasSuffix("Il prossimo passa alle 17:08"))
+    #expect(first.guide.journey.legs[1].ride?.run == plan.trips[0].run && first.guide.phase == .done)
+}
+
 @Test func aMissedRide() throws {
     var plan = try Plan(named: "mestre-venezia-4l")
     func found(leaving departure: String, arriving arrival: String) -> Journey {

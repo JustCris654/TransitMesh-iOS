@@ -14,12 +14,15 @@ extension Guide {
     }
 
     private mutating func renewRides(with news: JourneyNews) {
+        let refused = journey.rides.filter { journey.legs[$0].ride?.refusal != nil }
         journey = journey.updated(with: news)
         for index in journey.rides {
             forgetAlternatives(of: index, after: news)
             renewTimes(of: index)
         }
         seeVehicle()
+        for index in refused where journey.legs[index].ride?.refusal == nil { restore(index) }
+        if news.hasAlternatives { restoreEarlier() }
     }
 
     /// The one that the traveller waits for, on its line. Only the whole line tells whether it is before their stop.
@@ -133,6 +136,58 @@ extension Guide {
         }
     }
 
+    // MARK: A ride that can be taken after all
+
+    /// Its feed says that a canceled ride runs, or that its vehicle calls at the stop again.
+    private mutating func restore(_ index: Int) {
+        let isNext = index == rideIndex && !isAboard
+        guard isNext || index > leg, said.contains(.givenUp(rideKey(index))) else { return }
+        let isInTime =
+            isNext
+            ? !hasVehiclePassed(index) && earliestAtStop <= departure(of: index) + Settings.missedGrace
+            : goesOn(after: index - 1) || spare(before: index) >= leastSpare
+        if !isInTime {
+            // It runs, but not for them.
+            let topic = Said.givenUp(rideKey(index))
+            if standing?.topic == topic {
+                let message = Message.givenUp(named(index), isNext ? .missed : .changeLost, next: nil)
+                standing = StandingAlert(message: message, topic: topic)
+            }
+            return
+        }
+        if isNext {
+            if loss == .missed { forgetOtherWays() }
+        } else if change?.ride == index {
+            change = nil
+            if loss == nil, isWayNeeded, !isRestLost { forgetOtherWays() }
+        }
+        tellRestored(index)
+    }
+
+    /// One that gave way to the next departure is not asked for any more. At the stop it comes back among the other
+    /// departures. Only a live one: a server that has just started knows of no cancellation.
+    private mutating func restoreEarlier() {
+        guard phase == .wait, loss == nil || loss == .missed, givenUp?.wasSeen != true, let ride = currentLeg.ride else { return }
+        let earlier = ride.alternatives.first {
+            $0.state == .live && $0.keepsConnections && $0.departure.best < currentLeg.departure.best
+                && $0.departure.best.instant >= now && said.contains(.givenUp(Said.RideKey(leg: leg, run: $0.run)))
+        }
+        guard let earlier else { return }
+        take(earlier, insteadOfRideAt: leg)
+        (givenUp, vehicle, toldDeparture) = (nil, nil, departure(of: leg))
+        forgetOtherWays()
+        tellRestored(leg)
+    }
+
+    /// What was said of the ride before is said again when it is time, also that it is canceled.
+    private mutating func tellRestored(_ index: Int) {
+        if lostChange == rideKey(index) { lostChange = nil }
+        said.subtract([
+            .givenUp(rideKey(index)), .restored(rideKey(index)), .leaveNow(timeKey(index)), .arriving(timeKey(index)),
+        ])
+        if loss == nil { say(.restored(named(index)), once: .restored(rideKey(index))) }
+    }
+
     // MARK: The next change
 
     /// Whether the rides after the next change can still be taken. The journey knows the times, the phone knows better how
@@ -184,10 +239,10 @@ extension Guide {
         for index in journey.rides where index > current {
             if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled) }
             if goesOn(after: index - 1) { continue }
-            let spare = departure(of: index).timeIntervalSince(readyAt(index))
+            let spare = spare(before: index)
             // What was told stays so on board, where the times waver: whether they are in time after all shows at the stop.
             let isLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
-            if isLost || spare < (isAlmostThere ? 0 : -Settings.lostFar) { return ChangeProblem(ride: index, kind: .lost) }
+            if isLost || spare < leastSpare { return ChangeProblem(ride: index, kind: .lost) }
             // Of a ride that seldom leaves, the backend calls tight also a little more.
             let isTight = journey.changes.first { $0.ride == index }?.verdict == .tight
             if spare < Settings.tight || isTight { return ChangeProblem(ride: index, kind: .tight) }
@@ -197,6 +252,10 @@ extension Guide {
 
     /// Soon at the change: the times are good now, and there is still something to do.
     private var isAlmostThere: Bool { isAboard && seconds(until: arrival(of: leg)) <= Settings.changeSoon }
+
+    /// Seconds at the stop of a ride after a change, and with how many it is not lost yet.
+    private func spare(before index: Int) -> TimeInterval { departure(of: index).timeIntervalSince(readyAt(index)) }
+    private var leastSpare: TimeInterval { isAlmostThere ? 0 : -Settings.lostFar }
 
     /// When the traveller is at the stop of a ride after a change.
     private func readyAt(_ index: Int) -> Date {

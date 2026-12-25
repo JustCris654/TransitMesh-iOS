@@ -74,6 +74,29 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(!wrong.run().ids.contains("change_lost"))
 }
 
+/// On board, and nothing leaves after it: the way that was looked for is not needed any more.
+@Test func aNextRideThatIsNotCanceledAnyMore() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).walk(2).ride(3).walk(4).stay(60) }
+    play.answer = { now in
+        var boat = plan.trips.first { $0.run == plan.journey.legs[3].ride?.run }!
+        if at("17:00:00")...at("17:04:00") ~= now { boat.state = .canceled }
+        return (plan.trips.filter { $0.run != boat.run } + [boat], [])
+    }
+    let bad = play.run(until: at("17:04:00")).guide
+    #expect(bad.isWayNeeded && bad.proposals == [])
+    // It has the timetable again, which counts after two minutes.
+    let good = play.run(until: at("17:07:00")).guide
+    guard case .ride(let riding) = good.screen.instruction, case .restored = good.alert else {
+        Issue.record("not on the way to a ride that can be taken")
+        return
+    }
+    #expect(riding.change == nil && !good.isWayNeeded && good.proposals == nil)
+    let played = play.run()
+    #expect(played.alerts.filter { ["canceled", "restored"].contains($0) } == ["canceled", "restored"])
+    #expect(played.guide.phase == .done)
+}
+
 /// The bus stands on its line until the last boat is gone for more than half an hour. The app must not end the guidance: the
 /// alert to get off is still to come.
 @Test func aVehicleThatIsLaterThanTheRest() throws {

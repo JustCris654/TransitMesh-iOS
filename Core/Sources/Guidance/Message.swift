@@ -11,6 +11,8 @@ public enum Message: Hashable, Codable, Sendable {
     /// The ride cannot be taken. `next`: when the same line leaves again, and takes its place. `nil`: another way is looked
     /// for.
     case givenUp(NamedRide, GivingUp, next: ServiceTime?)
+    /// A ride that was given up can be taken after all: it is not canceled any more, or calls at the stop again.
+    case restored(NamedRide)
     /// A new path to the same place. `isBehind`: it begins where the traveller comes from.
     case rerouted(isBehind: Bool)
     case turn(Turns)
@@ -106,7 +108,7 @@ extension Message {
 
     public var level: Level {
         switch self {
-        case .leaveNow, .arriving, .nextOff, .lastStop, .passed, .exitSkipped, .offRoute: .alert
+        case .leaveNow, .restored, .arriving, .nextOff, .lastStop, .passed, .exitSkipped, .offRoute: .alert
         // The next departure is on the screen already.
         case .givenUp(_, let reason, let next): next == nil || !reason.isByTime ? .alert : .written
         case .turn, .boarded, .offHere, .rerouted: .touch
@@ -117,7 +119,7 @@ extension Message {
     /// The instruction on the screen does not say it.
     public var isNews: Bool {
         switch self {
-        case .givenUp, .exitSkipped, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
+        case .givenUp, .restored, .exitSkipped, .lateRisk, .rerouted, .delay, .changeRisk, .stayOn: true
         case .leaveNow, .turn, .atStop, .arriving, .boarded, .nextOff, .lastStop, .offHere, .passed, .offRoute, .arrived: false
         }
     }
@@ -144,7 +146,7 @@ enum Said: Hashable, Codable, Sendable {
     }
 
     case leaveNow(TimeKey), lateRisk(TimeKey), arriving(TimeKey)
-    case givenUp(RideKey), boarded(RideKey), changeRisk(RideKey), stayOn(RideKey)
+    case givenUp(RideKey), restored(RideKey), boarded(RideKey), changeRisk(RideKey), stayOn(RideKey)
     case atStop(leg: Int, StopID?)
     case nextOff(StopKey, isSure: Bool), lastStop(StopKey, isSure: Bool), offHere(StopKey)
 }
@@ -215,8 +217,14 @@ extension Guide {
         case .offRoute: return loss == .offRoute
         case .givenUp(let ride, let reason, let next):
             if isAboard, leg >= ride.leg { return false }
+            // They wait for that ride again.
+            if let topic = alert.topic, !said.contains(topic) { return false }
             // At the stop the ride can come after all.
             return next != nil || !reason.isByTime || loss == .missed
+        // Until the vehicle comes, or it is given up again.
+        case .restored(let ride):
+            return (isAboard ? leg < ride.leg : leg <= ride.leg) && loss == nil && now < departure(of: ride.leg)
+                && alert.topic == .restored(rideKey(ride.leg))
         case .lateRisk, .rerouted, .turn, .atStop, .delay, .boarded, .changeRisk, .stayOn, .offHere, .arrived: return false
         }
     }

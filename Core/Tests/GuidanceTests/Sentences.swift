@@ -14,6 +14,7 @@ extension Message {
             "Il \(ride.vehicle) passa tra \(duration(minutes)), ti mancano \(distance(metres))"
         case .givenUp(let ride, let reason, let next):
             "\(reason.sentence(for: ride)). " + (next.map { "Il prossimo passa alle \($0.clock)" } ?? "Cerco un altro percorso")
+        case .restored(let ride): "Il \(ride.vehicle) delle \(ride.clock) passa, puoi prenderlo"
         case .rerouted(let isBehind): isBehind ? "Nuovo percorso: torna indietro" : "Nuovo percorso a piedi"
         case .turn(let turns):
             [
@@ -54,6 +55,7 @@ extension Message {
         case .givenUp(_, .overdue, _): "gone"
         case .givenUp(_, .startSkipped, _), .givenUp(_, .endSkipped, _): "canceled"
         case .givenUp(_, let reason, _): reason.rawValue
+        case .restored: "restored"
         case .rerouted: "rerouted"
         case .turn: "turn"
         case .atStop: "at_stop"
