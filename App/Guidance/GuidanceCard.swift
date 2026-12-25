@@ -126,9 +126,11 @@ nonisolated extension GuidanceTexts {
                 let time = details.removeFirst()
                 if minutes == nil { words.context = time } else { (words.figure, clock) = (time, self.clock(of: ride)) }
             }
+            // The page has a line of its own for it.
+            details = warning(guide.lostRest).map(\.text) + details
         case .goBack(_, let ride, _, _):
             (words.context, words.figure) = (time(of: ride), nil)
-            details = [words.details[0].text]
+            details = warning(guide.lostRest).map(\.text) + [words.details[0].text]
         case .wait(let waiting):
             words.title = [words.line.map { isSpoken ? $0.spokenName : $0.name }, words.trainNumber, words.title]
                 .compactMap(\.self).joined(separator: " ")
