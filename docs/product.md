@@ -187,7 +187,7 @@ Accompanies the traveller through one journey, with the phone in the hand or in 
   | --- | --- |
   | It is time to leave | Parti ora per il bus 4L |
   | The vehicle has left the stop before | Il bus 4L sta arrivando |
-  | The same, when only the timetable knows it | Bus 4L previsto alle 16:58 |
+  | The same, when only the timetable knows it | Alle 16:58 è previsto il bus 4L |
   | Before the stop to get off at. When the last hop is short also one stop earlier | Scendi alla prossima. Fermata VENEZIA. Poi cammina 414 m. |
   | The same without a signal, by the clock | Preparati a scendere. Dovrebbe essere la prossima: VENEZIA. Controlla il nome. |
   | The stop was passed, or is skipped | Hai passato la tua fermata. Il mezzo salta la tua fermata |

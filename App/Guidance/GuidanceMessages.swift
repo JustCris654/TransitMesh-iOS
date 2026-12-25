@@ -24,9 +24,10 @@ nonisolated extension GuidanceTexts {
             .init(title: String(localized: "\(ride.vehicle.the.asSentence) sta arrivando"), body: exitOfRide)
         case .arriving(let ride):
             .init(
+                // The time first: the lock screen would cut it behind the name of a regional train.
                 title: ride.vehicle.isFeminine
-                    ? String(localized: "\(ride.vehicle.name.asSentence) prevista \(at(ride.departure))")
-                    : String(localized: "\(ride.vehicle.name.asSentence) previsto \(at(ride.departure))"),
+                    ? String(localized: "\(at(ride.departure).asSentence) è prevista \(ride.vehicle.the)")
+                    : String(localized: "\(at(ride.departure).asSentence) è previsto \(ride.vehicle.the)"),
                 body: sentences([String(localized: "Da orario: può essere in ritardo"), exitOfRide]))
         case .nextOff(let exit, isSure: true), .lastStop(let exit, isSure: true):
             .init(

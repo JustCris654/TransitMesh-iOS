@@ -115,26 +115,6 @@
         }
       }
     },
-    "%@ prevista %@" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ prevista %2$@"
-          }
-        }
-      }
-    },
-    "%@ previsto %@" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ previsto %2$@"
-          }
-        }
-      }
-    },
     "%@ prima" : {
 
     },
@@ -185,6 +165,26 @@
     },
     "%@ è passato. Se lo vedi ancora, sali: ti seguo lo stesso." : {
 
+    },
+    "%@ è prevista %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ è prevista %2$@"
+          }
+        }
+      }
+    },
+    "%@ è previsto %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ è previsto %2$@"
+          }
+        }
+      }
     },
     "%@ è soppressa" : {
 
