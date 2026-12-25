@@ -162,7 +162,7 @@ final class GuidanceSession {
         let messages = guide.take(event, at: now)
         track?.add(.init(event), at: now, guide, messages)
         let isAlert = messages.contains { $0.level == .alert }
-        alerts.update(guide, isNew: isAlert)
+        let isPageInSight = alerts.update(guide, isNew: isAlert)
         renewLastNews(with: messages)
         let shown = Shown(guide, lastNews: lastNews.map { ($0.message, $0.at) }, news: newsFailure, search: searchFailure)
         if shown != self.shown { self.shown = shown }
@@ -172,7 +172,7 @@ final class GuidanceSession {
         }
         map.show(guide)
         // Not for later: who comes back to the page would hear what is over.
-        if alerts.isPageInSight, let message = messages.last(where: { $0.level == (isAlert ? .alert : .touch) }) {
+        if isPageInSight, let message = messages.last(where: { $0.level == (isAlert ? .alert : .touch) }) {
             let words = words(of: message, isSpoken: true)
             let text = [words?.whole, isAlert ? nil : shown.spoken.headline].compactMap(\.self).joined(separator: " ")
             told = Told(text: text, level: message.level, at: .now)

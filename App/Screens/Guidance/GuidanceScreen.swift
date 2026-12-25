@@ -26,7 +26,6 @@ private struct GuidanceList: View {
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
     @Environment(\.isPanelLow) private var isPanelLow
-    @Environment(\.scenePhase) private var phase
     @State private var isEnding = false
 
     var body: some View {
@@ -84,23 +83,27 @@ private struct GuidanceList: View {
                     }
             }
         }
-        .onChange(of: session.told) { _, told in
+    }
+
+    private func close(_ leave: () -> Void) {
+        guidance.end()
+        leave()
+    }
+}
+
+extension View {
+    /// What the page tells besides its rows. For the view under all the pages: an alert can be what opens this one.
+    func tells(_ told: GuidanceSession.Told?) -> some View {
+        onChange(of: told) {
             if let told { VoiceOver.say(told.text, afterOthers: told.level == .touch) }
         }
-        .sensoryFeedback(trigger: session.told) { _, told in
+        .sensoryFeedback(trigger: told) { _, told in
             switch told?.level {
             case .alert: .warning
             case .touch: .impact(weight: .light)
             case .written, nil: nil
             }
         }
-        // They can have been changed in the settings of iOS.
-        .task(id: phase) { if phase == .active { await guidance.alerts.readPermission() } }
-    }
-
-    private func close(_ leave: () -> Void) {
-        guidance.end()
-        leave()
     }
 }
 

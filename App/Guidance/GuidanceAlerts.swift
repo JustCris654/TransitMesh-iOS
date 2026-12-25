@@ -1,6 +1,7 @@
 import Foundation
 import Guidance
 import Observation
+import UIKit
 import UserNotifications
 
 /// What the traveller hears with the phone in the pocket: notifications of the app itself.
@@ -23,14 +24,18 @@ final class GuidanceAlerts: NSObject {
 
     /// `nil`: not read yet.
     private(set) var permission: Permission?
+    /// iOS shows nothing then, not even over the app: only the page of the guidance can tell an alert.
+    var needPage: Bool { permission == .refused || permission == .notAsked }
     /// With the app in front. The page says the same as an alert, larger.
     @ObservationIgnored var isPageInSight = false {
         didSet { if isPageInSight { center.removeDeliveredNotifications(withIdentifiers: [Self.stopped]) } }
     }
-    @ObservationIgnored var onTap: () -> Void = {}
+    @ObservationIgnored var openPage: () -> Void = {}
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private var shown: Message?
+    /// It needs the page, and the app is not in front.
+    @ObservationIgnored private var isUntold = false
     @ObservationIgnored private var postponedAt: ContinuousClock.Instant?
 
     private static let (alert, stopped) = ("guidance", "guidance-stopped")
@@ -67,8 +72,18 @@ final class GuidanceAlerts: NSObject {
     /// With what an earlier process left on the lock screen.
     func begin(with alert: Message?) { shown = alert }
 
-    /// After each event. `isNew`: it is heard. Else it only stays, changes in silence, or goes.
-    func update(_ guide: Guide, isNew: Bool) {
+    /// After each event. `isNew`: it is heard. Else it only stays, changes in silence, or goes. Returns whether the traveller
+    /// has the page before them, which can be because of this alert.
+    func update(_ guide: Guide, isNew: Bool) -> Bool {
+        show(guide, isNew: isNew)
+        isUntold = !isPageInSight && guide.alert != nil && (isNew ? needPage : isUntold)
+        guard isUntold, UIApplication.shared.applicationState == .active else { return isPageInSight }
+        isUntold = false
+        openPage()
+        return true
+    }
+
+    private func show(_ guide: Guide, isNew: Bool) {
         guard isNew || guide.alert != shown else { return }
         shown = guide.alert
         guard let words = guide.alert.flatMap(GuidanceTexts(guide: guide, now: guide.now).words) else {
@@ -143,7 +158,7 @@ extension GuidanceAlerts: UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler finish: @escaping () -> Void
     ) {
-        onTap()
+        openPage()
         finish()
     }
 }

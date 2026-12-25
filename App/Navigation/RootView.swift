@@ -112,10 +112,10 @@ struct RootView: View {
         .onChange(of: router.path.last == .guidance && phase == .active, initial: true) {
             services.guidance.alerts.isPageInSight = $1
         }
-        // Who walks looks at each corner. Else the guidance goes on with the screen off.
-        .onChange(of: services.guidance.running?.shown.phase == .walk && router.path.last == .guidance, initial: true) {
-            UIApplication.shared.isIdleTimerDisabled = $1
-        }
+        .tells(services.guidance.session?.told)
+        .onChange(of: keepsScreenOn, initial: true) { UIApplication.shared.isIdleTimerDisabled = $1 }
+        // It can have been changed in the settings of iOS.
+        .task(id: phase) { if phase == .active { await services.guidance.alerts.readPermission() } }
         // After the first frame.
         .task { services.saved.load() }
         .onChange(of: map.isFollowing) { if router.path.isEmpty { homeFollows = map.isFollowing } }
@@ -136,6 +136,12 @@ struct RootView: View {
                 self.leftAt = nil
             }
         }
+    }
+
+    /// Who walks looks at each corner. Else the guidance goes on with the screen off, when it can still be heard.
+    private var keepsScreenOn: Bool {
+        guard router.path.last == .guidance, let session = services.guidance.running else { return false }
+        return session.shown.phase == .walk || services.guidance.alerts.needPage
     }
 
     private func showGuidanceIfWanted() {

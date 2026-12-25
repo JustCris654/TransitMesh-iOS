@@ -10,7 +10,7 @@ final class GuidanceService {
     /// Stays after its end, because its page can still be open.
     private(set) var session: GuidanceSession?
     let alerts = GuidanceAlerts()
-    /// After a tap on an alert, and at a launch when a guidance goes on, or cannot and its page says so. `RootView` opens the
+    /// After a tap on an alert, for one that iOS does not show, and at a launch when a guidance goes on, or cannot and its page says so. `RootView` opens the
     /// page and sets it back.
     var isPageWanted = false
 
@@ -18,7 +18,7 @@ final class GuidanceService {
 
     init(folder: URL) {
         file = GuidanceFile(folder: folder)
-        alerts.onTap = { [weak self] in self?.isPageWanted = true }
+        alerts.openPage = { [weak self] in self?.isPageWanted = true }
     }
 
     var running: GuidanceSession? { session.flatMap { $0.isRunning ? $0 : nil } }
