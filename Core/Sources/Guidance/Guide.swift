@@ -180,8 +180,6 @@ enum Mark: String, Codable, Sendable {
     case toldBeforeBoarding
     /// The alert came by the clock, without a position.
     case toldByClock
-    /// The alert came one stop earlier.
-    case toldEarly
     case reachedExit, reachedDoor
     /// The phase began with their own word that they are on no vehicle.
     case saidOff
@@ -211,6 +209,9 @@ struct Guess: Codable, Equatable, Sendable {
     var phase: Guide.Phase
     var leg: Int
     var progress: Progress
+    var marks: Set<Mark>
+
+    init(_ guide: Guide) { (phase, leg, progress, marks) = (guide.phase, guide.leg, guide.progress, guide.marks) }
 }
 
 public struct ApproachingVehicle: Hashable, Codable, Sendable {

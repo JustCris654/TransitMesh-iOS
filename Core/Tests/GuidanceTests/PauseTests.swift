@@ -35,6 +35,51 @@ import Testing
     #expect(home.first("leave_now")! == (at("16:50:15"), "Parti ora per il bus 4L delle 16:58"))
 }
 
+/// iOS stops the app for a while on board. What was heard before is not heard again, and what is due since then comes.
+@Test func aPauseOnBoardForgetsNothing() throws {
+    // The alert came a stop earlier. The vehicle leaves the last one before theirs in the pause, or after it.
+    var play = try busPlay()
+    let whole = play.run()
+    let (early, last) = (try #require(whole.first("next_off")).at, try #require(whole.first("last_stop")).at)
+    for end in [last - 10, last + 3, last + 20] {
+        play.pauses = [early + 3..<end]
+        let played = play.run()
+        #expect(played.alerts == whole.alerts)
+        #expect(try #require(played.first("last_stop")).at == max(last, end))
+    }
+
+    /// Pauses in the minute after an alert.
+    func expectNoRepeat(_ id: String, _ play: Play) throws {
+        let whole = play.run()
+        let said = try #require(whole.first(id)).at
+        for (after, seconds) in [(5.0, 21.0), (10, 45), (40, 30)] {
+            var paused = play
+            paused.pauses = [said + after..<said + after + seconds]
+            #expect(paused.run().alerts == whole.alerts)
+        }
+    }
+    // Past the stop.
+    play = Play(try Plan(named: "rovereto-marco-1"), from: at("16:28:00")) { $0.stay(80).walk(0).ride(1, stopsMore: 3) }
+    try expectNoRepeat("passed", play)
+    // On another road.
+    play = try busPlay()
+    play.distort = { position, now in
+        var position = position
+        if (at("17:03:00")..<at("17:06:00")).contains(now) { position.coordinate.latitude += 0.003 }
+        return position
+    }
+    try expectNoRepeat("off_route", play)
+    // The bus stands, and calls nowhere any more.
+    let plan = try Plan(named: "mestre-venezia-4l")
+    play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).leaving(at: at("17:00:40")).stay(300) }
+    play.answer = { now in
+        var bus = plan.trips[0].predicted(late: 0)
+        if now > at("17:01:00") { for index in bus.calls.indices.dropFirst(4) { bus.calls[index].state = .canceled } }
+        return ([bus], [])
+    }
+    try expectNoRepeat("exit_skipped", play)
+}
+
 /// The signal goes on the way down to the train, and comes back in the street: the clock says when to get off.
 @Test func underground() throws {
     var plan = try Plan(named: "trento-rovereto-train")

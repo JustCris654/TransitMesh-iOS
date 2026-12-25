@@ -151,7 +151,9 @@ enum Said: Hashable, Codable, Sendable {
     case leaveNow(TimeKey), lateRisk(TimeKey), arriving(TimeKey)
     case givenUp(RideKey), restored(RideKey), boarded(RideKey), changeRisk(RideKey), stayOn(RideKey)
     case atStop(leg: Int, StopID?)
-    case nextOff(StopKey, isSure: Bool), lastStop(StopKey, isSure: Bool), offHere(StopKey)
+    case nextOff(StopKey, isSure: Bool), lastStop(StopKey, isSure: Bool), offHere(StopKey), passed(StopKey)
+    /// `nextOff` came a stop earlier, and `lastStop` is still to come.
+    case early(StopKey)
 }
 
 /// The last alert that was given, while it is true.
@@ -194,7 +196,7 @@ extension Guide {
     mutating func takeBackExit() {
         said.subtract([
             .nextOff(stopKey, isSure: true), .nextOff(stopKey, isSure: false), .lastStop(stopKey, isSure: true),
-            .lastStop(stopKey, isSure: false), .offHere(stopKey),
+            .lastStop(stopKey, isSure: false), .offHere(stopKey), .passed(stopKey), .early(stopKey),
         ])
         endExitAlert()
     }

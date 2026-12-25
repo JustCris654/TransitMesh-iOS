@@ -18,7 +18,7 @@ extension Guide {
         let placement = likely[chosen].placement
         settle(placement, waitingAt: nil)
         if !hasSignal {
-            guess = guess ?? Guess(phase: before.phase, leg: before.leg, progress: before.progress)
+            guess = guess ?? Guess(before)
             begin(asSince: before)
         }
         // Still where the journey starts: there is nothing to ask.
@@ -29,7 +29,7 @@ extension Guide {
     /// Back to where the traveller was before the clock alone placed them.
     mutating func takeBack(_ guess: Guess) {
         enter(guess.phase, leg: guess.leg)
-        progress = guess.progress
+        (progress, marks) = (guess.progress, guess.marks)
         self.guess = nil
     }
 
@@ -40,20 +40,14 @@ extension Guide {
     }
 
     mutating func settle(_ placement: Placement, waitingAt: Coordinate?) {
+        if placement.phase == .ride, isAboard, placement.leg == leg { return rideOn() }
         let before = self
-        // Still on the same vehicle: how far it was and how late tell two passes on the same road apart. Without a signal the
-        // delay is that of "Sono a bordo".
-        let isSameRide = placement.phase == .ride && isAboard && placement.leg == leg
         let isSameStop = placement.phase == .wait && (phase == .wait || phase == .board) && placement.leg == leg
-        // Until a position says something else, they have gone on along the same walk.
-        let isSameWalk = placement.phase == .walk && phase == .walk && placement.leg == leg && !hasSignal
+        let isSameWalk = placement.phase == .walk && phase == .walk && placement.leg == leg
         enter(placement.phase, leg: placement.leg)
-        (progress, placingSince) = (isSameWalk ? before.progress : Progress(), nil)
-        if isSameRide {
-            let old = before.progress
-            (progress.along, progress.measuredAt, progress.furthest) = (old.along, old.measuredAt, old.furthest)
-            progress.lag = old.lag
-        }
+        // Until a position says something else, they have gone on along the same walk.
+        (progress, placingSince) = (isSameWalk && !hasSignal ? before.progress : Progress(), nil)
+        if isSameWalk { (progress.toldTurn, progress.bestMargin) = (before.progress.toldTurn, before.progress.bestMargin) }
         if placement.phase == .wait {
             // Who was there before the pause has not come only now: a train that left meanwhile can be theirs.
             (progress.waitingAt, atStopSince) = (
@@ -61,9 +55,16 @@ extension Guide {
             )
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
-        if isSameRide, before.loss == nil {
-            (search, proposals, isWayNeeded) = (before.search, before.proposals, before.isWayNeeded)
-        }
+    }
+
+    /// Still on the same vehicle: the ride goes on with its alert, with what was lost on it and what is offered. How far the
+    /// vehicle was and how late tell two passes on the same road apart. Without a signal the delay is that of "Sono a bordo".
+    private mutating func rideOn() {
+        let marks = marks
+        enter(phase)
+        (self.marks, placingSince, progress.beside) = (marks, nil, nil)
+        if let fix, hasSignal { follow(fix) }
+        if loss == .early || (loss == .offRoute && isOnLine) { endLoss() }
     }
 
     /// Placed by the clock alone: nobody saw when this walk or this wait began. If it began now, they would come too late for

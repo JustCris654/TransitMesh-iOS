@@ -4,7 +4,7 @@ import Foundation
 
 extension Guide {
     /// To raise with every change of the types inside that this app could not read.
-    private static let version = 1
+    private static let version = 2
 
     private struct Content: Codable {
         var version = Guide.version

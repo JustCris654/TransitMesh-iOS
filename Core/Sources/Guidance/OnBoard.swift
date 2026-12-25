@@ -16,7 +16,6 @@ extension Guide {
         // After a stretch without a signal the stop can be here already, or gone.
         if along > track.alightAlong - Settings.offHere, hasSignal { return }
         if !isOnLine { marks.insert(.toldByClock) }
-        if stopsLeft > 1 { marks.insert(.toldEarly) }
         tellNextOff()
     }
 
@@ -39,13 +38,19 @@ extension Guide {
         if let fix, hasSignal { follow(fix) }
     }
 
+    /// The alert to get off, and once more at the last stop before when it came a stop earlier.
     mutating func tellNextOff() {
-        let isSure = isOnLine
-        say(.nextOff(ownExit, isSure: isSure), once: .nextOff(stopKey, isSure: isSure))
+        // Of this leg, not of a ride that goes on from it.
+        let (exit, isSure) = (Exit(stop: currentLeg.to, stopsLeft: stopsLeft), isOnLine)
+        if exit.stopsLeft > 1 {
+            said.insert(.early(stopKey))
+        } else if said.remove(.early(stopKey)) != nil {
+            // Not when the stop is here already.
+            if rideAlong >= track.alightAlong - Settings.offHere { return }
+            return say(.lastStop(exit, isSure: isSure), once: .lastStop(stopKey, isSure: isSure))
+        }
+        say(.nextOff(exit, isSure: isSure), once: .nextOff(stopKey, isSure: isSure))
     }
-
-    /// Of this leg, not of a ride that goes on from it.
-    private var ownExit: Exit { Exit(stop: currentLeg.to, stopsLeft: stopsLeft) }
 
     /// The one safety net: away from the line of the ride, or back along it, at the speed of a vehicle.
     mutating func checkOffRoute() -> Bool {
@@ -99,14 +104,14 @@ extension Guide {
     }
 
     mutating func advanceOff() {
-        // The alert came a stop earlier: the vehicle leaves the last one before theirs now.
-        if marks.contains(.toldEarly), loss == nil, stopsLeft == 1 {
-            marks.remove(.toldEarly)
-            if rideAlong < track.alightAlong - Settings.offHere {
-                let isSure = isOnLine
-                say(.lastStop(ownExit, isSure: isSure), once: .lastStop(stopKey, isSure: isSure))
-            }
+        // The alert came by the clock: from now on the position says when it is time.
+        if marks.contains(.toldByClock), isOnLine, loss == nil {
+            // Heard again only when it was a stop too early: rare positions and the clock can take turns.
+            if case .nextOff(let exit, _) = alert, exit.stopsLeft < stopsLeft { takeBackExit() } else { endExitAlert() }
+            return enter(.ride)
         }
+        // The alert came a stop earlier: the vehicle leaves the last one before theirs now.
+        if said.contains(.early(stopKey)), loss == nil, stopsLeft == 1 { tellNextOff() }
         // Still on board after the stop that was named instead.
         if case .passed(let next) = loss, isOnLine, isOnTheMove,
             progress.along ?? 0 >= (next?.along ?? .infinity) + Settings.passedStop
@@ -115,12 +120,6 @@ extension Guide {
         }
         if loss?.isPassed == true { return takeBackPassed() }
         guard let fix, hasSignal, loss == nil, !checkPassed() else { return }
-        // The alert came by the clock: from now on the position says when it is time.
-        if marks.contains(.toldByClock), isOnLine {
-            // Heard again only when it was a stop too early: rare positions and the clock can take turns.
-            if case .nextOff(let exit, _) = alert, exit.stopsLeft < stopsLeft { takeBackExit() } else { endExitAlert() }
-            return enter(.ride)
-        }
         let stop = currentLeg.to
         let distance = fix.coordinate.distance(to: stop.coordinate)
         if distance <= Settings.offHere || (isOnLine && progress.along ?? 0 >= track.alightAlong - Settings.offHere) {
@@ -142,6 +141,7 @@ extension Guide {
         let isSlow = fix.accuracy <= Settings.goodAccuracy && !isFast()
         let isAtStop = fix.coordinate.distance(to: currentLeg.to.coordinate) < Settings.passed
         if holds(.backAtStop, isSlow && isAtStop, for: Settings.passedTime), hasPositions(since: .backAtStop) {
+            said.remove(.passed(stopKey))
             return endLoss()
         }
         guard holds(.onFoot, isSlow && isWalking, for: Settings.leftEarlyTime) else { return }
@@ -191,6 +191,8 @@ extension Guide {
     }
 
     mutating func getOff() {
+        // Who is seen on the vehicle after all hears it again.
+        said.remove(.passed(stopKey))
         guard leg + 1 < journey.legs.count else { return finish() }
         let next = journey.legs[leg + 1]
         // After another stop than that of the plan, the next ride can be far from here: then on the way back to it.
@@ -235,7 +237,7 @@ extension Guide {
         if phase == .walk { enter(.off, leg: index) }
         (progress.along, progress.measuredAt, progress.furthest) = (found.along, fix.at, found.along)
         loseStop()
-        if case .passed(let next) = loss { say(.passed(next: next?.name)) }
+        if case .passed(let next) = loss { say(.passed(next: next?.name), once: .passed(stopKey)) }
         return true
     }
 

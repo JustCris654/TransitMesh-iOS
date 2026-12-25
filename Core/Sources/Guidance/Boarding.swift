@@ -155,7 +155,7 @@ extension Guide {
             case .ready, .walk, .done: walkEnd
             }
         if ready > departure(of: index) + Settings.arriving { return takeNextUnderground(index, ready: ready) }
-        let before = Guess(phase: phase, leg: leg, progress: progress)
+        let before = Guess(self)
         let options = [Placement(phase: .ride, leg: index), Placement(phase: .wait, leg: index)]
         settle(options[0], waitingAt: nil)
         guess = guess ?? before
