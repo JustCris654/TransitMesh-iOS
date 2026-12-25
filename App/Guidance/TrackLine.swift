@@ -25,7 +25,7 @@ nonisolated struct TrackLine: Codable {
         case choose(Journey)
         case tap(Tap)
         case place(Placement)
-        /// The guide is again the one before the last correction.
+        /// The guide is again the one before the last correction, that has got every event since then: see `Uncorrected`.
         case undo
     }
 

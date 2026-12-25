@@ -72,12 +72,24 @@ final class GuidanceSession {
         var at: Date
     }
 
-    /// What a correction can take back.
+    /// The last message that is news: see `Shown.lastNews`.
+    fileprivate struct News {
+        var message: Message
+        var at: Date
+        var phase: Guide.Phase
+    }
+
+    /// What "Annulla" goes back to. It goes on with all that comes after the correction.
     private struct Before {
-        var guide: Guide
+        var guide: Uncorrected
         var source: Source
-        var lastNews: (message: Message, at: Date, phase: Guide.Phase)?
+        var lastNews: News?
         var at = ContinuousClock.now
+
+        mutating func take(_ event: Event, at time: Date, told: [Message]) {
+            let own = guide.take(event, at: time, told: told)
+            lastNews = guide.guide.news(own, after: lastNews)
+        }
     }
 
     private(set) var source: Source
@@ -86,9 +98,8 @@ final class GuidanceSession {
     private(set) var paths: [MapPath]
     let map = GuidanceMap()
     private(set) var told: Told?
-    /// Before the last correction, for a minute: a tap can be a mistake.
-    private var before: Before?
-    var canUndo: Bool { before != nil }
+    /// The last correction, for a minute: a tap can be a mistake.
+    private(set) var canUndo = false
     /// How often the traveller has changed the guide: the instruction can be another one each time.
     private(set) var corrections = 0
     var showsAllStops = false
@@ -99,7 +110,10 @@ final class GuidanceSession {
     @ObservationIgnored private let alerts: GuidanceAlerts
     @ObservationIgnored private let card: GuidanceCard
     @ObservationIgnored private let track: GuidanceTrack?
-    @ObservationIgnored private var lastNews: (message: Message, at: Date, phase: Guide.Phase)?
+    @ObservationIgnored private var lastNews: News?
+    @ObservationIgnored private var before: Before? {
+        didSet { if canUndo != (before != nil) { canUndo = before != nil } }
+    }
     @ObservationIgnored private var saved: (step: Step, at: ContinuousClock.Instant)?
     @ObservationIgnored private var arrivedAt: ContinuousClock.Instant?
 
@@ -159,44 +173,58 @@ final class GuidanceSession {
     }
 
     private func correct(_ event: Event) {
+        // Its page can still be open.
+        guard isRunning else { return }
         corrections += 1
-        before = Before(guide: guide, source: source, lastNews: lastNews)
+        let (guide, source, lastNews) = (guide, source, lastNews)
+        before = nil
         if case .choose(let journey) = event {
             // The last news speak of the rides of the one before, and its page has "Avvia" again.
-            (source.journey, lastNews) = (journey.id, nil)
+            (self.source.journey, self.lastNews) = (journey.id, nil)
             map.beginAnew()
         }
-        take(event)
+        let messages = take(event)
+        before = Before(guide: Uncorrected(guide, told: messages), source: source, lastNews: lastNews)
         if case .choose = event { askAnew() }
         told = Told(text: shown.spoken.whole, at: .now)
     }
 
-    /// The guide goes on from there. When that was long ago it looks for the traveller first.
+    /// The guide goes on as if there had been no answer.
     func undo() {
         guard let before else { return }
         corrections += 1
         if source.journey != before.source.journey { map.beginAnew() }
-        (guide, source, lastNews) = (before.guide, before.source, before.lastNews)
-        track?.add(.undo, at: .now, guide)
-        paths = guide.journey.mapPaths
+        let old = guide.journey
+        let messages: [Message]
+        (guide, messages) = before.guide.takingBack(guide)
+        (source, lastNews) = (before.source, before.lastNews)
         self.before = nil
-        take(.tick)
-        told = Told(text: shown.spoken.whole, at: .now)
+        track?.add(.undo, at: .now, guide, messages)
+        show(messages, after: old)
+        askAnew()
+        if messages.isEmpty { told = Told(text: shown.spoken.whole, at: .now) }
     }
 
     // MARK: Events
 
-    /// The only place where the guide changes.
-    private func take(_ event: Event) {
-        guard isRunning else { return }
-        let old = guide.journey
-        let now = Date.now
+    /// The only place where the guide changes, but for "Annulla".
+    @discardableResult
+    private func take(_ event: Event) -> [Message] {
+        guard isRunning else { return [] }
+        let (old, now) = (guide.journey, Date.now)
         let messages = guide.take(event, at: now)
+        before?.take(event, at: now, told: messages)
         track?.add(.init(event), at: now, guide, messages)
+        lastNews = guide.news(messages, after: lastNews)
+        show(messages, after: old)
+        return messages
+    }
+
+    /// `messages`: what the guide says now. `old`: its journey until now.
+    private func show(_ messages: [Message], after old: Journey) {
         let isAlert = messages.contains { $0.level == .alert }
         card.update(guide)
         let isPageInSight = alerts.update(guide, isNew: isAlert)
-        renewLastNews(with: messages)
         let shown = Shown(guide, lastNews: lastNews.map { ($0.message, $0.at) }, news: newsFailure, search: searchFailure)
         let isNewChoice = shown.ways?.areNeeded == true && self.shown.ways?.areNeeded != true
         if shown != self.shown { self.shown = shown }
@@ -207,34 +235,13 @@ final class GuidanceSession {
         map.show(guide)
         // Not for later: who comes back to the page would hear what is over.
         if isPageInSight, let message = messages.last(where: { $0.level == (isAlert ? .alert : .touch) }) {
-            let words = words(of: message, isSpoken: true)
+            let words = GuidanceTexts(guide: guide, now: guide.now, isSpoken: true).words(of: message)
             let text = [words?.whole, isAlert ? nil : shown.spoken.headline].compactMap(\.self).joined(separator: " ")
             told = Told(text: text, level: message.level, at: .now)
         } else if isPageInSight, isNewChoice, let ways = shown.ways {
             told = Told(text: ways.announcement, at: .now)
         }
         save()
-    }
-
-    private func renewLastNews(with messages: [Message]) {
-        let new = messages.filter { $0.isNews && $0.level != .touch && words(of: $0) != nil }
-        // A ride that runs again can have another time too.
-        if let message = new.last(where: { $0.level == .alert }) ?? new.last {
-            lastNews = (message, .now, guide.phase)
-        } else if let news = lastNews {
-            let current = guide.current(news.message)
-            if news.phase != guide.phase {
-                lastNews = nil
-            } else if words(of: current) != words(of: news.message) {
-                // An arrival goes to the next minute and back with each position of the vehicle: that is not new.
-                let at = if case .newArrival = current { news.at } else { Date.now }
-                lastNews = (current, at, guide.phase)
-            }
-        }
-    }
-
-    private func words(of message: Message, isSpoken: Bool = false) -> MessageWords? {
-        GuidanceTexts(guide: guide, now: guide.now, isSpoken: isSpoken).words(of: message)
     }
 
     private func passSecond() {
@@ -341,15 +348,37 @@ final class GuidanceSession {
                 let plan = try await backend.journeys(request)
                 try Task.checkCancellation()
                 searchFailure = nil
-                return take(.found(plan.journeys, for: request))
+                take(.found(plan.journeys, for: request))
+                return
             } catch {
                 if Task.isCancelled { return }
                 let failure = error as? BackendError ?? .broken("\(error)")
-                guard Refresh.pause(after: failure) != nil else { return take(.found([], for: request)) }
+                if Refresh.pause(after: failure) == nil {
+                    take(.found([], for: request))
+                    return
+                }
                 searchFailure = failure
                 try? await Task.sleep(for: .seconds(10))
             }
         }
+    }
+}
+
+extension Guide {
+    /// The last message that is news, after an event that has made `messages`.
+    fileprivate func news(_ messages: [Message], after last: GuidanceSession.News?) -> GuidanceSession.News? {
+        let texts = GuidanceTexts(guide: self, now: now)
+        let new = messages.filter { $0.isNews && $0.level != .touch && texts.words(of: $0) != nil }
+        // A ride that runs again can have another time too.
+        if let message = new.last(where: { $0.level == .alert }) ?? new.last {
+            return .init(message: message, at: now, phase: phase)
+        }
+        guard let last, last.phase == phase else { return nil }
+        let current = current(last.message)
+        if texts.words(of: current) == texts.words(of: last.message) { return last }
+        // An arrival goes to the next minute and back with each position of the vehicle: that is not new.
+        let at = if case .newArrival = current { last.at } else { now }
+        return .init(message: current, at: at, phase: phase)
     }
 }
 

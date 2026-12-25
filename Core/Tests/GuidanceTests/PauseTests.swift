@@ -333,3 +333,54 @@ import Testing
     play.taps = [(at("17:02:05"), .tap(.boarded))]
     #expect(play.run().ids == ["boarded", "next_off", "last_stop", "off_here", "arrived"])
 }
+
+/// "Annulla" takes back the answer, and nothing that was told of the rides in the meantime.
+@Test func anAnswerIsTakenBack() throws {
+    var plan = try Plan(named: "mestre-rialto-4l-boat")
+    plan.journey.legs[3].change { $0.alternatives = [] }
+    let boat = try #require(plan.journey.legs[3].ride).run
+    func play(canceledFrom start: String) throws -> Play {
+        var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).walk(2).stay(60) }
+        play.answer = { now in
+            (
+                plan.trips.map { trip in
+                    var trip = trip
+                    if trip.run == boat, now >= at(start) { trip.state = .canceled }
+                    return trip
+                }, []
+            )
+        }
+        return play
+    }
+    // On the way to the stop. The second answer says that the boat is canceled, twenty seconds after the tap.
+    var early = try play(canceledFrom: "16:51:50")
+    let told = try #require(early.run().first("canceled")).at
+    early.taps = [(told - 20, .tap(.atStop))]
+    early.undo = told + 1
+    let back = early.run(until: told + 1).guide
+    #expect(back.phase == .walk && back.isWayNeeded && back.alert?.id == "canceled")
+    #expect(early.run().alerts == ["leave_now", "canceled", "arriving", "next_off", "last_stop"])
+
+    // Without a signal on the bus nobody sees that "Sono sceso" is wrong. The boat is the next ride then, for which one
+    // answer is enough, and on board it takes two.
+    var dark = try play(canceledFrom: "17:04:00")
+    dark.distort = { position, now in (at("17:03:00")..<at("17:09:30")).contains(now) ? nil : position }
+    dark.taps = [(at("17:03:50"), .tap(.gotOff))]
+    let canceled = try #require(dark.run(until: at("17:05:00")).first("canceled")).at
+    dark.undo = canceled + 1
+    let aboard = dark.run(until: canceled + 1).guide
+    #expect(aboard.phase == .ride && aboard.leg == 1 && aboard.question == nil && aboard.alert?.id == "canceled")
+    #expect(dark.run().alerts.filter { $0 == "canceled" }.count == 1)
+
+    // The alert to get off was due while they were off by mistake.
+    dark = try play(canceledFrom: "18:00:00")
+    dark.distort = { position, now in now > at("17:03:00") ? nil : position }
+    let due = try #require(dark.run().first("next_off")).at
+    dark.taps = [(due - 10, .tap(.gotOff))]
+    #expect(!dark.run(until: due + 15).ids.contains("next_off"))
+    dark.undo = due + 15
+    #expect(dark.run().first("next_off")?.at == due + 15)
+    // Heard before the answer, or with it, it is not heard again.
+    dark.taps = [(due + 10, .tap(.gotOff))]
+    #expect(dark.run().alerts.filter { $0 == "next_off" }.count == 1)
+}

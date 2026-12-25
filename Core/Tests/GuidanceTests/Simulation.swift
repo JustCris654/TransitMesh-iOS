@@ -133,6 +133,8 @@ struct Play {
     /// Without any event: the app does not run.
     var pauses: [Range<Date>] = []
     var taps: [(at: Date, event: Event)] = []
+    /// "Annulla", for the last tap before it.
+    var undo: Date?
     /// Seconds from one time to the next at which the system stops the app, and it starts again with what was saved.
     var restarts: Int?
 
@@ -147,13 +149,18 @@ struct Play {
         played.phases.append((start, played.guide.phase, played.guide.leg))
         var now = start
         func clock(_ time: Date) -> Date { time + (clockAhead.map { now < $0.until ? $0.by : 0 } ?? 0) }
-        func take(_ event: Event) {
-            let before = (played.guide.phase, played.guide.leg)
-            let messages = played.guide.take(event, at: clock(now))
-            if (played.guide.phase, played.guide.leg) != before {
+        var uncorrected: Uncorrected?
+        func note(_ messages: [Message]) {
+            let last = played.phases[played.phases.count - 1]
+            if (played.guide.phase, played.guide.leg) != (last.phase, last.leg) {
                 played.phases.append((now, played.guide.phase, played.guide.leg))
             }
             played.messages += messages.map { (now, $0) }
+        }
+        func take(_ event: Event) {
+            let messages = played.guide.take(event, at: clock(now))
+            _ = uncorrected?.take(event, at: clock(now), told: messages)
+            note(messages)
         }
         var random = Random()
         var error = (0.0, 0.0)
@@ -164,7 +171,15 @@ struct Play {
             now += 1
             while let next = waiting.first, next.at <= now {
                 waiting.removeFirst()
+                let guide = played.guide
                 take(next.event)
+                uncorrected = Uncorrected(guide, told: played.messages.filter { $0.at == now }.map(\.message))
+            }
+            if undo == now, let before = uncorrected {
+                let messages: [Message]
+                (played.guide, messages) = before.takingBack(played.guide)
+                uncorrected = nil
+                note(messages)
             }
             error.0 = error.0 * 0.9 + (random.next() + random.next() - 1) * noise
             error.1 = error.1 * 0.9 + (random.next() + random.next() - 1) * noise
