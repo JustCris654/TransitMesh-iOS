@@ -42,7 +42,8 @@ Folders are synchronized: a new file needs no change in `project.pbxproj`.
 
 ## Rules
 
-- **Language.** Texts of the app in Italian, written in the code and collected in `App/Resources/Localizable.xcstrings`. Code, comments, documents and commits in English.
+- **Language.** UI strings are in Italian, written in the code and collected in `App/Resources/Localizable.xcstrings`. Code, comments, documentation, prompts and commit messages are in English.
+- **Natural technical English.** Use standard domain terms and direct sentences. Avoid literal translations from Italian and roundabout phrases: "Recheck transfers using real-time departure times", "daylight saving time transitions", "origin stop name".
 - **Never the em dash character**, anywhere. `scripts/check.sh` looks for it.
 - **Lean.** Code for what exists today, no parameter or type that nothing uses. A new dependency needs a reason in the architecture document.
 - **Tests.** Few, on whole flows. Never extract code only to test it, no test for a trivial change.
