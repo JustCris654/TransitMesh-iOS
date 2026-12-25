@@ -25,13 +25,12 @@ struct Card: Widget {
             } compactLeading: {
                 Symbol(content: content).isOneElement(content)
             } compactTrailing: {
-                if let count = content.count {
-                    Text([count.number, count.unit].compactMap(\.self).joined(separator: " "))
-                        .fontWeight(.semibold).monospacedDigit()
-                        .accessibilityHidden(true)
-                }
+                if let count = content.count { Count(count: count).accessibilityHidden(true) }
             } minimal: {
-                Circle(content: content).isOneElement(content)
+                Group {
+                    if let count = content.count { Count(count: count) } else { Symbol(content: content) }
+                }
+                .isOneElement(content)
             }
             .widgetURL(Self.page)
         }
@@ -124,21 +123,18 @@ private struct Instruction: View {
     }
 }
 
-/// The smallest form, next to the mark of iOS for the position: the number is what changes.
-private struct Circle: View {
-    let content: GuidanceAttributes.ContentState
+/// How much is left, for the small forms of the island. The unit is under the number: next to it iOS leaves no room.
+private struct Count: View {
+    let count: GuidanceAttributes.Count
 
     var body: some View {
-        if let count = content.count {
-            VStack(spacing: -5) {
-                Text(count.number).font(.headline).layoutPriority(1)
-                if let unit = count.unit { Text(unit).font(.caption2.weight(.medium)) }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .padding(.horizontal, 3)
-        } else {
-            Symbol(content: content)
+        VStack(spacing: -5) {
+            Text(count.number).font(.headline).monospacedDigit().layoutPriority(1)
+            if let unit = count.unit { Text(unit).font(.caption2.weight(.medium)) }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        // Out of the round corners, which iOS cuts off.
+        .padding(.horizontal, 3)
     }
 }

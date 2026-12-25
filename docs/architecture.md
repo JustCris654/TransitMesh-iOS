@@ -342,7 +342,7 @@ Tried on 25 December 2026 on a locked simulator with iOS 27.0, with `scripts/tra
 | Another version is installed | iOS removes it. The guidance goes on without it |
 | The phone is switched off and on | iOS showed it again and started the app, and the same card went on. While the state cannot be read, before the first unlock of a real phone, nobody ends it |
 
-In the island of this simulator stands only the smallest form, next to the mark for the position. The expanded form has the right texts in the accessibility tree, but no screenshot shows it, and the compact one never came. The display that is always on was seen. StandBy, a Watch and CarPlay were not, nor what the changes cost in battery.
+A screenshot of the simulator does not contain the island, a video of the device does. Next to the camera of an iPhone 18 Pro stands one narrow pill with the symbol and the number. On the locked screen it is a circle, and what stands in that was not seen. The display that is always on was seen. StandBy, a Watch and CarPlay were not, nor what the changes cost in battery.
 
 ## Budgets
 
