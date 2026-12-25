@@ -40,7 +40,7 @@ final class LiveLayers {
         vehicles = VehicleMarkers(map: map)
         shared = SharedMarkers(map: map)
         // The feeds have a new position of a vehicle every 30 to 60 seconds, the operators update theirs every minute or two.
-        vehicleLoader = LayerLoader(lifetime: .seconds(30), load: Self.vehicles(from: backend))
+        vehicleLoader = LayerLoader(lifetime: .seconds(30), load: VehicleSource(backend: backend).vehicles)
         sharedLoader = LayerLoader(lifetime: .seconds(60)) { area in
             async let vehicles = backend.sharedVehicles(in: area, modes: Set(Mode.shared))
             let stations = try await backend.sharingStations(in: area, modes: Set(Mode.shared))
@@ -58,23 +58,6 @@ final class LiveLayers {
         sharedLoader.onChange = { [weak self] in
             self?.showShared()
             self?.onChange?()
-        }
-    }
-
-    /// A vehicle has only the id of its line, so the lines of each feed that it meets are asked once.
-    private static func vehicles(from backend: BackendClient) -> (Area) async throws -> [MapVehicle] {
-        var lines: [LineID: Line] = [:]
-        var feeds: Set<String> = []
-        return { area in
-            // Those without a run are in the depot or on their way to it.
-            let vehicles = try await backend.vehicles(in: area).filter { $0.run != nil }
-            for feed in Set(vehicles.map(\.id.feed)).subtracting(feeds) {
-                for line in try await backend.lines(of: feed) { lines[line.id] = line }
-                feeds.insert(feed)
-            }
-            return vehicles.compactMap { vehicle in
-                vehicle.line.flatMap { lines[$0] }.map { MapVehicle(line: $0, motion: VehicleMotion(vehicle)) }
-            }
         }
     }
 
@@ -221,5 +204,28 @@ final class LiveLayers {
         if let vehicle = annotation as? VehicleAnnotation { return vehicles.view(for: vehicle) { onOpen(.vehicle($0)) } }
         if let spot = annotation as? SharedAnnotation { return shared.view(for: spot) { onOpen(.shared($0)) } }
         return nil
+    }
+}
+
+/// Off the main thread. A vehicle has only the id of its line, so the lines of each feed that it meets are asked once.
+private actor VehicleSource {
+    private let backend: BackendClient
+    private var lines: [LineID: Line] = [:]
+    private var feeds: Set<String> = []
+
+    init(backend: BackendClient) {
+        self.backend = backend
+    }
+
+    func vehicles(in area: Area) async throws -> [MapVehicle] {
+        // Those without a run are in the depot or on their way to it.
+        let vehicles = try await backend.vehicles(in: area).filter { $0.run != nil }
+        for feed in Set(vehicles.map(\.id.feed)).subtracting(feeds) {
+            for line in try await backend.lines(of: feed) { lines[line.id] = line }
+            feeds.insert(feed)
+        }
+        return vehicles.compactMap { vehicle in
+            vehicle.line.flatMap { lines[$0] }.map { MapVehicle(line: $0, motion: VehicleMotion(vehicle)) }
+        }
     }
 }
