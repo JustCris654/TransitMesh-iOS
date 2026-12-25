@@ -246,6 +246,7 @@ extension Guide {
         }
         // What follows is open until another way is chosen.
         if skippedExit != nil { return nil }
+        var tight: ChangeProblem?
         for index in journey.rides where index > current {
             if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled) }
             if goesOn(after: index - 1) { continue }
@@ -256,9 +257,10 @@ extension Guide {
             if wasLost ? isAboard || spare < 0 : spare < leastSpare { return ChangeProblem(ride: index, kind: .lost) }
             // Of a ride that seldom leaves, the backend calls tight also a little more.
             let isTight = journey.changes.first { $0.ride == index }?.verdict == .tight
-            if spare < Settings.tight || isTight { return ChangeProblem(ride: index, kind: .tight) }
+            if spare < Settings.tight || isTight { tight = tight ?? ChangeProblem(ride: index, kind: .tight) }
         }
-        return nil
+        // It does not hide a later one that is lost.
+        return tight
     }
 
     /// Soon at the change: the times are good now, and there is still something to do.

@@ -176,6 +176,23 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(ride.leg == 3)
 }
 
+/// There is little time for the boat. That does not hide that the ride after it is canceled.
+@Test func aLostRideAfterATightChange() throws {
+    var plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    var next = plan.journey.legs[3]
+    var trip = try #require(plan.trips.first { $0.run == next.ride?.run })
+    (trip.run, trip.state) = (RunID(feed: "", trip: "next", serviceDate: ""), .canceled)
+    next.change { $0.run = trip.run }
+    next.departure.best.instant += 3600
+    next.arrival.best.instant += 3600
+    plan.journey.legs.append(next)
+    plan.trips.append(trip)
+    var play = Play(plan, from: at("16:35:00")) { $0.stay(1400) }
+    play.answer = { [plan] _ in ([plan.trips[0].predicted(late: 300)] + plan.trips.dropFirst(), []) }
+    let played = play.run()
+    #expect(played.alerts == ["canceled"] && played.guide.words.title == "Serve un altro percorso")
+}
+
 /// The bus stands on its line until the last boat is gone for more than half an hour. The app must not end the guidance: the
 /// alert to get off is still to come.
 @Test func aVehicleThatIsLaterThanTheRest() throws {
