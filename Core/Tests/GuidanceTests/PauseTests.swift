@@ -416,4 +416,24 @@ import Testing
     // Heard before the answer, or with it, it is not heard again.
     dark.taps = [(due + 10, .tap(.gotOff))]
     #expect(dark.run().alerts.filter { $0 == "next_off" }.count == 1)
+
+    // They say that they are on the bus before it is sure. The guide without that answer sees it some seconds later, and
+    // waits for a second answer about what they have heard: the boat is lost, or the bus does not call at their stop.
+    let bus = try #require(plan.journey.legs[1].ride)
+    var ride = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: 600).walk(2).stay(60) }
+    let board = try #require(ride.run().phases.first { $0.phase == .board }).at
+    ride.taps = [(board + 2, .tap(.boarded))]
+    for id in ["change_lost", "exit_skipped"] {
+        ride.answer = { now in
+            var trips = plan.trips
+            if id == "exit_skipped", now > board { trips[0].calls[bus.alight].state = .canceled }
+            return (trips, [])
+        }
+        ride.undo = nil
+        let heard = try #require(ride.run().first(id)).at
+        ride.undo = heard + 1
+        let taken = ride.run(until: heard + 1).guide
+        #expect(taken.phase == .ride && taken.alert?.id == id)
+        #expect(ride.run().alerts.filter { $0 == id }.count == 1)
+    }
 }

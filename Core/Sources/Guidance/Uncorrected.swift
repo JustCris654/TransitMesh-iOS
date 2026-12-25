@@ -25,8 +25,8 @@ public struct Uncorrected: Sendable {
     /// answer. `corrected`: the guide with the answer.
     public func takingBack(_ corrected: Guide) -> (guide: Guide, messages: [Message]) {
         var guide = guide
-        // That the next ride is canceled is said after one answer, of a later one after two. Heard is heard.
-        if let index = guide.change?.ride, guide.isCanceled(index), corrected.said.contains(.givenUp(guide.rideKey(index))) {
+        // This one can still wait for a second answer about it. Heard is heard.
+        if let change = guide.change, isTold(change, by: corrected) {
             guide.change?.isSure = true
             guide.tellChange()
             guide.outbox = []
@@ -35,5 +35,13 @@ public struct Uncorrected: Sendable {
             return (guide, [])
         }
         return (guide, [alert])
+    }
+
+    private func isTold(_ change: ChangeProblem, by corrected: Guide) -> Bool {
+        switch change.kind {
+        case .lost, .canceled: corrected.said.contains(.givenUp(guide.rideKey(change.ride)))
+        case .exitSkipped: corrected.skippedExit == guide.currentLeg.to
+        case .tight: false
+        }
     }
 }
