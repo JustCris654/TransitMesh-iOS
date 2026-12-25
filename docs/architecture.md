@@ -297,7 +297,7 @@ Tried on 25 December 2026 on a locked simulator with iOS 27.0 and `scripts/trave
 | `kill -9` on board | A new process after 0.6 s, 4 s without a position. The alert to get off came when it was due |
 | The app is installed again on the way | A new process after 0.7 s, 5 s without a position, nothing is lost |
 | Another version is installed, which cannot read the state | "La guida si è fermata. Avviala di nuovo dal viaggio." after 2 seconds, once |
-| The phone is switched off and on | iOS started the app again by itself, and the guidance went on, with its alert. A real phone is locked then, and before it is unlocked for the first time the state cannot be read: to be tried |
+| The phone is switched off and on | iOS started the app again by itself, and the guidance went on, with its alert. A real phone is locked then, and before it is unlocked for the first time the state cannot be read: the guidance goes on when the app is opened. To be tried |
 | Swiped away | iOS does not start it again. "La guida si è fermata" came 3 minutes after the last second of the guidance. Opened again, it was at the right step within a second |
 | 5 and a half minutes without a position, on board | The app went on. "Preparati a scendere" came by the clock, and nothing twice when the signal was back |
 | The permission is taken away on foot | The app sleeps, and the safety net tells it after 2 and a half minutes. With the app open it goes on by the clock, and with the permission given back by the position |

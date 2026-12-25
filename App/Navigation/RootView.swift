@@ -127,6 +127,8 @@ struct RootView: View {
             if phase == .background { (saved, leftAt) = (router.saved, .now) }
             // Such as before the first unlock of the phone.
             if phase == .active, services.saved.failure != nil { services.saved.load() }
+            // The safety net has said to open the app.
+            if phase == .active, services.guidance.session == nil { services.guidance.resume(services.backend) }
             if phase == .active, let leftAt {
                 // As at a launch: the list of what is near has gone with the traveller, and the map with it.
                 if -leftAt.timeIntervalSinceNow > Router.savedLimit { homeFollows = true }

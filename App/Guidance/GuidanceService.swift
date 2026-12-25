@@ -33,7 +33,8 @@ final class GuidanceService {
         session?.end()
     }
 
-    /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous.
+    /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous. And when the app
+    /// comes to the front without a guidance: before the first unlock of the phone the file cannot be read.
     func resume(_ backend: BackendClient) {
         guard let (head, state) = file.read() else { return }
         guard let head, let guide = try? Guide(saved: state, at: .now) else {
