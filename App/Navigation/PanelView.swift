@@ -65,8 +65,13 @@ struct PanelView: View {
             JourneyScreen(model: model)
                 .showsOnMap(MapContent(paths: model.paths, vehicles: model.vehicles), page: page)
         case .guidance:
+            let session = services.guidance.session
             GuidanceScreen()
-                .showsOnMap(MapContent(paths: services.guidance.session?.paths ?? []), page: page)
+                .showsOnMap(
+                    MapContent(
+                        paths: session?.paths ?? [], vehicles: [session?.map.vehicle].compactMap(\.self),
+                        focus: session?.map.focus),
+                    page: page)
         case .savedPlaces:
             SavedPlacesScreen().showsOnMap(page: page)
         case .options:

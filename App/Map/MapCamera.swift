@@ -13,6 +13,8 @@ final class MapCamera {
 
     /// Close enough to tell the stops around a point apart.
     private static let streetZoom = 15.5
+    /// Close enough to read the name of an alley, for who has to find it.
+    private static let cornerZoom = 17.0
     private static let savedKey = "mapArea"
     private static let italy = Area(south: 36.4, west: 6.6, north: 47.1, east: 18.6)
 
@@ -64,12 +66,12 @@ final class MapCamera {
     /// MapKit follows at a zoom of its own, about 14, until two fingers choose another one, and a limit keeps it from
     /// moving away. The circle of a rough position must fit into it: MapKit shows all of the circle also from beyond the
     /// limit, and a camera that is there breaks at the next touch. The map goes black, or to a pole.
-    func follow(_ position: CLLocation) {
+    func follow(_ position: CLLocation, isOnFoot: Bool) {
         guard let free else { return }
         // The closest zoom at which the circle fits. MapKit leaves a border of a third around it.
         let circle = 2 * position.horizontalAccuracy * MKMapPointsPerMeterAtLatitude(position.coordinate.latitude)
         let whole = MapZoom.zoom(of: 1.4 * circle / min(free.width, free.height))
-        let near = min(Self.streetZoom, whole)
+        let near = min(isOnFoot ? Self.cornerZoom : Self.streetZoom, whole)
         // MapKit stays far away also when a rough position becomes a good one.
         guard map.zoom > near - 0.5 else {
             map.userTrackingMode = .none

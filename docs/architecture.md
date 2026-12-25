@@ -247,6 +247,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 | `GuidanceSession`, one journey | The `Guide`, what the page shows, and the questions to the backend that are under way |
 | `GuidancePositions`, in `App/Location` | A location manager of its own: every position, as exact as the phone can, while lists want one every ten metres |
 | `GuidanceFile` | `guidance.json` |
+| `GuidanceMap` | What the map looks at in each phase, and the vehicle of the ride |
 | `GuidanceTrack` | The file with which the journey can be played again. Only for who switches it on |
 | `GuidanceTexts` | All the words, from the values of the engine |
 
@@ -256,6 +257,7 @@ Nothing of it was tried in the street. Known limits, of both: no alert for the n
 - **Questions** follow `needs`, once a second, never two of a kind at the same time. The news of the rides are asked at once when other rides are needed, else at the interval that the guide says. A search that fails for now is tried again after ten seconds. When the server refuses it for good, the guide hears that there is no way.
 - **Saved** at each step of the journey and every ten seconds, off the main thread, one change of the file after the other. The first line is ours: the route, for the name of the destination, and the arrival, which tells whether somebody can still count on a guidance that cannot go on. The state of the engine follows.
 - **Taken up again in `App.init`**, before anything asynchronous: in the background iOS will want it so. `AppServices` needs no view.
+- **The map** follows a page that goes on by itself through `MapContent.focus`: the traveller, or an area, with the number of the step that it belongs to. Another number moves the map in any case, the same one only while `MapModel.isWhereAsked` says that nobody has moved it since. New paths move nothing there, as they do on the other pages.
 - **The end** stops the positions, the questions and the file at once. The session stays for its page, which can still be open: "Sei arrivato" goes away when the traveller leaves it. A new address of the server ends it too, because the ids of the rides are those of the old one.
 - **Not for the own vehicle.** `Guide.opens` is `nil` for a journey with it: the engine knows the pace of who walks and of who rides a train, not that of a bicycle, and who drives has a navigator.
 - **In a simulator** `scripts/travel.py` moves the phone along the journey that the app guides: it reads the saved state, walks, waits for the time that the app knows, and rides.

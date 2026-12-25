@@ -64,6 +64,7 @@ final class GuidanceSession {
     private(set) var isRunning = true
     private(set) var shown: Shown
     private(set) var paths: [MapPath]
+    let map = GuidanceMap()
     private(set) var told: Told?
     /// The guide before the last correction, for a minute: a tap can be a mistake.
     private(set) var before: (guide: Guide, at: ContinuousClock.Instant)?
@@ -92,6 +93,7 @@ final class GuidanceSession {
         (self.guide, self.source, self.backend, self.file, self.track) = (guide, source, backend, file, track)
         shown = Shown(guide, news: nil, search: nil)
         paths = guide.journey.mapPaths
+        map.show(guide)
         positions = GuidancePositions { [weak self] in self?.take(.position($0)) }
         clock = Task { [weak self] in
             while !Task.isCancelled {
@@ -148,6 +150,7 @@ final class GuidanceSession {
             let paths = guide.journey.mapPaths
             if paths != self.paths { self.paths = paths }
         }
+        map.show(guide)
         let isAlert = messages.contains { $0.level == .alert }
         if isAlert || messages.contains(where: { $0.level == .touch }) {
             told = Told(text: isAlert ? shown.spoken.whole : shown.spoken.headline, isUrgent: isAlert, at: .now)

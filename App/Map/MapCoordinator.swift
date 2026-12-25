@@ -161,7 +161,7 @@ final class MapCoordinator: NSObject {
         guard model.isFollowing, !isFollowing || camera.isLimited, !camera.isResizing,
             let position = map.userLocation.location
         else { return }
-        camera.follow(position)
+        camera.follow(position, isOnFoot: model.focus?.sight == .traveller(isOnFoot: true))
     }
 
     // MARK: What happens on the map
@@ -358,8 +358,8 @@ extension MapCoordinator: UIGestureRecognizerDelegate {
 extension MapCoordinator: MKMapViewDelegate {
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
         isMoving = true
-        model.mapStarts()
         let isByHand = camera.moveStarts()
+        model.mapStarts(byHand: isByHand)
         if isByHand, !isFollowing, model.isFollowing { model.isFollowing = false }
         forgetTouched()
     }

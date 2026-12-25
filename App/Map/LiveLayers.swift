@@ -170,11 +170,13 @@ final class LiveLayers {
     private func notice<Content>(
         _ layer: LayerNotice.Layer, isNear: Bool, _ loader: LayerLoader<Content>, isEmpty: Bool
     ) -> LayerNotice? {
-        // A trip moves the map away by itself, and nobody looks for the layer there, unless they have just switched it on.
-        guard isNear else { return isFaded && wanted != layer ? nil : .tooFar(layer) }
+        // A trip moves the map by itself, and nobody looks for the layer there, unless they have just switched it on.
+        let isLookedFor = !isFaded || wanted == layer
+        guard isNear else { return isLookedFor ? .tooFar(layer) : nil }
         let showsAll = loader.isHeld && !isEmpty
         if let failure = loader.failure { return .failed(layer, failure, showsOld: showsAll) }
-        return showsAll ? nil : loader.isFresh ? .empty(layer) : .loading(layer)
+        if showsAll || (loader.isFresh && !isLookedFor) { return nil }
+        return loader.isFresh ? .empty(layer) : .loading(layer)
     }
 
     private var vehicleCount: Int { count(vehicles.others) }

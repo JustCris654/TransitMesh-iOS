@@ -17,6 +17,8 @@ final class MapModel {
     var paths: [MapPath] = []
     /// Those that run the trip or the rides of the journey.
     var vehicles: [MapVehicle] = []
+    /// What the open page wants to be seen of all this, when it goes on by itself.
+    var focus: MapFocus?
     /// The part of the map that the panel covers, from the edges of the screen. The map adds the safe area by itself.
     var margins = EdgeInsets()
     /// The panel hides all of the map: `margins` stay those of before.
@@ -53,7 +55,11 @@ final class MapModel {
     // MARK: Camera
 
     /// The map goes where the traveller goes, as soon as there is a position. Ends when the map is moved.
-    var isFollowing = false
+    var isFollowing = false {
+        didSet { if isFollowing { isWhereAsked = false } }
+    }
+    /// The map is still where the last request sent it: the traveller has neither moved it nor let it follow them.
+    private(set) var isWhereAsked = false
 
     enum Target {
         case area(Area)
@@ -75,11 +81,13 @@ final class MapModel {
 
     private func ask(for target: Target) {
         isFollowing = false
+        isWhereAsked = true
         request = ((request?.number ?? 0) + 1, target)
     }
 
-    func mapStarts() {
+    func mapStarts(byHand isByHand: Bool) {
         if !isMoving { isMoving = true }
+        if isByHand, isWhereAsked { isWhereAsked = false }
     }
 
     /// `isMoving`: what it shows on its way.
