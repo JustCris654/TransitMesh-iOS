@@ -155,7 +155,7 @@ final class GuidanceSession {
     /// One of `shown.ways` takes the place of the journey under way.
     func choose(_ way: GuidanceWays.Way) {
         // It can have gone while the page asked.
-        if guide.proposals?.contains(way.journey) == true { correct(.choose(way.journey)) }
+        if guide.proposals?.contains(where: { $0.id == way.id }) == true { correct(.choose(way.journey)) }
     }
 
     private func correct(_ event: Event) {

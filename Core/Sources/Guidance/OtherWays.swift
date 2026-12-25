@@ -182,9 +182,10 @@ extension Guide {
 
     // MARK: The choice of the traveller
 
-    /// One of the proposals takes the place of the whole journey.
+    /// One of the proposals takes the place of the whole journey. While the traveller reads its question a new answer can
+    /// come, with other times: it is still the same one.
     mutating func choose(_ other: Journey) {
-        guard proposals?.contains(other) == true else { return }
+        guard let other = proposals?.first(where: { $0.id == other.id }) else { return }
         let before = self
         let staysAboard = beginsAboard(other)
         self = Guide(following: staysAboard ? joined(to: other) : other, from: request, at: now)

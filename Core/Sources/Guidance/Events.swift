@@ -12,7 +12,7 @@ public enum Event: Sendable {
     case line(Trip)
     /// The answer to `Needs.search`, empty when there is no way. Not for a failure. One to an older search has no effect.
     case found([Journey], for: JourneyRequest)
-    /// One of `Guide.proposals`.
+    /// One of `Guide.proposals`, by its `id`.
     case choose(Journey)
     case tap(Tap)
     /// The answer to a `Question` that is not clear.

@@ -228,6 +228,9 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     later.legs[1].arrival.best.instant += 60
     _ = guide.take(.found([later], for: try #require(guide.needs.search)), at: guide.now + 1)
     #expect(guide.proposals == [later] && guide.needs.search == nil)
+    // Who was reading the one before chooses this one.
+    _ = guide.take(.choose(other), at: guide.now + 1)
+    #expect(guide.proposals == nil && guide.journey.legs.last?.arrival == later.legs[1].arrival)
 
     // Who does nothing until that stop needs another way again.
     play.pauses = []
