@@ -16,6 +16,7 @@ extension EnvironmentValues {
 struct PanelList<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.isOnGlass) private var isOnGlass
+    @Environment(\.isPanelLow) private var isPanelLow
     @State private var top: CGFloat = 0
     @State private var width: CGFloat = 0
 
@@ -41,6 +42,8 @@ struct PanelList<Content: View>: View {
         .contentMargins(.top, 8, for: .scrollContent)
         // A pushed page puts an opaque background over the glass, the first one does not.
         .containerBackground(.clear, for: .navigation)
+        // It is under the edge of the screen, where VoiceOver would go on.
+        .accessibilityHidden(isPanelLow)
     }
 }
 

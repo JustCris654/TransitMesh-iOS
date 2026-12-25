@@ -74,6 +74,10 @@ struct RootView: View {
         // Nothing else may be presented from here: the sheet would leave, and never come back.
         .sheet(isPresented: .constant(usesSheet)) {
             panel
+                // A low one goes on under the edge of the screen: a list without room for its rows does not measure the ones
+                // that change, and they are cut when it rises. Less than half height, where the end of a page is in sight.
+                .frame(minHeight: screenHeight * 0.4, alignment: .top)
+                .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .presentationDetents(
                     [PanelHeight.low.detent, PanelHeight.half.detent, PanelHeight.full.detent], selection: detent
                 )
