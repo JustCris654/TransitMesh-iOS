@@ -20,6 +20,8 @@ struct OptionsSheet: View {
         }
         // Full, so that all of them are in sight: the system makes such a sheet opaque.
         .environment(\.isOnGlass, false)
+        // Its own height, not that of the panel under it.
+        .environment(\.isPanelLow, false)
     }
 }
 
