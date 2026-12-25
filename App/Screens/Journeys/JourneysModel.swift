@@ -235,12 +235,14 @@ final class JourneysModel {
     /// Who does not see the list does not know that it is there: the focus is on the ends of the journey.
     private func sayAnswer() {
         guard let plan else { return }
-        // What the page says over the list, and the button next to it.
-        if isTooLate { return VoiceOver.say("\(Self.tooLate). \(wayOut)") }
         let journeys = remaining.journeys
-        guard let first = journeys.first else { return VoiceOver.say(feedNames.nothing(in: plan)) }
+        // As the page: over the list that its rides have left, with a button, and in it the walk that can still be made.
+        let tooLate = isTooLate ? "\(Self.tooLate). " : ""
+        guard let first = journeys.first else {
+            return VoiceOver.say(isTooLate ? tooLate + wayOut : feedNames.nothing(in: plan))
+        }
         let moment = first.departure.moment(from: now, isSpoken: true)
-        VoiceOver.say(String(localized: "\(journeys.count) viaggi, il primo parte \(moment)"))
+        VoiceOver.say(tooLate + String(localized: "\(journeys.count) viaggi, il primo parte \(moment)"))
     }
 
     /// As long as the traveller had made it, so that an update takes away nothing that they read.
