@@ -15,6 +15,8 @@ struct RootView: View {
     @State private var isExplainingPosition = false
     /// Without the status bar.
     @State private var screenHeight: CGFloat = 0
+    /// Also for the keyboard, when the detent stays the one that the traveller chose.
+    @State private var isSheetFull = false
     /// The right edge of the column.
     @State private var columnEdge: CGFloat = 0
     /// Not `SceneStorage`, which is lost with the process: the app has one scene.
@@ -78,6 +80,12 @@ struct RootView: View {
                 // that change, and they are cut when it rises. Less than half height, where the end of a page is in sight.
                 .frame(minHeight: screenHeight * 0.4, alignment: .top)
                 .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                .onGeometryChange(for: Bool.self) { [screenHeight] in
+                    // With what the keyboard covers.
+                    $0.size.height + $0.safeAreaInsets.bottom > screenHeight * 0.9
+                } action: {
+                    isSheetFull = $0
+                }
                 .presentationDetents(
                     [PanelHeight.low.detent, PanelHeight.half.detent, PanelHeight.full.detent], selection: detent
                 )
@@ -91,7 +99,7 @@ struct RootView: View {
             screenHeight = $0
         }
         .onChange(of: margins, initial: true) { map.margins = $1 }
-        .onChange(of: usesSheet && router.height == .full, initial: true) { map.isCovered = $1 }
+        .onChange(of: usesSheet && shownHeight == .full, initial: true) { map.isCovered = $1 }
         .onAppear {
             router.saved = saved
             map.onPickPlace = pick
@@ -185,14 +193,17 @@ struct RootView: View {
     private var panel: some View {
         PanelView(services: $services, home: home)
             .explainsPosition(isPresented: $isExplainingPosition)
-            .environment(\.isOnGlass, !usesSheet || router.height != .full)
-            .environment(\.isPanelLow, usesSheet && router.height == .low)
+            .environment(\.isOnGlass, !usesSheet || shownHeight != .full)
+            .environment(\.isPanelLow, usesSheet && shownHeight == .low)
             .environment(router)
             .environment(map)
             .environment(services.location)
             .environment(services.saved)
             .environment(services.guidance)
     }
+
+    /// What can be seen of the pages.
+    private var shownHeight: PanelHeight { isSheetFull ? .full : router.height }
 
     private var detent: Binding<PresentationDetent> {
         Binding {
