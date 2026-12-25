@@ -234,9 +234,14 @@ final class HomeModel {
             let point = position.coordinate
             askedFrom = position
             found.center = point
-            (nearest, found.isWhole) = try await store.places(in: Area(around: point, reach: 1000))
+            func places(within reach: Double) async throws -> (places: [Place], isWhole: Bool) {
+                let found = try await store.places(in: Area(around: point, reach: reach))
+                // The corners of the area are farther than its sides, and nearer places are on the other side of those.
+                return (found.places.filter { $0.coordinate.distance(to: point) <= reach }, found.isWhole)
+            }
+            (nearest, found.isWhole) = try await places(within: 1000)
             if nearest.isEmpty {
-                (nearest, found.isWhole) = try await store.places(in: Area(around: point, reach: 5000))
+                (nearest, found.isWhole) = try await places(within: 5000)
                 nearest = Array(nearest.prefix(3))
                 found.isFar = true
             }
