@@ -44,6 +44,7 @@ extension Guide {
         let before = self
         let isSameStop = placement.phase == .wait && (phase == .wait || phase == .board) && placement.leg == leg
         let isSameWalk = placement.phase == .walk && phase == .walk && placement.leg == leg
+        let isStillOnFoot = (placement.phase == .ready || placement.phase == .walk) && placement.leg == leg
         enter(placement.phase, leg: placement.leg)
         // Until a position says something else, they have gone on along the same walk.
         (progress, placingSince) = (isSameWalk && !hasSignal ? before.progress : Progress(), nil)
@@ -55,8 +56,8 @@ extension Guide {
             )
         }
         if placement.phase == .ride { getOnBoard(isTold: false) } else { startHere() }
-        // Where they were, a ride that is lost is still lost.
-        if isSameStop || isSameWalk, before.loss == .missed {
+        // Where they were, or on the way from home by now, a ride that is lost is still lost.
+        if isSameStop || isStillOnFoot, before.loss == .missed {
             (loss, search, proposals, isWayNeeded) = (.missed, before.search, before.proposals, before.isWayNeeded)
         }
     }
