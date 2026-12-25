@@ -55,7 +55,7 @@ private struct GuidanceStart: ViewModifier {
             if opens <= model.now {
                 Button("Avvia", action: start).buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
             } else {
-                let time = ServiceTime(instant: opens, offset: journey.departure.offset)
+                let time = ServiceTime(chosen: opens)
                 // Short: a bar cuts the end of a text, and there is the time.
                 Text("Guida \(from(time))")
                     .accessibilityLabel("Potrai avviare la guida \(time.moment(from: model.now, isSpoken: true))")

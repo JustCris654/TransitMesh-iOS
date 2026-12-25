@@ -362,16 +362,23 @@ extension Guide {
 
     /// The arrival of the journey, on the clock of its end.
     private var arrivalOnClock: ServiceTime {
-        ServiceTime(instant: journeyArrival, offset: journey.legs[journey.legs.count - 1].arrival.best.offset).onTheMinute
+        journey.legs[journey.legs.count - 1].arrival.best.moved(to: journeyArrival).onTheMinute
     }
 
     func arrivalOnClock(of index: Int) -> ServiceTime {
-        ServiceTime(instant: arrival(of: index), offset: journey.legs[index].arrival.best.offset).onTheMinute
+        journey.legs[index].arrival.best.moved(to: arrival(of: index)).onTheMinute
     }
 }
 
 extension ServiceTime {
-    func moved(by seconds: TimeInterval) -> ServiceTime { ServiceTime(instant: instant + seconds, offset: offset) }
+    func moved(by seconds: TimeInterval) -> ServiceTime { moved(to: instant + seconds) }
+
+    /// On the clock of then: see `instant`.
+    fileprivate func moved(to instant: Date) -> ServiceTime {
+        var time = self
+        time.instant = instant
+        return time
+    }
 
     /// Nobody reads the seconds, and those of a vehicle under way change with every position.
     fileprivate var onTheMinute: ServiceTime {

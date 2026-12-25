@@ -175,6 +175,8 @@ private func betweenStops() throws -> Plan {
         return wait.minutes
     }
     #expect(try minutes(at: "16:56:20") == 1 && minutes(at: "16:57:30") == 0 && minutes(at: "16:58:30") == nil)
+    // Two minutes late in the night when the clocks change, a vehicle arrives by the new time.
+    #expect(ServiceTime(web: "2026-03-29T01:59:00+01:00").moved(by: 120) == ServiceTime(web: "2026-03-29T03:01:00+02:00"))
 }
 
 /// The 4L as far as the next stop, 330 m away: the alert to get off comes before it is sure that the traveller is on board.
