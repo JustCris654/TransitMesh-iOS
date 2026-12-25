@@ -52,6 +52,8 @@ final class JourneyModel {
     /// When the server last told the other departures too.
     private var othersKnownAt: Date?
     private(set) var choice: Choice?
+    /// The answers that have come since the tap on it.
+    @ObservationIgnored private var newsSinceChoice: [JourneyNews] = []
     private(set) var details: Set<Detail> = []
     /// The leg that the map shows alone, by its position.
     private(set) var legOnMap: Int?
@@ -99,6 +101,7 @@ final class JourneyModel {
             guard let news else { return nil }
             receivedAt = asked
             if asksOthers { othersKnownAt = asked }
+            if case .coming = choice { newsSinceChoice.append(news) }
             show(journey.updated(with: news))
             await follow()
             // The answer has broken the journey: what to take instead is needed now.
@@ -250,7 +253,7 @@ final class JourneyModel {
     /// Puts it in the place of the ride at `index`, with `takeChoice()`.
     func take(_ other: Ride.Alternative, forRideAt index: Int) {
         if case .coming = choice { return }
-        choice = .coming(other, ride: index)
+        (choice, newsSinceChoice) = (.coming(other, ride: index), [])
     }
 
     /// A task of the page: who goes back before the answer does not want it any more.
@@ -261,10 +264,13 @@ final class JourneyModel {
             let trip = try await backend.trip(other.run)
             // Turning the phone makes a second page, which can have been faster.
             guard !Task.isCancelled, choice == asked else { return }
-            let new = try await Self.journey(
+            let known = newsSinceChoice.count
+            let chosen = try await Self.journey(
                 journey, taking: other, forRideAt: index, trip: trip, of: open.request, backend)
             guard !Task.isCancelled, choice == asked else { return }
-            guard let new else { throw BackendError.notFound }
+            guard let chosen else { throw BackendError.notFound }
+            // The way to it can take seconds. It was made of the journey as it was before the news that have come since then.
+            let new = newsSinceChoice.dropFirst(known).reduce(chosen) { $0.updated(with: $1) }
             (choice, details, legOnMap, othersKnownAt) = (nil, [], nil, nil)
             show(new)
             // The row that was tapped is gone.
