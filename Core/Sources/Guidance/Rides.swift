@@ -18,10 +18,7 @@ extension Guide {
     private mutating func renewRides(with news: JourneyNews) {
         let refused = journey.rides.filter { journey.legs[$0].ride?.refusal != nil }
         journey = journey.updated(with: news)
-        for index in journey.rides {
-            forgetAlternatives(of: index, after: news)
-            renewTimes(of: index)
-        }
+        for index in journey.rides { renewTimes(of: index) }
         seeVehicle()
         for index in refused where journey.legs[index].ride?.refusal == nil { restore(index) }
         if news.hasAlternatives { restoreEarlier() }
@@ -43,16 +40,6 @@ extension Guide {
         let later = tracks[index].stops[tracks[index].alight].arrival.instant.timeIntervalSince(before)
         let known = min(abs(later), abs(progress.lag))
         if later * progress.lag > 0 { progress.lag -= later > 0 ? known : -known }
-    }
-
-    /// The journey keeps the other departures of the plan when the answer has none, because the plan can know one of later
-    /// than two hours. Who stands at the stop of a line that is suspended would hear of each of them, one after the other.
-    private mutating func forgetAlternatives(of index: Int, after news: JourneyNews) {
-        guard news.hasAlternatives, case .ride(var ride) = journey.legs[index].kind,
-            case .ride(let answer) = news.rides[ride.id], answer.alternatives.isEmpty
-        else { return }
-        ride.alternatives = []
-        journey.legs[index].kind = .ride(ride)
     }
 
     /// The whole line of a ride. The progress on it stays where it was: the journey knows the line from the traveller's stop,
