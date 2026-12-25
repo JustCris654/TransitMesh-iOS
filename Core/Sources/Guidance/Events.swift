@@ -106,7 +106,7 @@ extension Guide {
         now = time
         (trail, doubtful, since, vehicle) = ([], [], [:], nil)
         for date in [\Self.phaseSince, \.newsAt, \.progress.measuredAt] { self[keyPath: date] = min(self[keyPath: date], now) }
-        for date in [\Self.coarseAt, \.atStopSince, \.placingSince] {
+        for date in [\Self.coarseAt, \.atStopSince, \.placingSince, \.proposedAt] {
             self[keyPath: date] = self[keyPath: date].map { min($0, now) }
         }
         progress.entry?.at = now

@@ -76,6 +76,8 @@ public struct Guide: Codable, Equatable, Sendable {
     var search: Search?
     /// Other journeys to choose from. Empty: none was found.
     public internal(set) var proposals: [Journey]?
+    /// When they were found.
+    var proposedAt: Date?
     /// The journey may not go on as planned without one of the `proposals`. Else they are only better.
     public internal(set) var isWayNeeded = false
     var change: ChangeProblem?

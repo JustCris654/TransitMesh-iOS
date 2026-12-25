@@ -78,14 +78,27 @@ extension Guide {
     }
 
     /// A search that nobody could answer for a while starts again from here and now: the first one offers vehicles that have
-    /// left, or a walk from where the traveller was.
+    /// left, or a walk from where the traveller was. And what was found is looked for again, because nobody asks how its
+    /// rides stand.
     mutating func renewSearch() {
-        guard let search, seconds(since: search.madeAt) >= Settings.searchOld else { return }
+        guard let search else {
+            let isOld = proposedAt.map { seconds(since: $0) >= Settings.proposalsOld } ?? false
+            if isOld, proposals?.isEmpty == false, placingSince == nil { searchAgain() }
+            return
+        }
+        if seconds(since: search.madeAt) < Settings.searchOld { return }
         switch search.kind {
         // Who is still off the path needs another one.
         case .walk: self.search = nil
-        case .journey(let deadline): if loss?.isPassed == true { loseStop() } else { searchJourney(before: deadline) }
+        case .journey: if loss?.isPassed == true, proposals == nil { loseStop() } else { searchAgain() }
         }
+    }
+
+    /// What is offered stays until the answer is there.
+    private mutating func searchAgain() {
+        let offered = proposals
+        searchJourney(before: isWayNeeded ? nil : journeyArrival - Settings.better)
+        proposals = offered
     }
 
     mutating func take(_ journeys: [Journey], for request: JourneyRequest) {
@@ -98,6 +111,7 @@ extension Guide {
                 return deadline.map { arrival <= $0 } ?? true
             }
             proposals = found.isEmpty && deadline != nil ? nil : Array(found.prefix(Settings.maxProposals))
+            proposedAt = now
         case .walk:
             // The present time counts also for no answer worth a walk: the next try comes later.
             reroutes = reroutes.filter { seconds(since: $0) <= Settings.quietWithin } + [now]

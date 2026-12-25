@@ -281,6 +281,8 @@ enum Settings {
     /// Without an answer for so long, a search is made anew: the first vehicles of another journey have left.
     static let searchOld = 60.0
     static let staleNews = 90.0
+    /// So old, other journeys are looked for again: their times count as live for two minutes.
+    static let proposalsOld = 90.0
     /// So long after the end of the journey, nobody needs the times and the screen any more.
     static let forgotten = 1800.0
     /// Nobody is followed who is so much later than the best known times.

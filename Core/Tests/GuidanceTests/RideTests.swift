@@ -172,7 +172,7 @@ extension Plan {
     #expect(played.alerts == ["leave_now"])
     let missed = try #require(played.first("missed"))
     #expect(missed.text == "Non prendi il bus 4L delle 16:58. Il prossimo passa alle 17:08")
-    #expect(played.searches.map(\.time) == [.departure(missed.at)])
+    #expect(played.searches.first?.time == .departure(missed.at))
     #expect(played.guide.proposals == [better])
     // On foot they are there earlier only when they set out soon.
     var walk = plan.journey

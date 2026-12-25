@@ -208,7 +208,7 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     play.pauses = [at("17:11:00")..<at("17:11:30")]
     let played = play.run(until: at("17:12:00"))
     #expect(played.first("change_lost")!.text == "Perdi il battello 2 delle 17:22. Cerco un altro percorso")
-    #expect(played.searches.map(\.onBoard?.run) == [plan.trips[0].run])
+    #expect(Set(played.searches.map(\.onBoard?.run)) == [plan.trips[0].run])
     var guide = played.guide
     #expect(guide.phase == .ride && guide.loss == nil && guide.isWayNeeded && guide.proposals == [other])
     #expect(guide.words.details.suffix(2) == ["Perdi il battello 2 delle 17:22.", "Scegli come proseguire:"])
@@ -220,10 +220,19 @@ private func withoutOtherBoats(_ plan: Plan) -> Plan {
     #expect(guide.proposals == nil && guide.question == nil)
     #expect(guide.words.title == "Scendi a \(calls[7].stop.name)")
 
+    // It gets old. What was found stays until the new answer is there, however long that takes.
+    guide = play.run(until: played.first("change_lost")!.at + 5).guide
+    for _ in 1...200 { _ = guide.take(.tick, at: guide.now + 1) }
+    #expect(guide.proposals == [other])
+    var later = other
+    later.legs[1].arrival.best.instant += 60
+    _ = guide.take(.found([later], for: try #require(guide.needs.search)), at: guide.now + 1)
+    #expect(guide.proposals == [later] && guide.needs.search == nil)
+
     // Who does nothing until that stop needs another way again.
     play.pauses = []
     let late = play.run(until: calls[7].arrival.best.instant + 540)
-    #expect(late.guide.proposals == [] && late.searches.count == 2)
+    #expect(late.guide.proposals == [])
 }
 
 /// Without real-time data only the phone knows how late the bus is. The backend has it at no stop before now, so what it

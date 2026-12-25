@@ -352,8 +352,8 @@ extension Guide {
     }
 
     private var otherWays: Instruction.OtherWays? {
-        if search?.isForJourney == true { return .searching }
-        return proposals.map { $0.isEmpty ? .nothingFound : .found }
+        if let proposals { return proposals.isEmpty ? .nothingFound : .found }
+        return search?.isForJourney == true ? .searching : nil
     }
 
     /// The arrival at the end of the journey, or at the stop where the traveller gets off the vehicle under way: see
