@@ -105,7 +105,7 @@ extension Guide {
     }
 
     /// The leg on which the traveller gets off the vehicle under way: a train can go on as other rides.
-    var exitLeg: Int { exitLeg(of: leg) }
+    public var exitLeg: Int { exitLeg(of: leg) }
 
     private func exitLeg(of index: Int) -> Int {
         var index = index

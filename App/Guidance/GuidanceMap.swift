@@ -12,6 +12,7 @@ final class GuidanceMap {
     /// What tells one view of the map from another. The guide changes each second, and most seconds change nothing here.
     private struct Scene: Equatable {
         var phase: Guide.Phase
+        /// On board the one of the exit: where a train goes on as another ride nothing changes for the traveller.
         var leg: Int
         var isLost: Bool
         /// Of the ride under way.
@@ -37,7 +38,7 @@ final class GuidanceMap {
         follow(guide.journey.legs[guide.leg...].first { $0.ride != nil })
 
         var new = Scene(
-            phase: guide.phase, leg: guide.leg, isLost: guide.loss != nil, stopsLeft: guide.stopsAhead?.stops.count,
+            phase: guide.phase, leg: guide.exitLeg, isLost: guide.loss != nil, stopsLeft: guide.stopsAhead?.stops.count,
             coming: guide.vehicle?.coordinate)
         // Maybe on board, maybe not: the map waits too.
         if new.phase == .board { new.phase = .wait }
@@ -109,13 +110,13 @@ extension Guide {
             let vehicle = vehicle.map(\.coordinate).flatMap { $0.distance(to: stop) <= Self.nearVehicle ? $0 : nil }
             return Area(around: [stop, vehicle].compactMap(\.self))
         case .ride, .off:
-            var rest = leg.path[...]
+            var rest = journey.legs[self.leg...exitLeg].flatMap(\.path)[...]
             if let here, let nearest = rest.indices.min(by: { rest[$0].distance(to: here) < rest[$1].distance(to: here) }) {
                 rest = rest[nearest...]
             }
             // Who is about to get off looks for the way from there.
-            let next = phase == .off && self.leg + 1 < journey.legs.count ? journey.legs[self.leg + 1] : nil
-            let ends = [here, leg.to.coordinate].compactMap(\.self)
+            let next = phase == .off && exitLeg + 1 < journey.legs.count ? journey.legs[exitLeg + 1] : nil
+            let ends = [here, journey.legs[exitLeg].to.coordinate].compactMap(\.self)
             return Area(around: rest + (next?.mode == .walk ? next?.path ?? [] : []) + ends)
         case .done: return nil
         }
