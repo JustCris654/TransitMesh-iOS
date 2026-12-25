@@ -116,6 +116,8 @@ final class VehicleMarkers {
                 // Once each.
                 guard known.steppedAt != now else { continue }
                 annotation = known
+                // Of the two of a vehicle that of the page can get lost first: a tap and VoiceOver then mean the other one.
+                if known.vehicle.motion.isLost(at: now) { known.vehicle = vehicle }
                 // Less cannot be seen.
                 if hypot(point.x - known.point.x, point.y - known.point.y) > 0.3 * scale { known.move(to: point) }
             } else {
