@@ -192,7 +192,7 @@ extension Guide {
     /// late the vehicle is that the traveller is on. Past the change, the way to the stop says whether the ride is missed.
     private mutating func checkChange() {
         let found = rideIndex.flatMap(changeProblem)
-        // Before they are on board, a loss is only as good as the times that told it.
+        // A loss is only as good as the times that told it.
         if let change, change.kind == .lost, change.isSure, said.contains(.givenUp(rideKey(change.ride))),
             found.map({ $0.kind == .tight || $0.ride > change.ride }) ?? true
         {
@@ -285,10 +285,10 @@ extension Guide {
             if isCanceled(index) { return ChangeProblem(ride: index, kind: .canceled, saidAt: now) }
             if goesOn(after: index - 1) { continue }
             let spare = spare(before: index)
-            // What was told stays so on board, where the times waver: whether they are in time after all shows at the stop.
-            // Before that until the times leave enough for it again.
+            // What was told stays until the times leave enough for the ride again. On board the arrival wavers with each
+            // position, so there it takes as much as it took to lose the ride.
             let wasLost = change.map { $0.ride == index && $0.kind == .lost && $0.isSure } ?? false
-            if wasLost ? isAboard || spare < 0 : spare < leastSpare {
+            if spare < (wasLost ? isAboard ? Settings.lostFar : 0 : leastSpare) {
                 return ChangeProblem(ride: index, kind: .lost, saidAt: now)
             }
             // Of a ride that seldom leaves, the backend calls tight also a little more.

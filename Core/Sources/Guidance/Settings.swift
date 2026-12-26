@@ -268,7 +268,8 @@ enum Settings {
 
     /// Less than this between the arrival at the stop and the departure is little, as in a plan.
     static let tight = 60.0
-    /// Shortly before getting off the times are good. Until then a change counts as lost only when `lostFar` is missing.
+    /// Shortly before getting off the times are good. Until then a change counts as lost only when `lostFar` is missing. On
+    /// board, one that was lost can be made again only with `lostFar` to spare.
     static let changeSoon = 600.0
     static let lostFar = 180.0
     /// An answer that comes so soon after another has the same data: as soon as a change is in doubt, the app asks for the

@@ -187,6 +187,35 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     #expect(try #require(atHome.first("change_lost")).at < at("16:56:00"))
 }
 
+/// The bus is ten minutes late and the connection is missed. On board, only the feed of the boat can restore it.
+@Test func aMissedConnectionIsRestoredOnBoard() throws {
+    let plan = withoutOtherBoats(try Plan(named: "mestre-rialto-4l-boat"))
+    let boat = try #require(plan.journey.legs[3].ride).run
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1, late: 600).walk(2).ride(3, late: 900).walk(4).stay(60) }
+    func answer(_ change: @escaping (inout Trip) -> Void) -> (Date) -> (trips: [Trip], vehicles: [Vehicle])? {
+        { now in
+            var trips = plan.trips
+            if now >= at("17:00:00") { trips[0] = trips[0].predicted(late: 600) }
+            if now >= at("17:10:00") { for index in trips.indices { change(&trips[index]) } }
+            return (trips, [])
+        }
+    }
+    play.answer = answer { if $0.run == boat { $0 = $0.predicted(late: 900) } }
+    let restored = play.run()
+    let changes = restored.messages.filter { ["change_lost", "restored"].contains($0.message.id) }
+    #expect(
+        changes.map(\.message.sentence) == [
+            "Perdi il battello 2 delle 17:22. Cerco un altro percorso", "Il battello 2 delle 17:37 passa, puoi prenderlo",
+        ])
+    #expect(try at("17:10:00")..<at("17:11:00") ~= #require(changes.last).at)
+    let after = play.run(until: at("17:12:00")).guide
+    #expect(after.phase == .ride && !after.isWayNeeded && after.words.details.allSatisfy { !$0.contains("Perdi") })
+
+    // The bus is reported as canceled, with its scheduled times. The position shows that it is as late as before.
+    play.answer = answer { if $0.run == plan.trips[0].run { ($0.state, $0.calls) = (.canceled, plan.trips[0].calls) } }
+    #expect(play.run(until: at("17:19:00")).alerts.filter { ["change_lost", "restored"].contains($0) } == ["change_lost"])
+}
+
 /// Later than told, on board: once, and only on the screen.
 @Test func theArrivalChanges() throws {
     // The bus loses minutes in a jam. The boat after it leaves as planned, and so the journey ends as planned.
