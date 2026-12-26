@@ -23,3 +23,5 @@ The files contain excerpts of the datasets below, processed and modified by Tran
 The service alerts in `board-alerts.grpc`, `journeys-on-board.grpc` and `refresh-on-board.grpc` come from STA's real-time service, not from its timetable dataset. No licence was stated for that service when it was checked on 23 December 2026.
 
 The script filters `info-own-vehicle.grpc`: its feed list keeps only the feeds in `open_feeds`. Some of them have no timetable data in these files, and some attribution lines refer to feeds that are no longer in the list.
+
+The `timing` section of a journey plan names every feed that the server searched, including feeds that are not in `open_feeds`. It contains none of their data.
