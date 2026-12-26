@@ -465,10 +465,10 @@ Recorded responses come only from open feeds, with a script that can record them
 ## Privacy
 
 - The app uses the location of the traveller only while the app itself is in use, and requests the permission only after a tap. Live guidance uses the location from "Avvia" (start) to its end, also with the screen off, and says so before iOS asks. The app measures the location in the background at no other time.
-- On the phone, live guidance keeps the location in its saved state, which is deleted at the end. The location is sent to our two servers, the backend and the address server, to find what is nearby or another journey, and nowhere else. The requests for the state of the rides do not contain it.
+- On the phone, live guidance keeps the location in its saved state, which is deleted at the end. The location is sent to our two servers, the backend and the address server, to find what is nearby or another journey. The app sends it to no other server. The requests for the state of the rides do not contain it.
 - The location where the traveller's own vehicle is parked is sent to the backend only in a search that uses the vehicle, and in the refreshes of a journey found that way.
 - A recording of live guidance is written only if the traveller switches it on, and leaves the phone only when they share it.
-- There are no analytics and no third parties. `PrivacyInfo.xcprivacy` declares UserDefaults.
+- There are no analytics and no third-party services except the base map: MapKit requests map data from Apple for the areas that the traveller views. For a drive, a button opens Apple Maps with the coordinates of the parking place or destination. `PrivacyInfo.xcprivacy` declares UserDefaults.
 - The App Store privacy label depends on what the server keeps. At the default level, the server logs currently contain no coordinates, no client address and no ids from a request (read in the code by the author of the backend, December 2026). Whoever runs the public server, and any proxy in front of it, must confirm this before publication.
 
 ## Dependencies
