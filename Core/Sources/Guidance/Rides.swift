@@ -32,11 +32,16 @@ extension Guide {
         vehicle = ApproachingVehicle(seen, on: tracks[index])
     }
 
-    /// The part of the delay that the new times have already is not counted twice.
+    /// The delay is measured again against the new times. Without a position, the part of it that they have already is not
+    /// counted twice.
     mutating func renewTimes(of index: Int) {
         let before = tracks[index].stops[tracks[index].alight].arrival.instant
         tracks[index].takeTimes(of: journey.legs[index])
-        guard index == leg, progress.along != nil else { return }
+        guard index == leg, let along = progress.along else { return }
+        if isOnLine {
+            progress.lag = track.lag(at: along, now: progress.measuredAt)
+            return
+        }
         let later = tracks[index].stops[tracks[index].alight].arrival.instant.timeIntervalSince(before)
         let known = min(abs(later), abs(progress.lag))
         if later * progress.lag > 0 { progress.lag -= later > 0 ? known : -known }
