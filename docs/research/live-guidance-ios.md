@@ -148,7 +148,7 @@ One known bug to avoid: on iOS 27.0.1, ActivityKit can block indefinitely when a
 | Live Activity alert | The system assigned it the urgency "Time-Sensitive" **without any entitlement** [measured, in its log] | Not known | Live Activities allowed | Works [measured] |
 | AlarmKit | "Overrides both a device's focus and silent mode" ([docs](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit)) | Yes | Its own permission, no entitlement | Not proven: the simulator denied the permission without a prompt |
 | Core Haptics | - | - | - | No: the engine stops when "the user has put your app in the background" ([docs](https://developer.apple.com/documentation/corehaptics/preparing-your-app-to-play-haptics)) |
-| `AudioServices`, vibration | - | - | - | Not documented. Some apps use it ([report](https://github.com/it-is-i-lobster-tail/wind-run/pull/43), search extract). A simulator has no vibration motor |
+| `AudioServices`, vibration | - | - | - | Not documented. Some apps are reported to use it (search extract, not verified). A simulator has no vibration motor |
 | Speech, custom sounds | - | Yes, category `.playback` [SDK] | `audio` background mode | See [In-app speech](#in-app-speech) |
 
 - **In silent mode, vibration is all that remains**, and a system setting determines whether a notification then vibrates ([Apple Support](https://support.apple.com/en-gb/127222)). We cannot choose the pattern: a notification has no equivalent of the "long" vibration that the web app uses for "Scendi alla prossima" (get off at the next stop).
