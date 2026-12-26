@@ -216,6 +216,25 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     #expect(play.run(until: at("17:19:00")).alerts.filter { ["change_lost", "restored"].contains($0) } == ["change_lost"])
 }
 
+/// The line of the boat is suspended while the feed of the bus is down, so the backend returns no alternative departures. Those
+/// of the plan are not announced one after the other.
+@Test func aSuspendedLineAfterASilentFeed() throws {
+    let plan = try Plan(named: "mestre-rialto-4l-boat")
+    let boat = try #require(plan.journey.legs[3].ride)
+    var play = try busPlay(plan) { $0.stay(80).walk(0).ride(1).walk(2).stay(60) }
+    play.answer = { now in
+        if now < at("17:00:00") { return (plan.trips, []) }
+        let boats = ([boat.run] + boat.alternatives.map(\.run)).map { run in
+            var trip = plan.trips.first { $0.run == boat.run }!
+            (trip.run, trip.state) = (run, .canceled)
+            return trip
+        }
+        return (boats, [])
+    }
+    let canceled = play.run().messages.filter { $0.message.id == "canceled" }
+    #expect(canceled.map(\.message.sentence) == ["Il battello 2 delle 17:22 è soppresso. Cerco un altro percorso"])
+}
+
 /// Later than told, on board: once, and only on the screen.
 @Test func theArrivalChanges() throws {
     // The bus loses minutes in a jam. The boat after it leaves as planned, and so the journey ends as planned.

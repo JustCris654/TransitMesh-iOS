@@ -18,10 +18,24 @@ extension Guide {
     private mutating func renewRides(with news: JourneyNews) {
         let refused = journey.rides.filter { journey.legs[$0].ride?.refusal != nil }
         journey = journey.updated(with: news)
+        if news.hasAlternatives { forgetUnconfirmedAlternatives(after: news) }
         for index in journey.rides { renewTimes(of: index) }
         seeVehicle()
         for index in refused where journey.legs[index].ride?.refusal == nil { restore(index) }
         if news.hasAlternatives { restoreEarlier() }
+    }
+
+    /// The backend returns no alternative departures for a ride when it does not know the one before, and the journey keeps
+    /// those of the plan. When the whole line is suspended, each of them would be announced as the next one, and then as
+    /// canceled. A new search finds those that run.
+    private mutating func forgetUnconfirmedAlternatives(after news: JourneyNews) {
+        for index in journey.rides where isCanceled(index) {
+            guard case .ride(var ride) = journey.legs[index].kind, ride.id != news.rideUnderWay,
+                case .ride(let answer) = news.rides[ride.id], answer.alternatives.isEmpty
+            else { continue }
+            ride.alternatives = []
+            journey.legs[index].kind = .ride(ride)
+        }
     }
 
     /// The one that the traveller waits for, on its line. Only the whole line tells whether it is before their stop.
