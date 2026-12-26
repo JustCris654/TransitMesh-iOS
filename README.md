@@ -1,3 +1,150 @@
 # TransitMesh for iOS
 
-Native iOS app for [TransitMesh](https://github.com/JustCris654/TransitMesh), an interregional journey planner: map, stops, departures and journeys over public transport and shared vehicles.
+A native iPhone and iPad app for [TransitMesh](https://github.com/JustCris654/TransitMesh), a public transport journey planner that you host yourself. The app shows stops and departures on a map, plans journeys across operators and guides you along the way. It is written in SwiftUI and needs iOS 26 or later.
+
+Before you try it:
+
+- The interface is in Italian only, and the app is designed for use in Italy.
+- You need your own TransitMesh backend. This project does not provide a public server.
+- The app is not on the App Store. You build it with Xcode.
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/home.jpg" alt="Map of central Rome with stops as dots and two night buses with their line numbers. The panel below lists the next departures from the Argentina stop, 50 m away, with minutes, clock times and delays."></td>
+    <td width="25%"><img src="docs/images/stop.jpg" alt="Departures from the Argentina stop in Rome in order of time. The first three have a real-time symbol and show how early or late they are. The others are scheduled times."></td>
+    <td width="25%"><img src="docs/images/journey.jpg" alt="Journey from Mestre to Rialto on a Monday morning: a 6 minute walk, bus 4L to Venice, a 9 minute transfer and water bus 2."></td>
+    <td width="25%"><img src="docs/images/guidance.jpg" alt="Live guidance on night bus n8 in Rome. The map shows the traveller and the real-time position of the bus on the route through Trastevere. The instruction below says to get off at Trastevere station in 6 stops, at 03:07."></td>
+  </tr>
+  <tr>
+    <td>Departures nearby</td>
+    <td>A stop</td>
+    <td>A journey</td>
+    <td>Live guidance</td>
+  </tr>
+</table>
+
+<sub>Simulator screenshots, 26 December 2026. Base map: Apple Maps. Walking routes: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Transit data for Rome: Roma Servizi per la Mobilità / Roma Capitale ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Rail stations: Trenitalia S.p.A. / CCISS MMTIS, GTFS by deryclem/trenitalia-gtfs ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Transit data for Venice: ACTV S.p.A. / Comune di Venezia ([IODL 2.0 / CC BY](https://actv.avmspa.it/sites/default/files/Regolamento%20COdiVE_open_data.pdf)). TransitMesh processed and modified the data.</sub>
+
+## Features
+
+- **Nearby departures.** The home page lists the next departures around you, grouped by stop, and refreshes every 30 seconds. Without location access you can still use your saved stops, the search and the map.
+- **Stops and trips.** A stop page lists the departures from all platforms and both sides of the road, sorted by line or by time. A trip page lists every stop with its predicted times and shows the vehicle on the map. Real-time and scheduled times are marked differently, and outdated data shows its age.
+- **Search.** One field finds stops, stations, addresses and places of interest. You can save your home, your workplace and favourite stops.
+- **Journeys.** Leave now, choose a departure time or set a latest arrival time. You can exclude modes of transport and limit walking and transfers. An open journey keeps its times up to date, warns about cancellations and missed connections, and lists alternative departures by the same operator for each ride.
+- **Bicycles, scooters and cars.** Journeys can include shared vehicles or your own bicycle, kick scooter or car. Your bicycle can come on board where the timetable allows it. The app can remember where you parked.
+- **Map layers.** Turn on real-time vehicle positions and shared vehicles, or hide modes of transport that you do not use.
+- **Live guidance.** The app tells you when to leave, where to turn, when your vehicle is coming and where to get off. If a ride is canceled or missed, it moves you to the next departure or suggests other journeys. Alerts work with the screen locked, and a Live Activity shows the current step on the lock screen and in the Dynamic Island. Journeys with a shared vehicle or your own vehicle cannot be guided.
+
+Which of these you see depends on your backend. For example, real-time positions need a feed that publishes them.
+
+Live guidance has been tested mainly on simulators, with simulated travellers, and has not yet been validated on real journeys. Vibration, battery use and positioning in a pocket or underground still need testing on a phone. Do not rely on it as your only reminder to get off.
+
+## Requirements
+
+- A Mac with Xcode 27, the version used for development. Earlier versions have not been tested.
+- A running TransitMesh backend with timetables for the area you want to use. For Italian data, start with one of the backend's [Italian example deployments](https://github.com/JustCris654/TransitMesh/blob/main/docs/deploy.md#italian-example-deployments), which run in Docker Compose: 10 networks in the north-east, or 44 across Italy. To load other timetables, follow its [setup guide](https://github.com/JustCris654/TransitMesh/blob/main/docs/index.md).
+- Optional: a [Pelias](https://pelias.io) geocoder for addresses and places of interest. Without it, the search finds only stops and stations.
+
+## Setup
+
+1. Clone the repository and create your local configuration. Git ignores `Config/Local.xcconfig`.
+
+   ```sh
+   git clone https://github.com/JustCris654/TransitMesh-iOS.git
+   cd TransitMesh-iOS
+   cp Config/Local.example.xcconfig Config/Local.xcconfig
+   ```
+
+2. Set the server addresses in `Config/Local.xcconfig`. The example expects both servers on your Mac, the backend on port 8080 and Pelias on port 4000. Write `//` as `/$()/`, because `//` starts a comment in this file format.
+
+   ```
+   SERVER_URL = http:/$()/127.0.0.1:8080
+   ADDRESS_SERVER_URL = http:/$()/127.0.0.1:4000
+   ```
+
+3. Open the project, select the `TransitMesh` scheme and a simulator with iOS 26 or later, then run it.
+
+   ```sh
+   open TransitMesh.xcodeproj
+   ```
+
+   To build from the command line instead:
+
+   ```sh
+   xcodebuild build -project TransitMesh.xcodeproj -scheme TransitMesh \
+     -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet
+   ```
+
+4. Give the simulator a location inside the area that your backend covers, because a new simulator has none. This one is Piazzale Roma in Venice, which both Italian example deployments cover:
+
+   ```sh
+   xcrun simctl location booted set 45.4384,12.3190
+   ```
+
+   Then tap "Mostra le partenze vicino a te" (show departures near you) in the app and allow location access.
+
+You can also change the backend address in the app, under Impostazioni (settings) > Sviluppo (development).
+
+### Run on an iPhone
+
+Add your team to `Config/Local.xcconfig`:
+
+```
+DEVELOPMENT_TEAM = <your team ID>
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Development
+```
+
+A bundle identifier can belong to only one team, so replace the ones in `Config/App.xcconfig` and `Config/Card.xcconfig` with your own. The identifier of the `Card` extension must start with that of the app.
+
+On a phone, `127.0.0.1` is the phone itself. Use the address of your Mac on the local network instead, and make sure that both servers accept connections from other devices. The Italian example deployments of the backend do, but its setup guide starts the backend on `127.0.0.1`, which only the Mac can reach. Allow local network access when iOS asks.
+
+iOS accepts plain `http` only on the local network. Use `https` for any other server.
+
+A free Apple account is enough, including for the Live Activity, but the app stops opening after seven days and you have to install it again from Xcode. You need a paid Apple Developer account only for time-sensitive notifications, which let guidance alerts sound during a Focus. To enable them, uncomment `APP_ENTITLEMENTS` in `Config/Local.xcconfig`.
+
+## Code overview
+
+| Folder | Content |
+| --- | --- |
+| `App` | Screens, map, navigation and the live guidance session |
+| `Card`, `CardContent` | The Live Activity extension and the data that it shares with the app |
+| `Core` | A Swift package with the domain rules, the backend client and the live guidance engine, independent of the interface |
+| `UITests` | UI tests of the main flows, with recorded responses |
+| `Config` | All build settings |
+
+The app talks to the backend with gRPC-web over `URLSession`. SwiftProtobuf is the only third-party dependency. The map uses MapKit.
+
+The package tests need neither a simulator nor a server. `scripts/check.sh` also checks the formatting and builds the app.
+
+```sh
+swift test --package-path Core
+scripts/check.sh
+```
+
+To learn more or contribute, start here:
+
+- [Product](docs/product.md): every screen and flow, and what is out of scope
+- [Design](docs/design.md): the interface rules, based on Apple's Human Interface Guidelines
+- [Architecture](docs/architecture.md): decisions, alternatives, measurements and known limits
+- [Research](docs/research/): the evidence behind those decisions
+- [AGENTS.md](AGENTS.md): commands, project structure and coding rules
+
+## Privacy
+
+- The app has no accounts, advertising or analytics.
+- It asks for your location only after you tap a button that needs it, and uses it only while you use the app. During live guidance it also uses your location with the screen off, until guidance ends.
+- Your location goes to the backend and the address server that you configured, to find what is nearby or plan a journey. The location of a parked vehicle goes to the backend only for journeys that use that vehicle.
+- The app sends the servers only what a request needs, such as search text, a stop, or the origin and destination of a journey.
+- The base map comes from Apple Maps, so the phone also requests map data from Apple for the areas that you view. If you tap the button for driving directions, Apple Maps opens with the coordinates of the place where the drive ends.
+- The phone stores your saved and recently used places, the location of a parked vehicle, cached stops and departures, your settings, the last map area and the open pages with their journey. It also stores the state of live guidance, which is deleted when guidance ends.
+- You can record guided journeys for testing. Recording is off by default, and a recording leaves the phone only if you share it.
+
+What the servers log is up to whoever runs them. For details, see [Privacy](docs/architecture.md#privacy) in the architecture document.
+
+## Licences
+
+The source code is released under the [GNU General Public License v3.0](LICENSE). The licence does not cover transit data, maps or addresses, which have their own terms:
+
+- The tests contain excerpts of open datasets. Their sources and licences are listed with the [recorded responses](Core/Tests/BackendTests/Recorded/README.md) and the [recorded plans](Core/Tests/GuidanceTests/Plans/README.md).
+- If you run your own backend, you choose the data. Read the backend's guide to [data licences](https://github.com/JustCris654/TransitMesh/blob/main/docs/data-licences.md) first. The app shows the credits that the backend provides under Impostazioni > Fonti dei dati (data sources).
+- The address credits on that page are fixed in [`SourcesScreen.swift`](App/Screens/Settings/SourcesScreen.swift). Change them if your Pelias server uses other data.
