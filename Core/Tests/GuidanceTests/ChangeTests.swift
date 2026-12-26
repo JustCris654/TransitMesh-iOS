@@ -48,6 +48,18 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     let words = play.run(until: tight.first("change_risk")!.at).guide.words
     #expect(words.title == "Scendi a VENEZIA" && words.details.last == "Al cambio hai 6 min, 5 min di cammino.")
 
+    // The backend also calls it tight with more time when no boat leaves soon after it. The prediction moves with each answer.
+    var rare = try latePlay(plan, 200)
+    rare.tightBelow = 300
+    var answers = 0.0
+    rare.answer = { _ in
+        answers += 1
+        return (
+            [plan.trips[0].predicted(late: 200 + answers.truncatingRemainder(dividingBy: 3) * 5)] + plan.trips.dropFirst(), []
+        )
+    }
+    #expect(rare.run(until: at("17:06:00")).ids.contains("change_risk"))
+
     // It is lost: the next departure of the same line takes its place, although another line leaves at 17:32.
     let lost = try latePlay(plan, 420) { $0.walk(2).ride(3, late: 720).walk(4).stay(60) }.run()
     #expect(

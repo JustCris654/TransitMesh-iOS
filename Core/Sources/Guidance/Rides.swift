@@ -253,7 +253,11 @@ extension Guide {
         if move == nil, moveBefore == nil { return true }
         var once = -(move?.departure ?? 0)
         if let before, let moveBefore, !isMeasured(before) || progress.measuredAt <= moveBefore.at { once += moveBefore.arrival }
-        return spare(before: problem.ride) + once < (problem.kind == .lost ? leastSpare : Settings.tight)
+        let spare = spare(before: problem.ride)
+        // With more than `Settings.tight` the backend has called it tight. Its predictions move with each answer, so the limit
+        // is the one of its verdict.
+        let limit = problem.kind == .lost ? leastSpare : spare < Settings.tight ? Settings.tight : Settings.tightRare
+        return spare + once < limit
     }
 
     /// Once it is sure. Behind a `loss` it waits.

@@ -137,6 +137,8 @@ struct Play {
     var undo: Date?
     /// Seconds from one time to the next at which the system stops the app, and it starts again with what was saved.
     var restarts: Int?
+    /// Seconds to spare below which the backend calls a change tight. For a ride that seldom leaves up to 300.
+    var tightBelow = 60.0
 
     init(_ plan: Plan, from start: Date, _ way: (Traveller) -> Traveller) {
         (self.plan, self.start) = (plan, start)
@@ -215,8 +217,7 @@ struct Play {
         return played
     }
 
-    /// `RefreshItinerary` of a backend that knows these trips, with the verdicts of its contract but for the rule of rare
-    /// departures.
+    /// `RefreshItinerary` of a backend that knows these trips, with the verdicts of its contract.
     func news(
         for needs: Needs, of guide: Guide, _ known: (trips: [Trip], vehicles: [Vehicle]), at now: Date
     ) -> JourneyNews {
@@ -249,7 +250,7 @@ struct Play {
                     state: Ride.State(trip.state), scheduledDeparture: planned?[ride.board].departure.best,
                     scheduledArrival: planned?[ride.alight].arrival.best, stops: stops,
                     vehicle: known.vehicles.first { $0.run == ride.run }, alerts: [],
-                    change: spare.map { .init(spare: $0, isTight: 0..<60 ~= $0) },
+                    change: spare.map { .init(spare: $0, isTight: 0..<tightBelow ~= $0) },
                     alternatives: findsOthers
                         ? others.filter {
                             $0.from.kind == journey.legs[index].from.kind && $0.run != ride.run
