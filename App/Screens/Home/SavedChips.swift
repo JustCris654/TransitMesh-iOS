@@ -51,17 +51,9 @@ private struct Chip: View {
                 Image(systemName: symbol).imageScale(.small)
                 Text(title).lineLimit(1)
             }
-            .font(.detail, weight: .semibold)
-            // A section header makes everything in it primary.
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 13)
-            .frame(maxWidth: 240)
+            .frame(maxWidth: 214)
             .fixedSize(horizontal: true, vertical: false)
-            .frame(minHeight: 36)
-            .background(.accentGround, in: .capsule)
-            // The capsule is lower than a finger.
-            .frame(minHeight: 44)
-            .contentShape(.rect)
+            .inChip()
         }
         .buttonStyle(.borderless)
     }

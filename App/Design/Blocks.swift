@@ -48,6 +48,21 @@ extension View {
 
     /// `late` or `canceled`, for a word or a number that must stand out from the ground of its row.
     func inLabel(_ color: Color) -> some View { modifier(InLabel(color: color)) }
+
+    /// The label of a button that lies on the panel, over the rows.
+    func inChip() -> some View {
+        font(.detail, weight: .semibold)
+            // A section header makes everything in it primary.
+            .foregroundStyle(.tint)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 6)
+            .frame(minHeight: 36)
+            // A capsule, also when it has more lines.
+            .background(.accentGround, in: .rect(cornerRadius: 18))
+            // It is lower than a finger.
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+    }
 }
 
 private struct GroundText: ViewModifier {
