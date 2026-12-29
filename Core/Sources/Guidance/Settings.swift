@@ -104,6 +104,11 @@ enum Settings {
     static let atStopSure = 15.0
     static let nearStop = 50.0
     static let nearStopStillTime = 10.0
+    /// Farther from the stop only a longer time tells who stands with wandering positions from who walks slowly.
+    static let standingWindow = 45.0
+    /// "Sono alla fermata" stays this long after its reason: it does not vanish under a finger, nor flicker with the error of
+    /// the positions.
+    static let atStopOffered = 20.0
     static let offPathTime = 10.0
     static let rerouteEvery = 30.0
     /// A minute less to spare than there was is news, a plan with little to spare is not.

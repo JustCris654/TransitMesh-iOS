@@ -22,6 +22,25 @@ extension Guide {
         return true
     }
 
+    /// On the way to a stop the traveller is asked for a tap only when the guide may not see the arrival by itself.
+    mutating func offerAtStop() {
+        guard phase == .ready || phase == .walk, let index = rideIndex else { return }
+        // The first position after the start can take some seconds.
+        let isUnseen =
+            seconds(since: fix?.at ?? phaseSince) > Settings.noSignal || (fix?.accuracy ?? 0) > Settings.goodAccuracy
+        let ride = journey.legs[index]
+        let isNear = placeNow.map { !isAway($0, from: ride.from.coordinate, of: ride) } ?? false
+        // Where the path turns back, who walks gets nowhere as the crow flies.
+        let isStanding = stretch(Settings.standingWindow).map {
+            max($0.way, ($0.last.along ?? 0) - ($0.first.along ?? .infinity)) < Settings.stillSpeed * $0.time
+        }
+        let hasStoodNear = holds(.standsNearStop, isNear && isStanding == true, for: Settings.nearStopStillTime)
+        if isUnseen || hasStoodNear { marks.insert(.offersAtStop) }
+        // After a gap in the signal it takes some positions to know whether they still stand there.
+        let isSeen = !isUnseen && (!isNear || isStanding == false)
+        if holds(.seesArrival, isSeen, for: Settings.atStopOffered) { marks.remove(.offersAtStop) }
+    }
+
     mutating func arriveAtStop(_ index: Int, at place: Coordinate) {
         enter(.wait, leg: index)
         // They were on another vehicle, and are back.

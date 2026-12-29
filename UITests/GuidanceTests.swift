@@ -15,9 +15,17 @@ final class GuidanceTests: XCTestCase {
         let app = startGuidance(at: "19:51:00")
         XCTAssertTrue(instruction("Parti ", in: app).waitForExistence(timeout: 5))
 
-        app.buttons["Sono alla fermata"].tap()
+        // With a good position the app sees by itself when they are at the station.
+        XCTAssertTrue(app.buttons["Sono già a bordo"].exists)
+        XCTAssertFalse(app.buttons["Sono alla fermata"].exists)
         let waiting = instruction("Stazione ", in: app)
-        XCTAssertTrue(waiting.waitForExistence(timeout: 5))
+        // The guide believes such a jump only after some positions, and a simulator that does not move sends one.
+        for step in 0..<10 where !waiting.exists {
+            XCUIDevice.shared.location = XCUILocation(
+                location: CLLocation(latitude: 45.48203 + Double(step % 2) * 0.00001, longitude: 12.23208))
+            _ = waiting.waitForExistence(timeout: 1)
+        }
+        XCTAssertTrue(waiting.exists)
         app.buttons["Sono a bordo"].tap()
         XCTAssertTrue(instruction("A bordo del treno ", in: app).waitForExistence(timeout: 5))
         // It was a mistake.

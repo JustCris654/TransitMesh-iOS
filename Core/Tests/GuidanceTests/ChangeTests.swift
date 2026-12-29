@@ -331,6 +331,7 @@ private func withLastBoat(_ plan: Plan) throws -> Plan {
     play.answer = times { trip, now in trip.run == boat && at("16:40:00")..<at("16:49:00") ~= now }
     let lost = play.run(until: at("16:50:50")).guide
     #expect(lost.words.title == "Serve un altro percorso" && !lost.words.isAlert && lost.proposals == [other])
+    #expect(lost.phase == .ready && lost.screen.answers == [.search, .alreadyAboard])
     // It runs again, and it is time. Its timetable counts after two minutes.
     let played = play.run(until: at("16:53:00"))
     #expect(played.alerts == ["canceled", "restored", "leave_now"])

@@ -171,6 +171,7 @@ struct Fix: Codable, Equatable, Sendable {
 enum Condition: String, Codable, Sendable {
     case notYet
     case started, notLeft, late, offPath, atStop, arrived
+    case standsNearStop, seesArrival
     case away
     case offRoute, leftEarly
     case passed, backAtStop, aside, onFoot, standing
@@ -186,6 +187,8 @@ enum Mark: String, Codable, Sendable {
     case reachedExit, reachedDoor
     /// The phase began with their own word that they are on no vehicle.
     case saidOff
+    /// The traveller may be at the stop without the guide seeing it.
+    case offersAtStop
 }
 
 /// Where in the journey the traveller could be.

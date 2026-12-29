@@ -76,6 +76,7 @@ extension Guide {
             dropGone()
             if !hasSignal { boardUnderground() }
             advance()
+            offerAtStop()
             followArrivals()
         }
         renewAlert()

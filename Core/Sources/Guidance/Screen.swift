@@ -200,11 +200,11 @@ extension Guide {
         }
         return switch phase {
         case .ready where isLost:
-            Screen(instruction: .lost(.missed, otherWays), answers: [.search, .alreadyAboard, .atStop])
+            Screen(instruction: .lost(.missed, otherWays), answers: [.search, .alreadyAboard] + atStopIfNeeded)
         case .ready:
             Screen(
                 instruction: .leave(leaving(for: index)), isAlert: now >= leaveAt(for: index) && !isWayNeeded,
-                answers: [.alreadyAboard, .atStop])
+                answers: [.alreadyAboard] + atStopIfNeeded)
         case .wait: Screen(instruction: .wait(waiting), answers: [.aboard] + search)
         case .board: Screen(instruction: .wait(waiting), answers: [.aboard, .stillAtStop])
         case .ride:
@@ -215,6 +215,8 @@ extension Guide {
         case .walk, .done: walking(to: index)
         }
     }
+
+    private var atStopIfNeeded: [Answer] { marks.contains(.offersAtStop) ? [.atStop] : [] }
 
     /// Who was taken as on board by mistake is not beyond the next stop yet.
     private var isNearStart: Bool { rideAlong <= track.stops[track.board + 1].along + Settings.passedStop }
@@ -254,14 +256,14 @@ extension Guide {
         if currentLeg.mode != .walk {
             let back = left > Settings.busMargin ? ride.departure.best.moved(by: -Settings.busMargin) : nil
             return Screen(
-                instruction: .goBack(ride.from, named(index), metres: metres, by: back), answers: [.atStop, .aboard])
+                instruction: .goBack(ride.from, named(index), metres: metres, by: back), answers: atStopIfNeeded + [.aboard])
         }
         let spare = Instruction.Spare(progress.shownMargin ?? margin(before: index))
         let goal = Instruction.Walking.Goal.stop(ride.from, named(index), minutes: minutes, spare)
         let isChange = self.ride(before: leg) != nil
         return Screen(
             instruction: .walk(walking(to: goal, metres: metres, change: isChange ? minutes : nil)),
-            answers: [.atStop, .aboard])
+            answers: atStopIfNeeded + [.aboard])
     }
 
     private func walking(to goal: Instruction.Walking.Goal, metres: Int, change: Int?) -> Instruction.Walking {

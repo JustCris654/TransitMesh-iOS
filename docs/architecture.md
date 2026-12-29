@@ -297,6 +297,7 @@ The engine is tested with the simulated travellers of the web app, with the same
 | It is time to leave | Shown on the page like any other instruction | Requires action at once, like getting off | It is audible, and a low panel rises for it |
 | The departure moves by two minutes after "Parti ora" or "sta arrivando" (arriving) | The alert stays while the page counts down again. Nothing sounds when it is time | The alert disappears, and sounds again when it is time | The page and the lock screen say the same |
 | "Sono sceso" at a stop before the right one, when the boat has just stopped | Reversed within seconds, because of the speed before the tap | It stands until the boat carries them on | The traveller is always right |
+| "Sono alla fermata" (I am at the stop), before leaving and on foot | Always offered | Offered only without a usable position for 20 seconds, with an error over 30 m, or to somebody near the stop who has moved more slowly than 0.5 m/s, in a straight line and along the path. The speed is measured over 45 seconds, or over at least half of that after the start or a gap in the signal, and must stay that low for 10 seconds. In less time, wandering positions look like a slow walk. It stays until the reason has been gone for 20 seconds | The app usually sees the arrival by itself, and then the tap is unnecessary |
 
 None of this has been tested on a real journey. Both engines have these known limits:
 
