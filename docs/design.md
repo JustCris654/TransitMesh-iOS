@@ -229,7 +229,7 @@ To export the dark icon without opening Icon Composer, run the following command
 A prototype on iOS 27 in December 2026 confirmed the opaque sheet with a ground for each page, joined rows with swipe actions, the weights and digits of Figtree and the colour of the position marker. These points still need an answer in the app:
 
 - **A warmer map in light mode.** An overlay over the whole map in `#F1E4CF`, with the blend mode `color` and half opacity, brings Apple's bright blue water and white ground close to the colours of the panel. Before it is used, measure what it costs while the map moves. In dark mode leave the map as it is: the same overlay made the names on the water harder to read.
-- **Rows at 340 points**, on a phone in landscape, with the longest names of the feeds.
+- **Rows at 340 points**, on a phone in landscape, with the longest names of the feeds. The departures fit: a long destination takes two lines.
 
 ## Checks before a page is finished
 
