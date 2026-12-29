@@ -76,9 +76,10 @@ final class MapCoordinator: NSObject {
             self, selector: #selector(leavesFront), name: UIApplication.didEnterBackgroundNotification, object: nil)
         center.addObserver(
             self, selector: #selector(comesToFront), name: UIApplication.willEnterForegroundNotification, object: nil)
-        map.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) {
-            [weak self] (_: ContainedMap, _) in self?.looksChanged()
-        }
+        map.registerForTraitChanges([
+            UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self, UITraitLegibilityWeight.self,
+            UITraitPreferredContentSizeCategory.self,
+        ]) { [weak self] (_: ContainedMap, _) in self?.looksChanged() }
     }
 
     /// The map is gone, and another one can have its place: nothing of this one may still ask or tell something.
@@ -465,6 +466,7 @@ extension MapCoordinator: MKMapViewDelegate {
             let view = MKUserLocationView(annotation: annotation, reuseIdentifier: nil)
             // A tap would open a card without content over the map.
             view.isEnabled = false
+            view.tintColor = UIColor(resource: .accent)
             return view
         }
         guard let place = annotation as? PlaceAnnotation else {

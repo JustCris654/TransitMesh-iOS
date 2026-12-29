@@ -102,7 +102,7 @@ private enum VehicleImages {
         var ground: LineColor
         var ink: LineColor
         var height: Double
-        var isDark: Bool
+        var look: MarkerLook
 
         var isBadge: Bool { if case .badge = part { true } else { false } }
     }
@@ -126,11 +126,11 @@ private enum VehicleImages {
     private static func twoPixels(_ traits: UITraitCollection) -> Double { 2 / max(1, traits.displayScale) }
 
     private static func image(_ part: Key.Part, of line: Line, height: Double, _ traits: UITraitCollection) -> UIImage {
-        let scaled = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: height, compatibleWith: traits.forMap)
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: height, compatibleWith: traits.forMap)
         let height = (scaled / twoPixels(traits)).rounded() * twoPixels(traits)
         let key = Key(
             part: part, ground: line.badgeColor, ink: line.readableTextColor, height: height,
-            isDark: traits.userInterfaceStyle == .dark)
+            look: MarkerLook(traits))
         if let image = drawn[key] { return image }
         // A feed can have hundreds of lines, and the traveller many cities.
         if drawn.count > 500 { drawn = [:] }
@@ -149,7 +149,7 @@ private enum VehicleImages {
             let text = name.map {
                 NSAttributedString(
                     string: $0,
-                    attributes: [.font: UIFont.systemFont(ofSize: height * 0.56, weight: .bold), .foregroundColor: ink])
+                    attributes: [.font: Typeface.uiFont(.badge).withSize(height * 0.58), .foregroundColor: ink])
             }
             let gap = height * 0.12
             let inside = (icon?.size.width ?? 0) + (text.map { $0.size().width + gap } ?? 0)
@@ -188,7 +188,7 @@ private enum VehicleImages {
         path.lineJoinStyle = .round
         UIColor(key.ground).setFill()
         path.fill()
-        let isLost = key.isDark ? key.ground.contrast(with: .black) < 3 : key.ground.contrast(with: .white) < 1.6
+        let isLost = key.look.isDark ? key.ground.contrast(with: .black) < 3 : key.ground.contrast(with: .white) < 1.6
         let edges = [
             (width: key.isBadge ? 4.0 : 3.0, color: isLost ? UIColor.systemGray : .mapBorder),
             (width: 1.0, color: .label.withAlphaComponent(0.45)),

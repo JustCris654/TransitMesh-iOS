@@ -1,5 +1,6 @@
 import Domain
 import MapKit
+import SwiftUI
 
 /// The pin of an address or of a point, and the one that stays in the middle while the traveller moves the map under it.
 final class MapPin {
@@ -23,6 +24,7 @@ final class MapPin {
     func view(for annotation: MKAnnotation) -> MKAnnotationView {
         let view = MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: nil)
         view.markerTintColor = .tintColor
+        view.glyphTintColor = UIColor(.onAccent)
         view.displayPriority = .required
         view.zPriority = .max
         // The page says all of it.

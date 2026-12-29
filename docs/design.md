@@ -162,13 +162,13 @@ The map is Apple's standard map with muted colours, in light and dark mode. Noth
 
 | What | Appearance |
 | --- | --- |
-| Stop | A dot. From zoom 15, a symbol on the accent colour, for every mode of transport: on the map too, other colours belong to lines. The symbol tells the mode. It is light in light mode and dark in dark mode. Stations are square |
+| Stop | A dot in a warm grey, a ring from zoom 13 where there is room for it. From zoom 15, a symbol on the accent colour, for every mode of transport: on the map too, other colours belong to lines. The symbol tells the mode. It is light in light mode and dark in dark mode. Stations are square |
 | Public transport vehicle | A capsule in the colour of its line, like the badge in the lists, with a pointer in its direction of travel. An arrow when zoomed out or when there is no room |
 | Shared vehicle, shared vehicle station | A capsule in neutral colours, without the colour of a mode: dark on light in light mode, light on dark in dark mode. It shows the type of vehicle and how many are available. A single vehicle outside a station has no number |
 | Position of the traveller | The system marker in the accent colour. Set the colour on that marker and not on the map. In dark mode it is the light variant, which is easy to see on Apple's dark blue |
 | Parking place of the traveller's own vehicle | The system marker in grey, with a parking symbol. No marker when the parking place is not known |
 
-The border of a marker matches the map, light or dark. It is grey where the line colour would blend into it: line 1 in Venice is white. A stop name is never placed underneath a shared vehicle marker.
+The text on a vehicle is Figtree and grows with `body`, like the badge in the lists, up to the first accessibility size. A marker is an image, so it is drawn again when the appearance, the contrast, "Bold Text" or the text size changes. The border of a marker matches the map, light or dark. It is grey where the line colour would blend into it: line 1 in Venice is white. A stop name is never placed underneath a shared vehicle marker.
 
 - **On foot, live guidance tilts the map** by 45 degrees. It turns with the route, never with the compass: the way to go points up, and the traveller is at three quarters of the height that the panel leaves free. With each position the camera moves for one second at a constant speed, and a finger on the map stops it at once. In every other stage and on every other page the map is flat with north at the top. With "Reduce motion" it is flat on foot too. The compass is hidden, because it would lie under the buttons over the map.
 - The path of a walk stays dark grey and dotted. On the tilted map it runs behind the 3D buildings, which cannot be switched off and are grey or pink, and a lighter grey would disappear there.

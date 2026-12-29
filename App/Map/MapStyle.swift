@@ -2,16 +2,6 @@ import Domain
 import UIKit
 
 extension Mode {
-    /// The colour of a means on the map. Never the only difference: the icon says it too, and stations are square.
-    var mapColor: UIColor {
-        switch self {
-        case .rail: UIColor(light: 0xB0184B, dark: 0xFF7FA6)
-        case .tram: UIColor(light: 0x00756A, dark: 0x4FC3B4)
-        case .ferry: UIColor(light: 0x6A45B8, dark: 0xB9A1FF)
-        default: UIColor(light: 0x1C5FB8, dark: 0x79B1F7)
-        }
-    }
-
     /// The same as in the badge of a line.
     var mapSymbol: String {
         switch self {
@@ -40,8 +30,10 @@ extension [Mode] {
 }
 
 extension UIColor {
-    /// The border of what lies on the map, and the icons on a coloured ground.
+    /// The border of what lies on the map.
     static let mapBorder = UIColor(light: 0xFFFFFF, dark: 0x1C1C1E)
+    /// A stop seen from far away. Other colours belong to the lines.
+    static let mapDot = UIColor(light: 0x57534D, dark: 0xC9C5BE)
 
     convenience init(light: UInt32, dark: UInt32) {
         self.init { UIColor(hex: $0.userInterfaceStyle == .dark ? dark : light) }
@@ -51,5 +43,18 @@ extension UIColor {
         self.init(
             red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255,
             alpha: 1)
+    }
+}
+
+/// The settings that change how a marker is drawn. An image has fixed colours, so there is one for each of them.
+struct MarkerLook: Hashable {
+    let isDark: Bool
+    let isStrong: Bool
+    let isBold: Bool
+
+    init(_ traits: UITraitCollection) {
+        isDark = traits.userInterfaceStyle == .dark
+        isStrong = traits.accessibilityContrast == .high
+        isBold = traits.legibilityWeight == .bold
     }
 }
