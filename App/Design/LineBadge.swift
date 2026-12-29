@@ -35,11 +35,7 @@ nonisolated extension Line {
 
     var badgeColor: LineColor { color ?? Self.withoutColor }
 
-    /// The colour of the feed when it can be read, else black or white: one of the two always reaches 4.5.
-    var readableTextColor: LineColor {
-        if let textColor, badgeColor.contrast(with: textColor) >= 4.5 { return textColor }
-        return badgeColor.contrast(with: .white) >= 4.5 ? .white : .black
-    }
+    var readableTextColor: LineColor { badgeColor.readableText(textColor) }
 
     /// `label` without a word that some operators put in it: "Linea 107" is "107".
     var name: String {
