@@ -123,7 +123,9 @@ The Live Activity of live guidance follows Apple's [Live Activities](https://dev
 
 ## Icon
 
-`App/Resources/AppIcon.icon` is in the Icon Composer format: a mesh of three lines and three stops, without letters. The layers are flat SVG files, because the system adds light, shadow and glass ([HIG App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons)). To export a variant without opening Icon Composer:
+The Riviera icon shows five curved lines in different colours and three white stops on a diagonal bar. `App/Resources/AppIcon.icon` is the Icon Composer document for both light and dark appearances. Its two SVG layers are flat because the system adds light, shadow and glass ([HIG App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons)). Xcode generates the sizes for iPhone and iPad from this document.
+
+To export the dark icon without opening Icon Composer, run the following command. For the light icon, replace `Dark` with `Default`.
 
 ```
 "$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" App/Resources/AppIcon.icon \
