@@ -49,6 +49,11 @@ nonisolated struct PlaceContent: Hashable {
             next = Array(runs.lazy.filter { $0.departure.state != .canceled }.prefix(3))
             canceled = Array(runs.prefix { $0.departure.state == .canceled }.prefix(3))
         }
+
+        /// The one that the row opens.
+        fileprivate var main: KnownDepartures.Run { next.first ?? canceled[0] }
+
+        var line: Line { main.departure.line }
     }
 
     /// Why some departures can be missing.
@@ -184,7 +189,7 @@ nonisolated extension Departure {
 nonisolated extension DepartureSummary {
     /// The next runs of one line in one direction, or one run.
     init(_ row: PlaceContent.Row, now: Date) {
-        let main = row.next.first ?? row.canceled[0]
+        let main = row.main
         let run = main.departure
         let time = DepartureTime(run.time, state: run.state, seenAt: main.seenAt, now: now)
         let canceled = (row.next.isEmpty ? row.canceled.dropFirst() : row.canceled[...]).map(\.departure.time.best)

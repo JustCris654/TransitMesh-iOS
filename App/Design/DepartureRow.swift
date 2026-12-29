@@ -4,7 +4,7 @@ import SwiftUI
 /// What a row of departures says. Made while its row is drawn: a list has thousands of rows and shows ten.
 nonisolated struct DepartureSummary: Hashable {
     var line: Line
-    /// Next to the line, for a train.
+    /// Under the direction, for a train.
     var trainNumber: String?
     var direction: String
     var time: DepartureTime
@@ -16,37 +16,32 @@ nonisolated struct DepartureSummary: Hashable {
     var trip: TripReference
 }
 
+/// Its colours are those of its ground, see `RowGround.tint`.
 struct DepartureRow: View {
     let departure: DepartureSummary
 
     @Environment(\.dynamicTypeSize) private var textSize
-    @ScaledMetric(relativeTo: .subheadline) private var badgeColumn = 74
+    @ScaledMetric(relativeTo: .body) private var badgeColumn = 66
 
     var body: some View {
         Group {
             if textSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        LineBadge(line: departure.line)
-                        trainNumber
-                    }
-                    Text(departure.direction)
+                VStack(alignment: .leading, spacing: 6) {
+                    LineBadge(line: departure.line)
+                    direction
                     DepartureTimeView(time: departure.time, alignment: .leading)
                     otherRuns
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        LineBadge(line: departure.line)
-                        trainNumber
-                    }
-                    .frame(minWidth: badgeColumn, alignment: .leading)
+                HStack(spacing: 12) {
+                    LineBadge(line: departure.line).frame(minWidth: badgeColumn, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(departure.direction).lineLimit(2)
+                        direction
                         otherRuns
                     }
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 0)
                     DepartureTimeView(time: departure.time).fixedSize()
                 }
             }
@@ -58,21 +53,41 @@ struct DepartureRow: View {
         .accessibilityInputLabels([departure.line.name, "\(departure.line.name) \(departure.direction)"])
     }
 
-    @ViewBuilder private var trainNumber: some View {
-        if let number = departure.trainNumber {
-            Text(number).font(.detail)
-        }
+    private var direction: some View {
+        Text(departure.direction)
+            .font(.direction)
+            .strikethrough(departure.time.isCanceled)
+            // In a list a text can get the height of fewer lines than it needs.
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var otherRuns: some View {
+        if let number = departure.trainNumber { Text(number).font(.detail) }
         if !departure.canceled.isEmpty {
             let clocks = Text(departure.canceled.joined(separator: ", ")).strikethrough()
-            Text(departure.canceled.count == 1 ? "\(clocks) cancellata" : "\(clocks) cancellate")
-                .font(.detail).foregroundStyle(.canceled)
+            Text(departure.canceled.count == 1 ? "\(clocks) cancellata" : "\(clocks) cancellate").inLabel(.canceled)
         }
-        if !departure.later.isEmpty {
-            Text("poi \(departure.later.joined(separator: ", "))")
-                .font(.detail)
+        if !departure.later.isEmpty { Text("poi \(departure.later.joined(separator: ", "))").font(.detail) }
+    }
+}
+
+/// A departure on its way, for `LoadingRows`: as high as the row that takes its place.
+struct LoadingDeparture: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(verbatim: "00000").font(.badge).padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Una direzione").font(.direction)
+                Text(verbatim: "poi 00:00, 00:00").font(.detail)
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(verbatim: "00").font(.minutes)
+                Text(verbatim: "00:00").font(.detail)
+            }
         }
+        .lineLimit(1)
+        .redacted(reason: .placeholder)
+        .accessibilityHidden(true)
     }
 }

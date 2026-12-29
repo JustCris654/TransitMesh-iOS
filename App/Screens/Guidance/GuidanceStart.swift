@@ -141,11 +141,14 @@ struct GuidanceSection: View {
             Section {
                 NavigationLink(value: Page.guidance) {
                     Label {
-                        Text("Torna alla guida").font(.row, weight: .semibold)
-                        Text(session.shown.words.brief).foregroundStyle(Color.primary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Torna alla guida").font(.row, weight: .semibold)
+                            Text(session.shown.words.brief).foregroundStyle(Color.primary)
+                        }
                     } icon: {
                         Image(systemName: session.shown.words.symbol)
                     }
+                    .labelStyle(.square)
                 }
             }
         }

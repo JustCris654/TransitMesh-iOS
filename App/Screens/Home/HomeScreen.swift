@@ -82,7 +82,9 @@ private struct HomeList: View {
             if let failure = model.failure {
                 Notice(failure: failure, retry: model.retry)
             } else {
-                LoadingRows(text: model.query.subject == nil ? "Cerco dove sei" : "Cerco le fermate")
+                LoadingRows(text: model.query.subject == nil ? "Cerco dove sei" : "Cerco le fermate") { _ in
+                    LoadingDeparture()
+                }
             }
         } else if let content = model.content {
             let places = content.places
@@ -97,13 +99,12 @@ private struct HomeList: View {
                 GapRows(gaps: content.gaps.filter(\.isSilent), feedNames: model.feedNames)
                 // Only next to words that say there is none: the missing operators can be of another region.
                 if !places.isWhole, places.isFar || places.items.isEmpty {
-                    Label {
-                        Text("Ora mancano le fermate di alcuni operatori")
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
-                    }
+                    AttentionLabel(symbol: "exclamationmark.circle") { Text("Ora mancano le fermate di alcuni operatori") }
+                        .rowGround(.attention)
                 }
-                if places.isFar, !places.items.isEmpty { Text("Nessuna fermata a meno di 1 km. Le più vicine:") }
+                if places.isFar, !places.items.isEmpty {
+                    Text("Nessuna fermata a meno di 1 km. Le più vicine:").rowGround(.panel)
+                }
             }
             ForEach(content.groups) { PlaceSection(group: $0, model: model) }
             end(content)
@@ -128,7 +129,7 @@ private struct HomeList: View {
         } else {
             Section {
                 if model.isMoreComing, model.failure == nil {
-                    ProgressView().frame(maxWidth: .infinity)
+                    ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
                 } else if places.hasMore, content.receivedAt != nil {
                     Button("Mostra altre fermate", action: model.showMore)
                 }
@@ -147,23 +148,19 @@ private struct PlaceSection: View {
     let model: HomeModel
 
     var body: some View {
+        let isOld = model.failure != nil && model.content?.isRecent == false
         Section {
             NavigationLink(value: Page.place(group.item.place)) { PlaceTitle(group: group, model: model) }
                 .getsFocusBack { $0 == .place(group.item.place) }
                 .reportsScroll(HomeContent.RowID(place: group.id), to: model.scroll)
+                .rowGround(.panel)
             ForEach(group.rows) { row in
                 HomeRow(row: row, model: model)
                     .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: model.scroll)
+                    .rowGround(.tint(isOld ? nil : row.line.tint))
             }
             if model.isLoading(group) {
-                HStack {
-                    Text(verbatim: "0000")
-                    Text(verbatim: "Una direzione")
-                    Spacer()
-                    Text(verbatim: "00 min")
-                }
-                .redacted(reason: .placeholder)
-                .accessibilityHidden(true)
+                LoadingDeparture()
             }
             if group.hasMore {
                 NavigationLink("Tutte le partenze", value: Page.place(group.item.place))
@@ -185,7 +182,7 @@ private struct PlaceTitle: View {
         let distance = model.content?.places.subject == .around ? location.distance(to: group.item.place.coordinate) : nil
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.item.place.name).font(.row, weight: .semibold)
+                Text(group.item.place.name).font(.sectionTitle)
                 if let note { Text(note).font(.detail) }
             }
         } trailing: {
@@ -212,7 +209,9 @@ private struct HomeRow: View {
     let row: PlaceContent.Row
     let model: HomeModel
 
-    var body: some View { DepartureLink(row: row, now: model.now) }
+    var body: some View {
+        DepartureLink(row: row, now: model.now)
+    }
 }
 
 // MARK: Where

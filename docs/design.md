@@ -2,7 +2,7 @@
 
 Colour tells the traveller which line they are looking at. Everything about one line is in the **tint** of that line, and everything else is neutral. The look is our own. The behaviour is that of iOS: sheets, bars, lists, menus and controls come from the system, and Apple's Human Interface Guidelines apply to them. We build our own components only where the system has none: the line badge, the departure time, the bar of a journey and the line that connects the stops of a trip or journey. "HIG" links to the guideline behind a rule. "Ours" marks a decision of this project and gives the reason.
 
-> **State, 29 December 2026.** The project owner chose this design, and the app has a part of it: the colours, the typeface and the opaque panel with its blocks. Not built yet: the home page, the stop page, search and settings, the list of journeys, the journey detail, the trip page (it has only its ground) and live guidance, where rows are plain neutral blocks and line colours are only in badges and on the line of a journey. On the map, stop markers still have the colour of their mode. Whoever builds a part removes it from this list.
+> **State, 29 December 2026.** The project owner chose this design, and the app has a part of it: the colours, the typeface, the opaque panel with its blocks, the home page and the stop page. Not built yet: search and settings, the list of journeys, the journey detail, the trip page (it has only its ground) and live guidance, where rows are plain neutral blocks and line colours are only in badges and on the line of a journey. On the map, stop markers still have the colour of their mode. Whoever builds a part removes it from this list.
 
 ## Layers
 

@@ -33,7 +33,7 @@ struct PlaceScreen: View {
             } else if let failure = model.failure {
                 Notice(failure: failure, retry: model.retry)
             } else {
-                LoadingRows(text: "Carico le partenze")
+                LoadingRows(text: "Carico le partenze") { _ in LoadingDeparture() }
             }
         }
         .remembersScroll(model.scroll, rows: model.content?.rows.map(\.id) ?? [])
@@ -70,7 +70,7 @@ struct PlaceScreen: View {
         if content.missingFrom != nil { MissingRow(isComing: model.failure == nil) }
         rows(content.rows[whole...])
         if model.isMoreComing, model.failure == nil {
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
         } else if model.canShowMore {
             Button("Mostra altre partenze", action: model.showMore)
         }
@@ -78,14 +78,18 @@ struct PlaceScreen: View {
     }
 
     private func rows(_ rows: ArraySlice<PlaceContent.Row>) -> some View {
-        ForEach(rows) { PlaceRow(row: $0, model: model).reportsScroll($0.id, to: model.scroll) }
+        let isOld = model.failure != nil && model.content?.isRecent == false
+        return ForEach(rows) { row in
+            PlaceRow(row: row, model: model).reportsScroll(row.id, to: model.scroll)
+                .rowGround(.tint(isOld ? nil : row.line.tint))
+        }
     }
 
     @ViewBuilder private func nothing(in content: PlaceContent) -> some View {
         if let failure = model.failure {
             Notice(failure: failure, retry: model.retry)
         } else if !content.isRecent {
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
         } else if let gap = content.gaps.first {
             Notice(title: model.feedNames.text(gap), symbol: "exclamationmark.circle", action: model.retry)
         } else if model.isGone {
@@ -154,6 +158,7 @@ private struct MissingRow: View {
             Text("Da qui mancano delle partenze").font(.detail)
         }
         .accessibilityElement(children: .combine)
+        .rowGround(.panel)
     }
 }
 
@@ -207,7 +212,7 @@ private struct ChosenLines: View {
 
     var body: some View {
         PairLayout {
-            Text("Solo \(names.formatted(.list(type: .and)))").foregroundStyle(Color.primary)
+            Text("Solo \(names.formatted(.list(type: .and)))")
         } trailing: {
             Button(action: model.showAllLines) { Text("Mostra tutte").frame(minHeight: 44).contentShape(.rect) }
         }

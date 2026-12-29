@@ -92,6 +92,9 @@
     "%@ fa" : {
 
     },
+    "%@ min" : {
+
+    },
     "%@ non ferma a %@" : {
       "localizations" : {
         "it" : {
