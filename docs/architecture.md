@@ -199,6 +199,8 @@ The path is saved in UserDefaults and restored within an hour, because later the
 
 **Nothing is presented from `RootView` or from the map.** The sheet is always presented, and a view can present only one thing: an alert presented from there dismisses the sheet, which never comes back. When a button over the map needs to show a message, the panel presents it (`explainsPosition`). A popover of the column must stay a popover in a narrow window (`presentationCompactAdaptation(.popover)`). When it turned into a sheet, the panel did not appear, and only the map was left.
 
+**The ground belongs to the page.** `PanelList` sets it with `containerBackground(for: .navigation)`, which covers the panel up to its edges and moves with the page, also under a finger that swipes back. `PanelList` also joins neighbouring rows into blocks: each row says its ground with `rowGround`, a container value, and the list reads it from the neighbours without creating the rows that it does not show. The list does not see a value set inside an `id`, so `rowGround` is the last modifier of a row.
+
 **The place in a list is not observed.** `ScrollMemory` is a class whose values change with each row that scrolls by. When it was an observed value, each of those rows created the whole page again.
 
 The prototype taught us the following:

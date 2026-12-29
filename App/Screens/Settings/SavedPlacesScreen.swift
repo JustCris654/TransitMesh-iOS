@@ -51,10 +51,6 @@ struct SavedFailureRow: View {
     let failure: SavedPlacesModel.Failure
 
     var body: some View {
-        Label {
-            Text(failure.text)
-        } icon: {
-            Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
-        }
+        AttentionLabel(symbol: "exclamationmark.circle") { Text(failure.text) }.rowGround(.attention)
     }
 }

@@ -18,8 +18,6 @@ struct OptionsSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { dismiss() } }
             }
         }
-        // Full, so that all of them are in sight: the system makes such a sheet opaque.
-        .environment(\.isOnGlass, false)
         // Its own height, not that of the panel under it.
         .environment(\.isPanelLow, false)
     }

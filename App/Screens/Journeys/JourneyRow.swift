@@ -310,7 +310,7 @@ struct JourneyRow: View {
     /// Its path is the one on the map.
     var isOnMap = false
 
-    @Environment(\.isOnGlass) private var isMapInSight
+    @Environment(\.isMapInSight) private var isMapInSight
 
     private var isOver: Bool { journey.states.contains(.left) || journey.arrival == nil }
 

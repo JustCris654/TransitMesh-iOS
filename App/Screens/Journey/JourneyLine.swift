@@ -145,7 +145,7 @@ struct LegButton<Content: View>: View {
 struct OnMapMark: View {
     let isShown: Bool
 
-    @Environment(\.isOnGlass) private var isMapInSight
+    @Environment(\.isMapInSight) private var isMapInSight
 
     var body: some View {
         if isShown, isMapInSight { Image(systemName: "map.fill").font(.detail) }

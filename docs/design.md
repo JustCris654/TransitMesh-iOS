@@ -2,7 +2,7 @@
 
 Colour tells the traveller which line they are looking at. Everything about one line is in the **tint** of that line, and everything else is neutral. The look is our own. The behaviour is that of iOS: sheets, bars, lists, menus and controls come from the system, and Apple's Human Interface Guidelines apply to them. We build our own components only where the system has none: the line badge, the departure time, the bar of a journey and the line that connects the stops of a trip or journey. "HIG" links to the guideline behind a rule. "Ours" marks a decision of this project and gives the reason.
 
-> **State, 29 December 2026.** The project owner chose this design, and the app does not have it yet. The code still has the previous one: a glass panel, rows of system material, stop markers in the colour of their mode, and line colours only in badges and on the line of a journey. Whoever builds a part of the new design removes it from this list.
+> **State, 29 December 2026.** The project owner chose this design, and the app has a part of it: the colours, the typeface and the opaque panel with its blocks. Not built yet: the home page, the stop page, search and settings, the list of journeys, the journey detail, the trip page (it has only its ground) and live guidance, where rows are plain neutral blocks and line colours are only in badges and on the line of a journey. On the map, stop markers still have the colour of their mode. Whoever builds a part removes it from this list.
 
 ## Layers
 
@@ -90,7 +90,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 
 ## Rows
 
-- A row is a block with rounded corners. The shape and the colour belong to the background of the list row (`listRowBackground`), so that the list keeps its swipe actions, keyboard support and VoiceOver.
+- A row is a block with rounded corners. The shape and the colour belong to the background of the list row (`listRowBackground`), so that the list keeps its swipe actions, keyboard support and VoiceOver. This background replaces the system highlight, so ours darkens while a finger is on the row, or lightens in dark mode.
 - **Neighbouring rows with the same tint join into one block**, with a thin line between them that starts after the badge. Two lines with the same colour in the feed therefore look like one group, and a station without colours is one calm list. Neutral rows of one section join too, except journeys, which are one block each.
 - A departure has the badge on the left, then the direction with the next departures below it, then the minutes with the clock time below them. The minutes are the largest text in the row.
 - **A journey in the list** is a neutral block with three lines: the clock times and the duration, the journey bar, and the facts with at most one label.
@@ -200,7 +200,7 @@ The Live Activity of live guidance follows Apple's [Live Activities](https://dev
 - Rows change in place, without an animation, because they do so every 30 seconds ([HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). A list that can lose rows at its top has `remembersScroll`, which keeps the first visible row in position. The panel, menus and pages use the system animations, also with "Reduce motion".
 - A list can scroll programmatically only to a row of a `ForEach` that creates one view per row. The journey page does this when a tap on a leg lowers the panel, so that the edge of the panel does not hide the leg.
 - The live guidance page is the only page that moves the panel or the list without a tap from the traveller. When the traveller must act now, or the required action changes, a low panel rises to half height and the list scrolls back to the beginning of the instruction. The list also scrolls back there after each correction by the traveller, after the choice of a journey and after "Annulla" (undo), because the control that was tapped is below the instruction, often by the height of the panel. When the traveller has to choose another journey, the list scrolls only as far as needed to show the first one, so that the explanation above it stays visible.
-- A low panel only looks low: its page extends below the edge of the screen (`RootView`). When the list had no room for its rows, a row that changed kept its old height and was clipped when the panel rose. This happened to the first row of the home page in 9 of 14 attempts, and never since the fix. While the keyboard is visible, the system shows a low sheet at full height but does not change its detent. A page must therefore read its appearance from `isPanelLow` and `isOnGlass`, not from the router.
+- A low panel only looks low: its page extends below the edge of the screen (`RootView`). When the list had no room for its rows, a row that changed kept its old height and was clipped when the panel rose. This happened to the first row of the home page in 9 of 14 attempts, and never since the fix. While the keyboard is visible, the system shows a low sheet at full height but does not change its detent. A page must therefore read its appearance from `isPanelLow` and `isMapInSight`, not from the router.
 - Haptics are for a rare event that the traveller waits for, never for a refresh ([HIG Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). Adding a stop to the favourites triggers one. In live guidance, each alert triggers a warning haptic, and a light haptic marks a turn, a new walking route, boarding and arrival at the alighting stop.
 
 ## Icon
@@ -229,7 +229,6 @@ To export the dark icon without opening Icon Composer, run the following command
 A prototype on iOS 27 in December 2026 confirmed the opaque sheet with a ground for each page, joined rows with swipe actions, the weights and digits of Figtree and the colour of the position marker. These points still need an answer in the app:
 
 - **A warmer map in light mode.** An overlay over the whole map in `#F1E4CF`, with the blend mode `color` and half opacity, brings Apple's bright blue water and white ground close to the colours of the panel. Before it is used, measure what it costs while the map moves. In dark mode leave the map as it is: the same overlay made the names on the water harder to read.
-- **The tap on a tinted row** must be visible. The system highlights a row by its background, and ours is custom.
 - **Rows at 340 points**, on a phone in landscape, with the longest names of the feeds.
 
 ## Checks before a page is finished

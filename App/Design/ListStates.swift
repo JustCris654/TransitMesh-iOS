@@ -82,6 +82,7 @@ struct Notice: View {
                 .buttonStyle(.bordered)
                 .controlSize(.large)
         }
+        .rowGround(.panel)
     }
 }
 
@@ -105,16 +106,15 @@ struct FailureRow: View {
 
     var body: some View {
         PairLayout {
-            Label {
-                Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare")
+            AttentionLabel(symbol: failure.symbol) {
+                Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare").font(.row, weight: .semibold)
                 AgeOfRows(receivedAt: receivedAt)
-            } icon: {
-                Image(systemName: failure.symbol).foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
         } trailing: {
             Button(action: retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.borderless)
         }
+        .rowGround(.attention)
     }
 }
 
@@ -127,7 +127,7 @@ struct AgeOfRows: View {
             Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
-        .foregroundStyle(.quiet)
+        .font(.detail)
     }
 }
 
@@ -140,8 +140,6 @@ struct AgeText: View {
             Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Aggiornato \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
-        // It lies on the glass, where the grey of a footer is lost over a coloured map.
-        .foregroundStyle(Color.primary)
         .frame(maxWidth: .infinity)
     }
 }
@@ -161,7 +159,7 @@ struct CutTitle: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if isCut { Text(text ?? title).font(.row, weight: .semibold) }
+        if isCut { Text(text ?? title).font(.row, weight: .semibold).rowGround(.panel) }
     }
 
     /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66. Over

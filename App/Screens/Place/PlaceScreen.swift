@@ -134,13 +134,12 @@ struct GapRows: View {
 
     var body: some View {
         ForEach(gaps, id: \.self) { gap in
-            Label {
+            AttentionLabel(symbol: "exclamationmark.circle") {
                 Text(feedNames.text(gap)).font(gap.isSilent ? .row : .detail)
                 if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
-            } icon: {
-                Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
+            .rowGround(.attention)
         }
     }
 }

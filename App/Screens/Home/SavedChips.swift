@@ -40,14 +40,10 @@ struct SavedChips: View {
     }
 }
 
-/// The button of the system on the ground of a row, which it does not have here.
 private struct Chip: View {
     let title: String
     let symbol: String
     let action: () -> Void
-
-    @Environment(\.isOnGlass) private var isOnGlass
-    @Environment(\.accessibilityReduceTransparency) private var isPanelOpaque
 
     var body: some View {
         Button(action: action) {
@@ -55,17 +51,16 @@ private struct Chip: View {
                 Image(systemName: symbol).imageScale(.small)
                 Text(title).lineLimit(1)
             }
-            .font(.row)
-            .frame(maxWidth: 220)
+            .font(.detail, weight: .semibold)
+            .padding(.horizontal, 13)
+            .frame(maxWidth: 240)
             .fixedSize(horizontal: true, vertical: false)
-            .frame(minHeight: 30)
+            .frame(minHeight: 36)
+            .background(.accentGround, in: .capsule)
+            // The capsule is lower than a finger.
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .background(
-            isOnGlass ? AnyShapeStyle(.thickMaterial) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule
-        )
-        // There the system draws the button as white as the panel, or as black, and gives its own bar such an edge.
-        .overlay { if isPanelOpaque { Capsule().strokeBorder(Color(.separator)) } }
+        .buttonStyle(.borderless)
     }
 }

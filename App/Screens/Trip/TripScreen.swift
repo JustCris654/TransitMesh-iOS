@@ -5,7 +5,7 @@ struct TripScreen: View {
     let model: TripModel
 
     var body: some View {
-        PanelList {
+        PanelList(tint: model.reference.line.tint) {
             if let trip = model.trip, let content = model.content {
                 Section {
                     TripHeader(trip: trip, title: title, direction: direction, content: content)

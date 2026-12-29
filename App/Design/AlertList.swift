@@ -9,7 +9,7 @@ struct AlertRows: View {
 
     var body: some View {
         if alerts.count == 1 {
-            AlertRow(alert: alerts[0])
+            AlertRow(alert: alerts[0]).rowGround(.attention)
         } else if let first = alerts.first {
             DisclosureGroup(isExpanded: $isOpen) {
                 ForEach(alerts) { AlertRow(alert: $0) }
@@ -18,6 +18,7 @@ struct AlertRows: View {
                     title: String(localized: "\(alerts.count) avvisi"), detail: isOpen ? nil : first.title, isOpen: isOpen,
                     spoken: String(localized: "\(alerts.count) avvisi: \(first.title)"))
             }
+            .rowGround(.attention)
         }
     }
 }
@@ -31,7 +32,7 @@ private struct AlertRow: View {
         DisclosureGroup(isExpanded: $isOpen) {
             VStack(alignment: .leading, spacing: 8) {
                 if !alert.details.isEmpty { Text(alert.details).textSelection(.enabled) }
-                if let period = alert.period { Text(period).foregroundStyle(.quiet) }
+                if let period = alert.period { Text(period) }
                 if let url = alert.url { Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44) }
             }
             .font(.detail)
@@ -48,14 +49,11 @@ private struct AlertLabel: View {
     let spoken: String
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).lineLimit(isOpen ? nil : 1)
-                if let detail { Text(detail).font(.detail).foregroundStyle(.quiet).lineLimit(1) }
-            }
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)
+        AttentionLabel(symbol: "exclamationmark.triangle.fill") {
+            Text(title).font(.row, weight: .semibold).lineLimit(isOpen ? nil : 1)
+            if let detail { Text(detail).font(.detail).lineLimit(1) }
         }
+        .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }

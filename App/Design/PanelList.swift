@@ -1,30 +1,44 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Whether the map shines through the panel: always, but for a sheet at full height, which the system makes opaque.
-    @Entry var isOnGlass = true
+    /// Whether some of the map can be seen next to the panel: always, but for a sheet at full height.
+    @Entry var isMapInSight = true
     /// Whether the panel is so low that only its bar can be seen.
     @Entry var isPanelLow = false
     /// Of the page: the list and its bar.
     @Entry var pageWidth: CGFloat = 0
 }
 
-/// The list of every page of the panel: the grouped one of the system, on the glass.
+/// The list of every page of the panel: sections of blocks on an opaque ground, which covers the panel up to its edges.
 ///
-/// The system fills a row on glass with a thin grey: over a coloured map the times lose their contrast. The thick
-/// material is the one that the guidelines give to content that must be read.
+/// The ground belongs to the page, so it comes and goes with it, also under a finger that swipes back.
 struct PanelList<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(\.isOnGlass) private var isOnGlass
+    private let tint: Tint?
+    private let content: Content
     @Environment(\.isPanelLow) private var isPanelLow
     @State private var top: CGFloat = 0
     @State private var width: CGFloat = 0
 
+    /// `tint`: of the line that the page is about.
+    init(tint: Tint? = nil, @ViewBuilder content: () -> Content) {
+        self.tint = tint
+        self.content = content()
+    }
+
     var body: some View {
         List {
-            Group { content }.listRowBackground(isOnGlass ? Rectangle().fill(.thickMaterial) : nil)
+            ForEach(sections: content) { section in
+                Section {
+                    Blocks { section.content }
+                } header: {
+                    section.header.modifier(PanelText(role: .sectionTitle))
+                } footer: {
+                    section.footer.modifier(PanelText(role: .detail))
+                }
+            }
         }
         .font(.row)
+        .environment(\.isPageTinted, tint != nil)
         .environment(\.listTop, top)
         .onGeometryChange(for: CGFloat.self) {
             $0.frame(in: .global).minY
@@ -37,14 +51,25 @@ struct PanelList<Content: View>: View {
         } action: {
             width = $0
         }
-        .listSectionSpacing(.compact)
-        // The usual grey of a title has 3:1 on the glass.
-        .headerProminence(.increased)
-        .contentMargins(.top, 8, for: .scrollContent)
-        // A pushed page puts an opaque background over the glass, the first one does not.
-        .containerBackground(.clear, for: .navigation)
+        // The inset one cuts the corners of a section by itself, and in the plain one the headers stay at the top.
+        .listStyle(.grouped)
+        .listSectionSpacing(0)
+        .disclosureGroupStyle(BlockDisclosureStyle())
+        .contentMargins(.horizontal, PanelMargin.list, for: .scrollContent)
+        .contentMargins(.top, 4, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .containerBackground(tint?.page ?? .panel, for: .navigation)
         // It is under the edge of the screen, where VoiceOver would go on.
         .accessibilityHidden(isPanelLow)
+    }
+}
+
+/// Directly on the panel. The grey of the system has 3:1.
+private struct PanelText: ViewModifier {
+    let role: TextRole
+
+    func body(content: Content) -> some View {
+        content.font(role).foregroundStyle(Color.primary).textCase(nil)
     }
 }
 
