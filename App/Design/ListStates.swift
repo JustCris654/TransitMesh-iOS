@@ -112,7 +112,8 @@ struct FailureRow: View {
             }
             .accessibilityElement(children: .combine)
         } trailing: {
-            Button(action: retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.borderless)
+            Button(action: retry) { Text("Riprova").foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect) }
+                .buttonStyle(.borderless)
         }
         .rowGround(.attention)
     }
