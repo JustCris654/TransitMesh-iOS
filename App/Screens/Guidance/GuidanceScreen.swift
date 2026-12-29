@@ -177,15 +177,15 @@ private struct InstructionRow: View {
                     if let line = words.line {
                         HStack {
                             LineBadge(line: line)
-                            if let number = words.trainNumber { Text(number).font(.footnote) }
+                            if let number = words.trainNumber { Text(number).font(.detail) }
                         }
                     }
-                    Text(words.title).font(words.isAlert ? .largeTitle : .title2).fontWeight(.semibold)
-                    if let figure = words.figure { Text(figure).font(.largeTitle).fontWeight(.bold).monospacedDigit() }
+                    Text(words.title).font(words.isAlert ? .actNow : .instruction)
+                    if let figure = words.figure { Text(figure).font(.figure) }
                 }
                 Spacer(minLength: 0)
                 if words.line == nil, !textSize.isAccessibilitySize {
-                    Image(systemName: words.symbol).font(.largeTitle).fontWeight(.semibold)
+                    Image(systemName: words.symbol).font(.actNow)
                 }
             }
             if textSize.isAccessibilitySize { context }
@@ -203,7 +203,7 @@ private struct InstructionRow: View {
     }
 
     @ViewBuilder private var context: some View {
-        if let context = words.context { Text(context).font(.subheadline.weight(.medium)) }
+        if let context = words.context { Text(context).font(.detail, weight: .medium) }
     }
 }
 
@@ -216,7 +216,6 @@ private struct DetailText: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) { content }
             VStack(alignment: .leading, spacing: 2) { content }
         }
-        .monospacedDigit()
     }
 
     @ViewBuilder private var content: some View {
@@ -224,7 +223,7 @@ private struct DetailText: View {
         if let delay = detail.delay {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 if !delay.isOld { LiveSymbol() }
-                DelayText(delay: delay).font(.footnote)
+                DelayText(delay: delay)
             }
         }
     }
@@ -237,7 +236,7 @@ private struct AnswerRows: View {
 
     var body: some View {
         if let asked = shown.asked {
-            Text(asked.text).font(.headline)
+            Text(asked.text).font(.row, weight: .semibold)
             if asked.options.isEmpty {
                 Button("Sì", systemImage: "checkmark", action: session.confirm)
             } else {
@@ -327,7 +326,7 @@ private struct Footnote: View {
 
     init(_ text: LocalizedStringKey) { self.text = text }
 
-    var body: some View { Text(text).font(.footnote).foregroundStyle(.quiet) }
+    var body: some View { Text(text).font(.detail).foregroundStyle(.quiet) }
 }
 
 /// What the guide cannot do now, and why.

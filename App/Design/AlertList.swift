@@ -34,7 +34,7 @@ private struct AlertRow: View {
                 if let period = alert.period { Text(period).foregroundStyle(.quiet) }
                 if let url = alert.url { Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44) }
             }
-            .font(.subheadline)
+            .font(.detail)
         } label: {
             AlertLabel(title: alert.title, isOpen: isOpen, spoken: String(localized: "Avviso: \(alert.title)"))
         }
@@ -51,7 +51,7 @@ private struct AlertLabel: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(isOpen ? nil : 1)
-                if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet).lineLimit(1) }
+                if let detail { Text(detail).font(.detail).foregroundStyle(.quiet).lineLimit(1) }
             }
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)

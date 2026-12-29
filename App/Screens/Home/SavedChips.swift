@@ -55,7 +55,7 @@ private struct Chip: View {
                 Image(systemName: symbol).imageScale(.small)
                 Text(title).lineLimit(1)
             }
-            .font(.body)
+            .font(.row)
             .frame(maxWidth: 220)
             .fixedSize(horizontal: true, vertical: false)
             .frame(minHeight: 30)

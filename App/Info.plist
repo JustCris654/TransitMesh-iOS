@@ -24,6 +24,10 @@
 	<string>Per mostrarti cosa parte vicino a te, per iniziare un viaggio da dove sei e, quando avvii la guida, per accompagnarti anche con lo schermo spento.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Figtree.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

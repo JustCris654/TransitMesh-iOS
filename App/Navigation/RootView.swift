@@ -23,6 +23,7 @@ struct RootView: View {
     @AppStorage("open pages", store: AppServices.settings) private var saved: Data?
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.legibilityWeight) private var weight
     @Environment(\.scenePhase) private var phase
     /// When the app went to the background.
     @State private var leftAt: Date?
@@ -98,6 +99,8 @@ struct RootView: View {
         } action: {
             screenHeight = $0
         }
+        // Not earlier, in the start of the app: UIKit would not have its accent colour yet, and never get it.
+        .onChange(of: weight, initial: true) { Typeface.setTitles() }
         .onChange(of: margins, initial: true) { map.margins = $1 }
         .onChange(of: usesSheet && shownHeight == .full, initial: true) { map.isCovered = $1 }
         .onAppear {
@@ -197,6 +200,7 @@ struct RootView: View {
             .explainsPosition(isPresented: $isExplainingPosition)
             .environment(\.isOnGlass, !usesSheet || shownHeight != .full)
             .environment(\.isPanelLow, usesSheet && shownHeight == .low)
+            .environment(\.isPanelNarrow, !usesSheet && height == .compact)
             .environment(router)
             .environment(map)
             .environment(services.location)

@@ -39,6 +39,7 @@ private struct SystemField: UIViewRepresentable {
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
         field.returnKeyType = .search
+        field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: Typeface.uiFont(.row))
         field.adjustsFontForContentSizeCategory = true
         field.maximumContentSizeCategory = .accessibilityMedium
         field.opensKeyboard = opensKeyboard

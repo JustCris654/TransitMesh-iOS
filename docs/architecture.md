@@ -487,5 +487,6 @@ Recorded responses come only from open feeds, with a script that can record them
 | Package | Why | Size |
 | --- | --- | --- |
 | `apple/swift-protobuf`, without its optional parts | Messages of the API | About 0.8 MB compressed |
+| [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree), a font file with its licence (SIL Open Font License 1.1) in `App/Resources/Figtree` | The typeface of the app, see [design.md](design.md#text). One variable file has all the weights | 63 KB |
 
 Any new dependency needs a reason in this table. More than 5 MB needs a very good one.

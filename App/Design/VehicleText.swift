@@ -8,7 +8,7 @@ struct VehicleAge: View {
     let motion: VehicleMotion
 
     var body: some View {
-        Ticking { now in Text(motion.age(at: now)) }.monospacedDigit()
+        Ticking { now in Text(motion.age(at: now)) }
     }
 }
 

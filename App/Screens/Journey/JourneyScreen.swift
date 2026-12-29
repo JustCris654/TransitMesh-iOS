@@ -108,8 +108,8 @@ private struct WarningRows: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(warning.topic.title).font(.headline)
-                Text(warning.detail).font(.subheadline)
+                Text(warning.topic.title).font(.row, weight: .semibold)
+                Text(warning.detail).font(.detail)
             }
         } icon: {
             switch warning.kind {
@@ -185,12 +185,12 @@ private struct DoubtRows: View {
         if let line = leg.ride?.line {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
+                    Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.row, weight: .semibold)
                     Group {
                         if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
                         Text("Se no, puoi continuare così:")
                     }
-                    .font(.subheadline)
+                    .font(.detail)
                 }
             } icon: {
                 Image(systemName: "questionmark.circle").foregroundStyle(.late)

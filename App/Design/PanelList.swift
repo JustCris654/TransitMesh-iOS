@@ -24,6 +24,7 @@ struct PanelList<Content: View>: View {
         List {
             Group { content }.listRowBackground(isOnGlass ? Rectangle().fill(.thickMaterial) : nil)
         }
+        .font(.row)
         .environment(\.listTop, top)
         .onGeometryChange(for: CGFloat.self) {
             $0.frame(in: .global).minY

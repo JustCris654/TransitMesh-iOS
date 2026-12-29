@@ -85,12 +85,12 @@ private struct TripHeader: View {
                 if trip.takesBicycles { Text("Bici ammessa") }
                 if content.isTimetable { Text("Da orario, senza dati in tempo reale") }
             }
-            .font(.subheadline)
+            .font(.detail)
         }
         .accessibilityElement(children: .combine)
         if content.isCanceled {
             Label("Corsa cancellata", systemImage: "xmark.circle.fill")
-                .font(.headline)
+                .font(.row, weight: .semibold)
                 .foregroundStyle(.canceled)
         }
     }

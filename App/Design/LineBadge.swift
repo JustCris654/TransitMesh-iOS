@@ -5,25 +5,25 @@ import SwiftUI
 struct LineBadge: View {
     let line: Line
 
-    @ScaledMetric(relativeTo: .subheadline) private var minimumWidth = 50
+    @ScaledMetric(relativeTo: .body) private var minimumWidth = 62
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: line.symbol)
-                .font(.caption2)
+                .font(.detail)
             if let label = line.shortLabel {
                 Text(label)
-                    .font(.subheadline.weight(.bold))
+                    .font(.badge)
                     .lineLimit(1)
             }
         }
         .foregroundStyle(Color(line.readableTextColor))
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .frame(minWidth: minimumWidth)
-        .background(Color(line.badgeColor), in: .rect(cornerRadius: 6))
+        .background(Color(line.badgeColor), in: .rect(cornerRadius: 8))
         // A white line on a white panel, a black one on a black panel.
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.2)) }
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line.spokenName)

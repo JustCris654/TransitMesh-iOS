@@ -60,7 +60,7 @@ struct DepartureRow: View {
 
     @ViewBuilder private var trainNumber: some View {
         if let number = departure.trainNumber {
-            Text(number).font(.footnote).monospacedDigit()
+            Text(number).font(.detail)
         }
     }
 
@@ -68,11 +68,11 @@ struct DepartureRow: View {
         if !departure.canceled.isEmpty {
             let clocks = Text(departure.canceled.joined(separator: ", ")).strikethrough()
             Text(departure.canceled.count == 1 ? "\(clocks) cancellata" : "\(clocks) cancellate")
-                .font(.footnote).monospacedDigit().foregroundStyle(.canceled)
+                .font(.detail).foregroundStyle(.canceled)
         }
         if !departure.later.isEmpty {
             Text("poi \(departure.later.joined(separator: ", "))")
-                .font(.footnote).monospacedDigit()
+                .font(.detail)
         }
     }
 }

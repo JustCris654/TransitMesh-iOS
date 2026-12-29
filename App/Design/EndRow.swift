@@ -15,11 +15,11 @@ struct EndRow: View {
             PairLayout(stacksFrom: .xxLarge) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ownPlace?.title ?? end.title)
-                    Text(details.joined(separator: " · ")).font(.footnote).foregroundStyle(.quiet)
+                    Text(details.joined(separator: " · ")).font(.detail).foregroundStyle(.quiet)
                 }
                 .multilineTextAlignment(.leading)
             } trailing: {
-                if let distance { Text(Texts.distance(distance)).font(.footnote).monospacedDigit().fixedSize() }
+                if let distance { Text(Texts.distance(distance)).font(.detail).fixedSize() }
             }
         } icon: {
             Image(systemName: ownPlace?.symbol ?? end.symbol)

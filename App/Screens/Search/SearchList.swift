@@ -160,7 +160,7 @@ private struct OwnPositionRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("La mia posizione")
                     if location.permission == .denied {
-                        Text("Non consentita: apri le Impostazioni").font(.footnote).foregroundStyle(.quiet)
+                        Text("Non consentita: apri le Impostazioni").font(.detail).foregroundStyle(.quiet)
                     }
                 }
             } icon: {
@@ -229,7 +229,7 @@ private struct ResultSection: View {
                 }
             }
             if !section.missingFeeds.isEmpty {
-                Text(missing).font(.footnote).frame(minHeight: 44)
+                Text(missing).font(.detail).frame(minHeight: 44)
             }
             ForEach(0..<section.emptyRows, id: \.self) { _ in
                 EndRow(end: .placeholder, distance: nil).hidden().listRowSeparator(.hidden)
@@ -241,7 +241,7 @@ private struct ResultSection: View {
             }
             // Larger it leaves no room for a result over the keyboard of an iPad on its side. The font is the one that a
             // header has: without it the list sets its own, at the full size.
-            .font(.title3.bold())
+            .font(.sectionTitle)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }

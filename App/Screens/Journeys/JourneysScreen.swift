@@ -346,7 +346,7 @@ private struct EndButton: View {
                     VStack(alignment: .leading, spacing: 1) {
                         if let end {
                             Text(end.title)
-                            if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet) }
+                            if let detail { Text(detail).font(.detail).foregroundStyle(.quiet) }
                         } else {
                             Text(missing).foregroundStyle(.tint)
                         }
@@ -485,7 +485,7 @@ private struct ChoiceLabel: View {
             HStack(spacing: 6) {
                 // The time is always whole. Of many options the first ones are enough: the sheet has them all.
                 Text(text).lineLimit(opensMenu ? nil : 3).multilineTextAlignment(.leading)
-                if opensMenu { Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true) }
+                if opensMenu { Image(systemName: "chevron.up.chevron.down").font(.detail).accessibilityHidden(true) }
             }
         } icon: {
             Image(systemName: symbol)
@@ -597,7 +597,7 @@ private struct MoreRow: View {
                 .listRowInsets(.vertical, 4)
             case .ended:
                 Text(side == .earlier ? "Nessun altro viaggio nelle 12 ore prima" : "Nessun altro viaggio nelle 12 ore dopo")
-                    .font(.footnote)
+                    .font(.detail)
             }
         }
     }
@@ -615,7 +615,7 @@ private struct MissingRow: View {
 
     var body: some View {
         Label {
-            Text(text).font(.footnote)
+            Text(text).font(.detail)
         } icon: {
             Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
         }

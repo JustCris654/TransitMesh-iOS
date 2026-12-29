@@ -105,7 +105,7 @@ struct StopText: View {
                     if let day { Text(day) }
                     note
                 }
-                .font(.footnote)
+                .font(.detail)
             }
             .multilineTextAlignment(.leading)
         } trailing: {
@@ -148,7 +148,7 @@ struct OnMapMark: View {
     @Environment(\.isOnGlass) private var isMapInSight
 
     var body: some View {
-        if isShown, isMapInSight { Image(systemName: "map.fill").font(.footnote) }
+        if isShown, isMapInSight { Image(systemName: "map.fill").font(.detail) }
     }
 }
 
@@ -169,7 +169,7 @@ struct DetailButton: View {
                 Text(title).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0))
             }
-            .font(.subheadline)
+            .font(.detail)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }
@@ -238,7 +238,7 @@ private struct RideRow: View {
                     isCanceled: isCanceled || ride.refusal == .startSkipped)
                 FlowLayout(spacing: 8) {
                     LineBadge(line: ride.line)
-                    if let number = ride.trainNumber { Text(number).font(.footnote).monospacedDigit() }
+                    if let number = ride.trainNumber { Text(number).font(.detail) }
                     if let direction = ride.direction { Text(direction) }
                     OnMapMark(isShown: model.legOnMap == index)
                 }
@@ -252,7 +252,7 @@ private struct RideRow: View {
                         VehicleAge(motion: motion)
                     }
                 }
-                .font(.footnote)
+                .font(.detail)
             }
             .padding(.top, Rail.padding)
         }
@@ -267,7 +267,7 @@ private struct RideRow: View {
             let title = String(localized: "\(stops) fermate, \(duration)")
             let spoken = String(localized: "\(stops) fermate, \(spokenDuration)")
             if ride.passes.isEmpty {
-                Text(title).font(.subheadline).frame(minHeight: 44).accessibilityLabel(spoken)
+                Text(title).font(.detail).frame(minHeight: 44).accessibilityLabel(spoken)
             } else {
                 DetailButton(title: title, spoken: spoken, detail: .stops(index), model: model)
             }
@@ -385,8 +385,8 @@ private struct PassRow: View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(pass.stop.name).strikethrough(pass.isSkipped).multilineTextAlignment(.leading)
-                if let day { Text(day).font(.footnote) }
-                if pass.isSkipped { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
+                if let day { Text(day).font(.detail) }
+                if pass.isSkipped { Text("Non ferma qui").font(.detail).foregroundStyle(.canceled) }
             }
         } trailing: {
             StopTime(clock: pass.departure.clock, isLive: false, isBold: false, isCanceled: pass.isSkipped)
@@ -424,7 +424,7 @@ private struct WalkRow: View {
                             if let start = journey.start(ofWalk: index) { Text(start) }
                             if let pushed { Text(pushed) }
                         }
-                        .font(change == nil ? .body : .footnote)
+                        .font(change == nil ? .row : .detail)
                     }
                 }
                 .padding(.vertical, Rail.padding)
@@ -465,12 +465,12 @@ private struct DirectionRow: View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(direction.text)
-                if let pushed = direction.pushed { Text(pushed).font(.footnote) }
+                if let pushed = direction.pushed { Text(pushed).font(.detail) }
             }
         } trailing: {
-            Text(Texts.distance(Double(direction.distance))).font(.footnote).monospacedDigit()
+            Text(Texts.distance(Double(direction.distance))).font(.detail)
         }
-        .font(.subheadline)
+        .font(.detail)
         .padding(.vertical, 6)
         .on(Rail(below: line))
         .accessibilityElement(children: .combine)
@@ -487,9 +487,8 @@ private struct ChangeText: View {
         let lines = change.lines(in: journey, now: now)
         VStack(alignment: .leading, spacing: 2) {
             Text(lines[0]).fontWeight(.medium).foregroundStyle(style)
-            ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.footnote) }
+            ForEach(lines.dropFirst(), id: \.self) { Text($0).font(.detail) }
         }
-        .monospacedDigit()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(change.lines(in: journey, now: now, isSpoken: true).joined(separator: ", "))
     }
@@ -586,8 +585,8 @@ private struct SharedRow: View {
                     OnMapMark(isShown: model.legOnMap == index)
                 }
                 Text(verbatim: "\(Texts.duration(.seconds(leg.minutes * 60))), \(Texts.distance(Double(leg.distance)))")
-                    .font(.subheadline)
-                ForEach(facts, id: \.self) { Text($0).font(.footnote) }
+                    .font(.detail)
+                ForEach(facts, id: \.self) { Text($0).font(.detail) }
             }
             .padding(.top, Rail.padding)
         }

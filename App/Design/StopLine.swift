@@ -117,18 +117,18 @@ struct StopRow: View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .fontWeight(isOwn ? .bold : .regular)
+                    .font(.row, weight: isOwn ? .bold : .regular)
                     .strikethrough(isCanceled)
                     .multilineTextAlignment(.leading)
-                if let note { Text(note).font(.footnote).foregroundStyle(.quiet) }
-                if let day { Text(day).font(.footnote) }
-                if isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
+                if let note { Text(note).font(.detail).foregroundStyle(.quiet) }
+                if let day { Text(day).font(.detail) }
+                if isCanceled { Text("Non ferma qui").font(.detail).foregroundStyle(.canceled) }
             }
         } trailing: {
             StopTime(clock: clock, delay: delay, isLive: isLive, isBold: isOwn, isCanceled: isCanceled)
         }
         .padding(.vertical, Rail.padding)
-        .font(.body)
+        .font(.row)
         .foregroundStyle(isPassed || isCanceled ? Color.quiet : .primary)
         .on(
             Rail(
@@ -146,7 +146,7 @@ extension View {
     /// The vehicle between two stops, with a text at its right. `isFirst`: it has not left the first one yet.
     func onVehicle(of line: Line, isFirst: Bool = false) -> some View {
         let color = Color(line.badgeColor)
-        return font(.subheadline)
+        return font(.detail)
             .padding(.vertical, 6)
             .on(Rail(above: isFirst ? nil : .vehicle(Color(.systemGray3)), below: .vehicle(color)))
             .overlay(alignment: .leading) {
@@ -180,17 +180,16 @@ struct StopTime: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) { parts }.fixedSize()
             VStack(alignment: .leading, spacing: 2) { parts }
         }
-        .monospacedDigit()
         .lineLimit(1)
         .layoutPriority(1)
     }
 
     @ViewBuilder private var parts: some View {
-        if let delay { DelayText(delay: delay).font(.footnote) }
+        if let delay { DelayText(delay: delay) }
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             if isLive { LiveSymbol() }
             Text(clock)
-                .fontWeight(isBold ? .bold : .medium)
+                .font(.row, weight: isBold ? .bold : .regular)
                 .strikethrough(isCanceled)
         }
     }

@@ -25,28 +25,27 @@ struct OtherDepartureRow: View {
         } label: {
             PairLayout {
                 VStack(alignment: .leading, spacing: 3) {
-                    if let title { Text(title).font(.footnote) }
+                    if let title { Text(title).font(.detail) }
                     FlowLayout(spacing: 8) {
                         LineBadge(line: other.line)
-                        if let day = other.departure.best.day(from: model.now) { Text(day).font(.footnote) }
+                        if let day = other.departure.best.day(from: model.now) { Text(day).font(.detail) }
                         StopTime(
                             clock: other.departure.best.clock, delay: delay, isLive: delay?.isOld == false, isBold: true,
                             isCanceled: false)
-                        if let number = other.trainNumber { Text(number).font(.footnote) }
+                        if let number = other.trainNumber { Text(number).font(.detail) }
                     }
-                    .monospacedDigit()
                     // A clock that is broken in two is read as another number.
                     .lineLimit(1)
                     Group {
                         if let direction = other.direction, other.headsign != leg.ride?.headsign { Text(direction) }
                         if let start = other.start(insteadOf: leg) { Text(start).fontWeight(.semibold) }
                         let cost = cost()
-                        if !cost.isEmpty { Text(cost).monospacedDigit() }
+                        if !cost.isEmpty { Text(cost) }
                         if case .failed(other.run, let failure) = model.choice {
                             Text(failure.title).foregroundStyle(.canceled)
                         }
                     }
-                    .font(.footnote)
+                    .font(.detail)
                 }
                 .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.leading)
@@ -159,6 +158,6 @@ struct NoOtherDeparture: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.footnote)
+        .font(.detail)
     }
 }

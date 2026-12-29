@@ -82,7 +82,7 @@ struct OperatorButton: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
-                if isAppMissing { Text("Serve l'app di \(name)").font(.footnote) }
+                if isAppMissing { Text("Serve l'app di \(name)").font(.detail) }
             }
         }
     }

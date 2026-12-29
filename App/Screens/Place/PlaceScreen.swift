@@ -135,7 +135,7 @@ struct GapRows: View {
     var body: some View {
         ForEach(gaps, id: \.self) { gap in
             Label {
-                Text(feedNames.text(gap)).font(gap.isSilent ? .body : .footnote)
+                Text(feedNames.text(gap)).font(gap.isSilent ? .row : .detail)
                 if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
             } icon: {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
@@ -152,7 +152,7 @@ private struct MissingRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if isComing { ProgressView() }
-            Text("Da qui mancano delle partenze").font(.footnote)
+            Text("Da qui mancano delle partenze").font(.detail)
         }
         .accessibilityElement(children: .combine)
     }

@@ -2,7 +2,7 @@
 
 Colour tells the traveller which line they are looking at. Everything about one line is in the **tint** of that line, and everything else is neutral. The look is our own. The behaviour is that of iOS: sheets, bars, lists, menus and controls come from the system, and Apple's Human Interface Guidelines apply to them. We build our own components only where the system has none: the line badge, the departure time, the bar of a journey and the line that connects the stops of a trip or journey. "HIG" links to the guideline behind a rule. "Ours" marks a decision of this project and gives the reason.
 
-> **State, 29 December 2026.** The project owner chose this design, and the app does not have it yet. The code still has the previous one: a glass panel, rows of system material, a blue accent, green for real time, the system font, stop markers in the colour of their mode, and line colours only in badges and on the line of a journey. Whoever builds a part of the new design removes it from this list.
+> **State, 29 December 2026.** The project owner chose this design, and the app does not have it yet. The code still has the previous one: a glass panel, rows of system material, stop markers in the colour of their mode, and line colours only in badges and on the line of a journey. Whoever builds a part of the new design removes it from this list.
 
 ## Layers
 
@@ -124,7 +124,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 ## Text
 
 - **The typeface is [Figtree](https://fonts.google.com/specimen/Figtree)** (SIL Open Font License), in the app and in the badges on the map. Ours: together with the tints it gives the app its own face, and it stays legible in small sizes. It has digits of equal width and the accented letters of Italian, German, Slovenian, Polish and Romanian. The names on the map, system menus, alerts, pickers, the keyboard and the Live Activity keep the system font.
-- Every size is tied to a text style, so that it grows with the text size of the system. Use only the sizes in the table, and never a fixed size. A custom font does not follow "Bold Text" by itself: with that setting, use the next heavier weight ([HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
+- Every size is tied to a text style, so that it grows with the text size of the system. Use only the sizes in the table, and never a fixed size. A custom font does not follow "Bold Text" by itself: with that setting, use the next heavier weight ([HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography)). `font(.direction)` and the other names in `Typeface.swift` do all of this.
 
 | Text | Size and weight | Grows with |
 | --- | --- | --- |

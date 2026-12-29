@@ -33,7 +33,7 @@ struct StopsSection: View {
         Button {
             withAnimation { showsAll = true }
         } label: {
-            Text("altre \(count) fermate").font(.subheadline).on(Rail(below: .vehicle(Color(row.line.badgeColor))))
+            Text("altre \(count) fermate").font(.detail).on(Rail(below: .vehicle(Color(row.line.badgeColor))))
         }
     }
 }

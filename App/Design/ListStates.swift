@@ -140,7 +140,6 @@ struct AgeText: View {
             Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Aggiornato \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
-        .monospacedDigit()
         // It lies on the glass, where the grey of a footer is lost over a coloured map.
         .foregroundStyle(Color.primary)
         .frame(maxWidth: .infinity)
@@ -162,15 +161,14 @@ struct CutTitle: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if isCut { Text(text ?? title).font(.headline) }
+        if isCut { Text(text ?? title).font(.row, weight: .semibold) }
     }
 
     /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66. Over
     /// a detail the title is smaller, and it does not grow with the largest sizes of the text.
     private var isCut: Bool {
         let size = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(textSize, .xxLarge)))
-        let style = UIFont.preferredFont(forTextStyle: detail.isEmpty ? .headline : .subheadline, compatibleWith: size)
-        let font = UIFont.systemFont(ofSize: style.pointSize, weight: .semibold)
+        let font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: Typeface.uiFont(.sectionTitle), compatibleWith: size)
         return width > 0 && title.size(withAttributes: [.font: font]).width > width - 88 - CGFloat(buttons) * 66
     }
 }
@@ -197,7 +195,7 @@ private struct Subtitle: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote)
+            .font(.detail)
             .foregroundStyle(Color.primary)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -215,7 +213,7 @@ private struct OldData: View {
                 text(age: Texts.age(of: receivedAt, now: now))
                     .accessibilityLabel(text(age: Texts.age(of: receivedAt, now: now, isSpoken: true)))
             }
-            .font(.footnote.weight(.medium))
+            .font(.detail, weight: .medium)
             .foregroundStyle(.late)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)

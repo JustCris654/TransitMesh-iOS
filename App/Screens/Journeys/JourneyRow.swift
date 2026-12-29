@@ -348,9 +348,8 @@ struct JourneyRow: View {
                 }
                 .layoutPriority(1)
             }
-            .font(.footnote)
+            .font(.detail)
         }
-        .monospacedDigit()
         .foregroundStyle(isOver ? Color.quiet : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(journey.spoken)
@@ -363,7 +362,7 @@ struct JourneyRow: View {
         clock(journey.departure, isNarrow: isNarrow)
         if let arrival = journey.arrival {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "arrow.right").font(.footnote.weight(.semibold))
+                Image(systemName: "arrow.right").font(.detail, weight: .semibold)
                 clock(arrival, isNarrow: isNarrow)
             }
         }
@@ -377,8 +376,8 @@ struct JourneyRow: View {
     /// a `ViewThatFits` has asked for can come back a hair smaller, and it draws its high form in the place of its low one.
     @ViewBuilder private func clock(_ end: JourneySummary.End, isNarrow: Bool) -> some View {
         let parts = Group {
-            if let day = end.day { Text(day).font(.footnote) }
-            Text(end.clock).font(.title3.weight(.semibold)).strikethrough(journey.arrival == nil)
+            if let day = end.day { Text(day).font(.detail) }
+            Text(end.clock).font(.direction).strikethrough(journey.arrival == nil)
         }
         let line = HStack(alignment: .firstTextBaseline, spacing: 4) { parts }
         if isNarrow {
@@ -404,7 +403,7 @@ private struct StepView: View {
                 LineBadge(line: line)
             } else {
                 // Its colour is not a text: it would stay.
-                LineBadge(line: line).hidden().background(.quaternary, in: .rect(cornerRadius: 6))
+                LineBadge(line: line).hidden().background(.quaternary, in: .rect(cornerRadius: 8))
             }
         case .walk(let minutes): own(symbol: "figure.walk", minutes: minutes)
         case .shared(let mode, let minutes), .own(let mode, let minutes): own(symbol: mode.vehicleSymbol, minutes: minutes)
@@ -413,8 +412,8 @@ private struct StepView: View {
 
     private func own(symbol: String, minutes: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: symbol).font(.subheadline)
-            Text(minutes, format: .number).font(.footnote)
+            Image(systemName: symbol).font(.detail)
+            Text(minutes, format: .number).font(.detail)
         }
     }
 }

@@ -48,7 +48,7 @@ struct TracksScreen: View {
                     if let destination = track.head.destination { Text(destination) }
                     // "25 dicembre alle 07:41 · 1,2 MB".
                     let (start, size) = (track.head.startedAt, track.size.formatted(.byteCount(style: .file)))
-                    Text(verbatim: "\(start.date(from: .now)) \(start.moment(from: .now)) · \(size)").font(.footnote)
+                    Text(verbatim: "\(start.date(from: .now)) \(start.moment(from: .now)) · \(size)").font(.detail)
                 }
                 .foregroundStyle(Color.primary)
                 Spacer()

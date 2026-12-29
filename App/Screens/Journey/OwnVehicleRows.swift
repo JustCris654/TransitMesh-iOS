@@ -38,7 +38,7 @@ struct OwnVehicleRow: View {
                         Text(way(Texts.duration(.seconds(leg.minutes * 60))))
                         OnMapMark(isShown: model.legOnMap == index)
                     }
-                    Text(facts.joined(separator: " · ")).font(.footnote)
+                    Text(facts.joined(separator: " · ")).font(.detail)
                 }
                 .padding(.vertical, Rail.padding)
             }
@@ -49,7 +49,7 @@ struct OwnVehicleRow: View {
                 Button(action: drive) {
                     Text("Apri in Mappe").frame(minHeight: 44).contentShape(.rect)
                 }
-                .font(.subheadline)
+                .font(.detail)
                 .buttonStyle(.borderless)
             } else if leg.needsDirections {
                 DetailButton(

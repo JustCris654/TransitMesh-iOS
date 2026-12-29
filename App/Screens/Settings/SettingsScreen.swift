@@ -57,7 +57,7 @@ private struct ServerField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Indirizzo del server").font(.subheadline).foregroundStyle(.quiet)
+            Text("Indirizzo del server").font(.detail).foregroundStyle(.quiet)
             TextField("Indirizzo del server", text: $text, axis: .vertical)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)

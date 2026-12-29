@@ -185,11 +185,11 @@ private struct PlaceTitle: View {
         let distance = model.content?.places.subject == .around ? location.distance(to: group.item.place.coordinate) : nil
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.item.place.name).font(.headline)
-                if let note { Text(note).font(.footnote) }
+                Text(group.item.place.name).font(.row, weight: .semibold)
+                if let note { Text(note).font(.detail) }
             }
         } trailing: {
-            if let distance { Text(Texts.distance(distance)).font(.subheadline).monospacedDigit() }
+            if let distance { Text(Texts.distance(distance)).font(.detail) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
