@@ -200,7 +200,11 @@ private struct InstructionRow: View {
                 }
             }
             // Under the symbol too: that of an alert is the name of a stop, and has to fit.
-            if let figure = words.figure { Text(figure).font(words.isAlert ? .getOff : .figure) }
+            if let figure = words.figure {
+                Text(figure).font(words.isAlert ? .getOff : .figure)
+                    // The name of a stop does not grow: "Montebelluna" would break inside the word.
+                    .dynamicTypeSize(...(words.isAlert ? .large : .accessibility5))
+            }
             if textSize.isAccessibilitySize { context }
             if !words.details.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
