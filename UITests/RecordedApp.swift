@@ -21,13 +21,12 @@ extension XCTestCase {
             // A text that the edge of the screen cuts is a pale one for the audit. What is there changes with the hour: a
             // journey after midnight has more lines.
             let isCut = issue.auditType == .contrast && issue.element.map { !app.frame.contains($0.frame) } == true
-            // So is one under a glass button of the bar at the bottom.
+            // So is one under the bar at the bottom, which blurs what scrolls below it. Its own buttons are still checked.
             let isCovered =
                 issue.auditType == .contrast
                 && issue.element.map { text in
-                    app.toolbars.buttons.allElementsBoundByIndex.contains {
-                        $0.frame.intersects(text.frame) && !$0.label.hasPrefix(label)
-                    }
+                    app.toolbars.allElementsBoundByIndex.contains { $0.frame.intersects(text.frame) }
+                        && !app.toolbars.buttons.allElementsBoundByIndex.contains { $0.label.hasPrefix(label) }
                 } == true
             // The link that Apple puts on its map.
             if label != "Avvisi legali", !isCut, !isCovered { issues.append("\(issue.compactDescription): \(label)") }

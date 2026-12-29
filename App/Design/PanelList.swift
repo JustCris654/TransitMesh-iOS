@@ -60,6 +60,7 @@ struct PanelList<Content: View>: View {
         .contentMargins(.horizontal, PanelMargin.list, for: .scrollContent)
         .contentMargins(.top, 4, for: .scrollContent)
         .scrollContentBackground(.hidden)
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .containerBackground(tint?.page ?? .panel, for: .navigation)
         // It is under the edge of the screen, where VoiceOver would go on.
         .accessibilityHidden(isPanelLow)
