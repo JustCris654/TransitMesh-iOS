@@ -112,7 +112,7 @@ final class MapCamera {
 
     func isFree(_ point: MKMapPoint) -> Bool {
         let free = map.bounds.inset(by: map.layoutMargins).insetBy(dx: 24, dy: 24)
-        return free.width > 0 && free.height > 0 && map.mapRect(of: free).contains(point)
+        return free.contains(map.convert(point.coordinate, toPointTo: map))
     }
 
     private func move(to new: Target, isComing: Bool = false) {

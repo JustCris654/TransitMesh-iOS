@@ -93,12 +93,13 @@ final class VehicleMarkers {
         let scale = map.pointsOfMapPerScreenPoint
         let zoom = MapZoom.zoom(of: scale)
         let sight = map.mapRect(of: map.bounds).grown(by: 0.5)
+        let turn = map.camera.heading
         let traits = map.traitCollection
         let jumps = UIAccessibility.isReduceMotionEnabled
 
         var new: [VehicleAnnotation] = []
         var unnamed: [VehicleAnnotation] = []
-        var badges = Badges(scale: scale, traits: traits)
+        var badges = Badges(map: map, traits: traits)
         for (vehicle, isOpen) in all where !vehicle.motion.isLost(at: now) {
             let place = vehicle.motion.place(at: now, jumps: jumps)
             let point = MKMapPoint(place.coordinate.location)
@@ -108,7 +109,7 @@ final class VehicleMarkers {
             look.isTouched = touched == vehicle.id
             let isDoubtful = now.timeIntervalSince(vehicle.motion.vehicle.measuredAt) > Vehicle.doubtAge
             look.opacity = (isFaded && !isOpen ? 0.25 : 1) * (isDoubtful ? 0.5 : 1)
-            look.heading = place.heading?.rounded()
+            look.heading = place.heading.map { ($0 - turn + 360).rounded().truncatingRemainder(dividingBy: 360) }
             look.isInReach = !isOpen && zoom >= MapZoom.namedVehicles && reach.contains(point)
 
             let annotation: VehicleAnnotation
@@ -152,21 +153,21 @@ final class VehicleMarkers {
 
 /// Where the badges are. At a terminal there are twenty vehicles at one point: those without room are small arrows.
 private struct Badges {
-    let scale: Double
+    let map: ContainedMap
     let traits: UITraitCollection
     private var taken: [CGRect] = []
 
-    init(scale: Double, traits: UITraitCollection) {
-        (self.scale, self.traits) = (scale, traits)
+    init(map: ContainedMap, traits: UITraitCollection) {
+        (self.map, self.traits) = (map, traits)
     }
 
     /// `false`: there is no room.
     mutating func add(_ annotation: VehicleAnnotation) -> Bool {
         let size = annotation.badgeSize ?? VehicleMarkerView.badgeSize(of: annotation.vehicle.line, traits: traits)
         annotation.badgeSize = size
+        let middle = map.convert(annotation.coordinate, toPointTo: map)
         let box = CGRect(
-            x: annotation.point.x / scale - size.width / 2, y: annotation.point.y / scale - size.height / 2,
-            width: size.width, height: size.height)
+            x: middle.x - size.width / 2, y: middle.y - size.height / 2, width: size.width, height: size.height)
         guard !taken.contains(where: box.intersects) else { return false }
         taken.append(box)
         return true
@@ -182,6 +183,7 @@ final class VehicleAnnotation: NSObject, MKAnnotation {
         var isTouched = false
         var isInReach = false
         var opacity = 1.0
+        /// Degrees clockwise from the top of the screen.
         var heading: Double?
     }
 
