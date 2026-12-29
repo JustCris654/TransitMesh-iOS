@@ -142,6 +142,8 @@ private struct Block: ViewModifier {
             .listRowBackground(
                 fill.overlay { PressedRow() }
                     .clipShape(shape)
+                    // Another one for other corners: a list can go on to show those that a row had with its old neighbours.
+                    .id([isFirst, isLast])
                     .padding(.horizontal, 12 - PanelMargin.list)
                     .padding(.top, isFirst ? Self.gap / 2 : 0)
                     .padding(.bottom, isLast ? Self.gap / 2 : 0))
