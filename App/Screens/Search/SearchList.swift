@@ -64,8 +64,10 @@ private struct PickerLink: View {
     let goal: SearchGoal
 
     var body: some View {
-        NavigationLink(value: Page.pointPicker(goal)) { Label("Scegli sulla mappa", systemImage: "map") }
-            .getsFocusBack { $0 == .pointPicker(goal) }
+        NavigationLink(value: Page.pointPicker(goal)) {
+            Label("Scegli sulla mappa", systemImage: "map").labelStyle(.square)
+        }
+        .getsFocusBack { $0 == .pointPicker(goal) }
     }
 }
 
@@ -158,7 +160,7 @@ private struct OwnPositionRow: View {
         } label: {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("La mia posizione")
+                    Text("La mia posizione").font(.direction)
                     if location.permission == .denied {
                         Text("Non consentita: apri le Impostazioni").font(.detail).foregroundStyle(.quiet)
                     }
@@ -166,6 +168,7 @@ private struct OwnPositionRow: View {
             } icon: {
                 Image(systemName: location.permission == .denied ? "location.slash" : "location")
             }
+            .labelStyle(.square)
         }
         .foregroundStyle(.primary)
     }
@@ -210,15 +213,14 @@ private struct ResultSection: View {
                 }
             } else if let failure = section.failure, let title = section.failureTitle {
                 PairLayout {
-                    Label {
-                        Text(title)
-                    } icon: {
-                        Image(systemName: failure.symbol).foregroundStyle(.late)
-                    }
+                    AttentionLabel(symbol: failure.symbol) { Text(title).font(.row, weight: .semibold) }
                 } trailing: {
-                    Button(action: model.retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }
-                        .buttonStyle(.borderless)
+                    Button(action: model.retry) {
+                        Text("Riprova").foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
                 }
+                .rowGround(.attention)
             } else if section.results?.isEmpty == true {
                 Text(section.source == .stops ? "Nessuna fermata con questo nome" : "Nessun indirizzo con questo nome")
             }
@@ -229,10 +231,12 @@ private struct ResultSection: View {
                 }
             }
             if !section.missingFeeds.isEmpty {
-                Text(missing).font(.detail).frame(minHeight: 44)
+                AttentionLabel(symbol: "exclamationmark.circle") { Text(missing).font(.detail) }
+                    .frame(minHeight: 44)
+                    .rowGround(.attention)
             }
             ForEach(0..<section.emptyRows, id: \.self) { _ in
-                EndRow(end: .placeholder, distance: nil).hidden().listRowSeparator(.hidden)
+                EndRow(end: .placeholder, distance: nil).hidden().rowGround(.panel)
             }
         } header: {
             HStack {
