@@ -75,8 +75,14 @@ private struct TripHeader: View {
     let direction: String?
     let content: TripContent
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        // Beside a badge in the largest text there is room for one word in a line.
+        let layout =
+            textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
             LineBadge(line: trip.line)
             VStack(alignment: .leading) {
                 if let direction { CutTitle(title: title, text: direction) }
