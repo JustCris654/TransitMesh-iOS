@@ -14,7 +14,7 @@ struct TripScreen: View {
                     }
                     // A detour, or a feed without the lines of its runs.
                     if let motion = model.motion, content.next == nil {
-                        VehicleRow(line: trip.line, motion: motion).listRowInsets(.vertical, 0)
+                        VehicleRow(line: trip.line, motion: motion)
                     }
                     AlertRows(alerts: trip.alerts)
                 }
@@ -27,8 +27,8 @@ struct TripScreen: View {
                                     StopRow(
                                         name: row.stop.name, note: row.isOwn ? String(localized: "La tua fermata") : nil,
                                         day: row.day, clock: row.clock, delay: row.delay, isLive: row.isLive, isOwn: row.isOwn,
-                                        isPassed: row.isPassed, isCanceled: row.isCanceled, color: trip.line.badgeColor,
-                                        isFirst: row.id == 0,
+                                        isPassed: row.isPassed, isBehind: row.isBehind, isCanceled: row.isCanceled,
+                                        line: trip.line, isFirst: row.id == 0,
                                         isLast: row.id == content.rows.count - 1, spoken: row.spoken)
                                 }
                                 .navigationLinkIndicatorVisibility(.hidden)
@@ -39,6 +39,7 @@ struct TripScreen: View {
                         }
                         .reportsScroll(index, to: model.scroll)
                         .listRowInsets(.vertical, 0)
+                        .listRowSeparator(.hidden)
                     }
                 } footer: {
                     if model.failure == nil { AgeText(receivedAt: trip.receivedAt) }
@@ -88,10 +89,11 @@ private struct TripHeader: View {
             .font(.detail)
         }
         .accessibilityElement(children: .combine)
+        .rowGround(.panel)
         if content.isCanceled {
             Label("Corsa cancellata", systemImage: "xmark.circle.fill")
-                .font(.row, weight: .semibold)
-                .foregroundStyle(.canceled)
+                .inLabel(.canceled)
+                .rowGround(.panel)
         }
     }
 }
@@ -117,16 +119,13 @@ private struct VehicleRow: View {
             if router.height == .full { router.height = .half }
         } label: {
             if let next {
-                VehicleAge(motion: motion)
-                    .onVehicle(of: line, isFirst: next.id == 0)
-                    .contentShape(.rect)
+                texts.onVehicle(of: line, isFirst: next.id == 0).contentShape(.rect)
             } else {
-                Label {
-                    VehicleAge(motion: motion)
-                } icon: {
-                    Image(systemName: line.symbol)
+                HStack(spacing: 12) {
+                    VehicleDisc(line: line)
+                    texts
                 }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
         }
@@ -135,6 +134,14 @@ private struct VehicleRow: View {
         .accessibilityLabel(spoken(at: now))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Mostra sulla mappa")
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("Il mezzo è qui").font(.row, weight: .semibold)
+            VehicleAge(motion: motion).font(.detail)
+        }
+        .multilineTextAlignment(.leading)
     }
 
     private func spoken(at now: Date) -> String {

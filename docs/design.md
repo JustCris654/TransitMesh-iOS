@@ -45,7 +45,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Departure, ride of a journey, segment of the journey bar | Row tint |
 | Trip page | Page tint, with the stops on a white card |
 | Live guidance on board | Page tint of the line that the traveller is on. The instruction has the row tint, the rest is on white cards |
-| Live guidance before leaving, on foot and at the stop | Neutral. The departure to take is a row in its tint |
+| Live guidance before leaving, on foot and at the stop | Neutral. At the stop, the instruction has the badge of the line to take |
 | Home, stop, search, journeys, journey detail, shared vehicles, options, settings | Neutral |
 
 - **Full colour in a block means: act now.** Only two instructions have it. "Get off" has the exact colour of the line that the traveller leaves, with the text colour of its badge. "Leave now" has the accent colour. "Get off" has it too when the line has a grey tint, because a white block would not stand out. The alert always has a bell, larger text and a haptic as well.
@@ -91,7 +91,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 ## Rows
 
 - A row is a block with rounded corners. The shape and the colour belong to the background of the list row (`listRowBackground`), so that the list keeps its swipe actions, keyboard support and VoiceOver. This background replaces the system highlight, so ours darkens while a finger is on the row, or lightens in dark mode.
-- **Neighbouring rows with the same tint join into one block**, with a thin line between them that starts after the badge. Two lines with the same colour in the feed therefore look like one group, and a station without colours is one calm list. Neutral rows of one section join too, except journeys, which are one block each.
+- **Neighbouring rows with the same tint join into one block**, with a thin line between them that starts after the badge. Two lines with the same colour in the feed therefore look like one group, and a station without colours is one calm list. Between two stops of a trip there is no thin line, because the journey line connects them. Neutral rows of one section join too, except journeys, which are one block each.
 - A departure has the badge on the left, then the direction with the next departures below it, then the minutes with the clock time below them. The minutes are the largest text in the row.
 - **A journey in the list** is a neutral block with three lines: the clock times and the duration, the journey bar, and the facts with at most one label.
 - **The journey bar** shows the legs from left to right, each as wide as it is long in time. A ride is a segment in its row tint with the badge at its start. A walk, or a leg with the traveller's own vehicle, has no ground: only the symbol and its minutes. A change is as wide as the whole wait and shows the minutes of walking in it. A segment never gets narrower than its content. When the segments do not fit side by side, and at accessibility sizes, the badges wrap onto more lines without a width of their own. A journey without a ride has no segment with a ground, so its symbols start at the left like the text. Each segment has a hairline border: the grey tint of a train is almost the colour of the row, and the border still shows the length when old data lose their tint.

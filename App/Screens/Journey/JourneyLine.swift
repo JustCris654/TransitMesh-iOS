@@ -194,7 +194,7 @@ private struct RideRow: View {
     private var isEnd: Bool { index == journey.legs.count - 2 && journey.endsAtStop }
 
     var body: some View {
-        let color = journey.isBehind(index, at: model.now) ? Color(.systemGray3) : Color(ride.line.badgeColor)
+        let color = journey.isBehind(index, at: model.now) ? Color(.systemGray3) : ride.line.tint.rail
         let ring = Rail.Ring(color: color, isFilled: true)
         switch row {
         case .leg:

@@ -13,6 +13,8 @@ nonisolated struct TripContent: Hashable {
         /// Only where it changes, and at the own stop: the same delay on every row is noise.
         var delay: Delay?
         var isPassed: Bool
+        /// The vehicle has left it. By its time only when nobody knows where the vehicle is.
+        var isBehind: Bool
         var isCanceled: Bool
         /// Where the traveller gets on.
         var isOwn: Bool
@@ -36,7 +38,8 @@ nonisolated struct TripContent: Hashable {
     /// `predictedAt`: when the answer with these times arrived.
     init(_ trip: Trip, predictedAt: Date, boarding: TripReference.Boarding?, next: Int?, now: Date) {
         let own = trip.passage(boarding)
-        self.next = next.flatMap { trip.calls.indices.contains($0) ? $0 : nil }
+        let next = next.flatMap { trip.calls.indices.contains($0) ? $0 : nil }
+        self.next = next
         isCanceled = trip.state == .canceled
         isTimetable = trip.state == .timetable
         var lastDelay: Delay?
@@ -69,11 +72,13 @@ nonisolated struct TripContent: Hashable {
             if !isPassed, !isCanceled { lastDelay = delay }
             return Row(
                 id: index, stop: call.stop, clock: time.best.clock, isLive: delay?.isOld == false,
-                delay: showsDelay ? delay : nil, isPassed: isPassed, isCanceled: isCanceled, isOwn: index == own,
+                delay: showsDelay ? delay : nil, isPassed: isPassed,
+                isBehind: next.map { index < $0 } ?? (trip.state != .canceled && time.best.instant < now),
+                isCanceled: isCanceled, isOwn: index == own,
                 day: day, spoken: spoken.joined(separator: ", "))
         }
-        opening = (own ?? self.next ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
-        if own == nil, self.next != nil, opening != nil { opening = rows.count }
+        opening = (own ?? next ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }
+        if own == nil, next != nil, opening != nil { opening = rows.count }
     }
 }
 
