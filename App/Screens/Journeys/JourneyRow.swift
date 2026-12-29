@@ -349,6 +349,8 @@ struct JourneyRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var isOver: Bool { journey.states.contains(.left) || journey.arrival == nil }
+    /// Without one nothing in the bar has a ground, and the width of its parts would say nothing.
+    private var hasRide: Bool { journey.bar.contains { if case .ride = $0.step { true } else { false } } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -369,7 +371,7 @@ struct JourneyRow: View {
                     duration
                 }
             }
-            JourneyBar(wraps: textSize.isAccessibilitySize) {
+            JourneyBar(wraps: textSize.isAccessibilitySize || !hasRide) {
                 ForEach(journey.bar.indices, id: \.self) { index in
                     let segment = journey.bar[index]
                     StepView(step: segment.step, isOld: isOld).layoutValue(key: SegmentLength.self, value: segment.length)
