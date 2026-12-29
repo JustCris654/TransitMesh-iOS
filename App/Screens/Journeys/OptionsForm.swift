@@ -34,7 +34,10 @@ struct OptionsForm: View {
         OwnVehicleSection(preferences: preferences, vehicles: feedNames.ownVehicles ?? [:], parked: parked)
         Section("Mezzi") {
             ForEach(Mode.transit, id: \.self) { mode in
-                Toggle(isOn: $preferences.options.uses(mode)) { Label(mode.transitName, systemImage: mode.transitSymbol) }
+                Toggle(isOn: $preferences.options.uses(mode)) {
+                    // Here and not around it: a toggle in a list gives its label a style of its own.
+                    Label(mode.transitName, systemImage: mode.transitSymbol).labelStyle(.square)
+                }
             }
         }
         Section("A piedi e cambi") {
@@ -57,7 +60,10 @@ struct OptionsForm: View {
         .tint(.quiet)
         Section("Mezzi condivisi") {
             ForEach(Mode.shared, id: \.self) { mode in
-                Toggle(isOn: $preferences.options.shares(mode)) { Label(mode.sharedNames, systemImage: mode.vehicleSymbol) }
+                Toggle(isOn: $preferences.options.shares(mode)) {
+                    // Here and not around it: a toggle in a list gives its label a style of its own.
+                    Label(mode.sharedNames, systemImage: mode.vehicleSymbol).labelStyle(.square)
+                }
             }
         }
         if !feedNames.possible(preferences.options).changes.isEmpty {
@@ -83,6 +89,7 @@ private struct OwnVehicleSection: View {
                     AwayVehicleRow(mode: parked.mode, text: parked.text(at: .now), canBeFetched: false) {
                         saved.change { $0.parked = nil }
                     }
+                    .labelStyle(.square)
                 }
                 if !vehicles.isEmpty { choices }
             }
