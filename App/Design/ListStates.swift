@@ -69,7 +69,7 @@ struct Notice: View {
         ContentUnavailableView {
             // In a list a title without a button under it can be cut to one line.
             Label {
-                Text(title).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.direction).fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: symbol)
             }

@@ -52,6 +52,8 @@ private struct Chip: View {
                 Text(title).lineLimit(1)
             }
             .font(.detail, weight: .semibold)
+            // A section header makes everything in it primary.
+            .foregroundStyle(.tint)
             .padding(.horizontal, 13)
             .frame(maxWidth: 240)
             .fixedSize(horizontal: true, vertical: false)

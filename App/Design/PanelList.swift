@@ -38,6 +38,8 @@ struct PanelList<Content: View>: View {
             }
         }
         .font(.row)
+        // Also of a switch, which is green by itself.
+        .tint(.accentColor)
         .environment(\.isPageTinted, tint != nil)
         .environment(\.listTop, top)
         .onGeometryChange(for: CGFloat.self) {
