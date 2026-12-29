@@ -143,6 +143,11 @@ private func plan(through points: [(east: Double, north: Double)], _ turns: [Wal
         least = min(least, course)
     }
 
+    // A slow walker with few positions.
+    var slow = Play(plan, from: plan.journey.departure.instant) { $0.walk(to: corner, speed: 0.8).walk(to: end, speed: 0.8) }
+    (slow.noise, slow.every) = (3, 8)
+    #expect(courses(slow).filter { $0.second > 145 }.allSatisfy { abs($0.course) <= 10 })
+
     // Who waits just before the corner, with bad positions, sees the next street too early at most. It does not turn back.
     var light = Play(plan, from: plan.journey.departure.instant) { $0.walk(0, until: 89).stay(120) }
     light.noise = 8

@@ -93,7 +93,7 @@ extension Guide {
         guard let fix else { return nil }
         let isOnRide = isAboard && fix.accuracy <= Settings.goodAccuracy && isOnLine && track.isExact
         let place = isOnRide ? track.path.point(at: rideAlong) : nil
-        let from = trail.first { fix.at.timeIntervalSince($0.at) <= Settings.courseWindow } ?? fix
+        let from = trail.last { fix.at.timeIntervalSince($0.at) >= Settings.courseWindow } ?? trail[0]
         // The positions of who stands still wander too. Off the path nothing tells them from those of a walker.
         let isOnWay =
             isAboard || fix.along == nil
