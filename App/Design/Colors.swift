@@ -34,6 +34,8 @@ struct Tint: Equatable {
     let text: Color
     /// Of the line that connects the stops.
     let rail: Color
+    /// The exact colour of the line does not stand out as a block.
+    let isGrey: Bool
 
     /// Made once for each colour: a list draws hundreds of rows of a few lines.
     static func of(_ color: LineColor) -> Tint {
@@ -57,6 +59,7 @@ struct Tint: Equatable {
             return color
         }
         (row, page, text, rail) = (color(\.row), color(\.page), color(\.text), color(\.rail))
+        isGrey = tint.isGrey
     }
 }
 

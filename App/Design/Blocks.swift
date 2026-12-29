@@ -11,6 +11,9 @@ enum RowGround: Equatable {
     case tint(Tint?)
     /// What the traveller should know: an operator alert, a failure, a gap in the data.
     case attention
+    /// What the traveller must do at once: the exact colour of the line that they leave. `nil`, or a line with a grey tint:
+    /// the accent colour.
+    case full(Line?)
     /// Nothing: the row lies directly on the panel.
     case panel
 
@@ -19,8 +22,14 @@ enum RowGround: Equatable {
         switch self {
         case .tint(let tint): tint?.text ?? .primary
         case .attention: .attentionText
+        case .full: fullLine.map { Color($0.readableTextColor) } ?? .onAccent
         case .neutral, .panel: nil
         }
+    }
+
+    /// Whose colour fills a `full` block. A white one would not stand out.
+    fileprivate var fullLine: Line? {
+        if case .full(let line?) = self, !line.tint.isGrey { line } else { nil }
     }
 }
 
@@ -154,6 +163,7 @@ private struct Block: ViewModifier {
         case .tint(let tint?): tint.row
         case .neutral, .tint(nil): isPageTinted ? .card : .neutralRow
         case .attention: .attentionGround
+        case .full: ground.fullLine.map { Color($0.badgeColor) } ?? .accentColor
         case .panel: .clear
         }
     }

@@ -15,13 +15,16 @@ public struct LineTint: Hashable, Sendable {
         public let rail: LineColor
     }
 
+    /// The feed has no hue for it, only white, grey or black.
+    public let isGrey: Bool
     public let light: Shades
     public let dark: Shades
 
     public init(_ color: LineColor) {
         var feed = LCH(color)
         // White, grey and black have no hue to keep: a warm grey.
-        if feed.chroma < 0.035 { (feed.chroma, feed.hue) = (0.02, 69 * .pi / 180) }
+        isGrey = feed.chroma < 0.035
+        if isGrey { (feed.chroma, feed.hue) = (0.02, 69 * .pi / 180) }
         let share = min(feed.chroma / 0.12, 1)
         func shade(_ lightness: Double, _ chroma: Double) -> LineColor {
             LCH(lightness: lightness, chroma: chroma * share, hue: feed.hue).color
