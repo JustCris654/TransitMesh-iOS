@@ -27,7 +27,7 @@ struct TracksScreen: View {
                         symbol: "record.circle")
                 } else {
                     Section {
-                        Button("Elimina tutti", role: .destructive) { isDeleting = true }
+                        DeleteButton(title: "Elimina tutti") { isDeleting = true }
                             .confirmationDialog(
                                 "Eliminare tutti i viaggi registrati?", isPresented: $isDeleting, titleVisibility: .visible
                             ) {
@@ -45,7 +45,7 @@ struct TracksScreen: View {
         ShareLink(item: track.url) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let destination = track.head.destination { Text(destination) }
+                    if let destination = track.head.destination { Text(destination).font(.direction) }
                     // "25 dicembre alle 07:41 · 1,2 MB".
                     let (start, size) = (track.head.startedAt, track.size.formatted(.byteCount(style: .file)))
                     Text(verbatim: "\(start.date(from: .now)) \(start.moment(from: .now)) · \(size)").font(.detail)
