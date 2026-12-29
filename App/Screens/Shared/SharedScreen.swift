@@ -30,7 +30,7 @@ struct SharedScreen: View {
                         VehicleRows(rental: rental)
                     }
                     if let near = model.address.end?.name {
-                        Label("Vicino a \(near)", systemImage: "mappin.and.ellipse").listItemTint(.monochrome)
+                        LabeledContent("Vicino a") { Text(near).foregroundStyle(Color.primary) }
                     }
                 }
                 Section {
@@ -77,19 +77,54 @@ private struct StationRows: View {
     let station: SharingStation
     let system: SharingSystem?
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         let spot = SharedSpot(stations: [station], receivedAt: .now)
+        let docks = station.isReturning ? station.freeDocks : nil
+        if !spot.available.isEmpty || docks != nil {
+            let layout =
+                textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+            layout {
+                ForEach(spot.available, id: \.mode) { mode, count in Figure(count: count, text: mode.shared(count)) }
+                if let docks { Figure(count: docks, text: String(localized: "\(docks) posti liberi")) }
+            }
+            // They are blocks themselves, with the margins of the others. A row has 2 points at its end already.
+            .listRowInsets(.leading, 12 - PanelMargin.list)
+            .listRowInsets(.trailing, 10 - PanelMargin.list)
+            .listRowInsets(.vertical, 3)
+            .rowGround(.panel)
+        }
         // The accent colour is for what can be tapped.
         Group {
             if spot.available.isEmpty {
                 Label(spot.facts[0], systemImage: (system?.modes.first ?? .bicycle).vehicleSymbol)
             }
-            ForEach(spot.available, id: \.mode) { mode, count in
-                Label(mode.shared(count), systemImage: mode.vehicleSymbol)
-            }
-            if let docks = station.docks { Label(docks, systemImage: "parkingsign") }
+            if docks == nil, let text = station.docks { Label(text, systemImage: "parkingsign") }
         }
-        .listItemTint(.monochrome)
+        .listItemTint(Color.primary)
+    }
+}
+
+/// How many there are of something, to be read from afar.
+private struct Figure: View {
+    let count: Int
+    /// "5 bici".
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(count, format: .number).font(.figure)
+            // With the plural of the count, which has the larger text.
+            Text(text.drop { $0 != " " }.dropFirst()).font(.detail, weight: .semibold)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(.accentGround, in: .rect(cornerRadius: 18))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 
@@ -114,7 +149,7 @@ private struct PartRow: View {
         let rental = spot.vehicles.first?.rental
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(spot.name)
+                Text(spot.name).font(.direction)
                 Text(
                     (rental.map { [$0.systemName, $0.rangeSentence].compactMap(\.self) } ?? spot.facts).joined(
                         separator: " · ")
@@ -124,6 +159,7 @@ private struct PartRow: View {
         } icon: {
             Image(systemName: (rental?.mode ?? spot.available.first?.mode ?? .bicycle).vehicleSymbol)
         }
+        .labelStyle(.square)
         .accessibilityElement(children: .combine)
     }
 }
