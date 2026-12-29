@@ -18,6 +18,7 @@ final class GuidanceTests: XCTestCase {
         // With a good position the app sees by itself when they are at the station.
         XCTAssertTrue(app.buttons["Sono già a bordo"].exists)
         XCTAssertFalse(app.buttons["Sono alla fermata"].exists)
+        walkWithTheMap(in: app)
         let waiting = instruction("Stazione ", in: app)
         // The guide believes such a jump only after some positions, and a simulator that does not move sends one.
         for step in 0..<10 where !waiting.exists {
@@ -43,6 +44,32 @@ final class GuidanceTests: XCTestCase {
 
         end(app)
         XCTAssertTrue(app.buttons["Avvia la guida"].waitForExistence(timeout: 5))
+    }
+
+    /// On foot the map goes along, until the traveller moves it or wants it back.
+    private func walkWithTheMap(in app: XCUIApplication) {
+        let position = app.buttons["La mia posizione"]
+        var walked = 0.0
+        func walk() {
+            // About ten metres in a second and a half, on the way to the station.
+            walked += 0.0001
+            XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.4850 - walked, longitude: 12.2318))
+        }
+        func follows(within seconds: Int) -> Bool {
+            for _ in 0..<seconds where position.value as? String != "La mappa ti segue" {
+                walk()
+                _ = position.wait(for: \.isSelected, toEqual: true, timeout: 1)
+            }
+            return position.value as? String == "La mappa ti segue"
+        }
+        XCTAssertTrue(follows(within: 15))
+        // While the map moves by itself.
+        walk()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.35)))
+        XCTAssertFalse(follows(within: 3))
+        position.tap()
+        XCTAssertTrue(follows(within: 1))
     }
 
     /// A minute later it is time to leave. The app is not in front any more, and its page of the guidance not open.

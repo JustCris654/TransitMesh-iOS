@@ -21,6 +21,8 @@ struct MapFocus: Hashable {
         case area(Area)
         /// Wherever they go. On foot from so near that every corner can be told.
         case traveller(isOnFoot: Bool)
+        /// The same from behind them, with the way to go up: degrees clockwise from north. `nil`: up stays what it is.
+        case ahead(course: Double?)
     }
 
     /// Another number moves the map in any case. With the same one it moves only until the traveller moves it.

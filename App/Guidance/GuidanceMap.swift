@@ -2,6 +2,7 @@ import Domain
 import Foundation
 import Guidance
 import Observation
+import UIKit
 
 /// What the map shows of a guidance: in each phase what matters then, and the vehicle of the ride under way or of the next one.
 @Observable
@@ -15,12 +16,16 @@ final class GuidanceMap {
         /// On board the one of the exit: where a train goes on as another ride nothing changes for the traveller.
         var leg: Int
         var isLost: Bool
+        /// The map looks where a walk goes.
+        var looksAhead: Bool
         /// Of the ride under way.
         var stopsLeft: Int?
         /// Where the vehicle is that comes to the stop.
         var coming: Coordinate?
 
-        func isSameStep(as other: Scene) -> Bool { (phase, leg, isLost) == (other.phase, other.leg, other.isLost) }
+        func isSameStep(as other: Scene) -> Bool {
+            (phase, leg, isLost, looksAhead) == (other.phase, other.leg, other.isLost, other.looksAhead)
+        }
     }
 
     private struct Seen: Equatable {
@@ -41,11 +46,22 @@ final class GuidanceMap {
         follow(guide.journey.legs[guide.leg...].first { $0.ride != nil })
 
         var new = Scene(
-            phase: guide.phase, leg: guide.exitLeg, isLost: guide.isLost, stopsLeft: guide.stopsAhead?.stops.count,
-            coming: guide.vehicle?.coordinate)
+            phase: guide.phase, leg: guide.exitLeg, isLost: guide.isLost,
+            looksAhead: guide.phase == .walk && !guide.isLost && !UIAccessibility.isReduceMotionEnabled,
+            stopsLeft: guide.stopsAhead?.stops.count, coming: guide.vehicle?.coordinate)
         // Maybe on board, maybe not: the map waits too.
         if new.phase == .board { new.phase = .wait }
+        if new.phase == .done {
+            // The map stays where it is, but there is no way ahead any more.
+            if case .ahead = focus?.sight { focus?.sight = .traveller(isOnFoot: true) }
+            return
+        }
         let isSameStep = scene?.isSameStep(as: new) == true
+        let ahead = MapFocus.Sight.ahead(course: guide.courseAhead?.rounded())
+        if isSameStep, new.looksAhead {
+            if focus?.sight != ahead { focus?.sight = ahead }
+            return
+        }
         if isSameStep, new.phase == .walk {
             // A new way to the same place moves nothing, until it or the traveller leaves what is shown.
             if case .area(let shown) = focus?.sight, !guide.isWayOnFoot(in: shown) {
@@ -53,11 +69,11 @@ final class GuidanceMap {
             }
             return
         }
-        guard new != scene, new.phase != .done else { return }
+        guard new != scene else { return }
         scene = new
         // Before leaving on foot nothing comes nearer by itself.
         if isSameStep, guide.journey.legs[guide.leg].mode == .walk { return }
-        focus = MapFocus(number: (focus?.number ?? 0) + (isSameStep ? 0 : 1), sight: guide.sight)
+        focus = MapFocus(number: (focus?.number ?? 0) + (isSameStep ? 0 : 1), sight: new.looksAhead ? ahead : guide.sight)
     }
 
     private func follow(_ leg: Leg?) {

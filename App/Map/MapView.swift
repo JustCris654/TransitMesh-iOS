@@ -11,6 +11,7 @@ struct MapView: View {
             model: model, services: services, selectedPlace: model.selectedPlace, pin: model.pin, isPicking: model.isPicking,
             paths: model.paths, vehicles: model.vehicles, layers: model.layers, margins: model.margins,
             isCovered: model.isCovered, request: model.request, isFollowing: model.isFollowing,
+            sight: model.focus?.sight,
             hasPosition: services.location.permission.isGranted
         )
         .ignoresSafeArea()
@@ -31,6 +32,7 @@ private struct MapCanvas: UIViewRepresentable {
     let isCovered: Bool
     let request: (number: Int, target: MapModel.Target)?
     let isFollowing: Bool
+    let sight: MapFocus.Sight?
     let hasPosition: Bool
 
     func makeCoordinator() -> MapCoordinator {
@@ -51,7 +53,7 @@ private struct MapCanvas: UIViewRepresentable {
         coordinator.show(vehicles)
         coordinator.show(layers, isCovered: isCovered)
         if let request { coordinator.move(request) }
-        coordinator.setPosition(isShown: hasPosition, isFollowed: isFollowing)
+        coordinator.setPosition(isShown: hasPosition, isFollowed: isFollowing, sight: sight)
     }
 
     static func dismantleUIView(_ map: MKMapView, coordinator: MapCoordinator) {

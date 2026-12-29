@@ -1,6 +1,7 @@
 import Domain
 import MapKit
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// Holds the `MKMapView` and passes what happens on it to the parts that draw, load and move.
 final class MapCoordinator: NSObject {
@@ -25,6 +26,8 @@ final class MapCoordinator: NSObject {
     private var reporting: Task<Void, Never>?
     private var resizing: Task<Void, Never>?
     private var selected: Place?
+    private var sight: MapFocus.Sight?
+    private var letsGo: Task<Void, Never>?
     /// Touched, while a second tap could still make it a zoom.
     private var touched: Touched?
     /// Between the start and the end of a move, as MapKit tells them.
@@ -61,6 +64,8 @@ final class MapCoordinator: NSObject {
         map.preferredConfiguration = look
         map.isPitchEnabled = false
         map.isRotateEnabled = false
+        // It would lie under the buttons.
+        map.showsCompass = false
         map.insetsLayoutMarginsFromSafeArea = false
         map.accessibilityContainerType = .semanticGroup
         map.delegate = self
@@ -80,6 +85,7 @@ final class MapCoordinator: NSObject {
     func stop() {
         map.delegate = nil
         NotificationCenter.default.removeObserver(self)
+        letsGo?.cancel()
         reporting?.cancel()
         resizing?.cancel()
         loader.stop()
@@ -87,8 +93,14 @@ final class MapCoordinator: NSObject {
     }
 
     // A guidance keeps the app awake with the screen off, and nobody sees the map then.
-    @objc private func leavesFront() { (loader.isAsleep, live.isAsleep) = (true, true) }
-    @objc private func comesToFront() { (loader.isAsleep, live.isAsleep) = (false, false) }
+    @objc private func leavesFront() { fallAsleep(true) }
+    @objc private func comesToFront() { fallAsleep(false) }
+
+    private func fallAsleep(_ isAsleep: Bool) {
+        (loader.isAsleep, live.isAsleep, camera.isAsleep) = (isAsleep, isAsleep, isAsleep)
+        // Where the traveller is by now, at once.
+        if !isAsleep, case .ahead = sight { follow(animated: false) }
+    }
 
     // MARK: What the model asks
 
@@ -154,24 +166,27 @@ final class MapCoordinator: NSObject {
         camera.show(request.target)
     }
 
-    func setPosition(isShown: Bool, isFollowed: Bool) {
+    func setPosition(isShown: Bool, isFollowed: Bool, sight: MapFocus.Sight?) {
+        self.sight = sight
         if map.showsUserLocation != isShown { map.showsUserLocation = isShown }
         if isShown, isFollowed {
             follow()
         } else if isFollowing {
             map.userTrackingMode = .none
         }
+        // Unless the map is already on its way to something else.
+        if case .ahead = sight {} else { camera.level() }
     }
 
     /// Not `model.isFollowing`, which also waits for a position.
-    private var isFollowing: Bool { map.userTrackingMode != .none }
+    private var isFollowing: Bool { map.userTrackingMode != .none || (camera.isTilted && model.isFollowing) }
 
     /// To be called when the map can start, with the first position and at the end of a move, and with each new position.
-    private func follow() {
-        guard model.isFollowing, !isFollowing || camera.isLimited, !camera.isResizing,
-            let position = map.userLocation.location
-        else { return }
-        camera.follow(position, isOnFoot: model.focus?.sight == .traveller(isOnFoot: true))
+    private func follow(animated: Bool = true) {
+        guard model.isFollowing, !camera.isResizing, let position = map.userLocation.location else { return }
+        if case .ahead(let course) = sight { return camera.look(from: position, course: course, animated: animated) }
+        guard map.userTrackingMode == .none || camera.isLimited else { return }
+        camera.follow(position, isOnFoot: sight == .traveller(isOnFoot: true))
     }
 
     // MARK: What happens on the map
@@ -247,7 +262,7 @@ final class MapCoordinator: NSObject {
                 free.map { Area($0.intersection(.world)) }, isMoving: isMoving, failure: loader.failure,
                 isLoading: loader.isLoading, layerNotices: live.notices)
             guard let free else { return }
-            if !free.spans180thMeridian { camera.save(free) }
+            if !free.spans180thMeridian, !camera.isTilted { camera.save(free) }
             map.accessibilityLabel = ([summary(of: free)] + live.summary).joined(separator: ", ")
             markers.reach = free
         }
@@ -273,12 +288,15 @@ final class MapCoordinator: NSObject {
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.require(toFail: twice)
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
+        pan.maximumNumberOfTouches = 1
+        let hold = HoldRecognizer(target: self, action: #selector(held(_:)))
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
         let rightClick = UITapGestureRecognizer(target: self, action: #selector(rightClicked(_:)))
         rightClick.buttonMaskRequired = .secondary
         // A finger has no buttons, and would count too.
         rightClick.allowedTouchTypes = [UITouch.TouchType.indirectPointer.rawValue as NSNumber]
-        for gesture in [twice, touch, tap, pinch, press, rightClick] {
+        for gesture in [twice, touch, tap, pinch, pan, hold, press, rightClick] {
             gesture.delegate = self
             map.addGestureRecognizer(gesture)
         }
@@ -343,6 +361,30 @@ final class MapCoordinator: NSObject {
         camera.freeZoom()
     }
 
+    @objc private func held(_ gesture: UIGestureRecognizer) {
+        // Told of each step of the fingers too.
+        guard gesture.state != .changed else { return }
+        letsGo?.cancel()
+        if gesture.state == .began { return camera.hold() }
+        // How they look around, away from the traveller, says nothing about the walk.
+        guard model.isFollowing else { return camera.release(keepsDistance: false) }
+        letsGo = Task {
+            // MapKit goes on after some gestures: it comes closer only after the second tap.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            camera.release(keepsDistance: model.isFollowing)
+            // Who stands gets no new position to go back to.
+            if case .ahead = sight { follow() }
+        }
+    }
+
+    /// MapKit tells no start of a move while the map goes with the traveller: that is one long move.
+    @objc private func panned(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .began, camera.isTilted, model.isFollowing else { return }
+        camera.letGo()
+        model.isFollowing = false
+    }
+
     @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {
         if gesture.state == .began { pickPoint(of: gesture) }
     }
@@ -370,6 +412,7 @@ extension MapCoordinator: UIGestureRecognizerDelegate {
 
 extension MapCoordinator: MKMapViewDelegate {
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
+        guard !camera.isWalking else { return }
         isMoving = true
         let isByHand = camera.moveStarts()
         model.mapStarts(byHand: isByHand)
@@ -385,6 +428,8 @@ extension MapCoordinator: MKMapViewDelegate {
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        // Told for each of the small steps. The last one is the end.
+        guard !camera.isWalking else { return }
         isMoving = false
         camera.moveEnded()
         follow()
@@ -400,7 +445,7 @@ extension MapCoordinator: MKMapViewDelegate {
         guard mode == .none else { return }
         camera.freeZoom()
         Task {
-            if map.userTrackingMode == .none, !camera.isComing, model.isFollowing { model.isFollowing = false }
+            if map.userTrackingMode == .none, !camera.isComing, !camera.isTilted, model.isFollowing { model.isFollowing = false }
         }
     }
 
@@ -426,5 +471,20 @@ extension MapCoordinator: MKMapViewDelegate {
             return live.view(for: annotation) { [weak self] in self?.model.onPickLive?($0) }
         }
         return markers.view(for: place) { [weak self] in self?.model.onPickPlace?($0) }
+    }
+}
+
+/// From the first finger on the map to the last one, at once and however many come together.
+private final class HoldRecognizer: UIGestureRecognizer {
+    override func touchesBegan(_: Set<UITouch>, with _: UIEvent) {
+        if state == .possible { state = .began }
+    }
+
+    override func touchesEnded(_: Set<UITouch>, with event: UIEvent) { letGo(event) }
+    override func touchesCancelled(_: Set<UITouch>, with event: UIEvent) { letGo(event) }
+
+    private func letGo(_ event: UIEvent) {
+        let isDown = event.touches(for: self)?.contains { $0.phase != .ended && $0.phase != .cancelled } == true
+        if !isDown { state = .ended }
     }
 }
