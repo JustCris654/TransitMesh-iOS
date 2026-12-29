@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The legs of a journey on one vertical line, as rows of a list. A tap on a leg shows it on the map.
 struct JourneyLine: View {
-    @Bindable var model: JourneyModel
+    let model: JourneyModel
 
     var body: some View {
         // A list can draw a row once more after it is gone, and another departure can take legs and stops away: so each
@@ -11,7 +11,7 @@ struct JourneyLine: View {
         let journey = model.journey
         // One view for each row: a list finds only those when it has to scroll to one.
         ForEach(model.line, id: \.self) { row in
-            LineRow(row: row, journey: journey, model: model).reportsScroll(row, to: $model.scroll)
+            LineRow(row: row, journey: journey, model: model).reportsScroll(row, to: model.scroll)
         }
         .listRowInsets(.vertical, 0)
         .listRowSeparator(.hidden)

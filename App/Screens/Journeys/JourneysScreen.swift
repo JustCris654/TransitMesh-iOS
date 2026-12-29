@@ -45,7 +45,7 @@ struct JourneysScreen: View {
 }
 
 private struct JourneysPage: View {
-    @Bindable var model: JourneysModel
+    let model: JourneysModel
     /// Open next to the button of the time.
     let wheels: Binding<JourneysModel.Sheet?>
     let show: (JourneyRequest.Time) -> Void
@@ -66,7 +66,7 @@ private struct JourneysPage: View {
             }
             results
         }
-        .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
+        .remembersScroll(model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
         .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
         .toolbar {
             if model.plan != nil, model.isSearching {
@@ -173,7 +173,7 @@ private struct JourneysPage: View {
                 JourneyLink(journey: journey, model: model)
                     // From the ends of the journey to the answer in one step.
                     .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
-                    .reportsScroll(journey.id, to: $model.scroll)
+                    .reportsScroll(journey.id, to: model.scroll)
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.

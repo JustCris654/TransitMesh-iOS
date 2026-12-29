@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Where a `PanelList` is, kept by the model of its page: it outlives the list when the phone is turned.
-nonisolated struct ScrollMemory<ID: Hashable> {
+///
+/// Not observed: it changes with each row that scrolls by, and would make the whole page again.
+final class ScrollMemory<ID: Hashable> {
     /// The first visible row.
     fileprivate var first: ID?
     fileprivate var isAtTop = true
@@ -19,7 +21,7 @@ nonisolated struct ScrollMemory<ID: Hashable> {
 
     /// To call together with rows that the traveller has asked for above `row`, the first one. Who still looks at it sees
     /// them over it, and not in its place.
-    mutating func addsRows(above row: ID) {
+    func addsRows(above row: ID) {
         guard isAtTop || first == nil || first == row else { return }
         (first, isAtTop, anchor) = (row, false, .center)
     }
@@ -35,17 +37,17 @@ extension View {
     /// the rows above it change. At its top the list shows what comes first. Every row must have `reportsScroll`.
     ///
     /// `scrollPosition` is only for a scroll view: on a list it does nothing.
-    func remembersScroll<ID: Hashable>(_ memory: Binding<ScrollMemory<ID>>, rows: [ID]) -> some View {
+    func remembersScroll<ID: Hashable>(_ memory: ScrollMemory<ID>, rows: [ID]) -> some View {
         modifier(RemembersScroll(memory: memory, rows: rows))
     }
 
-    func reportsScroll<ID: Hashable>(_ id: ID, to memory: Binding<ScrollMemory<ID>>) -> some View {
+    func reportsScroll<ID: Hashable>(_ id: ID, to memory: ScrollMemory<ID>) -> some View {
         self.id(id).modifier(ReportsScroll(id: id, memory: memory))
     }
 }
 
 private struct RemembersScroll<ID: Hashable>: ViewModifier {
-    @Binding var memory: ScrollMemory<ID>
+    let memory: ScrollMemory<ID>
     let rows: [ID]
 
     @State private var movement = Movement()
@@ -113,7 +115,7 @@ private final class Movement {
 
 private struct ReportsScroll<ID: Hashable>: ViewModifier {
     let id: ID
-    @Binding var memory: ScrollMemory<ID>
+    let memory: ScrollMemory<ID>
     @Environment(\.listTop) private var top
 
     func body(content: Content) -> some View {

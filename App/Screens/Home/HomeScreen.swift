@@ -37,7 +37,7 @@ struct HomeScreen: View {
 }
 
 private struct HomeList: View {
-    @Bindable var model: HomeModel
+    let model: HomeModel
 
     @Environment(Router.self) private var router
     @Environment(SavedPlacesModel.self) private var saved
@@ -67,7 +67,7 @@ private struct HomeList: View {
                 RecentRows(goal: .destination, limit: 5)
             }
         }
-        .remembersScroll($model.scroll, rows: model.content?.rowIDs ?? [])
+        .remembersScroll(model.scroll, rows: model.content?.rowIDs ?? [])
         .task { await location.keepUpdating() }
         .task(id: model.isWaitingForPosition) { await model.waitForPosition() }
         .onChange(of: location.position) { model.travellerMoved() }
@@ -144,16 +144,16 @@ private struct HomeList: View {
 
 private struct PlaceSection: View {
     let group: HomeContent.Group
-    @Bindable var model: HomeModel
+    let model: HomeModel
 
     var body: some View {
         Section {
             NavigationLink(value: Page.place(group.item.place)) { PlaceTitle(group: group, model: model) }
                 .getsFocusBack { $0 == .place(group.item.place) }
-                .reportsScroll(HomeContent.RowID(place: group.id), to: $model.scroll)
+                .reportsScroll(HomeContent.RowID(place: group.id), to: model.scroll)
             ForEach(group.rows) { row in
                 HomeRow(row: row, model: model)
-                    .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: $model.scroll)
+                    .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: model.scroll)
             }
             if model.isLoading(group) {
                 HStack {

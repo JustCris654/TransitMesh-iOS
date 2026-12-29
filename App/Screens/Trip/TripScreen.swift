@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 struct TripScreen: View {
-    @Bindable var model: TripModel
+    let model: TripModel
 
     var body: some View {
         PanelList {
@@ -37,7 +37,7 @@ struct TripScreen: View {
                                 VehicleRow(line: trip.line, motion: motion, next: content.next.map { content.rows[$0] })
                             }
                         }
-                        .reportsScroll(index, to: $model.scroll)
+                        .reportsScroll(index, to: model.scroll)
                         .listRowInsets(.vertical, 0)
                     }
                 } footer: {
@@ -49,7 +49,7 @@ struct TripScreen: View {
                 LoadingRows(text: "Carico le fermate")
             }
         }
-        .remembersScroll($model.scroll, rows: model.rows)
+        .remembersScroll(model.scroll, rows: model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(title, failure: model.failure, receivedAt: model.trip?.receivedAt)
         .whileVisible { model.tick() }

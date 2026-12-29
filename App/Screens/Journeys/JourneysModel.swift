@@ -64,7 +64,7 @@ final class JourneysModel {
     private(set) var isPositionOld = false
     /// The one that the traveller has opened last, as its page has left it.
     private(set) var opened: Journey.ID?
-    var scroll = ScrollMemory<Journey.ID>()
+    let scroll = ScrollMemory<Journey.ID>()
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
     var sheet: Sheet?

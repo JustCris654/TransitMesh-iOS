@@ -61,7 +61,7 @@ final class JourneyModel {
     private var before = (height: PanelHeight.full, row: Row?.none)
     /// Where the list goes while the panel moves.
     var rowToShow: Row?
-    var scroll = ScrollMemory<Row>()
+    let scroll = ScrollMemory<Row>()
 
     /// Of the shared vehicles of the journey.
     private(set) var sites: [String: URL] = [:]

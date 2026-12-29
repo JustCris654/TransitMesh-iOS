@@ -199,6 +199,8 @@ The path is saved in UserDefaults and restored within an hour, because later the
 
 **Nothing is presented from `RootView` or from the map.** The sheet is always presented, and a view can present only one thing: an alert presented from there dismisses the sheet, which never comes back. When a button over the map needs to show a message, the panel presents it (`explainsPosition`). A popover of the column must stay a popover in a narrow window (`presentationCompactAdaptation(.popover)`). When it turned into a sheet, the panel did not appear, and only the map was left.
 
+**The place in a list is not observed.** `ScrollMemory` is a class whose values change with each row that scrolls by. When it was an observed value, each of those rows created the whole page again.
+
 The prototype taught us the following:
 
 - The app keeps the camera of the map itself, because MapKit fits its region again when its container changes.

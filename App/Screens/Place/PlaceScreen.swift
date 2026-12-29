@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 struct PlaceScreen: View {
-    @Bindable var model: PlaceModel
+    let model: PlaceModel
 
     @Environment(Router.self) private var router
     @Environment(LocationService.self) private var location
@@ -36,7 +36,7 @@ struct PlaceScreen: View {
                 LoadingRows(text: "Carico le partenze")
             }
         }
-        .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
+        .remembersScroll(model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .pageTitle(
             model.place.name, detail: detail, failure: model.failure, receivedAt: model.content?.receivedAt
         )
@@ -78,7 +78,7 @@ struct PlaceScreen: View {
     }
 
     private func rows(_ rows: ArraySlice<PlaceContent.Row>) -> some View {
-        ForEach(rows) { PlaceRow(row: $0, model: model).reportsScroll($0.id, to: $model.scroll) }
+        ForEach(rows) { PlaceRow(row: $0, model: model).reportsScroll($0.id, to: model.scroll) }
     }
 
     @ViewBuilder private func nothing(in content: PlaceContent) -> some View {
