@@ -139,10 +139,11 @@ private struct LicenceGroup: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name)
+                Text(group.name).font(.direction)
                 Text("\(group.feeds.count) fonti").font(.detail).foregroundStyle(.quiet)
             }
         }
+        .disclosureGroupStyle(RowsDisclosureStyle())
     }
 
     /// "31 gennaio 2027" from "2027-01-31".

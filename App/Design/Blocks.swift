@@ -257,22 +257,39 @@ extension LabelStyle where Self == SquareLabelStyle {
 struct BlockDisclosureStyle: DisclosureGroupStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation { configuration.isExpanded.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.down")
-                        .imageScale(.small)
-                        .rotationEffect(.degrees(configuration.isExpanded ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .multilineTextAlignment(.leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(configuration.isExpanded ? "Aperto" : "Chiuso")
+            DisclosureButton(configuration: configuration)
             if configuration.isExpanded { configuration.content }
         }
+    }
+}
+
+/// A row for the label and one for each part that it opens, for a group with many of them: the list makes only those that it
+/// shows. They join into one block when their grounds are equal.
+struct RowsDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        DisclosureButton(configuration: configuration)
+        if configuration.isExpanded { configuration.content }
+    }
+}
+
+private struct DisclosureButton: View {
+    let configuration: DisclosureGroupStyleConfiguration
+
+    var body: some View {
+        Button {
+            withAnimation { configuration.isExpanded.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+                    .rotationEffect(.degrees(configuration.isExpanded ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .multilineTextAlignment(.leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(configuration.isExpanded ? "Aperto" : "Chiuso")
     }
 }
