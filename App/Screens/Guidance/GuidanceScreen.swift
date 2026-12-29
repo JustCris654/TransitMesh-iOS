@@ -47,11 +47,12 @@ private struct GuidanceList: View {
         let shown = session.shown
         let ways = shown.ways.map { WaySection(ways: $0, choose: session.choose) }
         ScrollViewReader { list in
-            PanelList {
+            // Of the same moment as the instruction: the ground changes together with it.
+            PanelList(tint: shown.lineAboard?.tint) {
                 Section {
                     // A list scrolls only to the rows of a `ForEach`.
                     ForEach([Self.instruction], id: \.self) { _ in
-                        InstructionRow(words: shown.words, spoken: shown.spoken.whole)
+                        InstructionRow(words: shown.words, spoken: shown.spoken.whole).rowGround(shown.ground)
                     }
                 }
                 Section { AnswerRows(session: session, shown: shown) }
@@ -65,6 +66,7 @@ private struct GuidanceList: View {
                         Button("Cerca altri viaggi", systemImage: "magnifyingglass") {
                             router.show(Route(destination: session.source.route.destination))
                         }
+                        .labelStyle(.square)
                     }
                 }
                 if let stops = shown.stops {
@@ -148,6 +150,15 @@ extension View {
 }
 
 extension GuidanceSession.Shown {
+    /// Of the instruction. Full colour only for what is not to be missed.
+    fileprivate var ground: RowGround {
+        switch words.alert {
+        case .leave: .full(nil)
+        case .getOff: .full(lineAboard)
+        case .goOn, nil: lineAboard.map { .tint($0.tint) } ?? .neutral
+        }
+    }
+
     /// What the traveller has to do at once.
     fileprivate enum ToDo: Equatable {
         /// What the instruction says.
@@ -169,11 +180,11 @@ private struct InstructionRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Half a panel has the room of three large lines: what to do comes first.
-            if !textSize.isAccessibilitySize { context }
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
+                    // Half a panel has the room of three large lines: what to do comes first.
+                    if !textSize.isAccessibilitySize { context }
                     if let line = words.line {
                         HStack {
                             LineBadge(line: line)
@@ -181,13 +192,15 @@ private struct InstructionRow: View {
                         }
                     }
                     Text(words.title).font(words.isAlert ? .actNow : .instruction)
-                    if let figure = words.figure { Text(figure).font(.figure) }
                 }
                 Spacer(minLength: 0)
                 if words.line == nil, !textSize.isAccessibilitySize {
-                    Image(systemName: words.symbol).font(.actNow)
+                    // Taller than a short title, without a gap under that.
+                    Image(systemName: words.symbol).font(.actNow).frame(height: 0, alignment: .top)
                 }
             }
+            // Under the symbol too: that of an alert is the name of a stop, and has to fit.
+            if let figure = words.figure { Text(figure).font(words.isAlert ? .getOff : .figure) }
             if textSize.isAccessibilitySize { context }
             if !words.details.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -203,7 +216,7 @@ private struct InstructionRow: View {
     }
 
     @ViewBuilder private var context: some View {
-        if let context = words.context { Text(context).font(.detail, weight: .medium) }
+        if let context = words.context { Text(context).font(.detail) }
     }
 }
 
@@ -236,21 +249,27 @@ private struct AnswerRows: View {
 
     var body: some View {
         if let asked = shown.asked {
-            Text(asked.text).font(.row, weight: .semibold)
+            Text(asked.text).font(.row, weight: .semibold).frame(minHeight: 34)
             if asked.options.isEmpty {
-                Button("Sì", systemImage: "checkmark", action: session.confirm)
+                Button("Sì", systemImage: "checkmark", action: session.confirm).labelStyle(.square)
             } else {
                 ForEach(asked.options, id: \.self) { option in
-                    Button(option.text) { session.place(option.placement) }
+                    Button {
+                        session.place(option.placement)
+                    } label: {
+                        Text(option.text).frame(minHeight: 34)
+                    }
                 }
             }
         }
         if shown.asked?.options.isEmpty ?? true {
             ForEach(shown.answers, id: \.self) { answer in
-                Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }
+                Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }.labelStyle(.square)
             }
         }
-        if session.canUndo { Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo) }
+        if session.canUndo {
+            Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo).labelStyle(.square)
+        }
     }
 }
 
@@ -311,13 +330,10 @@ private struct AlertPermissionRows: View {
     }
 
     @ViewBuilder private func row(_ text: LocalizedStringKey) -> some View {
-        Label {
-            Text(text)
-        } icon: {
-            Image(systemName: "bell.slash").foregroundStyle(.late)
-        }
-        .accessibilityElement(children: .combine)
-        Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+        AttentionLabel(symbol: "bell.slash") { Text(text) }
+            .accessibilityElement(children: .combine)
+            .rowGround(.attention)
+        Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }.labelStyle(.square)
     }
 }
 
@@ -326,7 +342,7 @@ private struct Footnote: View {
 
     init(_ text: LocalizedStringKey) { self.text = text }
 
-    var body: some View { Text(text).font(.detail).foregroundStyle(.quiet) }
+    var body: some View { Text(text).font(.detail).foregroundStyle(.quiet).rowGround(.panel) }
 }
 
 /// What the guide cannot do now, and why.
@@ -340,23 +356,27 @@ private struct LimitRows: View {
         switch location.permission {
         case .precise: EmptyView()
         case .approximate:
-            Text("Con la posizione approssimativa non posso seguirti.")
+            row(Text("Con la posizione approssimativa non posso seguirti."))
             Button("Usa quella esatta", systemImage: "location") { Task { await location.requestForGuidance() } }
+                .labelStyle(.square)
         // As after "Consenti una volta", once the app has started again.
         case .notAsked:
-            Text("Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            row(Text("Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta."))
             Button("Consenti la posizione", systemImage: "location") { Task { await location.requestForGuidance() } }
+                .labelStyle(.square)
         case .denied:
-            Text("Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            row(Text("Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta."))
             Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+                .labelStyle(.square)
         }
         ForEach(limits.filter { !$0.isAboutPosition || location.permission == .precise }, id: \.self) { limit in
-            Label {
-                Text(limit.text)
-            } icon: {
-                Image(systemName: limit.symbol).foregroundStyle(.late)
-            }
-            .accessibilityElement(children: .combine)
+            row(Text(limit.text), symbol: limit.symbol)
         }
+    }
+
+    private func row(_ text: Text, symbol: String = "location.slash") -> some View {
+        AttentionLabel(symbol: symbol) { text }
+            .accessibilityElement(children: .combine)
+            .rowGround(.attention)
     }
 }

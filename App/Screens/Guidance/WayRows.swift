@@ -9,7 +9,7 @@ struct WaySection: View {
     var body: some View {
         Section {
             ForEach(ways.ways) { way in
-                WayRow(way: way) { choose(way) }
+                WayRow(way: way) { choose(way) }.rowGround(.neutral, isAlone: true)
             }
         } header: {
             Text(ways.title)
@@ -30,7 +30,7 @@ private struct WayRow: View {
             isAsking = true
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                if let text = way.staysAboard { Text(text).fontWeight(.semibold) }
+                if let text = way.staysAboard { Text(text).font(.row, weight: .semibold) }
                 JourneyRow(journey: way.summary)
             }
             .foregroundStyle(Color.primary)
