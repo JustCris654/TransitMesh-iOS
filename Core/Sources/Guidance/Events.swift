@@ -77,6 +77,7 @@ extension Guide {
             if !hasSignal { boardUnderground() }
             advance()
             offerAtStop()
+            lookAhead()
             followArrivals()
         }
         renewAlert()
@@ -136,7 +137,7 @@ extension Guide {
             if let change, change.ride <= rideIndex ?? leg { self.change = nil }
         }
         (self.phase, phaseSince) = (phase, now)
-        progress.entry = nil
+        (progress.entry, progress.courseAhead) = (nil, nil)
         (since, marks, fastCount, question) = ([:], [], 0, nil)
     }
 

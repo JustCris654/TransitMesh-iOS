@@ -85,6 +85,9 @@ extension Guide {
         return track.path.point(at: corner.along)
     }
 
+    /// The way to go on foot from here, in degrees clockwise from north. `nil` before anything tells it.
+    public var courseAhead: Double? { phase == .walk ? progress.courseAhead : nil }
+
     /// `nil` before the first position. On board, a good position sits on the line.
     public var mark: TravellerMark? {
         guard let fix else { return nil }
@@ -101,6 +104,43 @@ extension Guide {
         return TravellerMark(
             coordinate: place ?? fix.coordinate, accuracy: fix.accuracy,
             course: isMoving ? from.coordinate.course(to: fix.coordinate) : nil, isOld: !hasSignal)
+    }
+
+    /// Without a signal, or for who stands, the last known way counts.
+    mutating func lookAhead() {
+        guard phase == .walk, hasSignal, let mark, mark.course != nil || progress.courseAhead == nil else { return }
+        if currentLeg.mode == .walk, isOnLine {
+            progress.courseAhead = courseOfPath ?? progress.courseAhead
+        } else if let old = progress.courseAhead {
+            // The positions change it a little each time, and the whole map would sway.
+            if let new = courseWalked, abs(remainder(new - old, 360)) >= Settings.courseSway { progress.courseAhead = new }
+        } else {
+            progress.courseAhead = courseWalked ?? mark.coordinate.clearCourse(to: goal.coordinate)
+        }
+    }
+
+    /// Over a longer time than the course of the mark, and between the middles of its first and last positions: off the
+    /// path single ones wander by as much as that one asks for while the traveller stands, and the whole map would turn.
+    /// Not from before this walk, on a vehicle.
+    private var courseWalked: Double? {
+        guard let stretch = stretch(Settings.walkedWindow), stretch.first.at >= phaseSince else { return nil }
+        let third = stretch.time / 3
+        let start = trail.filter { $0.at >= stretch.first.at && $0.at <= stretch.first.at + third }
+        let end = trail.filter { $0.at >= stretch.last.at - third }
+        // Where somebody leaves the path they are now on it and now off it, and the map would swing between the two ways.
+        if currentLeg.mode == .walk, end.contains(where: { $0.along != nil }) { return nil }
+        let errors = stretch.first.accuracy + stretch.last.accuracy
+        let least = min(Settings.walkedMost, max(Settings.walkedLeast, Settings.walkedErrors * errors))
+        return start.middle.distance(to: end.middle) >= least ? start.middle.course(to: end.middle) : nil
+    }
+
+    /// Of the next metres of the path, and at its end of the last ones.
+    private var courseOfPath: Double? {
+        let path = track.path
+        // Not from where they are: the positions of who waits at a corner go back and forth, and the map would turn with them.
+        let start = max(0, min(progress.furthest, path.length - Settings.lookAhead))
+        guard let from = path.point(at: start), let to = path.point(at: start + Settings.lookAhead) else { return nil }
+        return from.clearCourse(to: to)
     }
 
     /// Of the ride under way, `nil` before and after it.
@@ -122,5 +162,20 @@ extension Guide {
                     name: call.0.name, time: call.0.arrival.moved(by: shifts[call.1 - leg]), isPassed: index == 0,
                     isSkipped: call.0.isSkipped, leg: call.1)
             }, share: share)
+    }
+}
+
+extension Coordinate {
+    /// `nil` for two points too close together to tell: where a path goes back over itself, or at the goal.
+    fileprivate func clearCourse(to other: Coordinate) -> Double? {
+        distance(to: other) >= Settings.courseLeast ? course(to: other) : nil
+    }
+}
+
+extension [Fix] {
+    fileprivate var middle: Coordinate {
+        Coordinate(
+            latitude: map(\.coordinate.latitude).reduce(0, +) / Double(count),
+            longitude: map(\.coordinate.longitude).reduce(0, +) / Double(count))
     }
 }

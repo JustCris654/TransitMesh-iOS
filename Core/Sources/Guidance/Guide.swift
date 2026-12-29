@@ -156,6 +156,8 @@ struct Progress: Codable, Equatable, Sendable {
     /// The most seconds to spare that there were on this walk, and those on the screen.
     var bestMargin: TimeInterval?
     var shownMargin: TimeInterval?
+    /// The last known way to go on foot.
+    var courseAhead: Double?
 }
 
 /// A measured position.

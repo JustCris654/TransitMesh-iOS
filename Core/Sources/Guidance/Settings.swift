@@ -318,4 +318,17 @@ enum Settings {
     /// stands.
     static let courseAlong = 8.0
     static let courseSure = 15.0
+    /// The way to go is that of so much of the path ahead: the map turns smoothly around a corner.
+    static let lookAhead = 15.0
+    /// Off the path it is where they have walked in the last seconds. The middles of the first and the last third of that
+    /// time must be at least so far apart, which a slow walker makes, and more than the errors of the positions explain.
+    /// But no more than a walker makes: a phone can report a large error for a whole walk.
+    static let walkedWindow = 40.0
+    static let walkedLeast = 20.0
+    static let walkedMost = 25.0
+    static let walkedErrors = 1.25
+    /// Degrees.
+    static let courseSway = 10.0
+    /// Two points nearer to each other tell no direction.
+    static let courseLeast = 5.0
 }

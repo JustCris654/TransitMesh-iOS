@@ -104,6 +104,108 @@ private func plan(through points: [(east: Double, north: Double)], _ turns: [Wal
     #expect(behind.run(until: turned.first("rerouted")!.at).guide.words.title == "Torna indietro")
 }
 
+@Test func theWayAhead() throws {
+    var plan = try plan(through: [(0, 0), (100, 0), (100, 200)], [.left])
+    let path = plan.journey.legs[0].path
+    let (corner, end) = (path[1], path[2])
+    func metres(east: Double, north: Double) -> Coordinate {
+        Coordinate(latitude: path[0].latitude + north / 111_195, longitude: path[0].longitude + east / 77_400)
+    }
+    // The door is away from the path: nobody has arrived before its end.
+    plan.journey.legs[0].to.coordinate = metres(east: 145, north: 200)
+    /// From -180 to 180, by the seconds since the start.
+    func courses(_ play: Play) -> [(second: Double, course: Double)] {
+        var courses: [(second: Double, course: Double)] = []
+        _ = play.run { guide in
+            guard let course = guide.courseAhead else { return }
+            courses.append((guide.now.timeIntervalSince(play.start), course > 180 ? course - 360 : course))
+        }
+        return courses
+    }
+
+    var walk = Play(plan, from: plan.journey.departure.instant) {
+        $0.walk(0, until: 40).stay(40).walk(to: corner).walk(to: end).stay(10)
+    }
+    walk.noise = 3
+    let onPath = courses(walk)
+    func between(_ from: Double, _ to: Double) -> [Double] {
+        onPath.filter { (from...to).contains($0.second) }.map(\.course)
+    }
+    // At 1.3 m a second: they stand from second 31 to 71, are at the corner at 117, and at the end at 271.
+    #expect(between(1, 31).count == 31)
+    #expect(between(1, 90).allSatisfy { abs($0 - 90) <= 10 })
+    #expect(Set(between(51, 70)).count == 1)
+    #expect(between(150, 280).allSatisfy { abs($0) <= 10 })
+    #expect(between(255, 280).count == 26)
+    var least = 180.0
+    for course in between(90, 150) {
+        #expect(course <= least + 10)
+        least = min(least, course)
+    }
+
+    // Who waits just before the corner, with bad positions, sees the next street too early at most. It does not turn back.
+    var light = Play(plan, from: plan.journey.departure.instant) { $0.walk(0, until: 89).stay(120) }
+    light.noise = 8
+    let waiting = courses(light).filter { $0.second > 60 }.map(\.course)
+    #expect(waiting.count > 120 && zip(waiting, waiting.dropFirst()).allSatisfy { $1 <= $0 + 10 })
+
+    // To the end of a street and back over the same points: it turns round once, and then into the next street.
+    let there = try GuidanceTests.plan(through: [(0, 0), (60, 0), (0, 0), (0, 150)], [.sharpLeft, .right])
+    var spur = Play(there, from: there.journey.departure.instant) { $0.walk(0) }
+    spur.noise = 3
+    let turning = courses(spur).map(\.course)
+    #expect(zip(turning, turning.dropFirst()).count { abs($0 - $1) > 30 } == 1)
+    #expect(turning.suffix(60).allSatisfy { abs($0) <= 10 })
+
+    // Straight on past the corner: into the next street, and back when it is sure. Not to and fro at the edge of the path.
+    var past = Play(plan, from: plan.journey.departure.instant) { $0.walk(to: corner).walk(to: metres(east: 260, north: 0)) }
+    past.noise = 5
+    let missing = courses(past).map(\.course).drop { $0 > 45 }.drop { $0 < 45 }
+    #expect(missing.count > 60)
+    #expect(missing.allSatisfy { abs($0 - 90) <= 45 })
+
+    // Off the path only the movement tells, until there is a new one: that counts at once, also for who stands.
+    let (aside, back) = (metres(east: 220, north: 60), metres(east: 220, north: 260))
+    var off = Play(plan, from: plan.journey.departure.instant) {
+        $0.walk(to: corner).walk(to: metres(east: 100, north: 60)).walk(to: aside).stay(60)
+    }
+    off.noise = 3
+    let astray = courses(off).filter { $0.second > 180 }
+    #expect(astray.count > 60)
+    #expect(astray.allSatisfy { abs($0.course - 90) <= 15 })
+    // It does not sway with each position.
+    #expect(Set(astray.map(\.course)).count <= 5)
+    // They stand from second 215.
+    #expect(Set(astray.filter { $0.second > 235 }.map(\.course)).count == 1)
+    // Neither do bad positions turn the map of who stands there for minutes.
+    var lost = Play(plan, from: plan.journey.departure.instant) {
+        $0.walk(to: corner).walk(to: metres(east: 100, north: 60)).walk(to: aside).stay(300)
+    }
+    lost.noise = 8
+    let standing = courses(lost).filter { $0.second > 250 }.map(\.course)
+    #expect(standing.count > 250)
+    #expect(standing.allSatisfy { abs($0 - standing[0]) <= 20 })
+
+    // A phone that reports a large error all the time still tells the direction.
+    var coarse = Play(plan, from: plan.journey.departure.instant) {
+        $0.walk(to: corner).walk(to: metres(east: 220, north: 0)).walk(to: metres(east: 220, north: -200))
+    }
+    coarse.distort = { position, _ in Position(coordinate: position.coordinate, accuracy: 20, measuredAt: position.measuredAt) }
+    // They turn at second 169.
+    let south = courses(coarse).filter { $0.second > 220 }.map(\.course)
+    #expect(south.count > 90)
+    #expect(south.allSatisfy { abs($0) >= 155 })
+
+    off.find = { [plan] request in
+        // Looked for on the way, and found only once they stand.
+        request.origin.distance(to: aside) < 15 ? [plan.journey.walk(from: aside, to: back)] : []
+    }
+    var found: [Double] = []
+    _ = off.run { if $0.track.path.points.first == aside { found.append($0.courseAhead ?? .nan) } }
+    #expect(found.count > 5)
+    #expect(found.allSatisfy { min($0, 360 - $0) <= 10 })
+}
+
 /// Whoever goes another way three times in a few minutes does not want to hear about it.
 @Test func aTravellerWhoKnowsBetter() throws {
     let plan = try Plan(named: "rovereto-rosmini-walk")
