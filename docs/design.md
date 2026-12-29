@@ -66,7 +66,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Neutral row | `#F2F0EB` | `#262C2D` | | A row on a neutral page. On a tinted page, cards are white, or `#262C2D` in dark mode |
 | Label | `#FFFFFF` | `#121616` | | Behind `late` and `canceled` on a row |
 
-- `late` and `canceled` always appear with a word or a symbol. On a tint or a neutral row they are in a **label**, a small ground of their own: "+2 min", "Cancellata", "Cambio stretto: 4 min" (tight connection). It is the only thing that stands out from a tint. On a white card they need no label.
+- `late` and `canceled` always appear with a word or a symbol. On a tint or a neutral row they are in a **label**, a small ground of their own: "+2 min", "Cancellata", "Cambio stretto: 4 min" (tight connection). It is the only thing that stands out from a tint. On a white card they need no label. A row that deletes something is in `canceled` as a whole and needs none either: only the square behind its symbol has the ground of a label.
 - **Real time has no colour of its own.** The symbol and the words "in orario" (on time) say it, in the colour of the text around them. Green would mean both "real-time" and "a green line".
 - The accent colour is for what can be tapped and for an active filter. Do not use it as decoration ([HIG Color](https://developer.apple.com/design/human-interface-guidelines/color)).
 
@@ -83,6 +83,7 @@ Text needs 4.5:1, and 7:1 with "Increase contrast". Lines and symbols need 3:1. 
 | Text on a badge | 4.5 | 4.5 |
 | `late`, `canceled` on a label | 6.1, 6.2 | 9.7, 8.9 |
 | `late`, `canceled` on a card | 6.1, 6.2 | 7.5, 6.9 |
+| `canceled` on a neutral row, for a row that deletes something | 5.4 | 6.9 |
 | `.quiet`, accent on a neutral row | 5.0, 7.0 | 6.4, 8.2 |
 | Attention text on its ground | 9.1 | 9.3 |
 
@@ -180,7 +181,7 @@ The border of a marker matches the map, light or dark. It is grey where the line
 ## Buttons and symbols
 
 - In a bar and over the map, use system buttons with their glass. In a list, use a plain text row, or a `.borderless` button at the end of the row. Use `.bordered` only in a `Notice`. The saved places, and the time and the options of a search, are capsules on the accent ground. Each page has at most one `.glassProminent` button, in the accent colour, for the action people came for ([HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
-- Use SF Symbols in one colour. In lists of places and settings, a symbol has a square on the accent ground behind it, so that the names line up. Elsewhere it has no frame of our own ([HIG SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). A symbol in a bar has a label.
+- Use SF Symbols in one colour. In lists of places and settings, a symbol has a square on the accent ground behind it, so that the names line up. The square stops growing at `xxxLarge`: at the largest size it took a third of the row from the name. Elsewhere it has no frame of our own ([HIG SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols)). A symbol in a bar has a label.
 - `dot.radiowaves.up.forward` is only for real-time data: a time or the vehicle layer. `exclamationmark.triangle.fill` is only for operator alerts, and `exclamationmark.circle` is for our own failures. Both can be on the attention ground, and the symbol tells them apart.
 - A prediction that has not been confirmed for two minutes has no symbol and no label, and its delay becomes "era +3 min" (was +3 min). `Delay` derives this from the time of the response, so that no page can forget it.
 

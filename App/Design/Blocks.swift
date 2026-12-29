@@ -226,16 +226,26 @@ struct AttentionLabel<Texts: View>: View {
 
 /// The symbol of a row in a list of places or settings, on a square: the names line up, whatever its width.
 struct SquareLabelStyle: LabelStyle {
-    @ScaledMetric(relativeTo: .body) private var side = 34
+    /// Of the square. Another one for a row whose symbol has not the accent colour.
+    var ground = Color.accentGround
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
-            configuration.icon
-                .foregroundStyle(.tint)
-                .frame(width: side, height: side)
-                .background(.accentGround, in: .rect(cornerRadius: 9))
+            SymbolSquare(icon: configuration.icon, ground: ground)
+                // Larger it would leave too little width for a name.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             configuration.title.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
+    }
+}
+
+private struct SymbolSquare: View {
+    let icon: LabelStyleConfiguration.Icon
+    let ground: Color
+    @ScaledMetric(relativeTo: .body) private var side = 34
+
+    var body: some View {
+        icon.foregroundStyle(.tint).frame(width: side, height: side).background(ground, in: .rect(cornerRadius: 9))
     }
 }
 
