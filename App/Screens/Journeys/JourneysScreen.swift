@@ -174,6 +174,7 @@ private struct JourneysPage: View {
                     // From the ends of the journey to the answer in one step.
                     .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
                     .reportsScroll(journey.id, to: model.scroll)
+                    .rowGround(.neutral, isAlone: true)
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
@@ -538,7 +539,7 @@ private struct JourneyLink: View {
             journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), time: model.time, now: model.now)
         if let request = model.request {
             NavigationLink(value: Page.journey(OpenJourney(journey: journey, request: request, route: model.route))) {
-                JourneyRow(journey: summary, isOnMap: model.shown == journey.id)
+                JourneyRow(journey: summary, isOnMap: model.shown == journey.id, isOld: model.isFailedAndOld)
             }
             .navigationLinkIndicatorVisibility(.hidden)
             // Another departure that was taken on its page has made it another journey.
@@ -627,7 +628,9 @@ private struct MissingRow: View {
 
 private struct SearchingRows: View {
     var body: some View {
-        LoadingRows(text: "Cerco i viaggi") { _ in JourneyRow(journey: .placeholder) }
+        LoadingRows(text: "Cerco i viaggi") { _ in
+            JourneyRow(journey: .placeholder).rowGround(.neutral, isAlone: true)
+        }
     }
 }
 

@@ -57,7 +57,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Name | Light | Dark | Increase contrast: light, dark | Use |
 | --- | --- | --- | --- | --- |
 | Accent | `#0D5A60` | `#86D2CF` | `#08444A`, `#A9E4E1` | What can be tapped, an active filter, the stops on the map, the traveller's position. The text on it is white, or `#06282A` in dark mode |
-| Accent ground | `#DCEBE9` | `#1D3D3F` | | Chips, the square behind a symbol in a list, the figures of a shared vehicle station |
+| Accent ground | `#DCEBE9` | `#1D3D3F` | | Chips, the square behind a symbol in a list, the figures of a shared vehicle station, the reason to choose a journey ("più veloce", fastest). The reason has the colour of the text, because with the accent colour it would look like a chip |
 | Attention ground, text | `#FCECD0`, `#5B3700` | `#46340F`, `#FBDFAE` | | A row about something the traveller should know: an operator alert, no connection, a limit of live guidance |
 | `late` | `#A84300` | `#FFA966` | `#7D3200`, `#FFC08F` | A delay, an early departure (the traveller can miss it), a tight connection |
 | `canceled` | `#BE1E16` | `#FF9A91` | `#8E140E`, `#FFB8B2` | A canceled ride, a journey that is no longer possible, a row that deletes something |
@@ -94,7 +94,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 - **Neighbouring rows with the same tint join into one block**, with a thin line between them that starts after the badge. Two lines with the same colour in the feed therefore look like one group, and a station without colours is one calm list. Neutral rows of one section join too, except journeys, which are one block each.
 - A departure has the badge on the left, then the direction with the next departures below it, then the minutes with the clock time below them. The minutes are the largest text in the row.
 - **A journey in the list** is a neutral block with three lines: the clock times and the duration, the journey bar, and the facts with at most one label.
-- **The journey bar** shows the legs from left to right, each as wide as it is long in time. A ride is a segment in its row tint with the badge at its start. A walk, or a leg with the traveller's own vehicle, has no ground: only the symbol and its minutes. A change is as wide as the whole wait and shows the minutes of walking in it. A segment never gets narrower than its content. When the segments do not fit side by side, and at accessibility sizes, the badges wrap onto more lines without a width of their own.
+- **The journey bar** shows the legs from left to right, each as wide as it is long in time. A ride is a segment in its row tint with the badge at its start. A walk, or a leg with the traveller's own vehicle, has no ground: only the symbol and its minutes. A change is as wide as the whole wait and shows the minutes of walking in it. A segment never gets narrower than its content. When the segments do not fit side by side, and at accessibility sizes, the badges wrap onto more lines without a width of their own. Each segment has a hairline border: the grey tint of a train is almost the colour of the row, and the border still shows the length when old data lose their tint.
 - **In the journey detail** each ride is a block in its row tint, with its rail inside. Walks and changes are between the blocks, directly on the panel.
 
 ## Pages
