@@ -79,8 +79,9 @@ struct RootView: View {
         .sheet(isPresented: .constant(usesSheet)) {
             panel
                 // A low one goes on under the edge of the screen: a list without room for its rows does not measure the ones
-                // that change, and they are cut when it rises. Less than half height, where the end of a page is in sight.
-                .frame(minHeight: screenHeight * 0.4, alignment: .top)
+                // that change, and they are cut when it rises. Less than half height, where the end of a page is in sight, as it
+                // is at a third.
+                .frame(minHeight: router.height == .third ? 0 : screenHeight * 0.4, alignment: .top)
                 .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .onGeometryChange(for: Bool.self) { [screenHeight] in
                     // With what the keyboard covers.
@@ -89,9 +90,9 @@ struct RootView: View {
                     isSheetFull = $0
                 }
                 .presentationDetents(
-                    [PanelHeight.low.detent, PanelHeight.half.detent, PanelHeight.full.detent], selection: detent
+                    [PanelHeight.low.detent, router.middleHeight.detent, PanelHeight.full.detent], selection: detent
                 )
-                .presentationBackgroundInteraction(.enabled(upThrough: PanelHeight.half.detent))
+                .presentationBackgroundInteraction(.enabled(upThrough: router.middleHeight.detent))
                 .presentationContentInteraction(.scrolls)
                 // Opaque: the glass of the system would shine through while a page takes the place of another.
                 .presentationBackground(.panel)
@@ -192,8 +193,13 @@ struct RootView: View {
     /// Both sides together: for a moment with two panels the map would move to the little that they leave.
     private var margins: EdgeInsets {
         usesSheet
-            ? EdgeInsets(top: 0, leading: 0, bottom: router.height.covered(of: screenHeight), trailing: 0)
+            ? EdgeInsets(top: 0, leading: 0, bottom: coveredHeight, trailing: 0)
             : EdgeInsets(top: 0, leading: columnEdge, bottom: 0, trailing: 0)
+    }
+
+    /// How much of the map is under the sheet. A full one hides it all: the map stays as it was at the height in the middle.
+    private var coveredHeight: CGFloat {
+        (router.height == .full ? router.middleHeight : router.height).covered(of: screenHeight)
     }
 
     private static let columnShape = RoundedRectangle(cornerRadius: 32)
@@ -218,26 +224,34 @@ struct RootView: View {
         Binding {
             router.height.detent
         } set: { detent in
-            router.height = [.low, .half, .full].first { $0.detent == detent } ?? .half
+            router.height = [.low, router.middleHeight, .full].first { $0.detent == detent } ?? router.middleHeight
         }
     }
 }
 
 extension PanelHeight {
     private static let lowHeight: CGFloat = 72
+    private static let thirdShare: CGFloat = 0.34
     private static let halfShare: CGFloat = 0.48
 
     fileprivate var detent: PresentationDetent {
         switch self {
         case .low: .height(Self.lowHeight)
+        case .third: .fraction(Self.thirdShare)
         case .half: .fraction(Self.halfShare)
         case .full: .large
         }
     }
 
-    /// How much of the map is under the sheet. A full one hides it all: the map stays as it was at half height.
     fileprivate func covered(of screenHeight: CGFloat) -> CGFloat {
+        let height =
+            switch self {
+            case .low: Self.lowHeight
+            case .third: screenHeight * Self.thirdShare
+            case .half: screenHeight * Self.halfShare
+            case .full: screenHeight
+            }
         // The sheet floats: under it there are up to 16 points of map.
-        (self == .low ? Self.lowHeight : screenHeight * Self.halfShare) + 16
+        return height + 16
     }
 }

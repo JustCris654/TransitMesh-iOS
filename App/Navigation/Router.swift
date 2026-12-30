@@ -9,6 +9,8 @@ final class Router {
         didSet { pathChanged(from: oldValue) }
     }
     var height = PanelHeight.half
+    /// The panel has three heights. The one in the middle depends on the page.
+    var middleHeight: PanelHeight { path.last?.middleHeight ?? .half }
 
     /// Whether the search has taken the place of the list of the home, also while a page is open over it.
     var isSearching: Bool {
@@ -79,7 +81,7 @@ final class Router {
         case .shared(let spot):
             path = [.shared(spot)]
         }
-        if height != .half { height = .half }
+        if height != middleHeight { height = middleHeight }
     }
 
     /// What the traveller chose for a goal, on the search page or anywhere else.
