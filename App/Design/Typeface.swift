@@ -90,7 +90,7 @@ nonisolated struct Typeface: Hashable {
         return UIFont(descriptor: descriptor, size: role.size)
     }
 
-    /// Of the pages, in the bar of the system.
+    /// Of the pages, in the bar of the system. A bar that is there already keeps its own until the app starts again.
     @MainActor static func setTitles() {
         UINavigationBar.appearance().titleTextAttributes = [
             .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: uiFont(.sectionTitle))
