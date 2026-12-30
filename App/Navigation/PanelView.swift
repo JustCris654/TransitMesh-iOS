@@ -22,9 +22,17 @@ struct PanelView: View {
                         .navigationBarTitleDisplayMode(.inline)
                 }
         }
+        .environment(\.directSourceURLs, sourceURLs)
         .alert("Non salvato", isPresented: $saved.isChangeLost) {
         } message: {
             Text(saved.failure?.text ?? "")
+        }
+    }
+
+    private var sourceURLs: [URL] {
+        switch router.path.last {
+        case .settings, .sources, .tracks, .options, .shared, .savedPlaces: []
+        default: services.feedNames.directSources(in: nil)
         }
     }
 

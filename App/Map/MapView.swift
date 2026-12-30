@@ -15,6 +15,17 @@ struct MapView: View {
             hasPosition: services.location.permission.isGranted
         )
         .ignoresSafeArea()
+        .overlay(alignment: .bottomTrailing) {
+            if !model.isCovered {
+                DirectSources(urls: services.feedNames.directSources(in: model.visibleArea))
+                    .padding(.trailing, 12)
+                    .padding(.bottom, model.margins.bottom + 32)
+            }
+        }
+        .whileVisible {
+            await services.feedNames.load()
+            return services.feedNames.area == nil ? .seconds(30) : nil
+        }
     }
 }
 
