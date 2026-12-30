@@ -10,10 +10,10 @@ Before you try it:
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/home.jpg" alt="Map of central Rome with stops as dots and two night buses with their line numbers. The panel below lists the next departures from the Argentina stop, 50 m away, with minutes, clock times and delays."></td>
-    <td width="25%"><img src="docs/images/stop.jpg" alt="Departures from the Argentina stop in Rome in order of time. The first three have a real-time symbol and show how early or late they are. The others are scheduled times."></td>
-    <td width="25%"><img src="docs/images/journey.jpg" alt="Journey from Mestre to Rialto on a Monday morning: a 6 minute walk, bus 4L to Venice, a 9 minute transfer and water bus 2."></td>
-    <td width="25%"><img src="docs/images/guidance.jpg" alt="Live guidance on night bus n8 in Rome. The map shows the traveller and the real-time position of the bus on the route through Trastevere. The instruction below says to get off at Trastevere station in 6 stops, at 03:07."></td>
+    <td width="25%"><img src="docs/images/home.jpg" alt="Map of Piazzale Roma in Venice in muted, warm colours, with the traveller next to a boat stop. The panel below lists the next departures from the stop, 50 m away. Each departure is a block in a pale tint of the colour of its line, with the minutes in large figures and the clock times."></td>
+    <td width="25%"><img src="docs/images/stop.jpg" alt="Departures from the Piazzale Roma stop in Venice in order of time, on blocks in the tint of each line: blue for line 6, red for line 2, green for line 5.2."></td>
+    <td width="25%"><img src="docs/images/journey.jpg" alt="Journey from Mestre to the Lido: a bar with the length of each leg, then a regional train on a grey block, a 12 minute transfer and water bus 6 on a blue block."></td>
+    <td width="25%"><img src="docs/images/guidance.jpg" alt="Live guidance on water bus 6 in Venice. The map shows the route of the boat along the Giudecca canal. The page is in the pale blue of the line, and the instruction says to get off at the Lido in 7 stops."></td>
   </tr>
   <tr>
     <td>Departures nearby</td>
@@ -23,7 +23,7 @@ Before you try it:
   </tr>
 </table>
 
-<sub>Simulator screenshots, 26 December 2026. Base map: Apple Maps. Walking routes: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Transit data for Rome: Roma Servizi per la Mobilità / Roma Capitale ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Rail stations: Trenitalia S.p.A. / CCISS MMTIS, GTFS by deryclem/trenitalia-gtfs ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Transit data for Venice: ACTV S.p.A. / Comune di Venezia ([IODL 2.0 / CC BY](https://actv.avmspa.it/sites/default/files/Regolamento%20COdiVE_open_data.pdf)). TransitMesh processed and modified the data.</sub>
+<sub>Simulator screenshots, 30 December 2026, with the recorded responses of the tests, whose times are moved to the time of the screenshot. Base map: Apple Maps. Walking routes: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Rail stations: Trenitalia S.p.A. / CCISS MMTIS, GTFS by deryclem/trenitalia-gtfs ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Transit data for Venice: ACTV S.p.A. / Comune di Venezia ([IODL 2.0 / CC BY](https://actv.avmspa.it/sites/default/files/Regolamento%20COdiVE_open_data.pdf)). TransitMesh processed and modified the data.</sub>
 
 ## Features
 
