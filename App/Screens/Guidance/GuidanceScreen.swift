@@ -156,7 +156,7 @@ extension GuidanceSession.Shown {
         switch words.alert {
         case .leave: .full(nil)
         case .getOff: .full(lineAboard)
-        case .goOn, nil: lineAboard.map { .tint($0.tint) } ?? .neutral
+        case nil: lineAboard.map { .tint($0.tint) } ?? .neutral
         }
     }
 

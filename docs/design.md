@@ -46,7 +46,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Live guidance before leaving, on foot and at the stop | Neutral. At the stop, the instruction has the badge of the line to take |
 | Home, stop, search, journeys, journey detail, shared vehicles, options, settings | Neutral |
 
-- **Full colour in a block means: act now.** Only two instructions have it. "Get off" has the exact colour of the line that the traveller leaves, with the text colour of its badge. "Leave now" has the accent colour. "Get off" has it too when the line has a grey tint, because a white block would not stand out. The alert always has a bell, larger text and a haptic as well.
+- **Full colour in a block means: act now.** Only two instructions have it. "Get off" has the exact colour of the line that the traveller leaves, with the text colour of its badge, also when they have passed their stop and must get off at the next one. "Leave now" has the accent colour. "Get off" has it too when the line has a grey tint, because a white block would not stand out. The alert always has a bell, larger text and a haptic as well.
 - **A ride that nobody needs to read has no tint either**: one that is over, or that comes after the ride where the journey breaks. Its block is neutral and its text `.quiet`, which is not used on a tint. The canceled ride itself keeps its tint.
 - **Old data loses its tint.** When updates fail and the data is more than two minutes old, the rows become neutral and the text `.primary`. This is the limit at which a prediction loses its symbol. The badges and the line of a ride keep their colour, and a page about one line keeps its ground. The page says in words how old the data is.
 - Placeholder rows while loading are neutral.

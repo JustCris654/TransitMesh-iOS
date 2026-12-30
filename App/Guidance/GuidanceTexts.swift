@@ -5,9 +5,9 @@ import Guidance
 /// An instruction as people read it and hear it.
 nonisolated struct GuidanceWords: Hashable {
     enum Alert: Hashable {
-        case leave, getOff
-        /// They have gone past their stop.
-        case goOn
+        case leave
+        /// Also at the next stop, when they have gone past theirs.
+        case getOff
     }
 
     struct Detail: Hashable {
@@ -60,14 +60,9 @@ nonisolated struct GuidanceTexts {
         }
         var words = words(of: screen.instruction)
         if screen.isAlert {
-            words.alert =
-                switch screen.instruction {
-                case .leave: .leave
-                case .getOff: .getOff
-                default: .goOn
-                }
+            words.alert = if case .leave = screen.instruction { .leave } else { .getOff }
+            words.symbol = "bell.fill"
         }
-        if screen.isAlert { words.symbol = "bell.fill" }
         // Who has to get off now needs nothing else. Who has to leave for the next bus wants to know why.
         if !screen.isAlert || guide.phase == .ready, let lostRide, !words.details.contains(where: { $0.text == lostRide }) {
             // First when it is all that there is to say.
