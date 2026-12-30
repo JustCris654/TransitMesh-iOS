@@ -33,7 +33,7 @@ final class GuidanceTests: XCTestCase {
         app.buttons["Annulla"].tap()
         XCTAssertTrue(waiting.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Annulla"].exists)
-        try audit(app, without: .guidance)
+        try audit(app, without: .overMap)
 
         // Behind it is the journey, and from there the way back.
         app.navigationBars.buttons.firstMatch.tap()
@@ -95,7 +95,7 @@ final class GuidanceTests: XCTestCase {
         let app = startGuidance(at: "19:51:00", "-cancelsRideLater")
         let lost = instruction("Serve un altro percorso", in: app)
         XCTAssertTrue(lost.waitForExistence(timeout: 10))
-        try audit(app, without: .guidance)
+        try audit(app, without: .overMap)
         // "Il treno REG 16808 è soppresso".
         let reason = NSPredicate(format: "label CONTAINS %@", lost.label.components(separatedBy: ". ")[1])
         let canceled = app.descendants(matching: .any).matching(reason).firstMatch
