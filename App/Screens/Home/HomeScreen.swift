@@ -305,7 +305,7 @@ struct ListAreaButton: View {
                 if router.height == .low { router.height = .half }
             } label: {
                 // 44 points with the glass.
-                Label("Cerca in questa zona", systemImage: "magnifyingglass").frame(minHeight: 32)
+                Label("Cerca in questa zona", systemImage: "magnifyingglass").font(.row).frame(minHeight: 32)
             }
             .buttonStyle(.glass)
             // The area on its way is not the one that the traveller will see.

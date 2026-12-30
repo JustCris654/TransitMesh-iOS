@@ -163,7 +163,7 @@ struct GuidanceButton: View {
     var body: some View {
         if let session = guidance.running, router.path.last != .guidance {
             Button(action: router.showGuidance) {
-                Label(session.shown.words.brief, systemImage: session.shown.words.symbol).frame(minHeight: 32)
+                Label(session.shown.words.brief, systemImage: session.shown.words.symbol).font(.row).frame(minHeight: 32)
             }
             .buttonStyle(.glass)
             // Larger it would hide the map.
