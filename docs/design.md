@@ -64,6 +64,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Panel | `#FFFFFF` | `#151A1B` | | The ground of a neutral page |
 | Neutral row | `#F2F0EB` | `#262C2D` | | A row on a neutral page. On a tinted page, cards are white, or `#262C2D` in dark mode |
 | Label | `#FFFFFF` | `#121616` | | Behind `late` and `canceled` on a row |
+| `railBehind` | `#7F7F84` | `#828287` | | The line between the stops that the vehicle has left |
 
 - `late` and `canceled` always appear with a word or a symbol. On a tint or a neutral row they are in a **label**, a small ground of their own: "+2 min", "Cancellata", "Cambio stretto: 4 min" (tight connection). It is the only thing that stands out from a tint. On a white card, and directly on the panel, they need no label. A row that deletes something is in `canceled` as a whole and needs none either: only the square behind its symbol has the ground of a label.
 - **Real time has no colour of its own.** The symbol and the words "in orario" (on time) say it, in the colour of the text around them. Green would mean both "real-time" and "a green line".
@@ -71,7 +72,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 
 ### Contrast
 
-Text needs 4.5:1, and 7:1 with "Increase contrast". Lines and symbols need 3:1. The panel is opaque, so the ratios can be calculated and do not depend on the map behind it. The first five rows are the lowest values over 140,608 possible feed colours, one every 5 steps of red, green and blue:
+Text needs 4.5:1, and 7:1 with "Increase contrast". Lines and symbols need 3:1. The panel is opaque, so the ratios can be calculated and do not depend on the map behind it. The first six rows are the lowest values over 140,608 possible feed colours, one every 5 steps of red, green and blue:
 
 | Pair | Light | Dark |
 | --- | --- | --- |
@@ -79,6 +80,7 @@ Text needs 4.5:1, and 7:1 with "Increase contrast". Lines and symbols need 3:1. 
 | Accent on a page tint | 7.0 | 10.0 |
 | `.quiet` on a page tint | 5.0 | 7.8 |
 | Rail on a row tint, on a card | 3.1, 3.8 | 4.2, 4.5 |
+| The grey rail behind the vehicle on a row tint, on a card | 3.1, 3.9 | 3.2, 3.7 |
 | Text on a badge | 4.5 | 4.5 |
 | `late`, `canceled` on a label | 6.1, 6.2 | 9.7, 8.9 |
 | `late`, `canceled` on a card | 6.1, 6.2 | 7.5, 6.9 |
@@ -154,7 +156,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 
 One line connects the rows of a journey, and the map uses the same three patterns: **dots** for walking, **dashes** for the traveller's own vehicle, and a **solid line** for public transport and shared vehicles. The solid line has the rail colour of the public transport line, or is grey for a shared vehicle. On the map, a ride has the exact colour of the feed. The legs that travellers make on foot or with their own vehicle are therefore broken and grey, so that nobody mistakes their own bicycle for a public transport line. The place where the vehicle is parked has a filled ring, like a stop.
 
-On a trip page and on board, the line is grey up to the vehicle and has the rail colour after it. The vehicle is a disc in the exact colour of the line, with the symbol of its mode. The traveller's stop is a full dot, in bold, with "La tua fermata" (your stop). In the journey detail the two ends of each ride are full dots, and the line is grey up to where the vehicle is by the clock. The line of a ride begins and ends inside its block.
+On a trip page and on board, the line is grey and half as wide up to the vehicle, and has the rail colour after it. The width says it too, because the rail of a train is grey as well. The vehicle is a disc in the exact colour of the line, with the symbol of its mode. The traveller's stop is a full dot, in bold, with "La tua fermata" (your stop). In the journey detail the two ends of each ride are full dots, and the line is grey up to where the vehicle is by the clock. The line of a ride begins and ends inside its block.
 
 ## Map
 

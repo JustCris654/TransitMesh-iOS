@@ -55,7 +55,8 @@ struct Rail: View {
     @ViewBuilder private func line(_ stroke: Stroke?) -> some View {
         switch stroke {
         case .vehicle(let color):
-            Rectangle().fill(color).frame(width: 6)
+            // Not by its colour alone: that of a train is grey too.
+            Rectangle().fill(color).frame(width: color == .railBehind ? 3 : 6)
         case .walk: Dots(length: 4, distance: 8).fill(Color(.systemGray))
         case .own: Dots(length: 11, distance: 16).fill(Color(.systemGray))
         case nil: Color.clear
@@ -169,11 +170,6 @@ struct VehicleDisc: View {
             .overlay { Circle().strokeBorder(.primary.opacity(0.2)) }
             .accessibilityHidden(true)
     }
-}
-
-extension Color {
-    /// Of the line between the stops that the vehicle has left.
-    static let railBehind = Color(.systemGray3)
 }
 
 /// The time at a stop, at the right of its name.

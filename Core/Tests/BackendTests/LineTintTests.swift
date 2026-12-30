@@ -6,6 +6,7 @@ import Testing
     func color(_ hex: String) throws -> LineColor { try #require(LineColor(hex: hex)) }
     let (accent, darkAccent) = (try color("#0D5A60"), try color("#86D2CF"))
     let (quiet, darkQuiet) = (try color("#666669"), try color("#AEAEB2"))
+    let (behind, darkBehind) = (try color("#7F7F84"), try color("#828287"))
     let (card, darkCard) = (LineColor.white, try color("#262C2D"))
 
     // The lowest contrast of each pair, and what the table promises.
@@ -29,6 +30,8 @@ import Testing
                 check("rail on a row, dark", tint.dark.rail, on: tint.dark.row, 4.2)
                 check("rail on a card", tint.light.rail, on: card, 3.8)
                 check("rail on a card, dark", tint.dark.rail, on: darkCard, 4.5)
+                check("rail behind the vehicle on a row", behind, on: tint.light.row, 3.1)
+                check("rail behind the vehicle on a row, dark", darkBehind, on: tint.dark.row, 3.2)
                 check("text on a badge", feed.readableText(nil), on: feed, 4.5)
             }
         }

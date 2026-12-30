@@ -68,6 +68,9 @@ extension Line {
 }
 
 extension Color {
+    /// Of the line between the stops that the vehicle has left. It has 3:1 on every tint.
+    static let railBehind = Color(light: 0x7F7F84, dark: 0x828287)
+
     init(_ color: LineColor) {
         self.init(red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255)
     }
