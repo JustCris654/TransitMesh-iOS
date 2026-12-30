@@ -85,3 +85,30 @@ let merano = Area(south: 46.65, west: 11.12, north: 46.69, east: 11.18)
     #expect(coverage.feeds[0].modes == [.bus, .rail])
     #expect(coverage.feeds[0].licence == Licence(name: "CC0 1.0", url: nil, attribution: ""))
 }
+
+@Test @MainActor func theSourceOfTheDataAndItsLicenceAreSeparateLinks() async throws {
+    let server = FakeServer(
+        .message(
+            Transitmesh_V1_GetInfoResponse.with {
+                $0.bbox = merano.wire
+                $0.timezone = "Europe/Rome"
+                $0.feeds = [
+                    .with {
+                        $0.feedID = "rail"
+                        $0.licence.url = "https://example.org/terms"
+                        $0.licence.attribution = "https://data.example.org/ · Orari, con modifiche"
+                    },
+                    .with {
+                        $0.feedID = "bus"
+                        $0.licence.url = "file:///private"
+                        $0.licence.attribution = "https://user@example.org/ · Orari"
+                    },
+                ]
+            }))
+    let feeds = try await server.client.coverage().feeds
+    #expect(feeds[0].licence?.directSource?.absoluteString == "https://data.example.org/")
+    #expect(feeds[0].licence?.url?.absoluteString == "https://example.org/terms")
+    #expect(feeds[0].licence?.attribution == "https://data.example.org/ · Orari, con modifiche")
+    #expect(feeds[1].licence?.directSource == nil)
+    #expect(feeds[1].licence?.url == nil)
+}

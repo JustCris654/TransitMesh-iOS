@@ -84,6 +84,15 @@ final class FeedNames {
         return options
     }
 
+    func directSources(in area: Area?) -> [URL] {
+        guard let feeds else { return [] }
+        let urls = feeds.values.compactMap { feed -> URL? in
+            if let area, let bounds = feed.area, !area.intersects(bounds) { return nil }
+            return feed.licence?.directSource
+        }
+        return Set(urls).sorted { $0.absoluteString < $1.absoluteString }
+    }
+
     func load() async {
         guard feeds == nil, let coverage = try? await backend.coverage() else { return }
         (area, ownVehicles) = (coverage.area, coverage.ownVehicles)

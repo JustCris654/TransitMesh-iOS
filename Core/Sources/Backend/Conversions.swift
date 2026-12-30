@@ -138,7 +138,11 @@ extension Line {
 
 extension Licence {
     init(_ wire: Transitmesh_V1_Licence) {
-        self.init(name: wire.name, url: wire.url.link, attribution: wire.attribution)
+        let url = wire.url.link.flatMap { url in
+            ["https", "http"].contains(url.scheme?.lowercased() ?? "") && url.host != nil
+                && url.user == nil && url.password == nil ? url : nil
+        }
+        self.init(name: wire.name, url: url, attribution: wire.attribution)
     }
 }
 

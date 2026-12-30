@@ -100,6 +100,15 @@ public struct Licence: Hashable, Codable, Sendable {
     /// The text to show with the data.
     public var attribution: String
 
+    /// The server puts a direct source URL first when the credit must appear alongside the data.
+    public var directSource: URL? {
+        guard let first = attribution.split(separator: " ").first,
+            let url = URL(string: String(first)), url.scheme?.lowercased() == "https",
+            url.host != nil, url.user == nil, url.password == nil
+        else { return nil }
+        return url
+    }
+
     public init(name: String, url: URL?, attribution: String) {
         self.name = name
         self.url = url

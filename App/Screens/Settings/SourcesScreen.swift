@@ -22,7 +22,7 @@ struct SourcesScreen: View {
                     Text("Mappa e strade")
                 }
                 Section {
-                    ForEach(sources.groups, id: \.name) { LicenceGroup(group: $0) }
+                    ForEach(sources.groups, id: \.licence) { LicenceGroup(group: $0) }
                 } header: {
                     Text("Orari")
                 }
@@ -117,6 +117,10 @@ private struct SystemRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+        if let url = system.licence?.url {
+            Link("Testo della licenza", destination: url)
+                .accessibilityLabel("Licenza di \(system.name)")
+        }
     }
 }
 
@@ -126,8 +130,11 @@ private struct LicenceGroup: View {
 
     var body: some View {
         DisclosureGroup {
-            if let url = group.url { Link("Testo della licenza", destination: url) }
+            if let url = group.licence.url { Link("Testo della licenza", destination: url) }
             ForEach(group.feeds) { feed in
+                if let url = feed.licence?.directSource {
+                    Link(destination: url) { Text(verbatim: url.host ?? url.absoluteString) }
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(feed.name).font(.row)
                     if let attribution = feed.licence?.attribution, !attribution.isEmpty {
@@ -139,7 +146,7 @@ private struct LicenceGroup: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name).font(.direction)
+                Text(group.licence.name).font(.direction)
                 Text("\(group.feeds.count) fonti").font(.detail).foregroundStyle(.quiet)
             }
         }
@@ -154,10 +161,14 @@ private struct LicenceGroup: View {
 }
 
 nonisolated struct Sources {
+    struct Reference: Hashable {
+        let name: String
+        let url: URL?
+    }
+
     struct Group {
-        var name: String
-        var url: URL?
-        var feeds: [Coverage.Feed]
+        let licence: Reference
+        let feeds: [Coverage.Feed]
     }
 
     /// The largest group first.
@@ -166,11 +177,15 @@ nonisolated struct Sources {
     var others: [String]
 
     init(_ coverage: Coverage) {
-        groups = Dictionary(grouping: coverage.feeds) { $0.licence?.name ?? String(localized: "Senza licenza dichiarata") }
-            .map { name, feeds in
-                Group(name: name, url: feeds.first?.licence?.url, feeds: feeds.sorted { $0.name < $1.name })
-            }
-            .sorted { ($0.feeds.count, $1.name) > ($1.feeds.count, $0.name) }
+        let grouped = Dictionary(grouping: coverage.feeds) { feed in
+            Reference(name: feed.licence?.name ?? String(localized: "Senza licenza dichiarata"), url: feed.licence?.url)
+        }
+        groups = grouped.map { licence, feeds in
+            Group(licence: licence, feeds: feeds.sorted { $0.name < $1.name })
+        }.sorted {
+            (-$0.feeds.count, $0.licence.name, $0.licence.url?.absoluteString ?? "")
+                < (-$1.feeds.count, $1.licence.name, $1.licence.url?.absoluteString ?? "")
+        }
         let ofFeeds = Set(coverage.feeds.compactMap(\.licence?.attribution))
         others = coverage.attributions.filter { !ofFeeds.contains($0) }
     }

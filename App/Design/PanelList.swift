@@ -3,6 +3,7 @@ import SwiftUI
 extension EnvironmentValues {
     /// Whether some of the map can be seen next to the panel: always, but for a sheet at full height.
     @Entry var isMapInSight = true
+    @Entry var directSourceURLs: [URL] = []
     /// Whether the panel is so low that only its bar can be seen.
     @Entry var isPanelLow = false
     /// Of the page: the list and its bar.
@@ -16,6 +17,8 @@ struct PanelList<Content: View>: View {
     private let tint: Tint?
     private let content: Content
     @Environment(\.isPanelLow) private var isPanelLow
+    @Environment(\.isMapInSight) private var isMapInSight
+    @Environment(\.directSourceURLs) private var directSourceURLs
     @State private var top: CGFloat = 0
     @State private var width: CGFloat = 0
 
@@ -35,6 +38,11 @@ struct PanelList<Content: View>: View {
                 } footer: {
                     section.footer.modifier(PanelText(role: .detail))
                 }
+            }
+            if !isMapInSight && !directSourceURLs.isEmpty {
+                DirectSources(urls: directSourceURLs)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
         }
         .font(.row)
