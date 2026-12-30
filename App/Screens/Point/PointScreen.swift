@@ -14,8 +14,8 @@ struct PointScreen: View {
             .joined(separator: " · ")
         PanelList {
             CutTitle(title: end.title, detail: detail)
-            GoHereButton(end: end)
-            LeaveFromHereButton(end: end)
+            GoHereButton(end: end).labelStyle(.square)
+            LeaveFromHereButton(end: end).labelStyle(.square)
         }
         .pageTitle(end.title, detail: detail)
         .task {

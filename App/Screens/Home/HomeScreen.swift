@@ -254,16 +254,16 @@ private struct PositionRows: View {
                     location.request()
                     map.isFollowing = true
                 }
+                .labelStyle(.square)
             } footer: {
                 Text("La posizione serve a trovare le fermate intorno a te, solo mentre usi l'app.")
-                    .foregroundStyle(Color.primary)
             }
         case .denied:
             Section {
                 Button("Mostra le partenze vicino a te", systemImage: "location.slash") { openURL(.settingsOfTheApp) }
+                    .labelStyle(.square)
             } footer: {
                 Text("Ora la posizione non è consentita: puoi cambiarlo nelle Impostazioni.")
-                    .foregroundStyle(Color.primary)
             }
         case .approximate:
             PairLayout {

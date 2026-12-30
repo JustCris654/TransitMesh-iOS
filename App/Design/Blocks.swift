@@ -224,7 +224,7 @@ struct AttentionLabel<Texts: View>: View {
     }
 }
 
-/// The symbol of a row in a list of places or settings, on a square: the names line up, whatever its width.
+/// The symbol of a place, a setting or an action, on a square: the names line up, whatever its width.
 struct SquareLabelStyle: LabelStyle {
     /// Of the square. Another one for a row whose symbol has not the accent colour.
     var ground = Color.accentGround

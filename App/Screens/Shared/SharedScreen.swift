@@ -41,6 +41,7 @@ struct SharedScreen: View {
                 } footer: {
                     if model.failure == nil { AgeText(receivedAt: model.updatedAt) }
                 }
+                .labelStyle(.square)
             }
         }
         .pageTitle(spot.name, detail: detail, failure: model.failure, receivedAt: model.updatedAt)
