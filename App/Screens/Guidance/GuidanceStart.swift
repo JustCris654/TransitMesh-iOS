@@ -50,16 +50,18 @@ private struct GuidanceStart: ViewModifier {
     @ViewBuilder private var bar: some View {
         let journey = model.journey
         if let running = guidance.running, isGuided(running.source) {
-            Button(action: router.showGuidance) { Text("Torna alla guida").foregroundStyle(.onAccent) }
-                .buttonStyle(.glassProminent)
+            Button(action: router.showGuidance) {
+                Text("Torna alla guida").font(.row, weight: .semibold).foregroundStyle(.onAccent)
+            }
+            .buttonStyle(.glassProminent)
         } else if let opens = Guide.opens(journey), let arrival = journey.arrival, model.now < arrival.instant {
             if opens <= model.now {
-                Button(action: start) { Text("Avvia").foregroundStyle(.onAccent) }
+                Button(action: start) { Text("Avvia").font(.row, weight: .semibold).foregroundStyle(.onAccent) }
                     .buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
             } else {
                 let time = ServiceTime(chosen: opens)
                 // Short: a bar cuts the end of a text, and there is the time.
-                Text("Guida \(from(time))")
+                Text("Guida \(from(time))").font(.row, weight: .semibold)
                     .accessibilityLabel("Potrai avviare la guida \(time.moment(from: model.now, isSpoken: true))")
             }
         }

@@ -73,7 +73,7 @@ private struct JourneysPage: View {
             if model.plan != nil, model.isSearching {
                 ProgressView()
             } else if model.isOld {
-                Button("Aggiorna", action: model.searchAgain)
+                Button("Aggiorna", action: model.searchAgain).font(.row, weight: .semibold)
             }
         }
         .whileVisible { model.tick() }

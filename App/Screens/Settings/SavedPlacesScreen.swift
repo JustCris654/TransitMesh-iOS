@@ -36,7 +36,7 @@ struct SavedPlacesScreen: View {
             }
         }
         .navigationTitle("Luoghi salvati")
-        .toolbar { EditButton() }
+        .toolbar { EditButton().font(.row, weight: .semibold) }
     }
 
     /// A tap sets it, or changes it.

@@ -135,6 +135,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 | Direction, stop of a journey, its clock time, duration | 19 semibold | `headline` |
 | Line badge | 17 bold | `body` |
 | Section title, title in the bar | 17 bold | `headline` |
+| Text of a button in a bar | 17 semibold | `body`, as far as the bar allows |
 | Other text of a row, stop of a trip | 17 regular; bold for the traveller's stop | `body` |
 | Clock time, delay, next departures, train number, facts, links in a journey | 15 regular; semibold for the delay and the links | `subheadline` |
 | Live guidance instruction | 26 bold; 32 bold when the traveller must act now | `title2`, `largeTitle` |
@@ -238,9 +239,8 @@ To export the dark icon without opening Icon Composer, run the following command
 
 ## Not settled yet
 
-A prototype on iOS 27 in December 2026 confirmed the opaque sheet with a ground for each page, joined rows with swipe actions, the weights and digits of Figtree and the colour of the position marker. These points still need an answer in the app:
-
-- **Rows at 340 points**, on a phone in landscape, with the longest names of the feeds. The departures fit: a long destination takes two lines.
+- **The warm tone of the map on a phone**: the frame rate, the work of the GPU and the battery use (see [Map](#map)).
+- **VoiceOver by ear**: the UI tests check that each row has a label and the contrast of its text, but nobody has listened to the new rows yet.
 
 ## Checks before a page is finished
 

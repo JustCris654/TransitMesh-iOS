@@ -115,9 +115,10 @@ private struct GuidanceList: View {
         .pageTitle(shown.words.short ?? shown.words.title, detail: shown.words.subtitle)
         .toolbar {
             if shown.isOver {
-                Button("Chiudi") { close { router.path = [] } }
+                Button("Chiudi") { close { router.path = [] } }.font(.row, weight: .semibold)
             } else {
                 Button("Termina") { isEnding = true }
+                    .font(.row, weight: .semibold)
                     .confirmationDialog("Vuoi terminare la guida?", isPresented: $isEnding, titleVisibility: .visible) {
                         Button("Termina la guida", role: .destructive) { close { router.path = router.path.dropLast() } }
                     } message: {

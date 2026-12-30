@@ -48,9 +48,11 @@ struct PlaceScreen: View {
             }
             // Under the departures, which stay the first thing. In words: nobody can tell the two symbols apart.
             let end = JourneyEnd.stop(SavedStop(model.place))
-            ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly) }
+            ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly).font(.row, weight: .semibold) }
             ToolbarSpacer(.fixed, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
+            ToolbarItem(placement: .bottomBar) {
+                LeaveFromHereButton(end: end).labelStyle(.titleOnly).font(.row, weight: .semibold)
+            }
         }
         // A low panel has the room of one bar.
         .toolbarVisibility(isPanelLow ? .hidden : .automatic, for: .bottomBar)
