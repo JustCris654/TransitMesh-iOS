@@ -9,7 +9,7 @@ struct SharedScreen: View {
 
     var body: some View {
         PanelList {
-            CutTitle(title: spot.name, detail: detail)
+            CutTitle(title: spot.name)
             if model.isGone {
                 Notice(
                     title: String(localized: "Non è più qui"),

@@ -153,8 +153,6 @@ struct CutTitle: View {
     let title: String
     /// What the list says of it, when that is not all.
     var text: String?
-    /// Under it in the bar.
-    var detail = ""
     /// Beside it in the bar.
     var buttons = 0
 
@@ -165,8 +163,8 @@ struct CutTitle: View {
         if isCut { Text(text ?? title).font(.row, weight: .semibold).rowGround(.panel) }
     }
 
-    /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66. Over
-    /// a detail the title is smaller, and it does not grow with the largest sizes of the text.
+    /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66.
+    /// The title does not grow with the largest sizes of the text.
     private var isCut: Bool {
         let size = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(textSize, .xxLarge)))
         let font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: Typeface.uiFont(.sectionTitle), compatibleWith: size)

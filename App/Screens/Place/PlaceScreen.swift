@@ -11,7 +11,7 @@ struct PlaceScreen: View {
 
     var body: some View {
         PanelList {
-            CutTitle(title: model.place.name, detail: detail, buttons: 2)
+            CutTitle(title: model.place.name, buttons: 2)
             // Old rows that have all left say nothing any more.
             if let content = model.content, model.failure == nil && content.isRecent || !content.lines.isEmpty {
                 Section {
