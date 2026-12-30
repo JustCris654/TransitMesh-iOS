@@ -41,7 +41,7 @@ final class MapModel {
     private(set) var failure: BackendError?
     /// Places of the visible area are missing, and can still come.
     private(set) var isLoading = false
-    /// Why layers that are on show nothing, one for each. One that has failed is the first.
+    /// Why layers that are on do not show what is there, one for each. One that has failed is the first.
     private(set) var layerNotices: [LayerNotice] = []
 
     var onPickPlace: ((Place) -> Void)?
