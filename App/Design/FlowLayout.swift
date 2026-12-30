@@ -51,3 +51,17 @@ struct FlowLayout: Layout {
         return lines
     }
 }
+
+extension View {
+    /// For `ViewThatFits`: at least as wide as the widest word of `text`, which would break in less. The rest of its content
+    /// takes the width that there is.
+    func keepsWords(of text: String, in role: TextRole) -> some View {
+        // A line can end after a hyphen too.
+        let words = text.replacing(" ", with: "\n").replacing("-", with: "-\n")
+        return ZStack(alignment: .topLeading) {
+            // From the top: a list makes a row higher when one of its texts begins over it, also a hidden one.
+            Text(words).font(role).fixedSize().frame(height: 0, alignment: .top).hidden()
+            frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

@@ -232,15 +232,9 @@ private struct StopToFind: View {
     let name: String
 
     var body: some View {
-        let words = name.replacing(" ", with: "\n")
         ViewThatFits(in: .horizontal) {
             ForEach([TextRole.getOff, .figure], id: \.self) { role in
-                ZStack(alignment: .topLeading) {
-                    // Only its width counts.
-                    Text(words).fixedSize().frame(height: 0).hidden()
-                    Text(name).frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
-                }
-                .font(role)
+                Text(name).font(role).keepsWords(of: name, in: role)
             }
             Text(name).font(.actNow).frame(maxWidth: .infinity, alignment: .leading)
         }

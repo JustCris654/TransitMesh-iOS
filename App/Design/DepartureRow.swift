@@ -26,23 +26,12 @@ struct DepartureRow: View {
     var body: some View {
         Group {
             if textSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    LineBadge(line: departure.line)
-                    direction
-                    DepartureTimeView(time: departure.time, alignment: .leading)
-                    otherRuns
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                tall
             } else {
-                HStack(spacing: 12) {
-                    LineBadge(line: departure.line).frame(minWidth: badgeColumn, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 2) {
-                        direction
-                        otherRuns
-                    }
-                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                    Spacer(minLength: 0)
-                    DepartureTimeView(time: departure.time).fixedSize()
+                // On a phone on its side with large text, "in tempo reale" and its clock leave no room for the direction.
+                ViewThatFits(in: .horizontal) {
+                    wide
+                    tall
                 }
             }
         }
@@ -51,6 +40,29 @@ struct DepartureRow: View {
         .accessibilityLabel(departure.spoken)
         // Voice Control knows a row by what is written on it, and the sentence changes with each minute.
         .accessibilityInputLabels([departure.line.name, "\(departure.line.name) \(departure.direction)"])
+    }
+
+    private var wide: some View {
+        HStack(spacing: 12) {
+            LineBadge(line: departure.line).frame(minWidth: badgeColumn, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                direction
+                otherRuns
+            }
+            .keepsWords(of: departure.direction, in: .direction)
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            DepartureTimeView(time: departure.time).fixedSize()
+        }
+    }
+
+    private var tall: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LineBadge(line: departure.line)
+            direction
+            DepartureTimeView(time: departure.time, alignment: .leading)
+            otherRuns
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var direction: some View {
