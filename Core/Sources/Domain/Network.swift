@@ -135,19 +135,31 @@ public struct LineColor: Hashable, Codable, Sendable {
         self.init(red: UInt8(value >> 16), green: UInt8(value >> 8 & 0xFF), blue: UInt8(value & 0xFF))
     }
 
-    /// Relative luminance, WCAG 2.2.
-    public var luminance: Double {
+    /// The three channels as amounts of light, from 0 to 1.
+    var linear: (red: Double, green: Double, blue: Double) {
         func linear(_ channel: UInt8) -> Double {
             let value = Double(channel) / 255
             return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
-        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return (linear(red), linear(green), linear(blue))
+    }
+
+    /// Relative luminance, WCAG 2.2.
+    public var luminance: Double {
+        let (red, green, blue) = linear
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
 
     /// From 1 to 21. Text needs 4.5.
     public func contrast(with other: LineColor) -> Double {
         let (light, dark) = (max(luminance, other.luminance), min(luminance, other.luminance))
         return (light + 0.05) / (dark + 0.05)
+    }
+
+    /// The colour of text on this one: `wanted` when it can be read, else black or white. One of the two always reaches 4.5.
+    public func readableText(_ wanted: LineColor?) -> LineColor {
+        if let wanted, contrast(with: wanted) >= 4.5 { return wanted }
+        return contrast(with: .white) >= 4.5 ? .white : .black
     }
 
     public static let white = LineColor(red: 255, green: 255, blue: 255)

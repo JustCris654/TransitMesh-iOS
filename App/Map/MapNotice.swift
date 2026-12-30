@@ -103,7 +103,7 @@ struct MapNotice: View {
 
     /// A message is content and not a control: a material, not glass. Its text grows as much as the names on the map.
     private func card(_ text: some View) -> some View {
-        text.font(.subheadline)
+        text.font(.detail)
             .frame(minHeight: 44)
             .padding(.horizontal)
             .padding(.vertical, 2)

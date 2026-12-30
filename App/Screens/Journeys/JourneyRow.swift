@@ -14,6 +14,15 @@ nonisolated struct JourneySummary: Hashable {
         case shared(Mode, minutes: Int)
         case own(Mode, minutes: Int)
         case ride(Line)
+        /// Between two vehicles, without a walk.
+        case wait
+    }
+
+    /// A part of the bar.
+    struct Segment: Hashable {
+        var step: Step
+        /// Minutes, for its width. That of a walk has the wait after it too.
+        var length: Int
     }
 
     enum State: Hashable {
@@ -34,7 +43,7 @@ nonisolated struct JourneySummary: Hashable {
     /// `nil` when it cannot be made any more.
     var arrival: End?
     var duration: String?
-    var steps: [Step]
+    var bar: [Segment]
     /// "2 cambi", "9 min a piedi".
     var facts: [String]
     var label: String?
@@ -59,14 +68,7 @@ nonisolated struct JourneySummary: Hashable {
             return End(day: own == day ? nil : own, clock: arrival.clock)
         }
         duration = journey.minutes.map { Texts.duration(.seconds($0 * 60)) }
-        steps = journey.legs.compactMap(Step.init).reduce(into: []) { steps, step in
-            // One walk after another: to a stop, and from there to the stop of another departure.
-            if case .walk(let before) = steps.last, case .walk(let minutes) = step {
-                steps[steps.count - 1] = .walk(minutes: before + minutes)
-            } else {
-                steps.append(step)
-            }
-        }
+        bar = journey.bar
         facts = journey.facts
         self.label = label?.text
         states = journey.states(hasLeft: hasLeft, now: now)
@@ -84,7 +86,7 @@ nonisolated struct JourneySummary: Hashable {
             times.append(Texts.spokenDuration(minutes: minutes))
         }
         if let label { times.append(label.text) }
-        let vehicles = steps.compactMap(\.spoken).joined(separator: String(localized: ", poi "))
+        let vehicles = bar.compactMap(\.step.spoken).joined(separator: String(localized: ", poi "))
         let walk = journey.minutesOnFoot
         // Not what has just been said: a shared vehicle by its name, and the minutes of who only walks.
         let details = [
@@ -104,7 +106,8 @@ nonisolated extension JourneySummary {
 
     private init() {
         (departure, arrival, duration) = (End(clock: "00:00"), End(clock: "00:00"), "00 min")
-        steps = [.walk(minutes: 5), .ride(Line(id: LineID(feed: "", route: ""), shortName: "00", mode: .bus, routeType: 3))]
+        let line = Line(id: LineID(feed: "", route: ""), shortName: "00", mode: .bus, routeType: 3)
+        bar = [Segment(step: .walk(minutes: 5), length: 5), Segment(step: .ride(line), length: 30)]
         (facts, states, sentences, isFromTimetable) = (["Una riga di testo"], [], [], false)
     }
 }
@@ -125,7 +128,7 @@ nonisolated extension JourneySummary.Step {
 
     fileprivate var spoken: String? {
         switch self {
-        case .walk: nil
+        case .walk, .wait: nil
         case .shared(let mode, let minutes): String(localized: "\(mode.sharedName) per \(Texts.spokenDuration(minutes: minutes))")
         case .own(let mode, let minutes): String(localized: "\(mode.ownName) per \(Texts.spokenDuration(minutes: minutes))")
         case .ride(let line): line.spokenName
@@ -139,6 +142,36 @@ nonisolated extension Leg {
 }
 
 nonisolated extension Journey {
+    /// From the departure to the arrival, without a gap. By the best known times, as the clocks of the row.
+    fileprivate var bar: [JourneySummary.Segment] {
+        var bar: [JourneySummary.Segment] = []
+        var end = departure
+        for leg in legs {
+            guard let step = JourneySummary.Step(leg) else { continue }
+            // None when the vehicle is to leave before the traveller is there.
+            let wait = max(0, leg.departure.best.minutes(from: end))
+            if wait > 0 {
+                if case .walk = bar.last?.step {
+                    bar[bar.count - 1].length += wait
+                } else {
+                    bar.append(.init(step: .wait, length: wait))
+                }
+            }
+            let length = max(0, leg.minutes)
+            switch (bar.last?.step, step) {
+            case (.walk(let before), .walk(let minutes)):
+                // One walk after another: to a stop, and from there to the stop of another departure.
+                bar[bar.count - 1] = .init(step: .walk(minutes: before + minutes), length: bar[bar.count - 1].length + length)
+            case (.wait, .walk):
+                bar[bar.count - 1] = .init(step: step, length: bar[bar.count - 1].length + length)
+            default:
+                bar.append(.init(step: step, length: length))
+            }
+            end = leg.arrival.best
+        }
+        return bar
+    }
+
     /// No ride of it has real-time data: a row says so by having no wave.
     fileprivate var isFromTimetable: Bool { !rides.isEmpty && rides.allSatisfy { $0.state == .timetable } }
 
@@ -244,6 +277,9 @@ nonisolated extension Journey {
 }
 
 nonisolated extension Ride {
+    /// Its operator has not answered for a while: all that the page says of it is older than the rest.
+    var isUnanswered: Bool { if case .unanswered = state { true } else { false } }
+
     /// `nil` for a time of the timetable, which a live run can have too. `seenAt`: when it was last predicted.
     func delay(of time: RunTime, seenAt: Date, now: Date) -> Delay? { Delay(time, state: state, knownAt: seenAt, now: now) }
 }
@@ -309,10 +345,15 @@ struct JourneyRow: View {
     let journey: JourneySummary
     /// Its path is the one on the map.
     var isOnMap = false
+    /// The updates have failed for so long that the bar loses its tints.
+    var isOld = false
 
-    @Environment(\.isOnGlass) private var isMapInSight
+    @Environment(\.isMapInSight) private var isMapInSight
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var isOver: Bool { journey.states.contains(.left) || journey.arrival == nil }
+    /// Without one nothing in the bar has a ground, and the width of its parts would say nothing.
+    private var hasRide: Bool { journey.bar.contains { if case .ride = $0.step { true } else { false } } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -333,24 +374,30 @@ struct JourneyRow: View {
                     duration
                 }
             }
-            FlowLayout {
-                ForEach(journey.steps.indices, id: \.self) { StepView(step: journey.steps[$0]) }
-            }
-            PairLayout(alignment: .top) {
-                FlowLayout(spacing: 10) {
-                    Text(journey.facts.joined(separator: " · "))
-                    ForEach(journey.states, id: \.self) { StateView(state: $0) }
+            JourneyBar(wraps: textSize.isAccessibilitySize || !hasRide) {
+                ForEach(journey.bar.indices, id: \.self) { index in
+                    let segment = journey.bar[index]
+                    StepView(step: segment.step, isOld: isOld).layoutValue(key: SegmentLength.self, value: segment.length)
                 }
-            } trailing: {
-                HStack(spacing: 4) {
-                    if let label = journey.label { Text(label).fontWeight(.semibold) }
-                    if isMarked { Image(systemName: "map.fill") }
-                }
-                .layoutPriority(1)
             }
-            .font(.footnote)
+            Group {
+                PairLayout(alignment: .top) {
+                    FlowLayout(spacing: 10) {
+                        Text(journey.facts.joined(separator: " · "))
+                        if journey.label == nil { states }
+                    }
+                } trailing: {
+                    HStack(spacing: 6) {
+                        if let label = journey.label { ReasonLabel(text: label) }
+                        if isMarked { Image(systemName: "map.fill") }
+                    }
+                    .layoutPriority(1)
+                }
+                // Beside the reason they would break inside.
+                if journey.label != nil, !journey.states.isEmpty { FlowLayout(spacing: 10) { states } }
+            }
+            .font(.detail)
         }
-        .monospacedDigit()
         .foregroundStyle(isOver ? Color.quiet : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(journey.spoken)
@@ -359,26 +406,28 @@ struct JourneyRow: View {
 
     private var isMarked: Bool { isOnMap && isMapInSight }
 
+    private var states: some View { ForEach(journey.states, id: \.self) { StateView(state: $0) } }
+
     @ViewBuilder private func times(isNarrow: Bool = false) -> some View {
         clock(journey.departure, isNarrow: isNarrow)
         if let arrival = journey.arrival {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "arrow.right").font(.footnote.weight(.semibold))
+                Image(systemName: "arrow.right").font(.row, weight: .semibold)
                 clock(arrival, isNarrow: isNarrow)
             }
         }
     }
 
     @ViewBuilder private var duration: some View {
-        if let duration = journey.duration { Text(duration).fontWeight(.medium) }
+        if let duration = journey.duration { Text(duration).font(.direction) }
     }
 
     /// `isNarrow`: the day goes over its clock when they do not fit side by side. Not inside a `fixedSize`: there the width that
     /// a `ViewThatFits` has asked for can come back a hair smaller, and it draws its high form in the place of its low one.
     @ViewBuilder private func clock(_ end: JourneySummary.End, isNarrow: Bool) -> some View {
         let parts = Group {
-            if let day = end.day { Text(day).font(.footnote) }
-            Text(end.clock).font(.title3.weight(.semibold)).strikethrough(journey.arrival == nil)
+            if let day = end.day { Text(day).font(.detail) }
+            Text(end.clock).font(.journeyClock).strikethrough(journey.arrival == nil)
         }
         let line = HStack(alignment: .firstTextBaseline, spacing: 4) { parts }
         if isNarrow {
@@ -392,30 +441,111 @@ struct JourneyRow: View {
     }
 }
 
+/// Why to choose it. In the colour of the text: the accent colour on this ground is a button.
+private struct ReasonLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.detail, weight: .semibold)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 1)
+            .background(.accentGround, in: .rect(cornerRadius: 7))
+    }
+}
+
+private nonisolated struct SegmentLength: LayoutValueKey {
+    static let defaultValue = 0
+}
+
+/// The parts of a journey side by side, each as wide as it is long and never narrower than its content. When they do not fit,
+/// or when it `wraps` anyway, one after the other on more lines, as wide as their content.
+private struct JourneyBar: Layout {
+    private static let spacing: CGFloat = 4
+
+    let wraps: Bool
+    private let lines = FlowLayout()
+
+    init(wraps: Bool) { self.wraps = wraps }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let width = proposal.width, width.isFinite, let widths = widths(of: subviews, in: width) else {
+            return lines.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+        }
+        let height = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max()
+        return CGSize(width: width, height: height ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let widths = widths(of: subviews, in: bounds.width) else {
+            return lines.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: nil))
+            x += width + Self.spacing
+        }
+    }
+
+    /// `nil` when they do not fit side by side.
+    private func widths(of subviews: Subviews, in width: CGFloat) -> [CGFloat]? {
+        if wraps || subviews.isEmpty { return nil }
+        let lengths = subviews.map { CGFloat($0[SegmentLength.self]) }
+        var widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        var rest = width - Self.spacing * CGFloat(subviews.count - 1)
+        // Half a point: a size that was rounded must not start a new line.
+        guard widths.reduce(0, +) <= rest + 0.5 else { return nil }
+        // Who needs more than its share keeps its content, and the others share what is left.
+        var sharing = Array(subviews.indices)
+        while !sharing.isEmpty {
+            let share = rest / max(1, sharing.map { lengths[$0] }.reduce(0, +))
+            let narrow = sharing.filter { widths[$0] > share * lengths[$0] }
+            if narrow.isEmpty {
+                for index in sharing { widths[index] = share * lengths[index] }
+                break
+            }
+            rest -= narrow.map { widths[$0] }.reduce(0, +)
+            sharing.removeAll(where: narrow.contains)
+        }
+        return widths
+    }
+}
+
 private struct StepView: View {
     let step: JourneySummary.Step
+    let isOld: Bool
 
     @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         switch step {
         case .ride(let line):
-            if redaction.isEmpty {
-                LineBadge(line: line)
-            } else {
+            let isPlaceholder = !redaction.isEmpty
+            LineBadge(line: line)
                 // Its colour is not a text: it would stay.
-                LineBadge(line: line).hidden().background(.quaternary, in: .rect(cornerRadius: 6))
-            }
+                .opacity(isPlaceholder ? 0 : 1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    isPlaceholder ? AnyShapeStyle(.primary.opacity(0.08)) : AnyShapeStyle(line.tint.row.opacity(isOld ? 0 : 1))
+                )
+                .clipShape(.rect(cornerRadius: 8))
+                // The grey tint of a line without a colour is nearly that of a neutral row.
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(isPlaceholder ? 0 : 0.15)) }
         case .walk(let minutes): own(symbol: "figure.walk", minutes: minutes)
         case .shared(let mode, let minutes), .own(let mode, let minutes): own(symbol: mode.vehicleSymbol, minutes: minutes)
+        case .wait: Color.clear.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, idealHeight: 0, maxHeight: 0)
         }
     }
 
     private func own(symbol: String, minutes: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: symbol).font(.subheadline)
-            Text(minutes, format: .number).font(.footnote)
+            Image(systemName: symbol)
+            Text(minutes, format: .number)
         }
+        .font(.detail)
+        .fixedSize()
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -424,19 +554,17 @@ private struct StateView: View {
 
     var body: some View {
         switch state {
-        case .left: Text("Troppo tardi").fontWeight(.semibold)
-        case .broken(let text): Text(text).fontWeight(.semibold).foregroundStyle(.canceled)
-        case .late(let text), .tightChange(let text), .unsure(let text):
-            Text(text).fontWeight(.medium).foregroundStyle(.late)
+        case .left: Text("Troppo tardi").font(.detail, weight: .semibold)
+        case .broken(let text): Text(text).inLabel(.canceled)
+        case .late(let text), .tightChange(let text), .unsure(let text): Text(text).inLabel(.late)
         case .live(let delay, let line):
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if !delay.isOld { LiveSymbol() }
                 if let line { Text(line) }
-                DelayText(delay: delay)
+                DelayText(delay: delay, hasSymbol: true)
             }
         case .alerts(let count):
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.late)
+                Image(systemName: "exclamationmark.triangle.fill")
                 Text("\(count) avvisi")
             }
         }

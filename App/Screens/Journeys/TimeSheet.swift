@@ -14,6 +14,7 @@ struct TimeSheet: View {
         NavigationStack {
             Wheels(date: $date, reference: wheels)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .containerBackground(.panel, for: .navigation)
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

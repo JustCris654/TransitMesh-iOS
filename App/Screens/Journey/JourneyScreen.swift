@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A journey as a list: how it stands, what threatens it, and its legs on one line. A tap on a leg shows it on the map.
 struct JourneyScreen: View {
-    @Bindable var model: JourneyModel
+    let model: JourneyModel
 
     @Environment(Router.self) private var router
     @Environment(MapModel.self) private var map
@@ -15,17 +15,20 @@ struct JourneyScreen: View {
                 Section {
                     // A list scrolls only to the rows of a `ForEach`.
                     ForEach([JourneyModel.Row.summary], id: \.self) { row in
-                        JourneyRow(journey: summary).reportsScroll(row, to: $model.scroll)
+                        JourneyRow(journey: summary, isOld: model.isFailedAndOld).reportsScroll(row, to: model.scroll)
+                            .rowGround(.neutral, isAlone: true)
                     }
                     if let failure = model.failure, let receivedAt = model.receivedAt {
                         FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
                     }
                     ForEach(journey.warnings(at: model.now), id: \.topic) {
-                        WarningRows(warning: $0, journey: journey, model: model)
+                        WarningRows(warning: $0, journey: journey, model: model).rowGround(.attention)
                     }
-                    if let ride = journey.doubtfulRide(at: model.now) { DoubtRows(ride: ride, journey: journey, model: model) }
+                    if let ride = journey.doubtfulRide(at: model.now) {
+                        DoubtRows(ride: ride, journey: journey, model: model).rowGround(.attention)
+                    }
                     ForEach(journey.alerts.isEmpty ? [] : [JourneyModel.Row.alerts], id: \.self) { row in
-                        AlertRows(alerts: journey.alerts).reportsScroll(row, to: $model.scroll)
+                        AlertRows(alerts: journey.alerts).reportsScroll(row, to: model.scroll).rowGround(.attention)
                     }
                 }
                 Section {
@@ -43,7 +46,7 @@ struct JourneyScreen: View {
                 model.rowToShow = nil
             }
         }
-        .remembersScroll($model.scroll, rows: model.rows)
+        .remembersScroll(model.scroll, rows: model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(
             String(localized: "Viaggio"), detail: journey.obstacleText() ?? destination, failure: model.failure,
@@ -101,24 +104,17 @@ struct JourneyScreen: View {
 private struct WarningRows: View {
     let warning: JourneyWarning
     let journey: Journey
-    @Bindable var model: JourneyModel
+    let model: JourneyModel
 
     @Environment(Router.self) private var router
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(warning.topic.title).font(.headline)
-                Text(warning.detail).font(.subheadline)
-            }
-        } icon: {
-            switch warning.kind {
-            case .broken: Image(systemName: "xmark.circle.fill").foregroundStyle(.canceled)
-            case .newPlatform: Image(systemName: "signpost.right.fill").foregroundStyle(.late)
-            }
+        AttentionLabel(symbol: symbol) {
+            Text(warning.topic.title).font(.row, weight: .semibold)
+            Text(warning.detail).font(.detail)
         }
         .accessibilityElement(children: .combine)
-        .reportsScroll(JourneyModel.Row.warning(warning.topic), to: $model.scroll)
+        .reportsScroll(JourneyModel.Row.warning(warning.topic), to: model.scroll)
         if case .broken(let ride) = warning.kind {
             if journey.obstacle?.reason == .endSkipped, journey.legs[ride].departure.best.instant < model.now {
                 // The news can have come after the traveller got on, and what follows starts from a stop behind them.
@@ -126,10 +122,18 @@ private struct WarningRows: View {
                     let goesWithout = model.route(fromRideAt: ride, of: journey, toCatch: nil).isWithoutVehicle
                     model.search(Route(destination: model.open.route.destination, isWithoutVehicle: goesWithout), router)
                 } label: {
-                    Label("Sei a bordo? Cerca da dove sei", systemImage: "location.magnifyingglass")
+                    SearchLabel(title: String(localized: "Sei a bordo? Cerca da dove sei"), symbol: "location.magnifyingglass")
                 }
+                .listRowInsets(.vertical, 0)
             }
             InsteadRows(ride: ride, journey: journey, model: model)
+        }
+    }
+
+    private var symbol: String {
+        switch warning.kind {
+        case .broken: "xmark.circle.fill"
+        case .newPlatform: "signpost.right.fill"
         }
     }
 }
@@ -148,7 +152,9 @@ private struct InsteadRows: View {
         if let next {
             OtherDepartureRow(
                 other: next, ride: ride, journey: journey, model: model,
-                title: String(localized: "La prossima dello stesso operatore"))
+                title: String(localized: "La prossima dello stesso operatore")
+            )
+            .listRowInsets(.vertical, 0)
         }
         if !isLate { SearchRow(ride: ride, journey: journey, model: model) }
     }
@@ -167,10 +173,24 @@ private struct SearchRow: View {
             // Its time is the one of the tap.
             model.search(model.route(fromRideAt: ride, of: journey, toCatch: nil), router)
         } label: {
-            Label(
-                route.origin == model.open.route.origin ? "Cerca altri viaggi" : "Cerca da \(journey.legs[ride].from.name)",
-                systemImage: "magnifyingglass")
+            SearchLabel(
+                title: route.origin == model.open.route.origin
+                    ? String(localized: "Cerca altri viaggi") : String(localized: "Cerca da \(journey.legs[ride].from.name)"),
+                symbol: "magnifyingglass")
         }
+        .listRowInsets(.vertical, 0)
+    }
+}
+
+private struct SearchLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .asLink()
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
     }
 }
 
@@ -178,25 +198,21 @@ private struct SearchRow: View {
 private struct DoubtRows: View {
     let ride: Int
     let journey: Journey
-    @Bindable var model: JourneyModel
+    let model: JourneyModel
 
     var body: some View {
         let leg = journey.legs[ride]
         if let line = leg.ride?.line {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.headline)
-                    Group {
-                        if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
-                        Text("Se no, puoi continuare così:")
-                    }
-                    .font(.subheadline)
+            AttentionLabel(symbol: "questionmark.circle") {
+                Text("\(line.spokenName) delle \(leg.departure.best.clock): sei a bordo?").font(.row, weight: .semibold)
+                Group {
+                    if let arrival = journey.arrival { Text("Se sì, arrivi \(arrival.moment(from: model.now)).") }
+                    Text("Se no, puoi continuare così:")
                 }
-            } icon: {
-                Image(systemName: "questionmark.circle").foregroundStyle(.late)
+                .font(.detail)
             }
             .accessibilityElement(children: .combine)
-            .reportsScroll(JourneyModel.Row.doubt, to: $model.scroll)
+            .reportsScroll(JourneyModel.Row.doubt, to: model.scroll)
             if journey.next(insteadOfRideAt: ride, at: model.now) == nil { NoOtherDeparture(model: model) }
             InsteadRows(ride: ride, journey: journey, model: model)
         }

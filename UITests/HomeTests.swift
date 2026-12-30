@@ -22,7 +22,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(station.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Fermate e stazioni"].exists)
         let name = station.label
-        try audit(app, without: .contrast)
+        try audit(app)
         station.tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))
 

@@ -39,6 +39,7 @@ private struct SystemField: UIViewRepresentable {
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
         field.returnKeyType = .search
+        field.font = Self.font
         field.adjustsFontForContentSizeCategory = true
         field.maximumContentSizeCategory = .accessibilityMedium
         field.opensKeyboard = opensKeyboard
@@ -48,7 +49,14 @@ private struct SystemField: UIViewRepresentable {
         return field
     }
 
+    private static var font: UIFont { UIFontMetrics(forTextStyle: .body).scaledFont(for: Typeface.uiFont(.row)) }
+
     func updateUIView(_ field: UISearchTextField, context: Context) {
+        // "Bold Text" can change while the field is there. Read from the environment, so that the change comes here.
+        if context.environment.legibilityWeight != context.coordinator.weight {
+            context.coordinator.weight = context.environment.legibilityWeight
+            field.font = Self.font
+        }
         let isNew = number != context.coordinator.field.number
         context.coordinator.field = self
         if field.text != text { field.text = text }
@@ -67,6 +75,8 @@ private struct SystemField: UIViewRepresentable {
         var field: SystemField
         /// What the keyboard knows: a change of the traveller comes from it, any other one opens or closes it.
         var isActive: Bool
+        /// Of the font.
+        var weight: LegibilityWeight?
 
         init(_ field: SystemField) {
             self.field = field

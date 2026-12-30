@@ -22,7 +22,7 @@ The map is always present, and a single panel holds everything else.
 | iPhone in landscape, iPad | Floating column on the left, over the map |
 
 - There is one panel and one navigation path. Every page opens inside the panel, and "back" always returns to the previous page. The edge swipe always works too. Only the options and the time of a search open on top, as a second sheet that closes once the traveller has chosen. On an iPad the time opens in a popover next to its button.
-- **Native look** (decision of the project owner, December 2026): the app uses the Liquid Glass of iOS and follows Apple's Human Interface Guidelines. [design.md](design.md) contains the rules, with the guideline behind each one.
+- **A look of our own on system components** (decision of the project owner, 29 December 2026, in place of the native look chosen earlier that month): the rows and pages about a line have a tint of its colour, and everything else is neutral. Sheets, bars, menus and controls are those of iOS and follow Apple's Human Interface Guidelines. [design.md](design.md) contains the rules.
 - Pages for reading (journey, trip) open at full height. Pages about a location on the map (stop, shared vehicle) open at half height. The app remembers the height that the traveller chose for the journey (R 2).
 - Rotating the phone preserves the page, the scroll position and the map area.
 
@@ -87,7 +87,7 @@ The map is always present, and a single panel holds everything else.
 
 The page lists all the stops of one trip instance with their predicted times, shows the stops already passed in grey, and opens at the traveller's stop. The wave symbol distinguishes real-time predictions from scheduled times, and a note at the top of the page appears when the whole trip instance has no real-time data. A trip can call at the same stop twice, so the call that the traveller tapped is marked. The page also shows the alerts of the line. A tap on a stop opens its page.
 
-The vehicle is on the map, on the path of the trip, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. The vehicle can appear before a stop that is already grey, because its position is older than the predicted times. Until the trip departs from its first stop, the vehicle is shown as approaching that stop, even if it stands a little beyond it. On a detour, or when the feed has no path, the vehicle is drawn where it was measured, and its row is above the stops.
+The vehicle is on the map, on the path of the trip, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. The stops behind the vehicle are grey, and those ahead of it are not, even when the time of the next one has just passed: the position is always a little old. The clock decides only when the position is not known. Until the trip departs from its first stop, the vehicle is shown as approaching that stop, even if it stands a little beyond it. On a detour, or when the feed has no path, the vehicle is drawn where it was measured, and its row is above the stops.
 
 ### 5. Search
 

@@ -14,16 +14,17 @@ struct EndRow: View {
             // Nothing here is cut: the end of a long name, or the town, is what tells two places apart.
             PairLayout(stacksFrom: .xxLarge) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ownPlace?.title ?? end.title)
-                    Text(details.joined(separator: " · ")).font(.footnote).foregroundStyle(.quiet)
+                    Text(ownPlace?.title ?? end.title).font(.direction)
+                    Text(details.joined(separator: " · ")).font(.detail).foregroundStyle(.quiet)
                 }
                 .multilineTextAlignment(.leading)
             } trailing: {
-                if let distance { Text(Texts.distance(distance)).font(.footnote).monospacedDigit().fixedSize() }
+                if let distance { Text(Texts.distance(distance)).font(.detail).fixedSize() }
             }
         } icon: {
             Image(systemName: ownPlace?.symbol ?? end.symbol)
         }
+        .labelStyle(.square)
         // All of the row can be tapped, also when it has a second button.
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 9)

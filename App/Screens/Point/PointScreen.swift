@@ -13,9 +13,9 @@ struct PointScreen: View {
         let detail = [end.town(isFar: true), location.distance(to: end.coordinate).map(Texts.distance)].compactMap(\.self)
             .joined(separator: " · ")
         PanelList {
-            CutTitle(title: end.title, detail: detail)
-            GoHereButton(end: end)
-            LeaveFromHereButton(end: end)
+            CutTitle(title: end.title)
+            GoHereButton(end: end).labelStyle(.square)
+            LeaveFromHereButton(end: end).labelStyle(.square)
         }
         .pageTitle(end.title, detail: detail)
         .task {

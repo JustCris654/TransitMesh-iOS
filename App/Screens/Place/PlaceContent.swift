@@ -42,13 +42,21 @@ nonisolated struct PlaceContent: Hashable {
         var next: [KnownDepartures.Run]
         /// Those before `next`: someone may be waiting for them.
         var canceled: [KnownDepartures.Run]
+        /// Its operator has not answered for so long that its times are old, while those of others can be new.
+        var isOld = false
 
-        /// `runs` in order of time.
-        fileprivate init(id: ID, runs: [KnownDepartures.Run]) {
+        /// `runs` in order of time. `silent`: the feeds that do not answer.
+        fileprivate init(id: ID, runs: [KnownDepartures.Run], silent: Set<String>, now: Date) {
             self.id = id
             next = Array(runs.lazy.filter { $0.departure.state != .canceled }.prefix(3))
             canceled = Array(runs.prefix { $0.departure.state == .canceled }.prefix(3))
+            isOld = silent.contains(main.departure.stop.feed) && now.timeIntervalSince(main.seenAt) > Refresh.liveLimit
         }
+
+        /// The one that the row opens.
+        fileprivate var main: KnownDepartures.Run { next.first ?? canceled[0] }
+
+        var line: Line { main.departure.line }
     }
 
     /// Why some departures can be missing.
@@ -90,12 +98,12 @@ nonisolated struct PlaceContent: Hashable {
         let visible = chosen.isEmpty ? coming : coming.filter { chosen.contains(LineKey($0.departure.line)) }
         switch order {
         case .time:
-            rows = visible.map { Row(id: .run($0.departure.id), runs: [$0]) }
+            rows = visible.map { Row(id: .run($0.departure.id), runs: [$0], silent: known.silentFeeds, now: now) }
             if let end = Self.end(of: known, chosen: chosen) {
                 missingFrom = visible.firstIndex { $0.departure.time.best > end } ?? visible.count
             }
         case .line:
-            rows = Self.byDirection(visible)
+            rows = Self.byDirection(visible, silent: known.silentFeeds, now: now)
         }
 
         alerts = known.alerts
@@ -149,12 +157,12 @@ nonisolated struct PlaceContent: Hashable {
     }
 
     /// The next runs of each line in each direction, from the stops of one place. `runs` in order of time.
-    static func directions(of runs: [KnownDepartures.Run], now: Date) -> [Row] {
-        byDirection(withoutRepetitions(runs.filter { !$0.hasLeft(by: now) }))
+    static func directions(of runs: [KnownDepartures.Run], silent: Set<String>, now: Date) -> [Row] {
+        byDirection(withoutRepetitions(runs.filter { !$0.hasLeft(by: now) }), silent: silent, now: now)
     }
 
     /// In the order of the lines and not of the times: a row stays where it is when the board changes.
-    private static func byDirection(_ runs: [KnownDepartures.Run]) -> [Row] {
+    private static func byDirection(_ runs: [KnownDepartures.Run], silent: Set<String>, now: Date) -> [Row] {
         struct Direction: Hashable {
             var line: LineKey
             var name: String
@@ -163,7 +171,7 @@ nonisolated struct PlaceContent: Hashable {
             .sorted { one, other in
                 one.key.line == other.key.line ? one.key.name.isBefore(other.key.name) : one.key.line < other.key.line
             }
-            .map { Row(id: .direction($0.key.line, $0.key.name), runs: $0.value) }
+            .map { Row(id: .direction($0.key.line, $0.key.name), runs: $0.value, silent: silent, now: now) }
     }
 }
 
@@ -184,7 +192,7 @@ nonisolated extension Departure {
 nonisolated extension DepartureSummary {
     /// The next runs of one line in one direction, or one run.
     init(_ row: PlaceContent.Row, now: Date) {
-        let main = row.next.first ?? row.canceled[0]
+        let main = row.main
         let run = main.departure
         let time = DepartureTime(run.time, state: run.state, seenAt: main.seenAt, now: now)
         let canceled = (row.next.isEmpty ? row.canceled.dropFirst() : row.canceled[...]).map(\.departure.time.best)

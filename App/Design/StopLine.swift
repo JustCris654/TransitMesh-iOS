@@ -17,8 +17,8 @@ struct Rail: View {
         var isFilled = false
     }
 
-    fileprivate nonisolated static let column: CGFloat = 28
-    static let width: CGFloat = 14
+    fileprivate nonisolated static let column: CGFloat = 42
+    static let width: CGFloat = 30
     /// Over the first line of the text, which the ring stands next to.
     static let padding: CGFloat = 11
 
@@ -26,6 +26,8 @@ struct Rail: View {
     var above: Stroke?
     /// At the first line of the text. `nil`: the line goes through the whole row.
     var ring: Ring?
+    /// In the middle of the row, instead of a ring.
+    var vehicle: Line?
     /// `nil` at the end.
     var below: Stroke?
 
@@ -35,12 +37,14 @@ struct Rail: View {
         VStack(spacing: 0) {
             // The ring leaves a hole in the line, whatever the fill of the row is.
             if let ring {
-                line(above).frame(height: Self.padding + halfLine - 7)
+                line(above).frame(height: Self.padding + halfLine - 8)
                 Circle()
                     .fill(ring.isFilled ? ring.color : .clear)
-                    .strokeBorder(ring.color, lineWidth: 3)
-                    .strokeBorder(Self.edge, lineWidth: 0.5)
-                    .frame(width: 14, height: 14)
+                    .strokeBorder(ring.color, lineWidth: 4)
+                    .frame(width: 16, height: 16)
+            } else if let vehicle {
+                line(above)
+                VehicleDisc(line: vehicle).padding(.vertical, 3)
             }
             line(below)
         }
@@ -48,13 +52,11 @@ struct Rail: View {
         .accessibilityHidden(true)
     }
 
-    /// As on a badge: a yellow line on a white panel, a black one on a black panel.
-    private static let edge = Color.primary.opacity(0.2)
-
     @ViewBuilder private func line(_ stroke: Stroke?) -> some View {
         switch stroke {
         case .vehicle(let color):
-            Rectangle().fill(color).frame(width: 4).background { Self.edge.padding(.horizontal, -0.5) }
+            // Not by its colour alone: that of a train is grey too.
+            Rectangle().fill(color).frame(width: color == .railBehind ? 3 : 6)
         case .walk: Dots(length: 4, distance: 8).fill(Color(.systemGray))
         case .own: Dots(length: 11, distance: 16).fill(Color(.systemGray))
         case nil: Color.clear
@@ -107,8 +109,10 @@ struct StopRow: View {
     /// Where the traveller gets on, or off.
     var isOwn: Bool
     var isPassed: Bool
+    /// The vehicle has left it, so the line is grey here. Also when it did not stop there, which `isPassed` does not say.
+    var isBehind: Bool
     var isCanceled: Bool
-    let color: LineColor
+    let line: Line
     var isFirst: Bool
     var isLast: Bool
     let spoken: String
@@ -117,50 +121,54 @@ struct StopRow: View {
         PairLayout(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .fontWeight(isOwn ? .bold : .regular)
+                    .font(.row, weight: isOwn ? .bold : .regular)
                     .strikethrough(isCanceled)
                     .multilineTextAlignment(.leading)
-                if let note { Text(note).font(.footnote).foregroundStyle(.quiet) }
-                if let day { Text(day).font(.footnote) }
-                if isCanceled { Text("Non ferma qui").font(.footnote).foregroundStyle(.canceled) }
+                if let note { Text(note).font(.detail, weight: .semibold) }
+                if let day { Text(day).font(.detail) }
+                if isCanceled { Text("Non ferma qui").inLabel(.canceled) }
             }
         } trailing: {
             StopTime(clock: clock, delay: delay, isLive: isLive, isBold: isOwn, isCanceled: isCanceled)
         }
         .padding(.vertical, Rail.padding)
-        .font(.body)
+        .font(.row)
         .foregroundStyle(isPassed || isCanceled ? Color.quiet : .primary)
         .on(
             Rail(
-                above: isFirst ? nil : .vehicle(lineColor), ring: .init(color: lineColor, isFilled: isOwn),
-                below: isLast ? nil : .vehicle(lineColor))
+                above: isFirst ? nil : .vehicle(rail), ring: .init(color: rail, isFilled: isOwn),
+                below: isLast ? nil : .vehicle(rail))
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
 
-    private var lineColor: Color { isPassed ? Color(.systemGray3) : Color(color) }
+    private var rail: Color { isBehind ? .railBehind : line.tint.rail }
 }
 
 extension View {
     /// The vehicle between two stops, with a text at its right. `isFirst`: it has not left the first one yet.
     func onVehicle(of line: Line, isFirst: Bool = false) -> some View {
-        let color = Color(line.badgeColor)
-        return font(.subheadline)
-            .padding(.vertical, 6)
-            .on(Rail(above: isFirst ? nil : .vehicle(Color(.systemGray3)), below: .vehicle(color)))
-            .overlay(alignment: .leading) {
-                // As the rail it does not grow with the text.
-                Image(systemName: line.symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(6)
-                    .foregroundStyle(Color(line.readableTextColor))
-                    .frame(width: 26, height: 26)
-                    .background(color, in: .circle)
-                    .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
-                    .frame(width: Rail.width)
-            }
+        padding(.vertical, 6)
+            .on(Rail(above: isFirst ? nil : .vehicle(.railBehind), vehicle: line, below: .vehicle(line.tint.rail)))
+    }
+}
+
+/// In the exact colour of its line, as its badge. As the rail it does not grow with the text.
+struct VehicleDisc: View {
+    let line: Line
+
+    var body: some View {
+        Image(systemName: line.symbol)
+            .resizable()
+            .scaledToFit()
+            .padding(7)
+            .foregroundStyle(Color(line.readableTextColor))
+            .frame(width: Rail.width, height: Rail.width)
+            .background(Color(line.badgeColor), in: .circle)
+            // As on a badge: a white line on a white card, a black one on a black card.
+            .overlay { Circle().strokeBorder(.primary.opacity(0.2)) }
+            .accessibilityHidden(true)
     }
 }
 
@@ -180,17 +188,16 @@ struct StopTime: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) { parts }.fixedSize()
             VStack(alignment: .leading, spacing: 2) { parts }
         }
-        .monospacedDigit()
         .lineLimit(1)
         .layoutPriority(1)
     }
 
     @ViewBuilder private var parts: some View {
-        if let delay { DelayText(delay: delay).font(.footnote) }
+        if let delay { DelayText(delay: delay) }
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             if isLive { LiveSymbol() }
             Text(clock)
-                .fontWeight(isBold ? .bold : .medium)
+                .font(.row, weight: isBold ? .bold : .regular)
                 .strikethrough(isCanceled)
         }
     }

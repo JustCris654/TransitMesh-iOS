@@ -9,7 +9,7 @@ struct SharedScreen: View {
 
     var body: some View {
         PanelList {
-            CutTitle(title: spot.name, detail: detail)
+            CutTitle(title: spot.name)
             if model.isGone {
                 Notice(
                     title: String(localized: "Non è più qui"),
@@ -30,7 +30,7 @@ struct SharedScreen: View {
                         VehicleRows(rental: rental)
                     }
                     if let near = model.address.end?.name {
-                        Label("Vicino a \(near)", systemImage: "mappin.and.ellipse").listItemTint(.monochrome)
+                        LabeledContent("Vicino a") { Text(near).foregroundStyle(Color.primary) }
                     }
                 }
                 Section {
@@ -41,6 +41,7 @@ struct SharedScreen: View {
                 } footer: {
                     if model.failure == nil { AgeText(receivedAt: model.updatedAt) }
                 }
+                .labelStyle(.square)
             }
         }
         .pageTitle(spot.name, detail: detail, failure: model.failure, receivedAt: model.updatedAt)
@@ -79,17 +80,58 @@ private struct StationRows: View {
 
     var body: some View {
         let spot = SharedSpot(stations: [station], receivedAt: .now)
+        let docks = station.isReturning ? station.freeDocks : nil
+        let figures =
+            spot.available.map { Figure(count: $0.count, text: $0.mode.shared($0.count)) }
+            + (docks.map { [Figure(count: $0, text: String(localized: "\($0) posti liberi"))] } ?? [])
+        if !figures.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(figures, id: \.text) { figure in
+                        // Each as wide as the widest one: "monopattini" would break inside the word.
+                        ZStack {
+                            ForEach(figures, id: \.text) { $0.hidden() }
+                            figure
+                        }
+                    }
+                }
+                VStack(spacing: 6) { ForEach(figures, id: \.text) { $0 } }
+            }
+            // They are blocks themselves, with the margins of the others. A row has 2 points at its end already.
+            .listRowInsets(.leading, 12 - PanelMargin.list)
+            .listRowInsets(.trailing, 10 - PanelMargin.list)
+            .listRowInsets(.vertical, 3)
+            .rowGround(.panel)
+        }
         // The accent colour is for what can be tapped.
         Group {
             if spot.available.isEmpty {
                 Label(spot.facts[0], systemImage: (system?.modes.first ?? .bicycle).vehicleSymbol)
             }
-            ForEach(spot.available, id: \.mode) { mode, count in
-                Label(mode.shared(count), systemImage: mode.vehicleSymbol)
-            }
-            if let docks = station.docks { Label(docks, systemImage: "parkingsign") }
+            if docks == nil, let text = station.docks { Label(text, systemImage: "parkingsign") }
         }
-        .listItemTint(.monochrome)
+        .listItemTint(Color.primary)
+    }
+}
+
+/// How many there are of something, to be read from afar.
+private struct Figure: View {
+    let count: Int
+    /// "5 bici".
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(count, format: .number).font(.figure)
+            // With the plural of the count, which has the larger text.
+            Text(text.drop { $0 != " " }.dropFirst()).font(.detail, weight: .semibold)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(.accentGround, in: .rect(cornerRadius: 18))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 
@@ -114,16 +156,17 @@ private struct PartRow: View {
         let rental = spot.vehicles.first?.rental
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(spot.name)
+                Text(spot.name).font(.direction)
                 Text(
                     (rental.map { [$0.systemName, $0.rangeSentence].compactMap(\.self) } ?? spot.facts).joined(
                         separator: " · ")
                 )
-                .font(.footnote).foregroundStyle(.quiet)
+                .font(.detail).foregroundStyle(.quiet)
             }
         } icon: {
             Image(systemName: (rental?.mode ?? spot.available.first?.mode ?? .bicycle).vehicleSymbol)
         }
+        .labelStyle(.square)
         .accessibilityElement(children: .combine)
     }
 }

@@ -34,8 +34,11 @@ struct FlowLayout: Layout {
     private func lines(of subviews: Subviews, width: CGFloat) -> [Line] {
         var lines = [Line()]
         for index in subviews.indices {
-            // A text wider than the whole line is broken inside.
-            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            // Its own width, also for a view that would take all of it. A text wider than the whole line is broken inside.
+            var size = subviews[index].sizeThatFits(.unspecified)
+            if size.width > width { size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            // The wait of a journey, which is only a gap in its bar.
+            if size.width == 0 { continue }
             // Half a point: a size that was rounded must not start a new line.
             if let last = lines.last, !last.items.isEmpty, last.width + spacing + size.width > width + 0.5 {
                 lines.append(Line())
@@ -46,5 +49,19 @@ struct FlowLayout: Layout {
             lines[end].items.append((index, size))
         }
         return lines
+    }
+}
+
+extension View {
+    /// For `ViewThatFits`: at least as wide as the widest word of `text`, which would break in less. The rest of its content
+    /// takes the width that there is.
+    func keepsWords(of text: String, in role: TextRole) -> some View {
+        // A line can end after a hyphen too.
+        let words = text.replacing(" ", with: "\n").replacing("-", with: "-\n")
+        return ZStack(alignment: .topLeading) {
+            // From the top: a list makes a row higher when one of its texts begins over it, also a hidden one.
+            Text(words).font(role).fixedSize().frame(height: 0, alignment: .top).hidden()
+            frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
     }
 }

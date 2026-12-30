@@ -69,19 +69,22 @@ struct Notice: View {
         ContentUnavailableView {
             // In a list a title without a button under it can be cut to one line.
             Label {
-                Text(title).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.direction).fixedSize(horizontal: false, vertical: true)
+                    // The system puts the button right under a title without a detail.
+                    .padding(.bottom, detail == nil ? 8 : 0)
             } icon: {
                 Image(systemName: symbol)
             }
         } description: {
             // In a list a detail that has just come can be cut to one line. The grey of the system has 3:1.
-            if let detail { Text(detail).fixedSize(horizontal: false, vertical: true).foregroundStyle(.quiet) }
+            if let detail { Text(detail).font(.row).fixedSize(horizontal: false, vertical: true).foregroundStyle(.quiet) }
         } actions: {
             let all = (action.map { [Action(title: actionTitle, run: $0)] } ?? []) + others
             ForEach(all.indices, id: \.self) { Button(all[$0].title, action: all[$0].run) }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
         }
+        .rowGround(.panel)
     }
 }
 
@@ -105,16 +108,16 @@ struct FailureRow: View {
 
     var body: some View {
         PairLayout {
-            Label {
-                Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare")
+            AttentionLabel(symbol: failure.symbol) {
+                Text(failure == .offline ? "Sei offline" : "Impossibile aggiornare").font(.row, weight: .semibold)
                 AgeOfRows(receivedAt: receivedAt)
-            } icon: {
-                Image(systemName: failure.symbol).foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
         } trailing: {
-            Button(action: retry) { Text("Riprova").frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.borderless)
+            Button(action: retry) { Text("Riprova").foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect) }
+                .buttonStyle(.borderless)
         }
+        .rowGround(.attention)
     }
 }
 
@@ -127,7 +130,7 @@ struct AgeOfRows: View {
             Text("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Ultimo aggiornamento: \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
-        .foregroundStyle(.quiet)
+        .font(.detail)
     }
 }
 
@@ -140,9 +143,6 @@ struct AgeText: View {
             Text("Aggiornato \(Texts.age(of: receivedAt, now: now))")
                 .accessibilityLabel("Aggiornato \(Texts.age(of: receivedAt, now: now, isSpoken: true))")
         }
-        .monospacedDigit()
-        // It lies on the glass, where the grey of a footer is lost over a coloured map.
-        .foregroundStyle(Color.primary)
         .frame(maxWidth: .infinity)
     }
 }
@@ -153,8 +153,6 @@ struct CutTitle: View {
     let title: String
     /// What the list says of it, when that is not all.
     var text: String?
-    /// Under it in the bar.
-    var detail = ""
     /// Beside it in the bar.
     var buttons = 0
 
@@ -162,15 +160,14 @@ struct CutTitle: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if isCut { Text(text ?? title).font(.headline) }
+        if isCut { Text(text ?? title).font(.row, weight: .semibold).rowGround(.panel) }
     }
 
-    /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66. Over
-    /// a detail the title is smaller, and it does not grow with the largest sizes of the text.
+    /// The bar does not tell it. Measured on iOS 27: the way back and the margins take 88 points, a button up to 66.
+    /// The title does not grow with the largest sizes of the text.
     private var isCut: Bool {
         let size = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(textSize, .xxLarge)))
-        let style = UIFont.preferredFont(forTextStyle: detail.isEmpty ? .headline : .subheadline, compatibleWith: size)
-        let font = UIFont.systemFont(ofSize: style.pointSize, weight: .semibold)
+        let font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: Typeface.uiFont(.sectionTitle), compatibleWith: size)
         return width > 0 && title.size(withAttributes: [.font: font]).width > width - 88 - CGFloat(buttons) * 66
     }
 }
@@ -197,7 +194,7 @@ private struct Subtitle: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote)
+            .font(.detail)
             .foregroundStyle(Color.primary)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -215,7 +212,7 @@ private struct OldData: View {
                 text(age: Texts.age(of: receivedAt, now: now))
                     .accessibilityLabel(text(age: Texts.age(of: receivedAt, now: now, isSpoken: true)))
             }
-            .font(.footnote.weight(.medium))
+            .font(.detail, weight: .medium)
             .foregroundStyle(.late)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)

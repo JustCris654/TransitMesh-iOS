@@ -11,11 +11,11 @@ struct SettingsScreen: View {
 
     var body: some View {
         PanelList {
-            Section { NavigationLink("Opzioni dei viaggi", value: Page.options) }
             Section {
-                NavigationLink("Luoghi salvati", value: Page.savedPlaces)
+                link("Opzioni dei viaggi", symbol: "slider.horizontal.3", to: .options)
+                link("Luoghi salvati", symbol: "star", to: .savedPlaces)
                 if !saved.places.recents.isEmpty {
-                    Button("Cancella i recenti", role: .destructive) { isForgetting = true }
+                    DeleteButton(title: "Cancella i recenti") { isForgetting = true }
                         .confirmationDialog(
                             "Cancellare i luoghi usati di recente?", isPresented: $isForgetting, titleVisibility: .visible
                         ) {
@@ -24,23 +24,39 @@ struct SettingsScreen: View {
                 }
             }
             Section {
-                NavigationLink("Fonti dei dati", value: Page.sources)
+                link("Fonti dei dati", symbol: "info.circle", to: .sources)
                 LabeledContent("Versione") { Text(Bundle.main.version).foregroundStyle(.quiet) }
             }
             Section {
                 ServerField(services: $services)
+                Toggle("Registra i viaggi guidati", isOn: $recordsGuidance)
+                link("Viaggi registrati", symbol: "record.circle", to: .tracks)
             } header: {
                 Text("Sviluppo")
-            }
-            Section {
-                Toggle("Registra i viaggi guidati", isOn: $recordsGuidance)
-                NavigationLink("Viaggi registrati", value: Page.tracks)
             } footer: {
                 Text("Ogni registrazione dice dove sei stato. Resta su questo dispositivo finché non la condividi.")
-                    .foregroundStyle(Color.primary)
             }
         }
         .navigationTitle("Impostazioni")
+    }
+
+    private func link(_ title: LocalizedStringKey, symbol: String, to page: Page) -> some View {
+        NavigationLink(value: page) {
+            Label(title, systemImage: symbol).labelStyle(.square)
+        }
+    }
+}
+
+/// A row that deletes something.
+struct DeleteButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: .destructive, action: action) {
+            Label(title, systemImage: "trash").labelStyle(SquareLabelStyle(ground: .labelGround)).foregroundStyle(.canceled)
+        }
+        .tint(.canceled)
     }
 }
 
@@ -57,7 +73,7 @@ private struct ServerField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Indirizzo del server").font(.subheadline).foregroundStyle(.quiet)
+            Text("Indirizzo del server").font(.detail).foregroundStyle(.quiet)
             TextField("Indirizzo del server", text: $text, axis: .vertical)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)

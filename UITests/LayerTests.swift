@@ -17,7 +17,7 @@ final class LayerTests: XCTestCase {
             NSPredicate(format: "label LIKE 'Il mezzo è qui, Prossima fermata: S. Marcuola* secondi fa'")
         ).firstMatch
         XCTAssertTrue(vehicle.waitForExistence(timeout: 10))
-        try audit(app, without: .contrast)
+        try audit(app)
 
         // The page is full: a tap makes place for the map.
         let layers = app.buttons["Livelli della mappa"]
@@ -49,7 +49,7 @@ final class LayerTests: XCTestCase {
         bicycle.tap()
         XCTAssertTrue(app.navigationBars["Bici condivisa"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Apri in nextbike Bergamo"].exists)
-        try audit(app, without: [.contrast, .elementDetection])
+        try audit(app, without: .overMap)
 
         app.buttons["Vai qui"].tap()
         XCTAssertTrue(app.navigationBars["Viaggi"].waitForExistence(timeout: 5))

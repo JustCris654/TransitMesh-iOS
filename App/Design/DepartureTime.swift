@@ -41,6 +41,8 @@ nonisolated struct Delay: Hashable {
 
 /// When a run leaves, in words.
 nonisolated struct DepartureTime: Hashable {
+    /// To its departure. `nil` for "ora" and for a clock.
+    var minutes: Int?
     /// "4 min", "ora", or the clock when it is far.
     var large: String
     /// The clock next to the minutes, or the day next to a clock.
@@ -61,6 +63,7 @@ nonisolated struct DepartureTime: Hashable {
             small = day
             spoken = [day, time.best.spokenClock].compactMap(\.self).joined(separator: " ")
         } else {
+            self.minutes = minutes < 1 ? nil : minutes
             large = minutes < 1 ? String(localized: "ora") : String(localized: "\(minutes) min")
             small = clock
             let wait = minutes < 1 ? String(localized: "ora") : String(localized: "tra \(minutes) minuti")
@@ -80,55 +83,62 @@ struct DepartureTimeView: View {
     let time: DepartureTime
     var alignment: HorizontalAlignment = .trailing
 
+    @Environment(\.typeface) private var typeface
+
     var body: some View {
         VStack(alignment: alignment, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                if let delay = time.delay, !delay.isOld { LiveSymbol() }
-                Text(time.large)
-                    .font(.title3.weight(.semibold))
-                    .strikethrough(time.isCanceled)
-                    .foregroundStyle(time.isCanceled ? Color.quiet : .primary)
-            }
+            large.strikethrough(time.isCanceled)
             // One under the other when the text is so large that they do not fit.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) { details }
+                HStack(alignment: .firstTextBaseline, spacing: 5) { details }
                 VStack(alignment: alignment, spacing: 1) { details }
             }
-            .font(.footnote)
         }
-        .monospacedDigit()
         .lineLimit(1)
     }
 
+    /// The unit is smaller than its number.
+    private var large: Text {
+        guard let minutes = time.minutes else { return Text(time.large).font(typeface[.minutes]) }
+        let number = Text(minutes, format: .number).font(typeface[.minutes])
+        return Text("\(number) min").font(typeface[.minutesUnit])
+    }
+
     @ViewBuilder private var details: some View {
-        if let delay = time.delay { DelayText(delay: delay) }
-        if let small = time.small { Text(small) }
-        if time.isCanceled { Text("Cancellata").fontWeight(.semibold).foregroundStyle(.canceled) }
+        if let delay = time.delay { DelayText(delay: delay, hasSymbol: true) }
+        if let small = time.small { Text(small).font(.detail) }
+        if time.isCanceled { Text("Cancellata").inLabel(.canceled) }
     }
 }
 
-/// Next to every time that is predicted or measured, never next to one of the timetable or to an old prediction.
+/// Next to every time that is predicted or measured, never next to one of the timetable or to an old prediction. It has the
+/// colour of the text around it: green would also mean a green line.
 struct LiveSymbol: View {
     var body: some View {
         Image(systemName: "dot.radiowaves.up.forward")
             .font(.caption.weight(.bold))
-            .foregroundStyle(.live)
             .accessibilityLabel("In tempo reale")
     }
 }
 
 struct DelayText: View {
     let delay: Delay
+    /// Where its time has no symbol of its own.
+    var hasSymbol = false
 
     var body: some View {
-        Text(delay.text)
-            .fontWeight(.medium)
-            .foregroundStyle(style)
+        // An early run is a warning too: it can be missed. The colour is only for what is live.
+        if !delay.isOld, let minutes = delay.minutes, minutes != 0 {
+            text.inLabel(.late)
+        } else {
+            text.font(.detail, weight: delay.isOld ? .regular : .semibold)
+        }
     }
 
-    /// An early run is a warning too: it can be missed. The colours are only for what is live.
-    private var style: Color {
-        if delay.isOld { return .primary }
-        return (delay.minutes ?? 0) == 0 ? .live : .late
+    private var text: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if hasSymbol, !delay.isOld { LiveSymbol() }
+            Text(delay.text)
+        }
     }
 }

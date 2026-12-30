@@ -79,10 +79,11 @@ struct OperatorButton: View {
                     open(first)
                 } label: {
                     Label("Apri in \(name)", systemImage: "arrow.up.forward.app")
+                        .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
-                if isAppMissing { Text("Serve l'app di \(name)").font(.footnote) }
+                if isAppMissing { Text("Serve l'app di \(name)").font(.detail) }
             }
         }
     }

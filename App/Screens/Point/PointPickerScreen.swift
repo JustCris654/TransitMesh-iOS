@@ -15,14 +15,15 @@ struct PointPickerScreen: View {
         PanelList {
             Section {
                 if point == nil {
-                    Label("Avvicina la mappa per scegliere un punto", systemImage: "plus.magnifyingglass").frame(minHeight: 44)
+                    Label("Avvicina la mappa per scegliere un punto", systemImage: "plus.magnifyingglass")
+                        .labelStyle(.square).frame(minHeight: 44)
                 } else if let end {
                     EndRow(end: end, distance: location.distance(to: end.coordinate))
                 } else {
                     EndRow(end: .placeholder, distance: nil).redacted(reason: .placeholder)
                 }
             } footer: {
-                Text("Sposta la mappa sotto lo spillo").foregroundStyle(Color.primary)
+                Text("Sposta la mappa sotto lo spillo")
             }
         }
         .navigationTitle("Scegli sulla mappa")

@@ -106,7 +106,8 @@ nonisolated struct HomeContent: Hashable {
         var listed: Set<PlaceContent.Row.ID> = []
         groups = places.items.compactMap { item in
             let stops = Set(item.place.stops.map(\.id))
-            let all = PlaceContent.directions(of: coming.filter { stops.contains($0.departure.stop) }, now: now)
+            let all = PlaceContent.directions(
+                of: coming.filter { stops.contains($0.departure.stop) }, silent: answer?.known.silentFeeds ?? [], now: now)
             // A line that stops also at a nearer place is taken there.
             let new = isByDistance ? all.filter { !listed.contains($0.id) } : all
             if new.isEmpty, !all.isEmpty { return nil }

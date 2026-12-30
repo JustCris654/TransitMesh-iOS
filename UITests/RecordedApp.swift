@@ -1,10 +1,8 @@
 import XCTest
 
 extension XCUIAccessibilityAuditType {
-    /// The names of streets and towns are texts that VoiceOver does not get, on purpose. And on the glass the audit fails
-    /// black text on a nearly white row, because it takes the map for the background: `docs/design.md` has the contrasts
-    /// measured on screenshots.
-    static let overMap: Self = [.contrast, .elementDetection]
+    /// The names of streets and towns are texts that VoiceOver does not get, on purpose.
+    static let overMap: Self = .elementDetection
 }
 
 /// What the flows share: the app with recorded answers, and the audit of a page.
@@ -21,8 +19,17 @@ extension XCTestCase {
             // A text that the edge of the screen cuts is a pale one for the audit. What is there changes with the hour: a
             // journey after midnight has more lines.
             let isCut = issue.auditType == .contrast && issue.element.map { !app.frame.contains($0.frame) } == true
+            // So is one under the bar at the bottom, which blurs what scrolls below it. What is in the bar is still checked.
+            let isCovered =
+                issue.auditType == .contrast
+                && issue.element.map { text in
+                    app.toolbars.allElementsBoundByIndex.contains { $0.frame.intersects(text.frame) }
+                        && !app.toolbars.descendants(matching: .any).allElementsBoundByIndex.contains {
+                            $0.label.hasPrefix(label)
+                        }
+                } == true
             // The link that Apple puts on its map.
-            if label != "Avvisi legali", !isCut { issues.append("\(issue.compactDescription): \(label)") }
+            if label != "Avvisi legali", !isCut, !isCovered { issues.append("\(issue.compactDescription): \(label)") }
             return true
         }
         XCTAssertEqual(issues, [])

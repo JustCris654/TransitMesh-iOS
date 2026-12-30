@@ -4,6 +4,12 @@ import Guidance
 
 /// An instruction as people read it and hear it.
 nonisolated struct GuidanceWords: Hashable {
+    enum Alert: Hashable {
+        case leave
+        /// Also at the next stop, when they have gone past theirs.
+        case getOff
+    }
+
     struct Detail: Hashable {
         var text: String
         /// Of the time in it. `nil`: from the timetable, or there is none.
@@ -22,8 +28,9 @@ nonisolated struct GuidanceWords: Hashable {
     var symbol: String
     /// The title where there is room for a few words. `nil`: the same.
     var short: String?
-    /// The traveller has to act now.
-    var isAlert = false
+    /// What the traveller has to do at once.
+    var alert: Alert?
+    var isAlert: Bool { alert != nil }
 
     /// Under `short`, all that a low panel says.
     var subtitle: String? { figure ?? details.first?.text }
@@ -52,8 +59,10 @@ nonisolated struct GuidanceTexts {
                 details: lines(String(localized: "È passata mezz'ora dall'arrivo previsto.")), symbol: "flag.checkered")
         }
         var words = words(of: screen.instruction)
-        words.isAlert = screen.isAlert
-        if screen.isAlert { words.symbol = "bell.fill" }
+        if screen.isAlert {
+            words.alert = if case .leave = screen.instruction { .leave } else { .getOff }
+            words.symbol = "bell.fill"
+        }
         // Who has to get off now needs nothing else. Who has to leave for the next bus wants to know why.
         if !screen.isAlert || guide.phase == .ready, let lostRide, !words.details.contains(where: { $0.text == lostRide }) {
             // First when it is all that there is to say.
@@ -89,6 +98,17 @@ nonisolated struct GuidanceTexts {
                 symbol: riding.ride.line.symbol)
         case .getOff(let gettingOff): words(gettingOff)
         case .lost(let loss, let others): words(loss, others)
+        }
+    }
+
+    /// The line that the traveller is on, as far as the instruction is sure of it.
+    var lineAboard: Line? {
+        if guide.isOver { return nil }
+        return switch guide.screen.instruction {
+        case .ride(let riding): riding.ride.line
+        case .getOff(let gettingOff): gettingOff.ride.line
+        case .lost(.passed, _): guide.journey.legs[guide.leg].ride?.line
+        default: nil
         }
     }
 

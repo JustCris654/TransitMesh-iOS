@@ -64,7 +64,7 @@ final class JourneysModel {
     private(set) var isPositionOld = false
     /// The one that the traveller has opened last, as its page has left it.
     private(set) var opened: Journey.ID?
-    var scroll = ScrollMemory<Journey.ID>()
+    let scroll = ScrollMemory<Journey.ID>()
 
     /// Over the page. Here and not in the view, because turning the phone makes the view again.
     var sheet: Sheet?
@@ -161,10 +161,12 @@ final class JourneysModel {
     var isSearching: Bool { query.isPositionAllowed && query != settled && query != failed }
 
     /// Too old to choose from. A failure says so in its own way.
-    var isOld: Bool {
-        guard let plan, problem == nil else { return false }
-        return now.timeIntervalSince(plan.receivedAt) > Refresh.liveLimit
-    }
+    var isOld: Bool { problem == nil && isOverLimit }
+
+    /// The updates fail, and the times are not live any more: the lines lose their tints.
+    var isFailedAndOld: Bool { problem != nil && isOverLimit }
+
+    private var isOverLimit: Bool { plan.map { now.timeIntervalSince($0.receivedAt) > Refresh.liveLimit } ?? false }
 
     func search() async -> Duration? {
         // The rows of its options, and the names of who has no timetable, must not push away what is there already.

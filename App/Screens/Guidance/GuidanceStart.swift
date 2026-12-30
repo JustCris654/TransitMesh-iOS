@@ -50,14 +50,18 @@ private struct GuidanceStart: ViewModifier {
     @ViewBuilder private var bar: some View {
         let journey = model.journey
         if let running = guidance.running, isGuided(running.source) {
-            Button("Torna alla guida", action: router.showGuidance).buttonStyle(.glassProminent)
+            Button(action: router.showGuidance) {
+                Text("Torna alla guida").font(.row, weight: .semibold).foregroundStyle(.onAccent)
+            }
+            .buttonStyle(.glassProminent)
         } else if let opens = Guide.opens(journey), let arrival = journey.arrival, model.now < arrival.instant {
             if opens <= model.now {
-                Button("Avvia", action: start).buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
+                Button(action: start) { Text("Avvia").font(.row, weight: .semibold).foregroundStyle(.onAccent) }
+                    .buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
             } else {
                 let time = ServiceTime(chosen: opens)
                 // Short: a bar cuts the end of a text, and there is the time.
-                Text("Guida \(from(time))")
+                Text("Guida \(from(time))").font(.row, weight: .semibold)
                     .accessibilityLabel("Potrai avviare la guida \(time.moment(from: model.now, isSpoken: true))")
             }
         }
@@ -139,11 +143,14 @@ struct GuidanceSection: View {
             Section {
                 NavigationLink(value: Page.guidance) {
                     Label {
-                        Text("Torna alla guida").font(.headline)
-                        Text(session.shown.words.brief).foregroundStyle(Color.primary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Torna alla guida").font(.row, weight: .semibold)
+                            Text(session.shown.words.brief).foregroundStyle(Color.primary)
+                        }
                     } icon: {
                         Image(systemName: session.shown.words.symbol)
                     }
+                    .labelStyle(.square)
                 }
             }
         }
@@ -158,7 +165,7 @@ struct GuidanceButton: View {
     var body: some View {
         if let session = guidance.running, router.path.last != .guidance {
             Button(action: router.showGuidance) {
-                Label(session.shown.words.brief, systemImage: session.shown.words.symbol).frame(minHeight: 32)
+                Label(session.shown.words.brief, systemImage: session.shown.words.symbol).font(.row).frame(minHeight: 32)
             }
             .buttonStyle(.glass)
             // Larger it would hide the map.

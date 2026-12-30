@@ -25,7 +25,7 @@ final class PlaceModel {
     private(set) var query = Query()
     private(set) var order = DepartureOrder.line
     private(set) var chosen: Set<LineKey> = []
-    var scroll = ScrollMemory<PlaceContent.Row.ID>()
+    let scroll = ScrollMemory<PlaceContent.Row.ID>()
 
     private let backend: BackendClient
     private let saved: SavedPlacesModel

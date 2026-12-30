@@ -16,8 +16,8 @@ struct SourcesScreen: View {
             if let coverage {
                 let sources = Sources(coverage)
                 Section {
-                    ForEach(sources.others, id: \.self) { Text($0).font(.subheadline) }
-                    Text("Mappa di sfondo: Apple Maps").font(.subheadline)
+                    ForEach(sources.others, id: \.self) { Text($0).font(.detail) }
+                    Text("Mappa di sfondo: Apple Maps").font(.detail)
                 } header: {
                     Text("Mappa e strade")
                 }
@@ -43,13 +43,13 @@ struct SourcesScreen: View {
                 ForEach(AddressSource.all, id: \.owner) { source in
                     Link(destination: source.url) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(source.owner).font(.body)
-                            Text(verbatim: "\(source.data). \(source.licence)").font(.footnote).foregroundStyle(.quiet)
+                            Text(source.owner).font(.row)
+                            Text(verbatim: "\(source.data). \(source.licence)").font(.detail).foregroundStyle(.quiet)
                         }
                     }
                 }
                 Text("I numeri civici sono stati adattati: nomi scritti come in OpenStreetMap, senza ripetizioni.")
-                    .font(.subheadline)
+                    .font(.detail)
             } header: {
                 Text("Indirizzi e luoghi")
             }
@@ -113,7 +113,7 @@ private struct SystemRow: View {
             Text(system.name)
             if let licence = system.licence {
                 Text([licence.name, licence.attribution].filter { !$0.isEmpty }.joined(separator: ". "))
-                    .font(.footnote).foregroundStyle(.quiet)
+                    .font(.detail).foregroundStyle(.quiet)
             }
         }
         .accessibilityElement(children: .combine)
@@ -129,20 +129,21 @@ private struct LicenceGroup: View {
             if let url = group.url { Link("Testo della licenza", destination: url) }
             ForEach(group.feeds) { feed in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(feed.name).font(.body)
+                    Text(feed.name).font(.row)
                     if let attribution = feed.licence?.attribution, !attribution.isEmpty {
-                        Text(attribution).font(.footnote).foregroundStyle(.quiet)
+                        Text(attribution).font(.detail).foregroundStyle(.quiet)
                     }
-                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.footnote).foregroundStyle(.quiet)
+                    Text("Orari: \(day(feed.validFrom)) - \(day(feed.validTo))").font(.detail).foregroundStyle(.quiet)
                 }
                 .accessibilityElement(children: .combine)
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name)
-                Text("\(group.feeds.count) fonti").font(.footnote).foregroundStyle(.quiet)
+                Text(group.name).font(.direction)
+                Text("\(group.feeds.count) fonti").font(.detail).foregroundStyle(.quiet)
             }
         }
+        .disclosureGroupStyle(RowsDisclosureStyle())
     }
 
     /// "31 gennaio 2027" from "2027-01-31".

@@ -61,7 +61,7 @@ final class JourneyModel {
     private var before = (height: PanelHeight.full, row: Row?.none)
     /// Where the list goes while the panel moves.
     var rowToShow: Row?
-    var scroll = ScrollMemory<Row>()
+    let scroll = ScrollMemory<Row>()
 
     /// Of the shared vehicles of the journey.
     private(set) var sites: [String: URL] = [:]
@@ -129,6 +129,9 @@ final class JourneyModel {
 
     /// Where no other departure is shown the operator has none: the server has said so, and not long ago.
     var knowsOthers: Bool { othersKnownAt.map { now.timeIntervalSince($0) < Refresh.liveLimit } == true }
+
+    /// The updates fail, and the times are not live any more: the rides lose their tints.
+    var isFailedAndOld: Bool { failure != nil && receivedAt.map { now.timeIntervalSince($0) > Refresh.liveLimit } == true }
 
     /// Whether the last answer tells of now: another one comes every 30 seconds.
     var isCurrent: Bool { failure == nil && receivedAt.map { now.timeIntervalSince($0) < 60 } == true }

@@ -4,7 +4,7 @@ import Guidance
 import SwiftUI
 
 /// The map that never goes away, and the panel: a sheet on a phone held upright, a floating column
-/// elsewhere. Both are glass of the system: nothing of ours is under the pages.
+/// elsewhere. Each page brings the ground of both.
 struct RootView: View {
     @Binding var services: AppServices
     let router: Router
@@ -23,6 +23,7 @@ struct RootView: View {
     @AppStorage("open pages", store: AppServices.settings) private var saved: Data?
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.legibilityWeight) private var weight
     @Environment(\.scenePhase) private var phase
     /// When the app went to the background.
     @State private var leftAt: Date?
@@ -45,7 +46,8 @@ struct RootView: View {
                     panel
                         .frame(width: height == .compact ? 340 : 380)
                         .clipShape(Self.columnShape)
-                        .glassEffect(in: Self.columnShape)
+                        // White has no edge over a light map.
+                        .overlay { Self.columnShape.strokeBorder(Color(.separator), lineWidth: 0.5) }
                         .padding(8)
                         // In a window of an iPad the controls of the system lie over the corner: the column starts under them.
                         .containerCornerOffset(.top, sizeToFit: true)
@@ -91,6 +93,8 @@ struct RootView: View {
                 )
                 .presentationBackgroundInteraction(.enabled(upThrough: PanelHeight.half.detent))
                 .presentationContentInteraction(.scrolls)
+                // Opaque: the glass of the system would shine through while a page takes the place of another.
+                .presentationBackground(.panel)
                 .interactiveDismissDisabled()
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -98,6 +102,8 @@ struct RootView: View {
         } action: {
             screenHeight = $0
         }
+        // Not earlier, in the start of the app: UIKit would not have its accent colour yet, and never get it.
+        .onChange(of: weight, initial: true) { Typeface.setTitles() }
         .onChange(of: margins, initial: true) { map.margins = $1 }
         .onChange(of: usesSheet && shownHeight == .full, initial: true) { map.isCovered = $1 }
         .onAppear {
@@ -195,8 +201,9 @@ struct RootView: View {
     private var panel: some View {
         PanelView(services: $services, home: home)
             .explainsPosition(isPresented: $isExplainingPosition)
-            .environment(\.isOnGlass, !usesSheet || shownHeight != .full)
+            .environment(\.isMapInSight, !usesSheet || shownHeight != .full)
             .environment(\.isPanelLow, usesSheet && shownHeight == .low)
+            .environment(\.isPanelNarrow, !usesSheet && height == .compact)
             .environment(router)
             .environment(map)
             .environment(services.location)

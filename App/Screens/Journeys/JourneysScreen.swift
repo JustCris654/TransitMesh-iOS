@@ -45,7 +45,7 @@ struct JourneysScreen: View {
 }
 
 private struct JourneysPage: View {
-    @Bindable var model: JourneysModel
+    let model: JourneysModel
     /// Open next to the button of the time.
     let wheels: Binding<JourneysModel.Sheet?>
     let show: (JourneyRequest.Time) -> Void
@@ -55,24 +55,25 @@ private struct JourneysPage: View {
         PanelList {
             Section {
                 EndsRow(route: model.route, positionDetail: positionDetail)
-                ChoicesRow(model: model, wheels: wheels, chooseTime: show)
+                ChoicesRow(model: model, wheels: wheels, chooseTime: show).rowGround(.panel)
                 if let vehicle = model.awayVehicle {
                     AwayVehicleRow(
                         mode: vehicle.mode, text: vehicle.text, canBeFetched: vehicle.canBeFetched,
                         action: vehicle.canBeFetched ? fetchVehicle : hasVehicle
                     )
                     .labelStyle(.aligned)
+                    .rowGround(.neutral, isAlone: true)
                 }
             }
             results
         }
-        .remembersScroll($model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
+        .remembersScroll(model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
         .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
         .toolbar {
             if model.plan != nil, model.isSearching {
                 ProgressView()
             } else if model.isOld {
-                Button("Aggiorna", action: model.searchAgain)
+                Button("Aggiorna", action: model.searchAgain).font(.row, weight: .semibold)
             }
         }
         .whileVisible { model.tick() }
@@ -173,7 +174,8 @@ private struct JourneysPage: View {
                 JourneyLink(journey: journey, model: model)
                     // From the ends of the journey to the answer in one step.
                     .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
-                    .reportsScroll(journey.id, to: $model.scroll)
+                    .reportsScroll(journey.id, to: model.scroll)
+                    .rowGround(.neutral, isAlone: true)
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
@@ -190,19 +192,18 @@ private struct JourneysPage: View {
         if let time = model.timeBeforeEnd {
             let day = time.day(from: model.now)
             PairLayout {
-                MissingRow(text: String(localized: "\(absence). Ci sono fino a \(day)."))
-                    .padding(.vertical, 4)
+                MissingLabel(text: String(localized: "\(absence). Ci sono fino a \(day)."))
             } trailing: {
                 Button {
                     show(time)
                 } label: {
-                    Text("Cerca").frame(minHeight: 44).contentShape(.rect)
+                    Text("Cerca").foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Cerca \(day)")
                 .accessibilityInputLabels(["Cerca"])
             }
-            .listRowInsets(.vertical, 4)
+            .rowGround(.attention)
         } else {
             MissingRow(text: absence)
         }
@@ -210,16 +211,16 @@ private struct JourneysPage: View {
 
     private var tooLate: some View {
         PairLayout {
-            Label(JourneysModel.tooLate, systemImage: "clock").labelStyle(.aligned)
+            AttentionLabel(symbol: "clock") { Text(JourneysModel.tooLate) }.labelStyle(.aligned)
         } trailing: {
             Button {
                 if model.time == .now { model.searchAgain() } else { show(.now) }
             } label: {
-                Text(model.wayOut).frame(minHeight: 44).contentShape(.rect)
+                Text(model.wayOut).foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.borderless)
         }
-        .listRowInsets(.vertical, 4)
+        .rowGround(.attention)
     }
 
     @ViewBuilder private func notice(_ problem: JourneysModel.Problem) -> some View {
@@ -345,8 +346,8 @@ private struct EndButton: View {
                 Label {
                     VStack(alignment: .leading, spacing: 1) {
                         if let end {
-                            Text(end.title)
-                            if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet) }
+                            Text(end.title).font(.row, weight: .semibold)
+                            if let detail { Text(detail).font(.detail).foregroundStyle(.quiet) }
                         } else {
                             Text(missing).foregroundStyle(.tint)
                         }
@@ -399,10 +400,9 @@ private struct ChoicesRow: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 time.fixedSize()
-                Spacer(minLength: 8)
                 options.fixedSize()
             }
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 time
                 options
             }
@@ -481,19 +481,13 @@ private struct ChoiceLabel: View {
     var opensMenu = false
 
     var body: some View {
-        Label {
-            HStack(spacing: 6) {
-                // The time is always whole. Of many options the first ones are enough: the sheet has them all.
-                Text(text).lineLimit(opensMenu ? nil : 3).multilineTextAlignment(.leading)
-                if opensMenu { Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true) }
-            }
-        } icon: {
-            Image(systemName: symbol)
+        HStack(spacing: 6) {
+            Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
+            // The time is always whole. Of many options the first ones are enough: the sheet has them all.
+            Text(text).lineLimit(opensMenu ? nil : 3).multilineTextAlignment(.leading)
+            if opensMenu { Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true) }
         }
-        .labelStyle(.aligned)
-        .padding(.vertical, 8)
-        .frame(minHeight: 44)
-        .contentShape(.rect)
+        .inChip()
     }
 }
 
@@ -538,7 +532,7 @@ private struct JourneyLink: View {
             journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), time: model.time, now: model.now)
         if let request = model.request {
             NavigationLink(value: Page.journey(OpenJourney(journey: journey, request: request, route: model.route))) {
-                JourneyRow(journey: summary, isOnMap: model.shown == journey.id)
+                JourneyRow(journey: summary, isOnMap: model.shown == journey.id, isOld: model.isFailedAndOld)
             }
             .navigationLinkIndicatorVisibility(.hidden)
             // Another departure that was taken on its page has made it another journey.
@@ -569,57 +563,63 @@ private struct MoreRow: View {
                 Button {
                     model.askMore(on: side)
                 } label: {
-                    label
+                    label.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                 }
+                .listRowInsets(.vertical, 0)
+                .rowGround(.panel)
             case .loading:
-                HStack {
+                HStack(spacing: 10) {
                     label
-                    Spacer()
                     ProgressView()
                 }
                 .foregroundStyle(.quiet)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .listRowInsets(.vertical, 0)
+                .rowGround(.panel)
             case .failed(let failure):
                 PairLayout {
-                    Label {
-                        Text(failure.title)
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
-                    }
-                    .labelStyle(.aligned)
+                    AttentionLabel(symbol: failure.symbol) { Text(failure.title) }.labelStyle(.aligned)
                 } trailing: {
                     Button {
                         model.askMore(on: side)
                     } label: {
-                        Text("Riprova").frame(minHeight: 44).contentShape(.rect)
+                        Text("Riprova").foregroundStyle(.tint).frame(minHeight: 44).contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
                 }
-                .listRowInsets(.vertical, 4)
+                .rowGround(.attention)
             case .ended:
                 Text(side == .earlier ? "Nessun altro viaggio nelle 12 ore prima" : "Nessun altro viaggio nelle 12 ore dopo")
-                    .font(.footnote)
+                    .font(.detail)
+                    .frame(maxWidth: .infinity)
+                    .rowGround(.panel)
             }
         }
     }
 
     private var label: some View {
-        Label(side == .earlier ? "Prima" : "Dopo", systemImage: side == .earlier ? "chevron.up" : "chevron.down")
-            .labelStyle(.aligned)
-            .accessibilityLabel(side == .earlier ? "Viaggi prima" : "Viaggi dopo")
+        HStack(spacing: 6) {
+            Image(systemName: side == .earlier ? "chevron.up" : "chevron.down").imageScale(.small)
+            Text(side == .earlier ? "Prima" : "Dopo")
+        }
+        .font(.row, weight: .semibold)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(side == .earlier ? "Viaggi prima" : "Viaggi dopo")
     }
 }
 
-/// Quiet: the journeys that are here are right, but others can be missing.
+/// The journeys that are here are right, but others can be missing.
 private struct MissingRow: View {
     let text: String
 
+    var body: some View { MissingLabel(text: text).rowGround(.attention) }
+}
+
+private struct MissingLabel: View {
+    let text: String
+
     var body: some View {
-        Label {
-            Text(text).font(.footnote)
-        } icon: {
-            Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
-        }
-        .labelStyle(.aligned)
+        AttentionLabel(symbol: "exclamationmark.circle") { Text(text).font(.detail) }.labelStyle(.aligned)
     }
 }
 
@@ -627,7 +627,9 @@ private struct MissingRow: View {
 
 private struct SearchingRows: View {
     var body: some View {
-        LoadingRows(text: "Cerco i viaggi") { _ in JourneyRow(journey: .placeholder) }
+        LoadingRows(text: "Cerco i viaggi") { _ in
+            JourneyRow(journey: .placeholder).rowGround(.neutral, isAlone: true)
+        }
     }
 }
 

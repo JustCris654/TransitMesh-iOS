@@ -49,7 +49,7 @@ Xcode synchronizes the folders: a new file needs no change in `project.pbxproj`.
 - **Tests.** Write few tests, and make each one cover a whole flow. Never extract code only to test it, and do not test a trivial change.
 - **Main thread.** `App` is isolated to the main actor. In this project an `async` function runs on the actor of its caller, so decoding, sorting and building map features must be `@concurrent`.
 - **Times** are shown in the local time of the stop (`ServiceTime`), through the functions in `App/Design`. Never use a bare `.formatted()`.
-- **Design.** Follow the system's Liquid Glass design and Apple's Human Interface Guidelines: use system sheets, bars, lists, buttons and materials before anything of our own. `docs/design.md` contains the rules and the checks to make before a page is finished.
+- **Design.** Colour belongs to the lines: the rows and pages about a line have its tint, everything else is neutral. Behaviour belongs to the system: use its sheets, bars, lists, menus and controls before anything of our own, and follow Apple's Human Interface Guidelines. `docs/design.md` contains the rules and the checks to make before a page is finished.
 - **Failures** are never shown as an empty result. Each list has five states: loading, saved data, empty, failed, offline.
 - **Accessibility** is part of every screen: a row is one element with one sentence, text uses text styles without fixed heights, colour is never the only signal, and reduced motion is respected.
 - **The backend** is a separate project. When the app needs something from it, ask there. Do not work around it here.

@@ -50,6 +50,8 @@ final class GuidanceSession {
         var words: GuidanceWords
         /// The same for VoiceOver.
         var spoken: GuidanceWords
+        /// `nil` on foot, and when it is not sure.
+        var lineAboard: Line?
         var answers: [Answer]
         var asked: Asked?
         /// What the instruction does not say: only its numbers are others. Until the next step of the journey.
@@ -390,6 +392,7 @@ extension GuidanceSession.Shown {
         let words = texts.words
         self.words = words
         spoken = spokenTexts.words
+        lineAboard = texts.lineAboard
         let screen = guide.screen
         // The guide looks by itself, or has looked. Else only once the traveller wants it.
         let isAsked = if case .lost(_, nil) = screen.instruction { false } else { true }

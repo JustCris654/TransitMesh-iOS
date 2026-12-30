@@ -115,7 +115,7 @@ final class SharedMarkerView: MKAnnotationView {
         var symbol: String
         var count: Int?
         var height: Double
-        var isDark: Bool
+        var look: MarkerLook
     }
 
     private static var drawn: [Look: UIImage] = [:]
@@ -127,8 +127,8 @@ final class SharedMarkerView: MKAnnotationView {
         let count = available.map(\.count).reduce(0, +)
         let look = Look(
             symbol: (available.first?.mode ?? .bicycle).vehicleSymbol, count: spot.stations.isEmpty && count == 1 ? nil : count,
-            height: UIFontMetrics(forTextStyle: .caption1).scaledValue(for: 24, compatibleWith: traits.forMap).rounded(),
-            isDark: traits.userInterfaceStyle == .dark)
+            height: UIFontMetrics(forTextStyle: .body).scaledValue(for: 24, compatibleWith: traits.forMap).rounded(),
+            look: MarkerLook(traits))
         if let image = drawn[look] { return image }
         let image = draw(look, traits: traits)
         drawn[look] = image
@@ -164,7 +164,7 @@ final class SharedMarkerView: MKAnnotationView {
             NSAttributedString(
                 string: "\($0)",
                 attributes: [
-                    .font: UIFont.monospacedDigitSystemFont(ofSize: height * 0.52, weight: .bold), .foregroundColor: ink,
+                    .font: Typeface.uiFont(.badge).withSize(height * 0.56), .foregroundColor: ink,
                 ])
         }
         let gap = height * 0.12

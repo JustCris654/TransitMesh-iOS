@@ -25,6 +25,7 @@ private struct GuidanceList: View {
 
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var isEnding = false
     /// Where the page moves to. Only for a moment, until the list has its height.
     @State private var goal: Goal?
@@ -47,11 +48,13 @@ private struct GuidanceList: View {
         let shown = session.shown
         let ways = shown.ways.map { WaySection(ways: $0, choose: session.choose) }
         ScrollViewReader { list in
-            PanelList {
+            // Of the same moment as the instruction: the ground changes together with it.
+            PanelList(tint: shown.lineAboard?.tint) {
                 Section {
                     // A list scrolls only to the rows of a `ForEach`.
                     ForEach([Self.instruction], id: \.self) { _ in
                         InstructionRow(words: shown.words, spoken: shown.spoken.whole)
+                            .rowGround(shown.ground(isStrong: contrast == .increased))
                     }
                 }
                 Section { AnswerRows(session: session, shown: shown) }
@@ -65,6 +68,7 @@ private struct GuidanceList: View {
                         Button("Cerca altri viaggi", systemImage: "magnifyingglass") {
                             router.show(Route(destination: session.source.route.destination))
                         }
+                        .labelStyle(.square)
                     }
                 }
                 if let stops = shown.stops {
@@ -113,9 +117,10 @@ private struct GuidanceList: View {
         .pageTitle(shown.words.short ?? shown.words.title, detail: shown.words.subtitle)
         .toolbar {
             if shown.isOver {
-                Button("Chiudi") { close { router.path = [] } }
+                Button("Chiudi") { close { router.path = [] } }.font(.row, weight: .semibold)
             } else {
                 Button("Termina") { isEnding = true }
+                    .font(.row, weight: .semibold)
                     .confirmationDialog("Vuoi terminare la guida?", isPresented: $isEnding, titleVisibility: .visible) {
                         Button("Termina la guida", role: .destructive) { close { router.path = router.path.dropLast() } }
                     } message: {
@@ -148,6 +153,16 @@ extension View {
 }
 
 extension GuidanceSession.Shown {
+    /// Of the instruction. Full colour only for what is not to be missed. `isStrong`: "Increase contrast". The colour of a
+    /// line promises only 4.5:1.
+    fileprivate func ground(isStrong: Bool) -> RowGround {
+        switch words.alert {
+        case .leave: .full(nil)
+        case .getOff: .full(isStrong ? nil : lineAboard)
+        case nil: lineAboard.map { .tint($0.tint) } ?? .neutral
+        }
+    }
+
     /// What the traveller has to do at once.
     fileprivate enum ToDo: Equatable {
         /// What the instruction says.
@@ -169,24 +184,28 @@ private struct InstructionRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Half a panel has the room of three large lines: what to do comes first.
-            if !textSize.isAccessibilitySize { context }
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
+                    // Half a panel has the room of three large lines: what to do comes first.
+                    if !textSize.isAccessibilitySize { context }
                     if let line = words.line {
                         HStack {
                             LineBadge(line: line)
-                            if let number = words.trainNumber { Text(number).font(.footnote) }
+                            if let number = words.trainNumber { Text(number).font(.detail) }
                         }
                     }
-                    Text(words.title).font(words.isAlert ? .largeTitle : .title2).fontWeight(.semibold)
-                    if let figure = words.figure { Text(figure).font(.largeTitle).fontWeight(.bold).monospacedDigit() }
+                    Text(words.title).font(words.isAlert ? .actNow : .instruction)
                 }
                 Spacer(minLength: 0)
                 if words.line == nil, !textSize.isAccessibilitySize {
-                    Image(systemName: words.symbol).font(.largeTitle).fontWeight(.semibold)
+                    // Taller than a short title, without a gap under that.
+                    Image(systemName: words.symbol).font(.actNow).frame(height: 0, alignment: .top)
                 }
+            }
+            // Under the symbol too: that of an alert is the name of a stop, and has to fit.
+            if let figure = words.figure {
+                if words.isAlert { StopToFind(name: figure) } else { Text(figure).font(.figure) }
             }
             if textSize.isAccessibilitySize { context }
             if !words.details.isEmpty {
@@ -203,7 +222,23 @@ private struct InstructionRow: View {
     }
 
     @ViewBuilder private var context: some View {
-        if let context = words.context { Text(context).font(.subheadline.weight(.medium)) }
+        if let context = words.context { Text(context).font(.detail) }
+    }
+}
+
+/// The name of the stop where to get off, as large as its widest word fits: "MONTEBELLUNA" would break inside the word. It
+/// does not grow with the text for the same reason.
+private struct StopToFind: View {
+    let name: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([TextRole.getOff, .figure], id: \.self) { role in
+                Text(name).font(role).keepsWords(of: name, in: role)
+            }
+            Text(name).font(.actNow).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }
 
@@ -216,7 +251,6 @@ private struct DetailText: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) { content }
             VStack(alignment: .leading, spacing: 2) { content }
         }
-        .monospacedDigit()
     }
 
     @ViewBuilder private var content: some View {
@@ -224,7 +258,7 @@ private struct DetailText: View {
         if let delay = detail.delay {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 if !delay.isOld { LiveSymbol() }
-                DelayText(delay: delay).font(.footnote)
+                DelayText(delay: delay)
             }
         }
     }
@@ -237,21 +271,27 @@ private struct AnswerRows: View {
 
     var body: some View {
         if let asked = shown.asked {
-            Text(asked.text).font(.headline)
+            Text(asked.text).font(.row, weight: .semibold).frame(minHeight: 34)
             if asked.options.isEmpty {
-                Button("Sì", systemImage: "checkmark", action: session.confirm)
+                Button("Sì", systemImage: "checkmark", action: session.confirm).labelStyle(.square)
             } else {
                 ForEach(asked.options, id: \.self) { option in
-                    Button(option.text) { session.place(option.placement) }
+                    Button {
+                        session.place(option.placement)
+                    } label: {
+                        Text(option.text).frame(minHeight: 34)
+                    }
                 }
             }
         }
         if shown.asked?.options.isEmpty ?? true {
             ForEach(shown.answers, id: \.self) { answer in
-                Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }
+                Button(answer.text, systemImage: answer.symbol) { session.tap(answer) }.labelStyle(.square)
             }
         }
-        if session.canUndo { Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo) }
+        if session.canUndo {
+            Button("Annulla", systemImage: "arrow.uturn.backward", action: session.undo).labelStyle(.square)
+        }
     }
 }
 
@@ -312,13 +352,10 @@ private struct AlertPermissionRows: View {
     }
 
     @ViewBuilder private func row(_ text: LocalizedStringKey) -> some View {
-        Label {
-            Text(text)
-        } icon: {
-            Image(systemName: "bell.slash").foregroundStyle(.late)
-        }
-        .accessibilityElement(children: .combine)
-        Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+        AttentionLabel(symbol: "bell.slash") { Text(text) }
+            .accessibilityElement(children: .combine)
+            .rowGround(.attention)
+        Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }.labelStyle(.square)
     }
 }
 
@@ -327,7 +364,7 @@ private struct Footnote: View {
 
     init(_ text: LocalizedStringKey) { self.text = text }
 
-    var body: some View { Text(text).font(.footnote).foregroundStyle(.quiet) }
+    var body: some View { Text(text).font(.detail).foregroundStyle(.quiet).rowGround(.panel) }
 }
 
 /// What the guide cannot do now, and why.
@@ -341,23 +378,27 @@ private struct LimitRows: View {
         switch location.permission {
         case .precise: EmptyView()
         case .approximate:
-            Text("Con la posizione approssimativa non posso seguirti.")
+            row(Text("Con la posizione approssimativa non posso seguirti."))
             Button("Usa quella esatta", systemImage: "location") { Task { await location.requestForGuidance() } }
+                .labelStyle(.square)
         // As after "Consenti una volta", once the app has started again.
         case .notAsked:
-            Text("Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            row(Text("Senza la posizione seguo l'orario e i tuoi tocchi, finché l'app è aperta."))
             Button("Consenti la posizione", systemImage: "location") { Task { await location.requestForGuidance() } }
+                .labelStyle(.square)
         case .denied:
-            Text("Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta.")
+            row(Text("Posizione non consentita: seguo l'orario e i tuoi tocchi, finché l'app è aperta."))
             Button("Impostazioni", systemImage: "gearshape") { openURL(.settingsOfTheApp) }
+                .labelStyle(.square)
         }
         ForEach(limits.filter { !$0.isAboutPosition || location.permission == .precise }, id: \.self) { limit in
-            Label {
-                Text(limit.text)
-            } icon: {
-                Image(systemName: limit.symbol).foregroundStyle(.late)
-            }
-            .accessibilityElement(children: .combine)
+            row(Text(limit.text), symbol: limit.symbol)
         }
+    }
+
+    private func row(_ text: Text, symbol: String = "location.slash") -> some View {
+        AttentionLabel(symbol: symbol) { text }
+            .accessibilityElement(children: .combine)
+            .rowGround(.attention)
     }
 }

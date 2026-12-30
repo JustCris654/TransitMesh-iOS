@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 struct PlaceScreen: View {
-    @Bindable var model: PlaceModel
+    let model: PlaceModel
 
     @Environment(Router.self) private var router
     @Environment(LocationService.self) private var location
@@ -11,7 +11,7 @@ struct PlaceScreen: View {
 
     var body: some View {
         PanelList {
-            CutTitle(title: model.place.name, detail: detail, buttons: 2)
+            CutTitle(title: model.place.name, buttons: 2)
             // Old rows that have all left say nothing any more.
             if let content = model.content, model.failure == nil && content.isRecent || !content.lines.isEmpty {
                 Section {
@@ -33,10 +33,10 @@ struct PlaceScreen: View {
             } else if let failure = model.failure {
                 Notice(failure: failure, retry: model.retry)
             } else {
-                LoadingRows(text: "Carico le partenze")
+                LoadingRows(text: "Carico le partenze") { _ in LoadingDeparture() }
             }
         }
-        .remembersScroll($model.scroll, rows: model.content?.rows.map(\.id) ?? [])
+        .remembersScroll(model.scroll, rows: model.content?.rows.map(\.id) ?? [])
         .pageTitle(
             model.place.name, detail: detail, failure: model.failure, receivedAt: model.content?.receivedAt
         )
@@ -48,9 +48,11 @@ struct PlaceScreen: View {
             }
             // Under the departures, which stay the first thing. In words: nobody can tell the two symbols apart.
             let end = JourneyEnd.stop(SavedStop(model.place))
-            ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly) }
+            ToolbarItem(placement: .bottomBar) { GoHereButton(end: end).labelStyle(.titleOnly).font(.row, weight: .semibold) }
             ToolbarSpacer(.fixed, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) { LeaveFromHereButton(end: end).labelStyle(.titleOnly) }
+            ToolbarItem(placement: .bottomBar) {
+                LeaveFromHereButton(end: end).labelStyle(.titleOnly).font(.row, weight: .semibold)
+            }
         }
         // A low panel has the room of one bar.
         .toolbarVisibility(isPanelLow ? .hidden : .automatic, for: .bottomBar)
@@ -66,26 +68,30 @@ struct PlaceScreen: View {
 
     @ViewBuilder private func departures(_ content: PlaceContent) -> some View {
         let whole = content.missingFrom ?? content.rows.count
-        rows(content.rows[..<whole])
+        rows(content.rows[..<whole], of: content)
         if content.missingFrom != nil { MissingRow(isComing: model.failure == nil) }
-        rows(content.rows[whole...])
+        rows(content.rows[whole...], of: content)
         if model.isMoreComing, model.failure == nil {
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
         } else if model.canShowMore {
             Button("Mostra altre partenze", action: model.showMore)
         }
         GapRows(gaps: content.gaps.filter { !$0.isSilent }, feedNames: model.feedNames)
     }
 
-    private func rows(_ rows: ArraySlice<PlaceContent.Row>) -> some View {
-        ForEach(rows) { PlaceRow(row: $0, model: model).reportsScroll($0.id, to: $model.scroll) }
+    private func rows(_ rows: ArraySlice<PlaceContent.Row>, of content: PlaceContent) -> some View {
+        let isOld = model.failure != nil && !content.isRecent
+        return ForEach(rows) { row in
+            PlaceRow(row: row, model: model).reportsScroll(row.id, to: model.scroll)
+                .rowGround(.tint(isOld || row.isOld ? nil : row.line.tint))
+        }
     }
 
     @ViewBuilder private func nothing(in content: PlaceContent) -> some View {
         if let failure = model.failure {
             Notice(failure: failure, retry: model.retry)
         } else if !content.isRecent {
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
         } else if let gap = content.gaps.first {
             Notice(title: model.feedNames.text(gap), symbol: "exclamationmark.circle", action: model.retry)
         } else if model.isGone {
@@ -134,13 +140,12 @@ struct GapRows: View {
 
     var body: some View {
         ForEach(gaps, id: \.self) { gap in
-            Label {
-                Text(feedNames.text(gap)).font(gap.isSilent ? .body : .footnote)
+            AttentionLabel(symbol: "exclamationmark.circle") {
+                Text(feedNames.text(gap)).font(gap.isSilent ? .row : .detail)
                 if case .silent(_, let since?) = gap { AgeOfRows(receivedAt: since) }
-            } icon: {
-                Image(systemName: "exclamationmark.circle").foregroundStyle(.late)
             }
             .accessibilityElement(children: .combine)
+            .rowGround(.attention)
         }
     }
 }
@@ -152,9 +157,10 @@ private struct MissingRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if isComing { ProgressView() }
-            Text("Da qui mancano delle partenze").font(.footnote)
+            Text("Da qui mancano delle partenze").font(.detail)
         }
         .accessibilityElement(children: .combine)
+        .rowGround(.panel)
     }
 }
 
@@ -208,9 +214,13 @@ private struct ChosenLines: View {
 
     var body: some View {
         PairLayout {
-            Text("Solo \(names.formatted(.list(type: .and)))").foregroundStyle(Color.primary)
+            Text("Solo \(names.formatted(.list(type: .and)))")
         } trailing: {
-            Button(action: model.showAllLines) { Text("Mostra tutte").frame(minHeight: 44).contentShape(.rect) }
+            Button(action: model.showAllLines) {
+                // A section header makes everything in it primary.
+                Text("Mostra tutte").font(.row, weight: .semibold).foregroundStyle(.tint)
+                    .frame(minHeight: 44).contentShape(.rect)
+            }
         }
     }
 

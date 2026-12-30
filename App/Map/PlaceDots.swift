@@ -16,13 +16,12 @@ nonisolated final class PlaceDots: NSObject, MKOverlay {
 /// Draws the dots into tiles, on the threads of MapKit.
 nonisolated final class PlaceDotsRenderer: MKOverlayRenderer {
     private let index: PlaceIndex
-    /// In the order of drawing: stations come last, over the others.
-    private let colors: [(mode: Mode, color: CGColor)]
+    private let color: CGColor
     private let border: CGColor
 
     @MainActor init(_ dots: PlaceDots, traits: UITraitCollection) {
         index = dots.index
-        colors = [Mode.bus, .ferry, .tram, .rail].map { ($0, $0.mapColor.resolvedColor(with: traits).cgColor) }
+        color = UIColor.mapDot.resolvedColor(with: traits).cgColor
         border = UIColor.mapBorder.resolvedColor(with: traits).cgColor
         super.init(overlay: dots)
     }
@@ -37,29 +36,33 @@ nonisolated final class PlaceDotsRenderer: MKOverlayRenderer {
         let point = 1 / Double(zoomScale)
         let edge = 10 * point  // a dot of the next tile can enter this one
 
-        var centers: [Mode: [CGPoint]] = [:]
+        var stops: [CGPoint] = []
+        var stations: [CGPoint] = []
         index.forEach(in: mapRect.insetBy(dx: -edge, dy: -edge), zoom: zoom) {
-            centers[$0.mode, default: []].append(self.point(for: $0.point))
+            let center = self.point(for: $0.point)
+            if $0.mode == .rail { stations.append(center) } else { stops.append(center) }
         }
-        for (mode, color) in colors {
-            guard let centers = centers[mode] else { continue }
-            let radius = Self.radius(of: mode, level: level) * point
-            if mode == .rail || zoom >= MapZoom.tappable {
-                let width = (zoom >= MapZoom.tappable ? 1.5 : 1) * point
-                fill(centers, radius: radius + width, isSquare: mode == .rail, with: border, in: context)
+        let isNear = zoom >= MapZoom.tappable
+        // Stations last, over the others.
+        for (centers, isStation) in [(stops, false), (stations, true)] where !centers.isEmpty {
+            let radius = Self.radius(isStation: isStation, level: level) * point
+            if isStation || isNear {
+                fill(centers, radius: radius + (isNear ? 1.5 : 1) * point, isSquare: isStation, with: border, in: context)
             }
-            fill(centers, radius: radius, isSquare: mode == .rail, with: color, in: context)
+            fill(centers, radius: radius, isSquare: isStation, with: color, in: context)
+            // A ring, once there is room for it.
+            if isNear { fill(centers, radius: radius * 0.5, isSquare: isStation, with: border, in: context) }
         }
     }
 
     /// Points on the screen at the end of the level.
-    private static func radius(of mode: Mode, level: Double) -> Double {
+    private static func radius(isStation: Bool, level: Double) -> Double {
         switch level {
-        case ...11: mode == .rail ? 3.2 : 2.4
-        case 12: mode == .rail ? 4 : 1.9
-        case 13: mode == .rail ? 5 : 2.6
-        case 14: mode == .rail ? 6 : 4.2
-        default: mode == .rail ? 7.5 : 5.5
+        case ...11: isStation ? 3.2 : 2.4
+        case 12: isStation ? 4 : 1.9
+        case 13: isStation ? 5 : 2.6
+        case 14: isStation ? 6 : 4.2
+        default: isStation ? 7.5 : 5.5
         }
     }
 

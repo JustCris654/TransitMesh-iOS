@@ -1,5 +1,6 @@
 import Domain
 import MapKit
+import SwiftUI
 
 /// The icon of a place with its name. Touches go to the map, which knows also the places without a view.
 final class PlaceMarkerView: MKAnnotationView {
@@ -129,16 +130,16 @@ private enum MarkerImages {
         var mode: Mode
         var side: Double
         var isHighlighted: Bool
-        var isDark: Bool
+        var look: MarkerLook
     }
 
     private static var drawn: [Key: UIImage] = [:]
 
     static func icon(_ mode: Mode, side: Double, isHighlighted: Bool, traits: UITraitCollection) -> UIImage {
-        let key = Key(mode: mode, side: side, isHighlighted: isHighlighted, isDark: traits.userInterfaceStyle == .dark)
+        let key = Key(mode: mode, side: side, isHighlighted: isHighlighted, look: MarkerLook(traits))
         if let image = drawn[key] { return image }
         let border = UIColor.mapBorder.resolvedColor(with: traits)
-        let color = mode.mapColor.resolvedColor(with: traits)
+        let color = UIColor(resource: .accent).resolvedColor(with: traits)
         let size = CGSize(width: side, height: side)
         let image = UIGraphicsImageRenderer(size: size).image { context in
             func fill(inset: Double, _ color: UIColor) {
@@ -153,7 +154,7 @@ private enum MarkerImages {
             fill(inset: isHighlighted ? 4.5 : 1.5, color)
             let configuration = UIImage.SymbolConfiguration(pointSize: side * (isHighlighted ? 0.42 : 0.46), weight: .semibold)
             guard let symbol = UIImage(systemName: mode.mapSymbol, withConfiguration: configuration) else { return }
-            symbol.withTintColor(border, renderingMode: .alwaysOriginal)
+            symbol.withTintColor(UIColor(.onAccent).resolvedColor(with: traits), renderingMode: .alwaysOriginal)
                 .draw(at: CGPoint(x: (side - symbol.size.width) / 2, y: (side - symbol.size.height) / 2))
         }
         drawn[key] = image

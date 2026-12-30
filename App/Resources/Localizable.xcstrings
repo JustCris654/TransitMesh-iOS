@@ -92,6 +92,9 @@
     "%@ fa" : {
 
     },
+    "%@ min" : {
+
+    },
     "%@ non ferma a %@" : {
       "localizations" : {
         "it" : {
@@ -2240,6 +2243,9 @@
 
     },
     "Viaggio per %@" : {
+
+    },
+    "Vicino a" : {
 
     },
     "Vicino a %@" : {
