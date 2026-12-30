@@ -137,6 +137,20 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(journey.waitForExistence(timeout: 5))
     }
 
+    /// The line gets its grey while the rows open: colours that change are asked for outside the main thread.
+    func testStopsOfARideUnderWay() throws {
+        let app = launch(page: Self.mestreToLido, arguments: ["-now", "2026-12-23T20:22:00+01:00"])
+        let journey = app.buttons.matching(NSPredicate(format: "label CONTAINS ' arrivi '")).firstMatch
+        XCTAssertTrue(journey.waitForExistence(timeout: 10))
+        journey.tap()
+        let stops = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '7 fermate'")).firstMatch
+        XCTAssertTrue(stops.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !stops.isHittable { app.swipeUp(velocity: .slow) }
+        stops.tap()
+        XCTAssertTrue(app.staticTexts["S. Marta"].waitForExistence(timeout: 5))
+        try audit(app)
+    }
+
     private func journeys(in app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
     }

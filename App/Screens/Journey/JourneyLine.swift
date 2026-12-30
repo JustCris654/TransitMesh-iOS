@@ -254,7 +254,8 @@ private struct RideRow: View {
         case .noOther: NoOtherDeparture(model: model).on(Rail(below: .vehicle(color)))
         case .allOperators:
             AllOperatorsRow(ride: index, journey: journey, model: model).on(Rail(below: .vehicle(color)))
-        default: more.on(Rail(below: .vehicle(start)))
+        // With the stops closed nothing says how far the vehicle is, and the grey would reach nearly to the arrival.
+        default: more.on(Rail(below: .vehicle(model.details.contains(.stops(index)) ? start : color)))
         }
     }
 
