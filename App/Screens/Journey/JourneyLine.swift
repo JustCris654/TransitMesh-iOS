@@ -318,6 +318,8 @@ private struct RideRow: View {
                     detail: .departures(index), model: model)
             }
         }
+        .foregroundStyle(
+            journey.isBehindOrLost(index, at: model.now) ? AnyShapeStyle(.quiet) : AnyShapeStyle(HierarchicalShapeStyle.primary))
     }
 
     private var arrival: some View {
