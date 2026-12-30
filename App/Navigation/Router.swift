@@ -199,7 +199,12 @@ final class Router {
             isBackLate = saved.isOld
             guard !saved.isOld || saved.hasPresentJourney else { return }
             path = saved.path
-            (height, heightsBefore) = (saved.height, saved.heightsBefore)
+            // Each page with its own height, the home first. A version without the third has saved a trip at half height.
+            var heights = zip([nil] + path, saved.heightsBefore + [saved.height]).map { page, height in
+                [.third, .half].contains(height) ? page?.middleHeight ?? .half : height
+            }
+            height = heights.removeLast()
+            heightsBefore = heights
         }
     }
 }
