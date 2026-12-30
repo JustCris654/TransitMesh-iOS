@@ -41,6 +41,7 @@ nonisolated enum LayerNotice: Hashable {
     case loading(Layer)
     /// `showsOld`: what it had before is still on the map.
     case failed(Layer, BackendError, showsOld: Bool)
+    /// Not shown. It keeps `MapNotice` from saying again what it has said, each time the map comes near.
     case tooFar(Layer)
     case empty(Layer)
     /// There are only vehicles of means that the traveller has hidden.
