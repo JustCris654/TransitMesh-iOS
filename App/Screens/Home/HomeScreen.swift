@@ -235,6 +235,7 @@ private struct AreaRow: View {
             }
             .buttonStyle(.borderless)
         }
+        .listItemTint(Color.primary)
     }
 }
 
@@ -276,9 +277,10 @@ private struct PositionRows: View {
                 }
                 .buttonStyle(.borderless)
             }
+            .listItemTint(Color.primary)
         case .precise:
             if model.isWithoutPosition {
-                Label("Non trovo la tua posizione", systemImage: "location.slash")
+                Label("Non trovo la tua posizione", systemImage: "location.slash").listItemTint(Color.primary)
             } else if model.isOfBefore {
                 Label {
                     Text("Cerco dove sei")
@@ -286,6 +288,7 @@ private struct PositionRows: View {
                 } icon: {
                     Image(systemName: "location")
                 }
+                .listItemTint(Color.primary)
                 .accessibilityElement(children: .combine)
             }
         }
