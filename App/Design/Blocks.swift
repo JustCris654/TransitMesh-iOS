@@ -235,11 +235,27 @@ struct AttentionLabel<Texts: View>: View {
     let symbol: String
     @ViewBuilder let texts: Texts
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
+        if textSize.isAccessibilitySize { label.labelStyle(StackedLabelStyle()) } else { label }
+    }
+
+    private var label: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) { texts }
         } icon: {
             Image(systemName: symbol).foregroundStyle(.attentionText)
+        }
+    }
+}
+
+/// With large text the system lets a label flow around its symbol, and indents the first line of each of its texts.
+private struct StackedLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            configuration.icon.accessibilityHidden(true)
+            configuration.title
         }
     }
 }
