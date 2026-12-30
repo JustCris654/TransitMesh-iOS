@@ -25,6 +25,7 @@ private struct GuidanceList: View {
 
     @Environment(GuidanceService.self) private var guidance
     @Environment(Router.self) private var router
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var isEnding = false
     /// Where the page moves to. Only for a moment, until the list has its height.
     @State private var goal: Goal?
@@ -52,7 +53,8 @@ private struct GuidanceList: View {
                 Section {
                     // A list scrolls only to the rows of a `ForEach`.
                     ForEach([Self.instruction], id: \.self) { _ in
-                        InstructionRow(words: shown.words, spoken: shown.spoken.whole).rowGround(shown.ground)
+                        InstructionRow(words: shown.words, spoken: shown.spoken.whole)
+                            .rowGround(shown.ground(isStrong: contrast == .increased))
                     }
                 }
                 Section { AnswerRows(session: session, shown: shown) }
@@ -151,11 +153,12 @@ extension View {
 }
 
 extension GuidanceSession.Shown {
-    /// Of the instruction. Full colour only for what is not to be missed.
-    fileprivate var ground: RowGround {
+    /// Of the instruction. Full colour only for what is not to be missed. `isStrong`: "Increase contrast". The colour of a
+    /// line promises only 4.5:1.
+    fileprivate func ground(isStrong: Bool) -> RowGround {
         switch words.alert {
         case .leave: .full(nil)
-        case .getOff: .full(lineAboard)
+        case .getOff: .full(isStrong ? nil : lineAboard)
         case nil: lineAboard.map { .tint($0.tint) } ?? .neutral
         }
     }
