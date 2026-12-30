@@ -277,6 +277,9 @@ nonisolated extension Journey {
 }
 
 nonisolated extension Ride {
+    /// Its operator has not answered for a while: all that the page says of it is older than the rest.
+    var isUnanswered: Bool { if case .unanswered = state { true } else { false } }
+
     /// `nil` for a time of the timetable, which a live run can have too. `seenAt`: when it was last predicted.
     func delay(of time: RunTime, seenAt: Date, now: Date) -> Delay? { Delay(time, state: state, knownAt: seenAt, now: now) }
 }

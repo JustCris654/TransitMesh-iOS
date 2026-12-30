@@ -26,7 +26,9 @@ struct JourneyLine: View {
             switch journey.legs[index].kind {
             // On a tint there is no quiet text, which is that of a ride that nobody needs to read.
             case .ride(let ride):
-                .tint(model.isFailedAndOld || journey.isBehindOrLost(index, at: model.now) ? nil : ride.line.tint)
+                .tint(
+                    model.isFailedAndOld || ride.isUnanswered || journey.isBehindOrLost(index, at: model.now)
+                        ? nil : ride.line.tint)
             case .shared: .neutral
             case .walk, .own: .panel
             }
@@ -369,7 +371,7 @@ private struct RideRow: View {
 
     /// Only when this ride is older than the rest of the page.
     private func age(isSpoken: Bool = false) -> String? {
-        guard case .unanswered = ride.state else { return nil }
+        guard ride.isUnanswered else { return nil }
         return String(localized: "Ultimo dato: \(Texts.age(of: ride.knownAt, now: model.now, isSpoken: isSpoken))")
     }
 
