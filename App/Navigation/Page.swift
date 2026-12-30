@@ -25,14 +25,18 @@ nonisolated enum Page: Codable, Hashable {
     /// Of the guidances, for who develops the app.
     case tracks
 
-    /// Pages to read are full, those that belong to a point of the map leave it visible.
+    /// Pages to read are full, those that belong to a point of the map leave it visible. A trip shows its whole line there.
     @MainActor var openingHeight: PanelHeight {
         switch self {
         case .place, .stop, .point, .shared, .pointPicker, .guidance: .half
+        case .trip: .third
         case .journey: .ofJourneys
-        case .trip, .search, .journeys, .savedPlaces, .options, .settings, .sources, .tracks: .full
+        case .search, .journeys, .savedPlaces, .options, .settings, .sources, .tracks: .full
         }
     }
+
+    /// Between low and full.
+    var middleHeight: PanelHeight { if case .trip = self { .third } else { .half } }
 }
 
 nonisolated struct TripReference: Codable, Hashable {
@@ -77,7 +81,7 @@ nonisolated struct OpenJourney: Codable, Hashable {
 }
 
 nonisolated enum PanelHeight: String, Codable {
-    case low, half, full
+    case low, third, half, full
 
     /// Where the traveller pulled the panel over the last journey: the next one opens there. Full at first.
     @MainActor static var ofJourneys: PanelHeight {

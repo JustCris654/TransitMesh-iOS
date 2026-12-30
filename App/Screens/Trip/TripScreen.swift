@@ -120,7 +120,7 @@ private struct VehicleRow: View {
     private func row(at now: Date) -> some View {
         Button {
             map.show(motion.place.coordinate)
-            if router.height == .full { router.height = .half }
+            if router.height == .full { router.height = router.middleHeight }
         } label: {
             if let next {
                 texts.onVehicle(of: line, isFirst: next.id == 0).contentShape(.rect)

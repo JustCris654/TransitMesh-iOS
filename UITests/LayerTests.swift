@@ -17,11 +17,16 @@ final class LayerTests: XCTestCase {
             NSPredicate(format: "label LIKE 'Il mezzo è qui, Prossima fermata: S. Marcuola* secondi fa'")
         ).firstMatch
         XCTAssertTrue(vehicle.waitForExistence(timeout: 10))
-        try audit(app)
-
-        // The page is full: a tap makes place for the map.
+        // The page opens in the lower third, under the map, which shows the whole line.
         let layers = app.buttons["Livelli della mappa"]
-        XCTAssertFalse(layers.isHittable)
+        XCTAssertTrue(layers.isHittable)
+        XCTAssertGreaterThan(app.navigationBars.firstMatch.frame.minY, app.frame.height * 0.6)
+
+        // Pulled up it is one to read, and a tap makes place for the map again.
+        let bar = app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        bar.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+        XCTAssertTrue(layers.wait(for: \.isHittable, toEqual: false, timeout: 5))
+        try audit(app)
         vehicle.tap()
         XCTAssertTrue(layers.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertTrue(vehicle.exists)

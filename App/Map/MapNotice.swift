@@ -14,21 +14,20 @@ struct MapNotice: View {
 
     /// `content` after a while: a short wait says nothing, and a new try does not hide what failed.
     @State private var shown: Content?
-    /// Nothing is wrong, and a layer can be on for days: that it is empty or too far away is said once, until it has shown
+    /// Nothing is wrong, and a layer can be on for days: that it is empty is said once, until it has shown
     /// something or was switched on again.
     @State private var told: Set<LayerNotice> = []
 
     var body: some View {
         ZStack {
             switch shown {
-            case nil: EmptyView()
+            case nil, .layer(.tooFar): EmptyView()
             case .loading: card(loading("Carico le fermate"))
             case .failed(let failure):
                 card(failed(failure, failure == .offline ? "Sei offline: mancano delle fermate" : "Mancano delle fermate"))
             case .layer(.loading(let layer)): card(loading("Carico i \(layer.name)"))
             case .layer(.failed(let layer, let failure, let showsOld)):
                 card(failed(failure, Self.failed(layer, isOffline: failure == .offline, showsOld: showsOld)))
-            case .layer(.tooFar(let layer)): card(Text(Self.tooFar(layer)))
             case .layer(.empty(let layer)): card(Text(Self.empty(layer)))
             case .layer(.hidden): card(Text(Self.hidden))
             }
@@ -39,10 +38,9 @@ struct MapNotice: View {
             case .loading, .layer(.loading):
                 try? await Task.sleep(for: .seconds(1))
                 if !Task.isCancelled { shown = content }
-            case .layer(.tooFar(let layer)): await tell(.tooFar(layer), Self.tooFar(layer))
             case .layer(.empty(let layer)): await tell(.empty(layer), Self.empty(layer))
             case .layer(.hidden): await tell(.hidden, Self.hidden)
-            case .failed, .layer(.failed), nil: shown = content
+            case .failed, .layer(.failed), .layer(.tooFar), nil: shown = content
             }
         }
         .onChange(of: model.layerNotices) { _, new in
@@ -55,7 +53,12 @@ struct MapNotice: View {
         if let failure = model.failure { return .failed(failure) }
         // Nobody sees it, and VoiceOver reads the page.
         if model.isCovered { return nil }
-        return model.layerNotices.first { !told.contains($0) || shown == .layer($0) }.map { .layer($0) }
+        return model.layerNotices.first { notice in
+            // Who wants to see more comes nearer without being told.
+            if case .tooFar = notice { return false }
+            return !told.contains(notice) || shown == .layer(notice)
+        }
+        .map { .layer($0) }
     }
 
     /// Then it goes away.
@@ -73,10 +76,6 @@ struct MapNotice: View {
         case (false, true): "I \(layer.name) non si aggiornano"
         case (false, false): "Mancano i \(layer.name)"
         }
-    }
-
-    private static func tooFar(_ layer: LayerNotice.Layer) -> String {
-        String(localized: "Avvicina la mappa per vedere i \(layer.name)")
     }
 
     private static func empty(_ layer: LayerNotice.Layer) -> String { String(localized: "Qui non ci sono \(layer.name)") }
