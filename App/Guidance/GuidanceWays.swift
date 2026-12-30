@@ -23,6 +23,7 @@ nonisolated struct GuidanceWays: Equatable {
     var ways: [Way]
     /// When the server knew their times.
     var knownAt: Date?
+    var isOld: Bool
 
     var title: String {
         areNeeded ? String(localized: "Scegli come proseguire:") : String(localized: "Arrivi prima così:")
@@ -36,9 +37,10 @@ nonisolated extension GuidanceTexts {
     /// `nil` when there is none.
     var ways: GuidanceWays? {
         guard !guide.isOver, let journeys = guide.proposals, !journeys.isEmpty else { return nil }
+        let knownAt = journeys.flatMap(\.legs).compactMap(\.ride?.knownAt).min()
         return GuidanceWays(
-            areNeeded: guide.isWayNeeded, ways: journeys.map(way),
-            knownAt: journeys.flatMap(\.legs).compactMap(\.ride?.knownAt).min())
+            areNeeded: guide.isWayNeeded, ways: journeys.map(way), knownAt: knownAt,
+            isOld: knownAt.map { now.timeIntervalSince($0) > Refresh.liveLimit } == true)
     }
 
     /// For the instruction: the rows stand far below it.
