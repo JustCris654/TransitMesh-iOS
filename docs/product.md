@@ -87,7 +87,7 @@ The map is always present, and a single panel holds everything else.
 
 The page lists all the stops of one trip instance with their predicted times, shows the stops already passed in grey, and opens at the traveller's stop. The wave symbol distinguishes real-time predictions from scheduled times, and a note at the top of the page appears when the whole trip instance has no real-time data. A trip can call at the same stop twice, so the call that the traveller tapped is marked. The page also shows the alerts of the line. A tap on a stop opens its page.
 
-The vehicle is on the map, on the path of the trip, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. The vehicle can appear before a stop that is already grey, because its position is older than the predicted times. Until the trip departs from its first stop, the vehicle is shown as approaching that stop, even if it stands a little beyond it. On a detour, or when the feed has no path, the vehicle is drawn where it was measured, and its row is above the stops.
+The vehicle is on the map, on the path of the trip, and in the list between the two stops where it is, with the age of its position. A tap on that row shows it on the map. The stops behind the vehicle are grey, and those ahead of it are not, even when the time of the next one has just passed: the position is always a little old. The clock decides only when the position is not known. Until the trip departs from its first stop, the vehicle is shown as approaching that stop, even if it stands a little beyond it. On a detour, or when the feed has no path, the vehicle is drawn where it was measured, and its row is above the stops.
 
 ### 5. Search
 
