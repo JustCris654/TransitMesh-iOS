@@ -129,7 +129,7 @@ private struct VehicleRow: View {
                     VehicleDisc(line: line)
                     texts
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
         }
