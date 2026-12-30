@@ -43,6 +43,8 @@ extension EnvironmentValues {
     @Entry var isPageTinted = false
     /// Whether the row is a card on such a page: `late` and `canceled` need no label on it.
     @Entry fileprivate var isOnCard = false
+    /// Whether the row is about a line, also when its data are old: the accent colour is not for it.
+    @Entry fileprivate var isOnTint = false
 }
 
 extension View {
@@ -57,6 +59,9 @@ extension View {
 
     /// `late` or `canceled`, for a word or a number that must stand out from the ground of its row.
     func inLabel(_ color: Color) -> some View { modifier(InLabel(color: color)) }
+
+    /// The words of a row that can be tapped: in the accent colour, and on a tint underlined in the colour of its text.
+    func asLink() -> some View { modifier(AsLink()) }
 
     /// The label of a button that lies on the panel, over the rows.
     func inChip() -> some View {
@@ -94,6 +99,18 @@ private struct InLabel: ViewModifier {
         } else {
             text.padding(.horizontal, 6).padding(.vertical, 1).background(.labelGround, in: .rect(cornerRadius: 7))
         }
+    }
+}
+
+private struct AsLink: ViewModifier {
+    @Environment(\.isOnTint) private var isOnTint
+    /// Where the whole row is the button the system does not know that only these words look like one.
+    @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
+
+    func body(content: Content) -> some View {
+        content
+            .underline(isOnTint || showsButtonShapes)
+            .foregroundStyle(isOnTint ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(.tint))
     }
 }
 
@@ -140,6 +157,7 @@ private struct Block: ViewModifier {
         let isBlock = ground != .panel
         content
             .environment(\.isOnCard, isPageTinted && ground == .neutral)
+            .environment(\.isOnTint, isAboutLine)
             // Not a part of the insets, which some rows set by themselves.
             .padding(.top, isFirst && isBlock ? Self.gap / 2 : 0)
             .padding(.bottom, isLast && isBlock ? Self.gap / 2 : 0)
@@ -157,6 +175,8 @@ private struct Block: ViewModifier {
                     .padding(.top, isFirst ? Self.gap / 2 : 0)
                     .padding(.bottom, isLast ? Self.gap / 2 : 0))
     }
+
+    private var isAboutLine: Bool { if case .tint = ground { true } else { false } }
 
     private var fill: Color {
         switch ground {
