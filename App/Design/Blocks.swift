@@ -299,7 +299,8 @@ struct BlockDisclosureStyle: DisclosureGroupStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             DisclosureButton(configuration: configuration)
-            if configuration.isExpanded { configuration.content }
+            // Again for the groups in it: they would get the style of the system, and one tap would open them all.
+            if configuration.isExpanded { configuration.content.disclosureGroupStyle(self) }
         }
     }
 }
