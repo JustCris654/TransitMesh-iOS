@@ -33,7 +33,11 @@ private struct AlertRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 if !alert.details.isEmpty { Text(alert.details).textSelection(.enabled) }
                 if let period = alert.period { Text(period) }
-                if let url = alert.url { Link("Leggi sul sito dell'operatore", destination: url).frame(minHeight: 44) }
+                if let url = alert.url {
+                    // Else a tap on the text over it opens it too.
+                    Link("Leggi sul sito dell'operatore", destination: url).asLink().buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                }
             }
             .font(.detail)
         } label: {
