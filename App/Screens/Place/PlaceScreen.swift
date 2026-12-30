@@ -216,7 +216,11 @@ private struct ChosenLines: View {
         PairLayout {
             Text("Solo \(names.formatted(.list(type: .and)))")
         } trailing: {
-            Button(action: model.showAllLines) { Text("Mostra tutte").frame(minHeight: 44).contentShape(.rect) }
+            Button(action: model.showAllLines) {
+                // A section header makes everything in it primary.
+                Text("Mostra tutte").font(.row, weight: .semibold).foregroundStyle(.tint)
+                    .frame(minHeight: 44).contentShape(.rect)
+            }
         }
     }
 
