@@ -78,18 +78,24 @@ private struct StationRows: View {
     let station: SharingStation
     let system: SharingSystem?
 
-    @Environment(\.dynamicTypeSize) private var textSize
-
     var body: some View {
         let spot = SharedSpot(stations: [station], receivedAt: .now)
         let docks = station.isReturning ? station.freeDocks : nil
-        if !spot.available.isEmpty || docks != nil {
-            let layout =
-                textSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
-            layout {
-                ForEach(spot.available, id: \.mode) { mode, count in Figure(count: count, text: mode.shared(count)) }
-                if let docks { Figure(count: docks, text: String(localized: "\(docks) posti liberi")) }
+        let figures =
+            spot.available.map { Figure(count: $0.count, text: $0.mode.shared($0.count)) }
+            + (docks.map { [Figure(count: $0, text: String(localized: "\($0) posti liberi"))] } ?? [])
+        if !figures.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(figures, id: \.text) { figure in
+                        // Each as wide as the widest one: "monopattini" would break inside the word.
+                        ZStack {
+                            ForEach(figures, id: \.text) { $0.hidden() }
+                            figure
+                        }
+                    }
+                }
+                VStack(spacing: 6) { ForEach(figures, id: \.text) { $0 } }
             }
             // They are blocks themselves, with the margins of the others. A row has 2 points at its end already.
             .listRowInsets(.leading, 12 - PanelMargin.list)
