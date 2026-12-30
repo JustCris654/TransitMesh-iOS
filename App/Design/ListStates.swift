@@ -70,6 +70,8 @@ struct Notice: View {
             // In a list a title without a button under it can be cut to one line.
             Label {
                 Text(title).font(.direction).fixedSize(horizontal: false, vertical: true)
+                    // The system puts the button right under a title without a detail.
+                    .padding(.bottom, detail == nil ? 8 : 0)
             } icon: {
                 Image(systemName: symbol)
             }
