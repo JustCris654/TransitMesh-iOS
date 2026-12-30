@@ -20,6 +20,8 @@ final class MapCoordinator: NSObject {
     private let loader: PlaceLoader
     private let live: LiveLayers
     private var dots: PlaceDots?
+    /// Only in light mode.
+    private var warmth: MapWarmth?
 
     private var panel = EdgeInsets()
     private var handledRequest: Int
@@ -70,6 +72,7 @@ final class MapCoordinator: NSObject {
         map.accessibilityContainerType = .semanticGroup
         map.delegate = self
         map.onLayout = { [weak self] in self?.containerChanged() }
+        warmOrNot()
         addGestures()
         let center = NotificationCenter.default
         center.addObserver(
@@ -215,10 +218,24 @@ final class MapCoordinator: NSObject {
     }
 
     private func looksChanged() {
+        warmOrNot()
         paths.redraw()
         markers.redraw()
         live.looksChanged()
         replaceDots()
+    }
+
+    private func warmOrNot() {
+        let isLight = map.traitCollection.userInterfaceStyle != .dark
+        guard isLight != (warmth != nil) else { return }
+        if let warmth {
+            // Without it a map that stands still goes on showing it.
+            map.renderer(for: warmth)?.alpha = 0
+            map.removeOverlay(warmth)
+        }
+        warmth = isLight ? .overWorld() : nil
+        // Under all of ours.
+        if let warmth { map.insertOverlay(warmth, at: 0, level: .aboveRoads) }
     }
 
     private func placesChanged() {
@@ -229,7 +246,11 @@ final class MapCoordinator: NSObject {
     /// The dots lie over the names of the map, or these would cut them, but under the lines of a journey.
     private func replaceDots() {
         let new = PlaceDots(loader.index)
-        map.insertOverlay(new, at: 0, level: paths.shown.isEmpty ? .aboveLabels : .aboveRoads)
+        if paths.shown.isEmpty {
+            map.insertOverlay(new, at: 0, level: .aboveLabels)
+        } else {
+            map.insertOverlay(new, at: warmth == nil ? 0 : 1, level: .aboveRoads)
+        }
         if let dots { map.removeOverlay(dots) }
         // Without it a map that stands still keeps the tiles of the old one until it moves.
         map.renderer(for: new)?.setNeedsDisplay()
@@ -456,6 +477,7 @@ extension MapCoordinator: MKMapViewDelegate {
             renderer.alpha = dotsAlpha
             return renderer
         }
+        if let warmth = overlay as? MapWarmth { return warmth.renderer }
         return MapPaths.renderer(for: overlay) ?? MKOverlayRenderer(overlay: overlay)
     }
 

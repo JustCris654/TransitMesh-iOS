@@ -158,7 +158,7 @@ On a trip page and on board, the line is grey up to the vehicle and has the rail
 
 ## Map
 
-The map is Apple's standard map with muted colours, in light and dark mode. Nothing of our own covers it except the paths, the markers and the messages.
+The map is Apple's standard map with muted colours, in light and dark mode. Nothing of our own covers it except a warm tone in light mode, the paths, the markers and the messages.
 
 | What | Appearance |
 | --- | --- |
@@ -170,6 +170,16 @@ The map is Apple's standard map with muted colours, in light and dark mode. Noth
 
 The text on a vehicle is Figtree and grows with `body`, like the badge in the lists, up to the first accessibility size. A marker is an image, so it is drawn again when the appearance, the contrast, "Bold Text" or the text size changes. The border of a marker matches the map, light or dark. It is grey where the line colour would blend into it: line 1 in Venice is white. A stop name is never placed underneath a shared vehicle marker.
 
+- **The light map is warmer than Apple's.** `#F1E4CF` lies over all of it, with the blend mode `color` and half opacity, under everything of ours. The bright blue water (`#BDE8F9`) becomes `#D3E2E0` and the ground (`#F7F7EF`) `#FBF6EA`, close to the colours of the panel. Lightness stays as it is, and so does the contrast of the names on the map: for six names in Venice it changed by at most 0.05 to 1. The 3D buildings of the tilted map keep Apple's grey. In dark mode the map stays as it is: the same tone made the names on the water harder to read.
+
+  Decided in December 2026 with a release build on a simulator of the iPhone 18 Pro Max: 24 seconds of scripted pan and zoom between zoom 11 and 16.5, five runs with the tone and five without, in alternation. Median, with the lowest and highest run:
+
+  | | Hitches without, ms/s | Hitches with, ms/s | CPU | Memory at the end |
+  | --- | --- | --- | --- | --- |
+  | Rome, 6,500 stops | 0.73 (0.00 to 1.39) | 0.69 (0.00 to 3.59) | 37.1%, then 37.7% | 376 MB, then 387 MB |
+  | Venice, 700 stops | 3.65 (2.78 to 4.88) | 3.62 (2.21 to 3.95) | 29.7%, then 30.0% | 231 MB, then 258 MB |
+
+  The limit was 1 ms/s more. The medians do not differ, but on a busy Mac the runs spread more than that limit. These are hitches of the main thread: a simulator shows neither the work of the GPU nor the frame rate or the battery use of a phone. That still has to be measured on one.
 - **On foot, live guidance tilts the map** by 45 degrees. It turns with the route, never with the compass: the way to go points up, and the traveller is at three quarters of the height that the panel leaves free. With each position the camera moves for one second at a constant speed, and a finger on the map stops it at once. In every other stage and on every other page the map is flat with north at the top. With "Reduce motion" it is flat on foot too. The compass is hidden, because it would lie under the buttons over the map.
 - The path of a walk stays dark grey and dotted. On the tilted map it runs behind the 3D buildings, which cannot be switched off and are grey or pink, and a lighter grey would disappear there.
 
@@ -231,7 +241,6 @@ To export the dark icon without opening Icon Composer, run the following command
 
 A prototype on iOS 27 in December 2026 confirmed the opaque sheet with a ground for each page, joined rows with swipe actions, the weights and digits of Figtree and the colour of the position marker. These points still need an answer in the app:
 
-- **A warmer map in light mode.** An overlay over the whole map in `#F1E4CF`, with the blend mode `color` and half opacity, brings Apple's bright blue water and white ground close to the colours of the panel. Before it is used, measure what it costs while the map moves. In dark mode leave the map as it is: the same overlay made the names on the water harder to read.
 - **Rows at 340 points**, on a phone in landscape, with the longest names of the feeds. The departures fit: a long destination takes two lines.
 
 ## Checks before a page is finished
