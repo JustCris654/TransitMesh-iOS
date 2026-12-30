@@ -24,7 +24,7 @@ nonisolated struct MapLayers: Codable, Hashable {
     }
 }
 
-/// Why a layer that is on shows nothing, or nothing new.
+/// Why a layer that is on does not show what is there, or nothing new.
 nonisolated enum LayerNotice: Hashable {
     enum Layer: Hashable {
         case vehicles, sharing
@@ -41,18 +41,6 @@ nonisolated enum LayerNotice: Hashable {
     case loading(Layer)
     /// `showsOld`: what it had before is still on the map.
     case failed(Layer, BackendError, showsOld: Bool)
-    /// Not shown. It keeps `MapNotice` from saying again what it has said, each time the map comes near.
-    case tooFar(Layer)
-    case empty(Layer)
-    /// There are only vehicles of means that the traveller has hidden.
-    case hidden
-
-    var layer: Layer {
-        switch self {
-        case .loading(let layer), .failed(let layer, _, _), .tooFar(let layer), .empty(let layer): layer
-        case .hidden: .vehicles
-        }
-    }
 }
 
 /// Its symbol takes the accent colour while the map is not the usual one. Another symbol would make the button again and

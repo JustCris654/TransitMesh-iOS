@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 /// Why the map shows no stops, or not all of them: without it an empty map would say that there are none. When it has all of
-/// them, the same for a layer.
+/// them, the same for a layer. That there is nothing here is no message: the map shows it.
 struct MapNotice: View {
     let model: MapModel
 
@@ -14,22 +14,17 @@ struct MapNotice: View {
 
     /// `content` after a while: a short wait says nothing, and a new try does not hide what failed.
     @State private var shown: Content?
-    /// Nothing is wrong, and a layer can be on for days: that it is empty is said once, until it has shown
-    /// something or was switched on again.
-    @State private var told: Set<LayerNotice> = []
 
     var body: some View {
         ZStack {
             switch shown {
-            case nil, .layer(.tooFar): EmptyView()
+            case nil: EmptyView()
             case .loading: card(loading("Carico le fermate"))
             case .failed(let failure):
                 card(failed(failure, failure == .offline ? "Sei offline: mancano delle fermate" : "Mancano delle fermate"))
             case .layer(.loading(let layer)): card(loading("Carico i \(layer.name)"))
             case .layer(.failed(let layer, let failure, let showsOld)):
                 card(failed(failure, Self.failed(layer, isOffline: failure == .offline, showsOld: showsOld)))
-            case .layer(.empty(let layer)): card(Text(Self.empty(layer)))
-            case .layer(.hidden): card(Text(Self.hidden))
             }
         }
         .animation(.default, value: shown)
@@ -38,13 +33,8 @@ struct MapNotice: View {
             case .loading, .layer(.loading):
                 try? await Task.sleep(for: .seconds(1))
                 if !Task.isCancelled { shown = content }
-            case .layer(.empty(let layer)): await tell(.empty(layer), Self.empty(layer))
-            case .layer(.hidden): await tell(.hidden, Self.hidden)
-            case .failed, .layer(.failed), .layer(.tooFar), nil: shown = content
+            case .failed, .layer(.failed), nil: shown = content
             }
-        }
-        .onChange(of: model.layerNotices) { _, new in
-            told = told.filter { old in new.contains { $0.layer == old.layer } }
         }
     }
 
@@ -53,20 +43,7 @@ struct MapNotice: View {
         if let failure = model.failure { return .failed(failure) }
         // Nobody sees it, and VoiceOver reads the page.
         if model.isCovered { return nil }
-        return model.layerNotices.first { notice in
-            // Who wants to see more comes nearer without being told.
-            if case .tooFar = notice { return false }
-            return !told.contains(notice) || shown == .layer(notice)
-        }
-        .map { .layer($0) }
-    }
-
-    /// Then it goes away.
-    private func tell(_ notice: LayerNotice, _ text: String) async {
-        shown = .layer(notice)
-        if told.insert(notice).inserted { AccessibilityNotification.Announcement(text).post() }
-        try? await Task.sleep(for: .seconds(6))
-        if !Task.isCancelled { shown = nil }
+        return model.layerNotices.first.map { .layer($0) }
     }
 
     private static func failed(_ layer: LayerNotice.Layer, isOffline: Bool, showsOld: Bool) -> LocalizedStringKey {
@@ -77,10 +54,6 @@ struct MapNotice: View {
         case (false, false): "Mancano i \(layer.name)"
         }
     }
-
-    private static func empty(_ layer: LayerNotice.Layer) -> String { String(localized: "Qui non ci sono \(layer.name)") }
-
-    private static var hidden: String { String(localized: "Qui ci sono solo mezzi che hai nascosto") }
 
     private func loading(_ text: LocalizedStringKey) -> some View {
         HStack {

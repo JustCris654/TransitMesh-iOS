@@ -26,8 +26,6 @@ final class LiveLayers {
     private var layers: MapLayers
     /// The panel hides all of the map.
     private var isCovered = false
-    /// The last one that the traveller has switched on.
-    private var wanted: LayerNotice.Layer?
 
     /// Other shared vehicles are on the map: no name of a stop goes under them.
     var onSharedMarkers: (([(point: MKMapPoint, size: CGSize)]) -> Void)?
@@ -72,8 +70,6 @@ final class LiveLayers {
     /// `false`: nothing is new.
     func show(_ new: MapLayers, isCovered: Bool) -> Bool {
         guard new != layers || isCovered != self.isCovered else { return false }
-        wanted =
-            new.showsSharing && !layers.showsSharing ? .sharing : new.showsVehicles && !layers.showsVehicles ? .vehicles : nil
         (layers, self.isCovered) = (new, isCovered)
         vehicles.isHidden = isCovered
         mapMoves(isFollowing: false)
@@ -97,10 +93,7 @@ final class LiveLayers {
 
     /// The lines of a trip or of a journey say something else.
     var isFaded = false {
-        didSet {
-            (vehicles.isFaded, shared.isFaded) = (isFaded, isFaded)
-            if isFaded != oldValue { wanted = nil }
-        }
+        didSet { (vehicles.isFaded, shared.isFaded) = (isFaded, isFaded) }
     }
 
     // MARK: What happens on the map
@@ -142,29 +135,23 @@ final class LiveLayers {
         didSet { (vehicles.reach, shared.reach) = (reach, reach) }
     }
 
-    /// Why a layer shows nothing there, or nothing new, first of one that has failed.
+    /// Why a layer does not show what is there, or nothing new, first of one that has failed.
     var notices: [LayerNotice] {
         let shared = sharedLoader.content?.parts.contains { reach.contains($0.point) } == true
-        let vehicles =
-            areVehiclesHidden ? .hidden : notice(.vehicles, isNear: showsVehicles, vehicleLoader, isEmpty: vehicleCount == 0)
         let all = [
-            layers.showsVehicles ? vehicles : nil,
-            layers.showsSharing ? notice(.sharing, isNear: showsShared, sharedLoader, isEmpty: !shared) : nil,
+            showsVehicles ? notice(.vehicles, vehicleLoader, isEmpty: vehicleCount == 0) : nil,
+            showsShared ? notice(.sharing, sharedLoader, isEmpty: !shared) : nil,
         ].compactMap(\.self)
         let failed = all.filter { if case .failed = $0 { true } else { false } }
         return failed + all.filter { !failed.contains($0) }
     }
 
     private func notice<Content>(
-        _ layer: LayerNotice.Layer, isNear: Bool, _ loader: LayerLoader<Content>, isEmpty: Bool
+        _ layer: LayerNotice.Layer, _ loader: LayerLoader<Content>, isEmpty: Bool
     ) -> LayerNotice? {
-        // A trip moves the map by itself, and nobody looks for the layer there, unless they have just switched it on.
-        let isLookedFor = !isFaded || wanted == layer
-        guard isNear else { return isLookedFor ? .tooFar(layer) : nil }
         let showsAll = loader.isHeld && !isEmpty
         if let failure = loader.failure { return .failed(layer, failure, showsOld: showsAll) }
-        if showsAll || (loader.isFresh && !isLookedFor) { return nil }
-        return loader.isFresh ? .empty(layer) : .loading(layer)
+        return showsAll || loader.isFresh ? nil : .loading(layer)
     }
 
     private var vehicleCount: Int { count(vehicles.others) }

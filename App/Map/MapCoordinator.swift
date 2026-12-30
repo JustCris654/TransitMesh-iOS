@@ -145,7 +145,6 @@ final class MapCoordinator: NSObject {
 
     private func fade() {
         (markers.isFaded, live.isFaded) = (isFaded, isFaded)
-        report()
     }
 
     func show(_ new: [MapPath]) {
