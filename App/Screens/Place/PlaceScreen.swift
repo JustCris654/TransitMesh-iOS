@@ -83,7 +83,7 @@ struct PlaceScreen: View {
         let isOld = model.failure != nil && !content.isRecent
         return ForEach(rows) { row in
             PlaceRow(row: row, model: model).reportsScroll(row.id, to: model.scroll)
-                .rowGround(.tint(isOld || row.isOld(for: content.gaps, at: content.receivedAt) ? nil : row.line.tint))
+                .rowGround(.tint(isOld || row.isOld ? nil : row.line.tint))
         }
     }
 
