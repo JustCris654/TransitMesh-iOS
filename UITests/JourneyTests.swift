@@ -92,8 +92,7 @@ final class JourneyTests: XCTestCase {
         journey.tap()
         let boat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello ' AND label CONTAINS ' parte da '"))
         XCTAssertTrue(boat.firstMatch.waitForExistence(timeout: 5))
-        // The rows go on under the bar with "Avvia", and the audit reads them there. The page of a canceled ride has no bar.
-        try audit(app, without: .overMap)
+        try audit(app)
 
         // On the map and back: the list is where it was.
         let place = boat.firstMatch.frame
