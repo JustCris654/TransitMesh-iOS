@@ -202,9 +202,7 @@ private struct InstructionRow: View {
             }
             // Under the symbol too: that of an alert is the name of a stop, and has to fit.
             if let figure = words.figure {
-                Text(figure).font(words.isAlert ? .getOff : .figure)
-                    // The name of a stop does not grow: "Montebelluna" would break inside the word.
-                    .dynamicTypeSize(...(words.isAlert ? .large : .accessibility5))
+                if words.isAlert { StopToFind(name: figure) } else { Text(figure).font(.figure) }
             }
             if textSize.isAccessibilitySize { context }
             if !words.details.isEmpty {
@@ -222,6 +220,27 @@ private struct InstructionRow: View {
 
     @ViewBuilder private var context: some View {
         if let context = words.context { Text(context).font(.detail) }
+    }
+}
+
+/// The name of the stop where to get off, as large as its longest word fits: "MONTEBELLUNA" would break inside the word. It
+/// does not grow with the text for the same reason.
+private struct StopToFind: View {
+    let name: String
+
+    var body: some View {
+        let longestWord = name.split(separator: " ").max { $0.count < $1.count } ?? ""
+        ViewThatFits(in: .horizontal) {
+            ForEach([TextRole.getOff, .figure, .actNow], id: \.self) { role in
+                ZStack(alignment: .topLeading) {
+                    // Only its width counts.
+                    Text(longestWord).lineLimit(1).fixedSize().frame(height: 0).hidden()
+                    Text(name).frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                }
+                .font(role)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }
 
