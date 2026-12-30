@@ -54,6 +54,14 @@ nonisolated struct PlaceContent: Hashable {
         fileprivate var main: KnownDepartures.Run { next.first ?? canceled[0] }
 
         var line: Line { main.departure.line }
+
+        /// Whether its operator has not answered for so long that its times are old, while others can be new. The rest is
+        /// that of the content.
+        func isOld(for gaps: [Gap], at receivedAt: Date?) -> Bool {
+            guard let receivedAt, receivedAt.timeIntervalSince(main.seenAt) > Refresh.liveLimit else { return false }
+            let feed = main.departure.stop.feed
+            return gaps.contains { if case .silent(let feeds, since: _) = $0 { feeds.contains(feed) } else { false } }
+        }
     }
 
     /// Why some departures can be missing.

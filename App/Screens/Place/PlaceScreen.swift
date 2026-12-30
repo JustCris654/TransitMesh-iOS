@@ -68,9 +68,9 @@ struct PlaceScreen: View {
 
     @ViewBuilder private func departures(_ content: PlaceContent) -> some View {
         let whole = content.missingFrom ?? content.rows.count
-        rows(content.rows[..<whole])
+        rows(content.rows[..<whole], of: content)
         if content.missingFrom != nil { MissingRow(isComing: model.failure == nil) }
-        rows(content.rows[whole...])
+        rows(content.rows[whole...], of: content)
         if model.isMoreComing, model.failure == nil {
             ProgressView().frame(maxWidth: .infinity).rowGround(.panel)
         } else if model.canShowMore {
@@ -79,11 +79,11 @@ struct PlaceScreen: View {
         GapRows(gaps: content.gaps.filter { !$0.isSilent }, feedNames: model.feedNames)
     }
 
-    private func rows(_ rows: ArraySlice<PlaceContent.Row>) -> some View {
-        let isOld = model.failure != nil && model.content?.isRecent == false
+    private func rows(_ rows: ArraySlice<PlaceContent.Row>, of content: PlaceContent) -> some View {
+        let isOld = model.failure != nil && !content.isRecent
         return ForEach(rows) { row in
             PlaceRow(row: row, model: model).reportsScroll(row.id, to: model.scroll)
-                .rowGround(.tint(isOld ? nil : row.line.tint))
+                .rowGround(.tint(isOld || row.isOld(for: content.gaps, at: content.receivedAt) ? nil : row.line.tint))
         }
     }
 

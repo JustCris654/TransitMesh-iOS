@@ -149,6 +149,7 @@ private struct PlaceSection: View {
 
     var body: some View {
         let isOld = model.failure != nil && model.content?.isRecent == false
+        let (gaps, receivedAt) = (model.content?.gaps ?? [], model.content?.receivedAt)
         Section {
             NavigationLink(value: Page.place(group.item.place)) { PlaceTitle(group: group, model: model) }
                 .getsFocusBack { $0 == .place(group.item.place) }
@@ -157,7 +158,7 @@ private struct PlaceSection: View {
             ForEach(group.rows) { row in
                 HomeRow(row: row, model: model)
                     .reportsScroll(HomeContent.RowID(place: group.id, row: row.id), to: model.scroll)
-                    .rowGround(.tint(isOld ? nil : row.line.tint))
+                    .rowGround(.tint(isOld || row.isOld(for: gaps, at: receivedAt) ? nil : row.line.tint))
             }
             if model.isLoading(group) {
                 LoadingDeparture()
