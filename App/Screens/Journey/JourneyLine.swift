@@ -240,7 +240,7 @@ private struct RideRow: View {
         case .pass(_, let index):
             let pass = ride.passes[index]
             let color = pass.departure.instant < model.now ? start : color
-            PassRow(pass: pass, day: day(ofPass: index), isOver: isBehind)
+            PassRow(pass: pass, day: day(ofPass: index), isOver: journey.isBehindOrLost(self.index, at: model.now))
                 .on(Rail(above: .vehicle(color), ring: .init(color: color), below: .vehicle(color)))
         case .other(_, let run):
             let others = journey.others(forRideAt: index, at: model.now)
@@ -420,7 +420,7 @@ private struct PassRow: View {
     let pass: Ride.Pass
     /// Only when the stop before it is of another one.
     let day: String?
-    /// The whole ride.
+    /// The whole ride, or it comes after the one where the journey breaks.
     let isOver: Bool
 
     var body: some View {
