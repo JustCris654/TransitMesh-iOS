@@ -32,7 +32,6 @@ final class StopAndTripTests: XCTestCase {
         let app = launch(page: Self.piazzaleRoma)
         let departures = app.buttons.matching(NSPredicate(format: "label CONTAINS ' per '"))
         XCTAssertTrue(departures.firstMatch.waitForExistence(timeout: 10))
-        let all = departures.count
 
         app.buttons["Ordine e linee"].tap()
         let line = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Battello '")).firstMatch
@@ -43,12 +42,15 @@ final class StopAndTripTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         let back = app.buttons["Mostra tutte"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
-        XCTAssertEqual(departures.matching(NSPredicate(format: "NOT label BEGINSWITH %@", name)).count, 0)
+        let others = departures.matching(NSPredicate(format: "NOT label BEGINSWITH %@", name))
+        XCTAssertGreaterThan(departures.count, 0)
+        XCTAssertEqual(others.count, 0)
         try audit(app, without: .overMap)
 
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(departures.count, all)
+        // Not how many: only the rows on the screen are here, and with a new minute one leaves and another comes into sight.
+        XCTAssertTrue(others.firstMatch.waitForExistence(timeout: 5))
     }
 
     func testDeparturesStayWhenTheServerStops() throws {
