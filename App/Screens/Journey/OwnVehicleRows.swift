@@ -47,9 +47,8 @@ struct OwnVehicleRow: View {
             if ride.mode == .car {
                 // Its way is without traffic and without words: who drives has a navigator.
                 Button(action: drive) {
-                    Text("Apri in Mappe").frame(minHeight: 44).contentShape(.rect)
+                    Text("Apri in Mappe").font(.detail, weight: .semibold).frame(minHeight: 44).contentShape(.rect)
                 }
-                .font(.detail)
                 .buttonStyle(.borderless)
             } else if leg.needsDirections {
                 DetailButton(
@@ -92,7 +91,7 @@ struct OwnVehicleRow: View {
     private var parking: some View {
         LegButton(index: index, journey: journey, model: model, spoken: spokenPlace) {
             StopText(
-                name: name, note: notes.isEmpty ? nil : Text(notes.joined(separator: " · ").asSentence), clock: time.clock
+                name: name, note: notes.isEmpty ? nil : notes.joined(separator: " · ").asSentence, clock: time.clock
             )
             .padding(.vertical, Rail.padding)
         }

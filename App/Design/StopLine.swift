@@ -173,7 +173,7 @@ struct VehicleDisc: View {
 
 extension Color {
     /// Of the line between the stops that the vehicle has left.
-    fileprivate static let railBehind = Color(.systemGray3)
+    static let railBehind = Color(.systemGray3)
 }
 
 /// The time at a stop, at the right of its name.

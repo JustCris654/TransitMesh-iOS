@@ -13,7 +13,6 @@ struct OtherDepartureRow: View {
     var title: String?
 
     @Environment(Router.self) private var router
-    @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
 
     var body: some View {
         Button {
@@ -38,23 +37,21 @@ struct OtherDepartureRow: View {
                     .lineLimit(1)
                     Group {
                         if let direction = other.direction, other.headsign != leg.ride?.headsign { Text(direction) }
-                        if let start = other.start(insteadOf: leg) { Text(start).fontWeight(.semibold) }
+                        if let start = other.start(insteadOf: leg) { Text(start).font(.detail, weight: .semibold) }
                         let cost = cost()
                         if !cost.isEmpty { Text(cost) }
                         if case .failed(other.run, let failure) = model.choice {
-                            Text(failure.title).foregroundStyle(.canceled)
+                            Text(failure.title).inLabel(.canceled)
                         }
                     }
                     .font(.detail)
                 }
-                .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.leading)
             } trailing: {
                 if case .coming(let coming, _) = model.choice, coming.run == other.run {
                     ProgressView()
                 } else {
-                    // The whole row is the button, and the system does not know that only this looks like one.
-                    Text(canTake ? "Prendi" : "Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
+                    Text(canTake ? "Prendi" : "Cerca").asLink()
                 }
             }
             .padding(.vertical, 8)
@@ -119,7 +116,6 @@ struct AllOperatorsRow: View {
     let model: JourneyModel
 
     @Environment(Router.self) private var router
-    @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
 
     var body: some View {
         Button {
@@ -128,7 +124,7 @@ struct AllOperatorsRow: View {
             PairLayout {
                 Text("Tutti gli operatori")
             } trailing: {
-                Text("Cerca").foregroundStyle(.tint).underline(showsButtonShapes)
+                Text("Cerca").asLink()
             }
             .padding(.vertical, 8)
             .frame(minHeight: 44)

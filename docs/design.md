@@ -2,8 +2,6 @@
 
 Colour tells the traveller which line they are looking at. Everything about one line is in the **tint** of that line, and everything else is neutral. The look is our own. The behaviour is that of iOS: sheets, bars, lists, menus and controls come from the system, and Apple's Human Interface Guidelines apply to them. We build our own components only where the system has none: the line badge, the departure time, the bar of a journey and the line that connects the stops of a trip or journey. "HIG" links to the guideline behind a rule. "Ours" marks a decision of this project and gives the reason.
 
-> **State, 29 December 2026.** The project owner chose this design, and the app has a part of it: the colours, the typeface, the opaque panel with its blocks, the home page and the stop page. Not built yet: search and settings, the list of journeys, the journey detail, the trip page (it has only its ground) and live guidance, where rows are plain neutral blocks and line colours are only in badges and on the line of a journey. On the map, stop markers still have the colour of their mode. Whoever builds a part removes it from this list.
-
 ## Layers
 
 | Layer | What | Material |
@@ -36,7 +34,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 - **A line without a colour, or with a white, grey or black one** (chroma below 0.035) has a warm grey tint: `c` is 0.17 and the hue 69°, with a chroma of 0.02 for the rail. This applies to line 1 in Venice, which is white, and to the trains of Trenitalia, which have no colour in the feed.
 - **The badge keeps the exact colour of the feed**, because it is the colour that the operator has chosen for the line. When the text colour of the feed has a contrast below 4.5:1 on it, the app uses black or white. Line 2 in Venice therefore has black text on its red.
 - **Do not invent colours to tell lines apart.** The urban buses in Mestre all have the same red in the responses that we recorded, so a stop there is one red block. The name in the badge tells the lines apart.
-- On a tint, all text has the text colour of the tint. Distinguish by size and weight. `.quiet`, the accent colour and `late` are not used directly on a row tint. A link inside a tinted block is underlined instead.
+- On a tint, all text has the text colour of the tint. Distinguish by size and weight. `.quiet`, the accent colour and `late` are not used directly on a row tint. A link inside a tinted block is underlined instead (`asLink()`).
 
 ### Where a tint is used
 
@@ -49,7 +47,8 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Home, stop, search, journeys, journey detail, shared vehicles, options, settings | Neutral |
 
 - **Full colour in a block means: act now.** Only two instructions have it. "Get off" has the exact colour of the line that the traveller leaves, with the text colour of its badge. "Leave now" has the accent colour. "Get off" has it too when the line has a grey tint, because a white block would not stand out. The alert always has a bell, larger text and a haptic as well.
-- **Old data loses its tint.** When updates fail and the data is more than two minutes old, the rows become neutral and the text `.primary`. This is the limit at which a prediction loses its symbol. The badges keep their colour, and a page about one line keeps its ground. The page says in words how old the data is.
+- **A ride that nobody needs to read has no tint either**: one that is over, or that comes after the ride where the journey breaks. Its block is neutral and its text `.quiet`, which is not used on a tint. The canceled ride itself keeps its tint.
+- **Old data loses its tint.** When updates fail and the data is more than two minutes old, the rows become neutral and the text `.primary`. This is the limit at which a prediction loses its symbol. The badges and the line of a ride keep their colour, and a page about one line keeps its ground. The page says in words how old the data is.
 - Placeholder rows while loading are neutral.
 
 ### Colours of the app
@@ -66,7 +65,7 @@ A tint belongs to a line and is calculated from the colour in the feed. All tint
 | Neutral row | `#F2F0EB` | `#262C2D` | | A row on a neutral page. On a tinted page, cards are white, or `#262C2D` in dark mode |
 | Label | `#FFFFFF` | `#121616` | | Behind `late` and `canceled` on a row |
 
-- `late` and `canceled` always appear with a word or a symbol. On a tint or a neutral row they are in a **label**, a small ground of their own: "+2 min", "Cancellata", "Cambio stretto: 4 min" (tight connection). It is the only thing that stands out from a tint. On a white card they need no label. A row that deletes something is in `canceled` as a whole and needs none either: only the square behind its symbol has the ground of a label.
+- `late` and `canceled` always appear with a word or a symbol. On a tint or a neutral row they are in a **label**, a small ground of their own: "+2 min", "Cancellata", "Cambio stretto: 4 min" (tight connection). It is the only thing that stands out from a tint. On a white card, and directly on the panel, they need no label. A row that deletes something is in `canceled` as a whole and needs none either: only the square behind its symbol has the ground of a label.
 - **Real time has no colour of its own.** The symbol and the words "in orario" (on time) say it, in the colour of the text around them. Green would mean both "real-time" and "a green line".
 - The accent colour is for what can be tapped and for an active filter. Do not use it as decoration ([HIG Color](https://developer.apple.com/design/human-interface-guidelines/color)).
 
@@ -97,7 +96,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 - A departure has the badge on the left, then the direction with the next departures below it, then the minutes with the clock time below them. The minutes are the largest text in the row.
 - **A journey in the list** is a neutral block with three lines: the clock times and the duration, the journey bar, and the facts with at most one label.
 - **The journey bar** shows the legs from left to right, each as wide as it is long in time. A ride is a segment in its row tint with the badge at its start. A walk, or a leg with the traveller's own vehicle, has no ground: only the symbol and its minutes. A change is as wide as the whole wait and shows the minutes of walking in it. A segment never gets narrower than its content. When the segments do not fit side by side, and at accessibility sizes, the badges wrap onto more lines without a width of their own. A journey without a ride has no segment with a ground, so its symbols start at the left like the text. Each segment has a hairline border: the grey tint of a train is almost the colour of the row, and the border still shows the length when old data lose their tint.
-- **In the journey detail** each ride is a block in its row tint, with its rail inside. Walks and changes are between the blocks, directly on the panel.
+- **In the journey detail** each ride is a block in its row tint, with its rail inside. The stops and the other departures of the ride open inside the block. Its rows have no line and no gap between them. Walks, changes and ways with the traveller's own vehicle are between the blocks, directly on the panel. A shared vehicle has a neutral block with a grey rail. A warning is a block on the attention ground, with what can be done about it in the same block.
 
 ## Pages
 
@@ -137,7 +136,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 | Line badge | 17 bold | `body` |
 | Section title, title in the bar | 17 bold | `headline` |
 | Other text of a row, stop of a trip | 17 regular; bold for the traveller's stop | `body` |
-| Clock time, delay, next departures, train number, facts | 15 regular; semibold for the delay | `subheadline` |
+| Clock time, delay, next departures, train number, facts, links in a journey | 15 regular; semibold for the delay and the links | `subheadline` |
 | Live guidance instruction | 26 bold; 32 bold when the traveller must act now | `title2`, `largeTitle` |
 | Number in the instruction, figure of a shared vehicle station | 40 extra bold | `largeTitle` |
 | Stop name when the traveller must get off | 48 extra bold, does not grow further: "Montebelluna" would break inside the word | `largeTitle` |
@@ -154,7 +153,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 
 One line connects the rows of a journey, and the map uses the same three patterns: **dots** for walking, **dashes** for the traveller's own vehicle, and a **solid line** for public transport and shared vehicles. The solid line has the rail colour of the public transport line, or is grey for a shared vehicle. On the map, a ride has the exact colour of the feed. The legs that travellers make on foot or with their own vehicle are therefore broken and grey, so that nobody mistakes their own bicycle for a public transport line. The place where the vehicle is parked has a filled ring, like a stop.
 
-On a trip page and on board, the line is grey up to the vehicle and has the rail colour after it. The vehicle is a disc in the exact colour of the line, with the symbol of its mode. The traveller's stop is a full dot, in bold, with "La tua fermata" (your stop).
+On a trip page and on board, the line is grey up to the vehicle and has the rail colour after it. The vehicle is a disc in the exact colour of the line, with the symbol of its mode. The traveller's stop is a full dot, in bold, with "La tua fermata" (your stop). In the journey detail the two ends of each ride are full dots, and the line is grey up to where the vehicle is by the clock. The line of a ride begins and ends inside its block.
 
 ## Map
 
