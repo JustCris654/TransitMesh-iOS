@@ -12,9 +12,10 @@ nonisolated struct TripContent: Hashable {
         var isLive: Bool
         /// Only where it changes, and at the own stop: the same delay on every row is noise.
         var delay: Delay?
-        var isPassed: Bool
         /// The vehicle has left it. By its time only when nobody knows where the vehicle is.
         var isBehind: Bool
+        /// And has stopped there.
+        var isPassed: Bool
         var isCanceled: Bool
         /// Where the traveller gets on.
         var isOwn: Bool
@@ -49,7 +50,8 @@ nonisolated struct TripContent: Hashable {
             let isArrival = index == trip.calls.count - 1 || own.map { index > $0 } == true
             let time = isArrival ? call.arrival : call.departure
             let isCanceled = call.state == .canceled || trip.state == .canceled
-            let isPassed = !isCanceled && time.best.instant < now
+            let isBehind = next.map { index < $0 } ?? (trip.state != .canceled && time.best.instant < now)
+            let isPassed = isBehind && !isCanceled
             let delay = isCanceled ? nil : Delay(time, state: call.state, seenAt: predictedAt, now: now)
 
             let before = index == own ? nil : last
@@ -72,9 +74,8 @@ nonisolated struct TripContent: Hashable {
             if !isPassed, !isCanceled { lastDelay = delay }
             return Row(
                 id: index, stop: call.stop, clock: time.best.clock, isLive: delay?.isOld == false,
-                delay: showsDelay ? delay : nil, isPassed: isPassed,
-                isBehind: next.map { index < $0 } ?? (trip.state != .canceled && time.best.instant < now),
-                isCanceled: isCanceled, isOwn: index == own,
+                delay: showsDelay ? delay : nil, isBehind: isBehind, isPassed: isPassed, isCanceled: isCanceled,
+                isOwn: index == own,
                 day: day, spoken: spoken.joined(separator: ", "))
         }
         opening = (own ?? next ?? rows.firstIndex { !$0.isPassed }).flatMap { $0 > 1 ? $0 - 1 : nil }

@@ -109,7 +109,7 @@ struct StopRow: View {
     /// Where the traveller gets on, or off.
     var isOwn: Bool
     var isPassed: Bool
-    /// The vehicle has left it, so the line is grey here. Not the same as `isPassed`: it can be late.
+    /// The vehicle has left it, so the line is grey here. Also when it did not stop there, which `isPassed` does not say.
     var isBehind: Bool
     var isCanceled: Bool
     let line: Line
