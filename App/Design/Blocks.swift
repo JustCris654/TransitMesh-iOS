@@ -27,6 +27,11 @@ enum RowGround: Equatable {
         }
     }
 
+    /// Two lines with a grey tint have the same row, and only their rails differ.
+    fileprivate func looksLike(_ other: RowGround) -> Bool {
+        if case (.tint(let one?), .tint(let other?)) = (self, other) { one.row == other.row } else { self == other }
+    }
+
     /// Whose colour fills a `full` block. A white one would not stand out.
     fileprivate var fullLine: Line? {
         if case .full(let line?) = self, !line.tint.isGrey { line } else { nil }
@@ -139,7 +144,7 @@ struct Blocks<Rows: View>: View {
 
     private static func joins(_ one: Subview, _ other: Subview) -> Bool {
         let (one, other) = (one.containerValues, other.containerValues)
-        return one.rowGround == other.rowGround && !one.isRowAlone && !other.isRowAlone
+        return one.rowGround.looksLike(other.rowGround) && !one.isRowAlone && !other.isRowAlone
     }
 }
 
