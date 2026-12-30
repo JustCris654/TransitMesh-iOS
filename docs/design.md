@@ -86,7 +86,8 @@ Text needs 4.5:1, and 7:1 with "Increase contrast". Lines and symbols need 3:1. 
 | `late`, `canceled` on a card | 6.1, 6.2 | 7.5, 6.9 |
 | `canceled` on a neutral row, for a row that deletes something | 5.4 | 6.9 |
 | `.quiet`, accent on a neutral row | 5.0, 7.0 | 6.4, 8.2 |
-| Attention text on its ground | 9.1 | 9.3 |
+| Attention text, accent on the attention ground | 9.1, 6.8 | 9.3, 6.9 |
+| Accent on the accent ground | 6.5 | 6.8 |
 
 With "Increase contrast" every pair of text reaches 7.9:1, except the text on a badge.
 
