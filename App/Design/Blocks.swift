@@ -287,6 +287,7 @@ private struct SymbolSquare: View {
 
     var body: some View {
         icon.foregroundStyle(.tint).frame(width: side, height: side).background(ground, in: .rect(cornerRadius: 9))
+            .accessibilityHidden(true)
     }
 }
 

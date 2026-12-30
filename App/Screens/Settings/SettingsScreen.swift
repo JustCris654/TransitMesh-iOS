@@ -42,13 +42,7 @@ struct SettingsScreen: View {
 
     private func link(_ title: LocalizedStringKey, symbol: String, to page: Page) -> some View {
         NavigationLink(value: page) {
-            Label {
-                // Else its element has the square in it, and the audit takes the two grounds for a text without contrast.
-                Text(title).accessibilityElement().accessibilityLabel(title)
-            } icon: {
-                Image(systemName: symbol)
-            }
-            .labelStyle(.square)
+            Label(title, systemImage: symbol).labelStyle(.square)
         }
     }
 }
