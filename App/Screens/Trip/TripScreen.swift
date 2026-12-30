@@ -97,9 +97,7 @@ private struct TripHeader: View {
         .accessibilityElement(children: .combine)
         .rowGround(.panel)
         if content.isCanceled {
-            Label("Corsa cancellata", systemImage: "xmark.circle.fill")
-                .inLabel(.canceled)
-                .rowGround(.panel)
+            Text("Corsa cancellata").inLabel(.canceled).rowGround(.panel)
         }
     }
 }

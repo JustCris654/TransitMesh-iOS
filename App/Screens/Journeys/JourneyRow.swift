@@ -377,17 +377,21 @@ struct JourneyRow: View {
                     StepView(step: segment.step, isOld: isOld).layoutValue(key: SegmentLength.self, value: segment.length)
                 }
             }
-            PairLayout(alignment: .top) {
-                FlowLayout(spacing: 10) {
-                    Text(journey.facts.joined(separator: " · "))
-                    ForEach(journey.states, id: \.self) { StateView(state: $0) }
+            Group {
+                PairLayout(alignment: .top) {
+                    FlowLayout(spacing: 10) {
+                        Text(journey.facts.joined(separator: " · "))
+                        if journey.label == nil { states }
+                    }
+                } trailing: {
+                    HStack(spacing: 6) {
+                        if let label = journey.label { ReasonLabel(text: label) }
+                        if isMarked { Image(systemName: "map.fill") }
+                    }
+                    .layoutPriority(1)
                 }
-            } trailing: {
-                HStack(spacing: 6) {
-                    if let label = journey.label { ReasonLabel(text: label) }
-                    if isMarked { Image(systemName: "map.fill") }
-                }
-                .layoutPriority(1)
+                // Beside the reason they would break inside.
+                if journey.label != nil, !journey.states.isEmpty { FlowLayout(spacing: 10) { states } }
             }
             .font(.detail)
         }
@@ -398,6 +402,8 @@ struct JourneyRow: View {
     }
 
     private var isMarked: Bool { isOnMap && isMapInSight }
+
+    private var states: some View { ForEach(journey.states, id: \.self) { StateView(state: $0) } }
 
     @ViewBuilder private func times(isNarrow: Bool = false) -> some View {
         clock(journey.departure, isNarrow: isNarrow)
