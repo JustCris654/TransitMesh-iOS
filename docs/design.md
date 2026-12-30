@@ -142,7 +142,7 @@ With "Increase contrast" every pair of text reaches 7.9:1, except the text on a 
 | Clock time, delay, next departures, train number, facts, links in a journey | 15 regular; semibold for the delay and the links | `subheadline` |
 | Live guidance instruction | 26 bold; 32 bold when the traveller must act now | `title2`, `largeTitle` |
 | Number in the instruction, figure of a shared vehicle station | 40 extra bold | `largeTitle` |
-| Stop name when the traveller must get off | 48 extra bold, or 40 or 32 when its longest word does not fit: "MONTEBELLUNA" would break inside the word. It does not grow further for the same reason | `largeTitle` |
+| Stop name when the traveller must get off | 48 extra bold, or 40 or 32 when its widest word does not fit: "MONTEBELLUNA" would break inside the word. It does not grow further for the same reason | `largeTitle` |
 
 - Digits always have equal width (`monospacedDigit`), and no text is lighter than regular.
 - In a column of 340 points, the text of size 15 has size 13. With 15, "Bassano del Grappa" takes three lines there.

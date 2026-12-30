@@ -226,22 +226,23 @@ private struct InstructionRow: View {
     }
 }
 
-/// The name of the stop where to get off, as large as its longest word fits: "MONTEBELLUNA" would break inside the word. It
+/// The name of the stop where to get off, as large as its widest word fits: "MONTEBELLUNA" would break inside the word. It
 /// does not grow with the text for the same reason.
 private struct StopToFind: View {
     let name: String
 
     var body: some View {
-        let longestWord = name.split(separator: " ").max { $0.count < $1.count } ?? ""
+        let words = name.replacing(" ", with: "\n")
         ViewThatFits(in: .horizontal) {
-            ForEach([TextRole.getOff, .figure, .actNow], id: \.self) { role in
+            ForEach([TextRole.getOff, .figure], id: \.self) { role in
                 ZStack(alignment: .topLeading) {
                     // Only its width counts.
-                    Text(longestWord).lineLimit(1).fixedSize().frame(height: 0).hidden()
+                    Text(words).fixedSize().frame(height: 0).hidden()
                     Text(name).frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 .font(role)
             }
+            Text(name).font(.actNow).frame(maxWidth: .infinity, alignment: .leading)
         }
         .dynamicTypeSize(...DynamicTypeSize.large)
     }
