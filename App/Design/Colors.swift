@@ -87,7 +87,8 @@ extension Color {
 
     fileprivate init(light: UIColor, dark: UIColor, strongLight: UIColor? = nil, strongDark: UIColor? = nil) {
         self.init(
-            uiColor: UIColor { traits in
+            // Not of the main actor: while SwiftUI animates, it asks for the colour from another thread, and the app would stop.
+            uiColor: UIColor { @Sendable traits in
                 let isStrong = traits.accessibilityContrast == .high
                 return traits.userInterfaceStyle == .dark
                     ? isStrong ? strongDark ?? dark : dark : isStrong ? strongLight ?? light : light
