@@ -141,6 +141,7 @@ private struct GuidanceStart: ViewModifier {
 
 /// The first row of the home while a guidance runs.
 struct GuidanceSection: View {
+    let now: Date
     @Environment(GuidanceService.self) private var guidance
 
     var body: some View {
@@ -158,22 +159,21 @@ struct GuidanceSection: View {
                     .labelStyle(.square)
                 }
             }
-        } else if let session = guidance.session, let returning = session.returning, let page = session.returnPage,
-            (returning.selected?.arrival?.instant ?? returning.visit.earliest.instant + Router.savedLimit) > .now
-        {
+        } else if let open = guidance.savedReturn {
             Section {
-                NavigationLink(value: page) {
+                NavigationLink(value: Page.journey(open)) {
                     Label {
-                        if let back = returning.selected {
-                            Text("Ritorno \(back.departure.moment(from: .now))")
+                        if let back = open.visit?.choices.first, back.departure.instant >= now {
+                            Text("Ritorno \(back.departure.moment(from: now))")
                         } else {
-                            Text("Cerca il ritorno")
+                            Text("Apri il ritorno")
                         }
                     } icon: {
                         Image(systemName: "arrow.turn.up.left")
                     }
                     .labelStyle(.square)
                 }
+                .onChange(of: now, initial: true) { guidance.expireReturn(at: .now) }
             }
         }
     }

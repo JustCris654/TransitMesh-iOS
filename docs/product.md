@@ -143,7 +143,7 @@ Each result shows the two journey bars and the time at the destination between t
 
 The detail shows both journeys. "Altri ritorni" changes only the way back. A vehicle taken along comes home, including from the parking place chosen on the way out. A vehicle already parked away from the origin stays there during a round trip.
 
-During live guidance, a late arrival can rule out a return. The page explains the change and looks for a new way home. The stay begins when the guide sees the traveller arrive. The usual end of guidance stops location updates during the visit. The traveller can open the return and start its own guidance when the minimum stay has elapsed.
+During live guidance, a late arrival can rule out a return. The page explains the change and looks for a new way home. An earlier return becomes available again if the vehicle makes up the delay. The stay begins when the guide sees the traveller arrive. The usual end of guidance stops location updates during the visit. The traveller can open the return from the home page even after a relaunch, and start its own guidance when the minimum stay has elapsed.
 
 ### 7. Journey detail
 

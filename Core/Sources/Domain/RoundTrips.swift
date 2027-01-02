@@ -112,11 +112,27 @@ public struct Visit: Hashable, Codable, Sendable {
         }
     }
 
-    public mutating func choose(_ journey: Journey) {
-        var choices = choices
-        guard let index = choices.firstIndex(of: journey) else { return }
-        choices.remove(at: index)
-        returns = [journey] + choices
+    /// A time can change while the confirmation is on screen. Select the current trip, if it is still possible.
+    @discardableResult
+    public mutating func choose(_ journey: Journey) -> Bool {
+        guard let current = choices.first(where: { $0.id == journey.id }) else { return false }
+        returns.removeAll { $0.id == current.id }
+        returns.insert(current, at: 0)
+        return true
+    }
+
+    /// Once the stay is over, only the ways home with no timetable can move with the clock.
+    public func leavingNow(at now: Date) -> Visit? {
+        guard now > earliest.instant else { return nil }
+        var updated = self
+        var moved = false
+        for (index, journey) in returns.enumerated() {
+            if let later = journey.moved(to: now) {
+                updated.returns[index] = later
+                moved = true
+            }
+        }
+        return moved ? updated : nil
     }
 
     /// A ride on the way home can be cancelled or moved earlier. Check the first walk again after every update.
@@ -126,7 +142,21 @@ public struct Visit: Hashable, Codable, Sendable {
     }
 
     /// A search after the outbound has been fixed. Even with a parked vehicle, Plan includes journeys without it.
-    public mutating func replaceReturns(with plan: JourneyPlan) {
-        returns = (plan.journeys + plan.beyond).filter(allows)
+    public mutating func replaceReturns(with plan: JourneyPlan, for request: JourneyRequest) {
+        var options = plan
+        options.journeys = (plan.journeys + plan.beyond).filter(allows)
+        if let best = options.shownFirst(for: request) {
+            options.journeys.removeAll { $0.id == best.id }
+            options.journeys.insert(best, at: 0)
+        }
+        // A search made during a delay starts later. Keep the earlier options out of sight in case the estimate
+        // recovers. Never bring back a cancelled ride or an old version of a trip the server just updated.
+        let known = Set((plan.journeys + plan.beyond).map(\.id))
+        let cutoff = if case .departure(let start) = request.time { start } else { earliest.instant }
+        let earlier = returns.filter {
+            $0.departure.instant < cutoff && $0.departure.instant >= plan.receivedAt && $0.arrival != nil
+                && !$0.rides.isEmpty && !known.contains($0.id)
+        }
+        returns = Array(earlier.prefix(JourneyPlan.most)) + options.journeys
     }
 }

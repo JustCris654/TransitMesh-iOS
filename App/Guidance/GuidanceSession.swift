@@ -98,9 +98,9 @@ final class GuidanceSession {
     private(set) var source: Source
     let returning: ReturnModel?
     /// Keeps the other returns and the actual arrival together after guidance has stopped tracking the traveller.
-    var returnPage: Page? {
+    var returnJourney: OpenJourney? {
         guard let visit = returning?.visit, visit.hasArrived else { return nil }
-        return .journey(OpenJourney(journey: guide.journey, request: guide.request, route: source.route, visit: visit))
+        return OpenJourney(journey: guide.journey, request: guide.request, route: source.route, visit: visit)
     }
     private(set) var isRunning = true
     private(set) var shown: Shown
@@ -168,6 +168,7 @@ final class GuidanceSession {
         positions?.stop()
         returning?.isGuided = false
         returning?.cancel()
+        if let returnJourney { file.keepReturn(returnJourney) }
         for task in [clock, news, lines, search?.task] { task?.cancel() }
         track?.end()
         file.remove()
@@ -237,7 +238,9 @@ final class GuidanceSession {
 
     /// `messages`: what the guide says now. `old`: its journey until now.
     private func show(_ messages: [Message], after old: Journey) {
+        let hadArrived = returning?.visit.hasArrived == true
         returning?.follow(arrival: guide.visitArrival, hasArrived: guide.phase == .done)
+        if let returning, hadArrived != returning.visit.hasArrived { file.keepReturn(returnJourney) }
         let isAlert = messages.contains { $0.level == .alert }
         card.update(guide)
         let isPageInSight = alerts.update(guide, isNew: isAlert)

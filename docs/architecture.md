@@ -226,6 +226,7 @@ The prototype taught us the following:
 | Places by cell | Files in Caches | 7 days, then requested again; shown at once even when old |
 | Last departures of the favourite stops, for the home page and for the page of each stop | Files in Caches | Shown with their age |
 | The journey followed by live guidance, and where the traveller is on it | `guidance.json` in Application Support | From "Avvia" (start) to the end |
+| The round-trip page with the actual arrival and remaining choices, without the position history | `return.json` in Application Support | Saved on arrival, removed on starting the return, starting another round trip, changing server or next checking after an hour past the return arrival |
 | Recordings of guided journeys, only if the traveller switches them on | `tracks` in Application Support, excluded from backups | Until the traveller deletes them |
 | Open pages, with the journey as it stands | UserDefaults | An hour, or from an hour before the journey to an hour after it |
 | Map area, and whether the map follows the traveller | UserDefaults | The area an hour |

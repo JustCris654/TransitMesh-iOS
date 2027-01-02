@@ -65,9 +65,9 @@ private struct GuidanceList: View {
                 if !shown.needsChoice { ways }
                 if let returning = session.returning {
                     ReturnSection(model: returning, now: .now)
-                    if let page = session.returnPage {
+                    if let open = session.returnJourney {
                         Section {
-                            NavigationLink(value: page) {
+                            NavigationLink(value: Page.journey(open)) {
                                 Label("Apri il ritorno", systemImage: "arrow.turn.up.left").labelStyle(.square)
                             }
                         }

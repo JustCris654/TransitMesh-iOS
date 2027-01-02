@@ -32,6 +32,35 @@ final class GuidanceTests: XCTestCase {
         XCTAssertTrue(changed.firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// Already at the door, with no need for the guide during the stay. Only the files of the test survive relaunch.
+    func testTheReturnSurvivesClosingGuidance() throws {
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.49, longitude: 12.5528))
+        let app = launch(
+            page: JourneyTests.homeToGym.replacing("\"time\":", with: "\"minimumStay\": 150, \"time\":"),
+            arguments: [
+                "-now", "2027-01-03T17:28:00+01:00", "-PlanRoundTrip", "round-trip", "-RefreshItinerary", "refresh-round-trip",
+            ])
+        let trip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Andata.'")).firstMatch
+        XCTAssertTrue(trip.waitForExistence(timeout: 10))
+        trip.tap()
+        start(app)
+        let close = app.buttons["Chiudi"]
+        XCTAssertTrue(close.waitForExistence(timeout: 15))
+        close.tap()
+        let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ritorno '")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        let saved = back.label
+        app.terminate()
+        app.launchArguments = ["-keepTestFiles"]
+        app.launch()
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertEqual(back.label, saved)
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Ritorno"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Altri ritorni"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Avvia la guida"].exists)
+    }
+
     /// A train and a boat, some minutes before the traveller has to leave for the train.
     func testAJourneyIsGuidedUntilTheTravellerEndsIt() throws {
         let app = startGuidance(at: "19:51:00")

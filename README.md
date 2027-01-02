@@ -140,6 +140,7 @@ To learn more or contribute, start here:
 - The app sends the servers only what a request needs, such as search text, a stop, or the origin and destination of a journey.
 - The base map comes from Apple Maps, so the phone also requests map data from Apple for the areas that you view. If you tap the button for driving directions, Apple Maps opens with the coordinates of the place where the drive ends.
 - The phone stores your saved and recently used places, the location of a parked vehicle, cached stops and departures, your settings, the last map area and the open pages with their journey. It also stores the state of live guidance, which is deleted when guidance ends.
+- After a guided trip out, the round-trip page stays on the phone so you can reopen the return during your visit. It contains the arrival time and planned routes, without your location history. It expires an hour after the planned arrival back.
 - You can record guided journeys for testing. Recording is off by default, and a recording leaves the phone only if you share it.
 
 What the servers log is up to whoever runs them. For details, see [Privacy](docs/architecture.md#privacy) in the architecture document.

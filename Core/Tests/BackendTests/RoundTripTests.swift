@@ -104,11 +104,47 @@ import Testing
     let returning = visit.request(at: visit.arrival.instant)
     let own = try #require(returning.options.own)
     #expect(own.uses == [.park] && own.parked?.parkingID == "way/819408016")
-    visit.replaceReturns(with: try await server.client.journeys(returning))
+    visit.replaceReturns(with: try await server.client.journeys(returning), for: returning)
     let asked: Transitmesh_V1_PlanRequest = try server.question(1)
     #expect(asked.ownVehicle.parkingID == "way/819408016")
     #expect(!visit.choices.isEmpty && visit.choices.allSatisfy { $0.use == .park })
     #expect(visit.choices[0].legs.last?.from.coordinate == own.parked?.coordinate)
+}
+
+/// A temporary delay leaves a long walk and two buses. The best bus wins even though the walk starts first.
+@Test func aReturnAfterADelayAndRecovery() async throws {
+    let request = JourneyRequest(
+        origin: Coordinate(latitude: 45.49, longitude: 12.24), destination: Coordinate(latitude: 45.49, longitude: 12.5528))
+    let server = FakeServer(.recorded("round-trip"))
+    let plan = try await server.client.roundTrips(request, minimumMinutes: 150)
+    var visit = try #require(plan.groups.first?.visit)
+    let original = visit.choices[0]
+    let later = visit.choices[1]
+    let arrival = visit.arrival
+    visit.arrival.instant += 300
+    var leg = original.legs[0]
+    leg.to = try #require(original.legs.last?.to)
+    leg.departure.best = visit.earliest
+    leg.arrival.best.instant = visit.earliest.instant + 3300
+    let walk = Journey(legs: [leg])
+    let answer = JourneyPlan(
+        journeys: [walk] + visit.choices, silentFeeds: [], expiredFeeds: [], receivedAt: arrival.instant)
+    #expect(answer.journeys.first == walk)
+    visit.replaceReturns(with: answer, for: visit.request(at: arrival.instant))
+    #expect(visit.choices.first == later)
+    #expect(!visit.choices.contains(original))
+    visit.arrival = arrival
+    #expect(visit.choices.first == original)
+
+    // The confirmation for the walk is still open while the estimate changes.
+    visit.arrival.instant += 420
+    let chosen = visit.choose(walk)
+    #expect(chosen)
+    #expect(visit.choices.first?.departure == visit.earliest)
+    let now = visit.earliest.instant + 3600
+    let moved = try #require(visit.leavingNow(at: now))
+    #expect(moved.choices.first?.departure.instant == now)
+    #expect(moved.arrival == visit.arrival)
 }
 
 /// A visit that starts at 01:30 on the spring transition ends at 05:00 after two and a half elapsed hours.

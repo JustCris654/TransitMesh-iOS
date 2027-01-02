@@ -23,6 +23,25 @@ final class GuidanceService {
     }
 
     var running: GuidanceSession? { session.flatMap { $0.isRunning ? $0 : nil } }
+    var savedReturn: OpenJourney? { file.savedReturn }
+
+    func expireReturn(at now: Date) {
+        if let savedReturn, !savedReturn.isCurrent(at: now) { file.keepReturn(nil) }
+    }
+
+    func returnModel(for open: OpenJourney, backend: BackendClient) -> ReturnModel? {
+        guard let visit = open.visit else { return nil }
+        if let active = session?.returning, active.visit.id == visit.id { return active }
+        if let saved = savedReturn?.visit, saved.id == visit.id { return ReturnModel(saved, backend: backend) }
+        return ReturnModel(visit, backend: backend)
+    }
+
+    /// A later choice on the return page must also be the one on the home page.
+    func remember(_ visit: Visit) {
+        guard var open = savedReturn, open.visit?.id == visit.id, visit.hasArrived else { return }
+        open.visit = visit
+        file.keepReturn(open)
+    }
 
     func start(_ model: JourneyModel) {
         let open = model.current
@@ -31,6 +50,7 @@ final class GuidanceService {
         let track = GuidanceTrack(guide, to: open.route.destination?.title)
         let source = GuidanceSession.Source(route: open.route, journey: journey.id, track: track?.name, visit: open.visit)
         end()
+        if model.isReturnLine || open.visit != nil { file.keepReturn(nil) }
         file.begin(guide, from: source)
         run(guide, from: source, backend, track, card: nil, returning: model.returning)
     }
@@ -41,12 +61,14 @@ final class GuidanceService {
 
     func changeServer() {
         end()
+        file.keepReturn(nil)
         session = nil
     }
 
     /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous. And when the app
     /// comes to the front without a guidance: before the first unlock of the phone the file cannot be read.
     func resume(_ backend: BackendClient) {
+        file.restoreReturn()
         guard let (head, state) = file.read() else {
             // One that cannot be read yet still has its card.
             if !file.exists { card.end() }
@@ -65,6 +87,9 @@ final class GuidanceService {
         var next = guide
         _ = next.take(.tick, at: .now)
         guard !next.isOver else {
+            if let visit = head.source.visit, visit.hasArrived {
+                file.keepReturn(OpenJourney(journey: next.journey, request: next.request, route: head.source.route, visit: visit))
+            }
             file.remove()
             alerts.end()
             card.end()

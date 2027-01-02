@@ -11,7 +11,7 @@ final class ReturnModel {
     private(set) var isUncertain = false
     private(set) var changedFrom: ServiceTime?
     private(set) var failure: BackendError?
-    private(set) var isSearching = false
+    var isSearching: Bool { needsSearch && failure == nil }
     private(set) var receivedAt: Date
     private(set) var isIncomplete = false
     var showsChoices = false
@@ -21,7 +21,7 @@ final class ReturnModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var nextCheck = Date.distantPast
     @ObservationIgnored private var lastSearch = Date.distantPast
-    @ObservationIgnored private var needsSearch = false
+    private var needsSearch = false
 
     init(_ visit: Visit, backend: BackendClient) {
         self.visit = visit
@@ -53,23 +53,26 @@ final class ReturnModel {
         guard visit.arrival.instant != arrival else { return }
         let previous = selected
         visit.arrival.instant = arrival
-        if let previous, previous.departure.instant < visit.earliest.instant, previous.id != selected?.id {
+        if let changedFrom, selected?.departure == changedFrom {
+            // The vehicle made up the delay before the replacement search completed.
+            cancel()
+            (self.changedFrom, needsSearch, failure) = (nil, false, nil)
+            nextCheck = .distantPast
+        } else if let previous, previous.departure.instant < visit.earliest.instant, previous.id != selected?.id {
             lost(previous)
         }
     }
 
     private func lost(_ previous: Journey) {
         changedFrom = previous.departure
-        isSearching = true
         needsSearch = true
         // A vehicle can move its arrival every second. Invalid options disappear immediately, even during the pause.
         nextCheck = lastSearch + 15
     }
 
     func choose(_ journey: Journey) {
-        guard visit.choices.contains(journey) else { return }
+        guard visit.choose(journey) else { return }
         cancel()
-        visit.choose(journey)
         (showsChoices, needsSearch, changedFrom, failure) = (false, false, nil, nil)
         nextCheck = .distantPast
     }
@@ -77,7 +80,6 @@ final class ReturnModel {
     func cancel() {
         task?.cancel()
         task = nil
-        isSearching = false
     }
 
     func search() {
@@ -90,7 +92,9 @@ final class ReturnModel {
     /// A valid return needs only the news of its rides, and only when departure is near. A change of arrival
     /// that still leaves enough time does not cause a search.
     func check(at now: Date) {
-        guard !isUncertain, task == nil, now >= nextCheck else { return }
+        guard !isUncertain else { return }
+        if let moved = visit.leavingNow(at: now) { visit = moved }
+        guard task == nil, now >= nextCheck else { return }
         if let journey = selected, !needsSearch {
             guard journey.departure.instant <= now + 3600 else {
                 nextCheck = journey.departure.instant - 3600
@@ -118,7 +122,7 @@ final class ReturnModel {
         } else {
             lastSearch = now
             let request = visit.request(at: now)
-            isSearching = true
+            needsSearch = true
             task = Task { [weak self, backend] in
                 do {
                     let plan = try await backend.journeys(request)
@@ -127,7 +131,7 @@ final class ReturnModel {
                     // A delay during the request can put every answer before the new limit. Do not lose a later
                     // choice already in hand or claim that a search for the new limit found nothing.
                     var latest = visit
-                    latest.replaceReturns(with: plan)
+                    latest.replaceReturns(with: plan, for: request)
                     if latest.choices.isEmpty && isIncomplete {
                         failed(BackendError.timetablesUnavailable)
                         return
@@ -149,7 +153,7 @@ final class ReturnModel {
     }
 
     private func finish(at now: Date) {
-        (failure, task, isSearching) = (nil, nil, false)
+        (failure, task) = (nil, nil)
         receivedAt = now
         nextCheck = now + 30
     }
@@ -157,7 +161,7 @@ final class ReturnModel {
     private func failed(_ error: Error) {
         guard !Task.isCancelled else { return }
         let problem = error as? BackendError ?? .broken("\(error)")
-        (failure, task, isSearching) = (problem, nil, false)
+        (failure, task) = (problem, nil)
         nextCheck = Refresh.pause(after: problem).map { .now + Double($0.components.seconds) } ?? .distantFuture
     }
 }

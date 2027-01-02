@@ -35,7 +35,9 @@
 
         private static let temporaryFolder = {
             let folder = URL.temporaryDirectory.appending(path: "test")
-            try? FileManager.default.removeItem(at: folder)
+            if !ProcessInfo.processInfo.arguments.contains("-keepTestFiles") {
+                try? FileManager.default.removeItem(at: folder)
+            }
             return folder
         }()
 

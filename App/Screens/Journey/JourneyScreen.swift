@@ -7,6 +7,7 @@ struct JourneyScreen: View {
 
     @Environment(Router.self) private var router
     @Environment(MapModel.self) private var map
+    @Environment(GuidanceService.self) private var guidance
 
     var body: some View {
         let journey = model.journey
@@ -17,6 +18,9 @@ struct JourneyScreen: View {
                     ReturnSection(model: returning, now: model.now)
                     if let line = model.returnLine, !returning.isUncertain {
                         Section {
+                            if !line.journey.alerts.isEmpty {
+                                AlertRows(alerts: line.journey.alerts).rowGround(.attention)
+                            }
                             JourneyLine(model: line)
                         } footer: {
                             if returning.failure == nil { AgeText(receivedAt: returning.receivedAt) }
@@ -49,7 +53,10 @@ struct JourneyScreen: View {
             }
         }
         .offersGuidance(of: guidedDirection)
-        .onChange(of: model.returning?.visit, initial: true) { model.updateReturn() }
+        .onChange(of: model.returning?.visit, initial: true) {
+            model.updateReturn()
+            if let visit = model.returning?.visit, visit.hasArrived { guidance.remember(visit) }
+        }
         .onChange(of: model.returning?.isUncertain) { model.updateReturn() }
         // In the place of what the model says of a departure that was taken: a second announcement would cut the first one.
         .onChange(of: journey.id) {

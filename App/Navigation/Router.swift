@@ -174,9 +174,7 @@ final class Router {
         /// Who has a journey open makes it: it is needed from an hour before it to an hour after it, however long it takes.
         var hasPresentJourney: Bool {
             path.contains { page in
-                guard case .journey(let open) = page, let end = open.journey.legs.last?.arrival.best.instant else { return false }
-                let last = open.visit?.choices.first?.arrival?.instant ?? open.visit?.earliest.instant ?? end
-                return open.journey.departure.instant - Router.savedLimit <= .now && .now < last + Router.savedLimit
+                if case .journey(let open) = page { open.isCurrent(at: .now) } else { false }
             }
         }
     }
@@ -207,5 +205,13 @@ final class Router {
             height = heights.removeLast()
             heightsBefore = heights
         }
+    }
+}
+
+extension OpenJourney {
+    @MainActor func isCurrent(at now: Date) -> Bool {
+        guard let end = journey.legs.last?.arrival.best.instant else { return false }
+        let last = visit?.choices.first?.arrival?.instant ?? visit?.earliest.instant ?? end
+        return journey.departure.instant - Router.savedLimit <= now && now < last + Router.savedLimit
     }
 }

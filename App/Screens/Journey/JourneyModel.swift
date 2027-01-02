@@ -81,7 +81,7 @@ final class JourneyModel {
         self.open = open
         self.list = list
         self.backend = backend
-        self.returning = returning ?? open.visit.map { ReturnModel($0, backend: backend) }
+        self.returning = returning
         journey = open.journey
         paths = open.journey.mapPaths
         receivedAt = open.journey.legs.compactMap { $0.ride?.knownAt }.max()
@@ -195,7 +195,8 @@ final class JourneyModel {
     func tick() -> Duration {
         now = .now
         returnLine?.now = now
-        if !hasArrived, returning?.isGuided != true, let moved = journey.moved(to: now, exact: returning != nil) { show(moved) }
+        // Opening a pair fixes the outbound. Someone checking the bus home may have walked here hours ago.
+        if returning == nil, let moved = journey.moved(to: now) { show(moved) }
         if motions.values.contains(where: { $0.isLost(at: now) }) { motions = motions.filter { !$0.value.isLost(at: now) } }
         return .seconds(5)
     }
