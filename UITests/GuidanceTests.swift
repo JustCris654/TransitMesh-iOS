@@ -33,7 +33,7 @@ final class GuidanceTests: XCTestCase {
     }
 
     /// Already at the door, with no need for the guide during the stay. Only the files of the test survive relaunch.
-    func testTheReturnSurvivesClosingGuidance() throws {
+    func testTheReturnSurvivesClosingGuidance() async throws {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.49, longitude: 12.5528))
         let app = launch(
             page: JourneyTests.homeToGym.replacing("\"time\":", with: "\"minimumStay\": 150, \"time\":"),
@@ -46,6 +46,17 @@ final class GuidanceTests: XCTestCase {
         start(app)
         let close = app.buttons["Chiudi"]
         XCTAssertTrue(close.waitForExistence(timeout: 15))
+        // After the one-minute undo window the page stays open but the session cannot save a choice on close.
+        try await Task.sleep(for: .seconds(63))
+        let others = app.buttons["Altri ritorni"]
+        for _ in 0..<4 where !others.isHittable { app.swipeUp(velocity: .slow) }
+        others.tap()
+        let later = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Ritorno.' AND label CONTAINS 'Permanenza di'")
+        ).firstMatch
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        let choice = try XCTUnwrap(later.label.components(separatedBy: ". Permanenza di").first)
+        later.tap()
         close.tap()
         let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ritorno '")).firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5))
@@ -57,6 +68,7 @@ final class GuidanceTests: XCTestCase {
         XCTAssertEqual(back.label, saved)
         back.tap()
         XCTAssertTrue(app.navigationBars["Ritorno"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", choice)).firstMatch.exists)
         XCTAssertTrue(app.buttons["Altri ritorni"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Avvia la guida"].exists)
     }

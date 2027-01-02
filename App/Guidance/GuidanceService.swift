@@ -32,15 +32,8 @@ final class GuidanceService {
     func returnModel(for open: OpenJourney, backend: BackendClient) -> ReturnModel? {
         guard let visit = open.visit else { return nil }
         if let active = session?.returning, active.visit.id == visit.id { return active }
-        if let saved = savedReturn?.visit, saved.id == visit.id { return ReturnModel(saved, backend: backend) }
-        return ReturnModel(visit, backend: backend)
-    }
-
-    /// A later choice on the return page must also be the one on the home page.
-    func remember(_ visit: Visit) {
-        guard var open = savedReturn, open.visit?.id == visit.id, visit.hasArrived else { return }
-        open.visit = visit
-        file.keepReturn(open)
+        let current = savedReturn?.visit.flatMap { $0.id == visit.id ? $0 : nil } ?? visit
+        return ReturnModel(current, backend: backend, remember: file.remember)
     }
 
     func start(_ model: JourneyModel) {
@@ -97,7 +90,7 @@ final class GuidanceService {
         }
         run(
             guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide) },
-            card: head.card, returning: head.source.visit.map { ReturnModel($0, backend: backend) })
+            card: head.card, returning: head.source.visit.map { ReturnModel($0, backend: backend, remember: file.remember) })
         isPageWanted = true
     }
 

@@ -54,6 +54,13 @@ final class GuidanceFile {
         try? JSONEncoder().encode(open).write(to: returnURL, options: .atomic)
     }
 
+    /// Also for a choice made on the guidance page after the session has ended.
+    func remember(_ visit: Visit) {
+        guard var open = savedReturn, open.visit?.id == visit.id else { return }
+        open.visit = visit
+        keepReturn(open)
+    }
+
     /// Also when it cannot be read.
     var exists: Bool { FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) }
 

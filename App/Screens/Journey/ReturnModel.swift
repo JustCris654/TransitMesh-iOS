@@ -7,9 +7,12 @@ import Observation
 /// for the way back. A clock tick or a position never starts a second request while one is in flight.
 @Observable
 final class ReturnModel {
-    private(set) var visit: Visit
+    private(set) var visit: Visit {
+        didSet { if visit.hasArrived { remember(visit) } }
+    }
     private(set) var isUncertain = false
-    private(set) var changedFrom: ServiceTime?
+    private var lostReturn: (id: Journey.ID, departure: ServiceTime)?
+    var changedFrom: ServiceTime? { lostReturn?.departure }
     private(set) var failure: BackendError?
     var isSearching: Bool { needsSearch && failure == nil }
     private(set) var receivedAt: Date
@@ -18,14 +21,16 @@ final class ReturnModel {
     var isGuided = false
 
     @ObservationIgnored private let backend: BackendClient
+    private let remember: (Visit) -> Void
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var nextCheck = Date.distantPast
     @ObservationIgnored private var lastSearch = Date.distantPast
     private var needsSearch = false
 
-    init(_ visit: Visit, backend: BackendClient) {
+    init(_ visit: Visit, backend: BackendClient, remember: @escaping (Visit) -> Void) {
         self.visit = visit
         self.backend = backend
+        self.remember = remember
         receivedAt = visit.choices.first?.legs.compactMap { $0.ride?.knownAt }.max() ?? .now
     }
 
@@ -53,18 +58,24 @@ final class ReturnModel {
         guard visit.arrival.instant != arrival else { return }
         let previous = selected
         visit.arrival.instant = arrival
-        if let changedFrom, selected?.departure == changedFrom {
+        if recovered {
             // The vehicle made up the delay before the replacement search completed.
             cancel()
-            (self.changedFrom, needsSearch, failure) = (nil, false, nil)
+            (lostReturn, needsSearch, failure) = (nil, false, nil)
             nextCheck = .distantPast
         } else if let previous, previous.departure.instant < visit.earliest.instant, previous.id != selected?.id {
             lost(previous)
         }
     }
 
+    /// Two successive delays can hide two returns. Both may reappear, whichever the traveller now prefers.
+    private var recovered: Bool {
+        guard let lostReturn else { return false }
+        return visit.choices.contains { $0.id == lostReturn.id }
+    }
+
     private func lost(_ previous: Journey) {
-        changedFrom = previous.departure
+        lostReturn = (previous.id, previous.departure)
         needsSearch = true
         // A vehicle can move its arrival every second. Invalid options disappear immediately, even during the pause.
         nextCheck = lastSearch + 15
@@ -73,7 +84,7 @@ final class ReturnModel {
     func choose(_ journey: Journey) {
         guard visit.choose(journey) else { return }
         cancel()
-        (showsChoices, needsSearch, changedFrom, failure) = (false, false, nil, nil)
+        (showsChoices, needsSearch, lostReturn, failure) = (false, false, nil, nil)
         nextCheck = .distantPast
     }
 
@@ -144,7 +155,7 @@ final class ReturnModel {
                     }
                     finish(at: plan.receivedAt)
                     visit = latest
-                    if changedFrom == selected?.departure { changedFrom = nil }
+                    if recovered { lostReturn = nil }
                     needsSearch = false
                     if selected == nil { nextCheck = plan.receivedAt + Refresh.liveLimit }
                 } catch { self?.failed(error) }

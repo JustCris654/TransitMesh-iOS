@@ -165,7 +165,7 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
         return shifted(by: Double(late * 60))
     }
 
-    func shifted(by seconds: TimeInterval) -> Journey {
+    private func shifted(by seconds: TimeInterval) -> Journey {
         var journey = self
         for index in legs.indices {
             journey.legs[index].departure.best.instant += seconds

@@ -130,7 +130,17 @@ import Testing
     let answer = JourneyPlan(
         journeys: [walk] + visit.choices, silentFeeds: [], expiredFeeds: [], receivedAt: arrival.instant)
     #expect(answer.journeys.first == walk)
-    visit.replaceReturns(with: answer, for: visit.request(at: arrival.instant))
+    let search = visit.request(at: arrival.instant)
+    var inFlight = visit
+    // The delay grows to 15 minutes while the search for a five-minute delay is running.
+    inFlight.arrival.instant += 600
+    inFlight.replaceReturns(with: answer, for: search)
+    #expect(!inFlight.choices.contains(later))
+    inFlight.arrival.instant -= 600
+    #expect(inFlight.choices.first == later)
+    inFlight.arrival = arrival
+    #expect(inFlight.choices.prefix(2) == [original, later])
+    visit.replaceReturns(with: answer, for: search)
     #expect(visit.choices.first == later)
     #expect(!visit.choices.contains(original))
     visit.arrival = arrival

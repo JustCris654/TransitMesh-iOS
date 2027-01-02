@@ -90,7 +90,11 @@ public struct Visit: Hashable, Codable, Sendable {
     }
 
     private func allows(_ journey: Journey) -> Bool {
-        guard journey.arrival != nil, journey.departure.instant >= earliest.instant else { return false }
+        journey.departure.instant >= earliest.instant && isCompatible(journey)
+    }
+
+    private func isCompatible(_ journey: Journey) -> Bool {
+        guard journey.arrival != nil else { return false }
         guard let own = wayBack.options.own else { return journey.use == nil }
         guard let use = journey.use, own.uses.contains(use) else { return false }
         if let parked = own.parked {
@@ -102,15 +106,14 @@ public struct Visit: Hashable, Codable, Sendable {
         return true
     }
 
-    public var choices: [Journey] {
-        returns.compactMap { journey in
-            if allows(journey) { return journey }
-            // A walk home can start later without losing a connection.
-            guard journey.rides.isEmpty, journey.departure.instant < earliest.instant else { return nil }
-            let moved = journey.shifted(by: earliest.instant.timeIntervalSince(journey.departure.instant))
-            return allows(moved) ? moved : nil
-        }
+    /// A walk home can start later without losing a connection.
+    private func available(_ journey: Journey) -> Journey? {
+        guard isCompatible(journey) else { return nil }
+        if journey.departure.instant >= earliest.instant { return journey }
+        return journey.moved(to: earliest.instant, exact: true)
     }
+
+    public var choices: [Journey] { returns.compactMap(available) }
 
     /// A time can change while the confirmation is on screen. Select the current trip, if it is still possible.
     @discardableResult
@@ -143,20 +146,23 @@ public struct Visit: Hashable, Codable, Sendable {
 
     /// A search after the outbound has been fixed. Even with a parked vehicle, Plan includes journeys without it.
     public mutating func replaceReturns(with plan: JourneyPlan, for request: JourneyRequest) {
+        let found = plan.journeys + plan.beyond
         var options = plan
-        options.journeys = (plan.journeys + plan.beyond).filter(allows)
+        options.journeys = found.compactMap(available)
         if let best = options.shownFirst(for: request) {
             options.journeys.removeAll { $0.id == best.id }
             options.journeys.insert(best, at: 0)
         }
         // A search made during a delay starts later. Keep the earlier options out of sight in case the estimate
         // recovers. Never bring back a cancelled ride or an old version of a trip the server just updated.
-        let known = Set((plan.journeys + plan.beyond).map(\.id))
+        let known = Set(found.map(\.id))
         let cutoff = if case .departure(let start) = request.time { start } else { earliest.instant }
-        let earlier = returns.filter {
-            $0.departure.instant < cutoff && $0.departure.instant >= plan.receivedAt && $0.arrival != nil
-                && !$0.rides.isEmpty && !known.contains($0.id)
+        let earlier = returns.filter { $0.departure.instant < cutoff && !known.contains($0.id) }
+        // The estimate can have slipped again while this request was in flight. Its early answers then belong
+        // with the hidden options too, using the fresh copy of each ride.
+        let deferred = (earlier + found.filter { $0.departure.instant < earliest.instant }).filter {
+            $0.departure.instant >= plan.receivedAt && !$0.rides.isEmpty && isCompatible($0)
         }
-        returns = Array(earlier.prefix(JourneyPlan.most)) + options.journeys
+        returns = Array(deferred.suffix(JourneyPlan.most)) + options.journeys
     }
 }
