@@ -97,8 +97,6 @@ nonisolated extension Journey {
 }
 
 nonisolated extension Leg {
-    var isOnOwnVehicle: Bool { if case .own = kind { true } else { false } }
-
     /// Of the journey: a shared vehicle can be left there. Its name is the one of the route, the backend has none.
     var endsAtDestination: Bool { to.kind == .requested }
 }

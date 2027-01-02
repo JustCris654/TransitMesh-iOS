@@ -162,6 +162,19 @@ public struct BackendClient: Sendable {
         try JourneyPlan(try await call("PlannerService/Plan", request.wire, timeout: 20), to: request)
     }
 
+    @concurrent
+    public func roundTrips(_ request: JourneyRequest, minimumMinutes: Int) async throws -> RoundTripPlan {
+        guard minimumMinutes > 0, minimumMinutes <= Int(UInt32.max) / 60 else {
+            throw BackendError.broken("invalid minimum stay")
+        }
+        let question = Transitmesh_V1_PlanRoundTripRequest.with {
+            $0.outbound = request.wire
+            $0.minimumStayS = UInt32(minimumMinutes * 60)
+        }
+        return try RoundTripPlan(
+            try await call("PlannerService/PlanRoundTrip", question, timeout: 20), to: request, minimumMinutes: minimumMinutes)
+    }
+
     /// The way on foot between two places of a journey, leaving now. For `Journey.taking`, which moves it to its time.
     @concurrent
     public func walk(from start: LegEnd, to end: LegEnd, pace: JourneyOptions.Pace) async throws -> Leg {

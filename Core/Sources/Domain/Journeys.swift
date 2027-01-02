@@ -159,10 +159,14 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     public func moved(to now: Date) -> Journey? {
         let late = ServiceTime(instant: now, offset: 0).minutes(from: departure)
         guard rides.isEmpty, late > 0 else { return nil }
+        return shifted(by: Double(late * 60))
+    }
+
+    func shifted(by seconds: TimeInterval) -> Journey {
         var journey = self
         for index in legs.indices {
-            journey.legs[index].departure.best.instant += Double(late * 60)
-            journey.legs[index].arrival.best.instant += Double(late * 60)
+            journey.legs[index].departure.best.instant += seconds
+            journey.legs[index].arrival.best.instant += seconds
         }
         return journey
     }
@@ -222,6 +226,8 @@ public struct Leg: Hashable, Codable, Sendable {
     }
 
     public var duration: TimeInterval { arrival.best.instant.timeIntervalSince(departure.best.instant) }
+
+    public var isOnOwnVehicle: Bool { if case .own = kind { true } else { false } }
 
     /// From a stop to itself, 0 metres in 0 seconds: nothing to show.
     public var isNoWalk: Bool { mode == .walk && distance == 0 && duration == 0 }

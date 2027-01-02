@@ -1,0 +1,117 @@
+import Foundation
+
+/// The planner ranks the complete trips and each group's returns. Sorting either as a one-way timetable would
+/// lose its recommendation.
+public struct RoundTripPlan: Sendable {
+    public struct Group: Sendable {
+        public var outbound: Journey
+        public var visit: Visit
+
+        package init(outbound: Journey, visit: Visit) {
+            self.outbound = outbound
+            self.visit = visit
+        }
+    }
+
+    public var groups: [Group]
+    public var outboundFound: Bool
+    public var silentFeeds: [String]
+    public var expiredFeeds: [String]
+    public var receivedAt: Date
+
+    package init(groups: [Group], outboundFound: Bool, silentFeeds: [String], expiredFeeds: [String], receivedAt: Date) {
+        self.groups = groups
+        self.outboundFound = outboundFound
+        self.silentFeeds = silentFeeds
+        self.expiredFeeds = expiredFeeds
+        self.receivedAt = receivedAt
+    }
+}
+
+/// What stays with the traveller after choosing an outbound journey, also when the guide finds a different way there.
+public struct Visit: Hashable, Codable, Sendable {
+    public let minimumMinutes: Int
+    public var arrival: ServiceTime
+    /// The order of preference, with the traveller's choice first. A delay can rule out even the last one.
+    private var returns: [Journey]
+    private let wayBack: JourneyRequest
+
+    package init?(outbound: Journey, from request: JourneyRequest, minimumMinutes: Int, returns: [Journey]) {
+        guard let arrival = outbound.arrival, minimumMinutes > 0 else { return nil }
+        var back = JourneyRequest(origin: request.destination, destination: request.origin, options: request.options)
+        (back.originPlace, back.destinationPlace) = (request.destinationPlace, request.originPlace)
+        if let use = outbound.use {
+            guard var own = request.options.own, own.uses.contains(use) else { return nil }
+            if use == .park {
+                guard let parked = outbound.legs.indices.lazy.compactMap({ outbound.parked(at: $0) }).first,
+                    parked.mode == own.mode
+                else { return nil }
+                own.parked = parked
+                own.uses = [.park]
+            } else {
+                own.uses.remove(.park)
+            }
+            back.options.own = own
+        } else {
+            // A bicycle left at home cannot appear at the destination.
+            back.options.own = nil
+        }
+        self.minimumMinutes = minimumMinutes
+        self.arrival = arrival
+        wayBack = back
+        self.returns = []
+        self.returns = returns.filter(allows)
+        guard !self.returns.isEmpty else { return nil }
+    }
+
+    /// The clock at the door, after the last walk and before the first one back. Compare instants before rounding:
+    /// even a second short cannot count, including at a change of UTC offset.
+    public var earliest: ServiceTime {
+        var time = arrival
+        time.instant += Double(minimumMinutes) * 60
+        return time
+    }
+
+    public func request(at now: Date) -> JourneyRequest {
+        var back = wayBack
+        // The wire format carries whole seconds. A position from the guide can have fractions of a second.
+        let start = max(now, earliest.instant).timeIntervalSince1970.rounded(.up)
+        back.time = .departure(Date(timeIntervalSince1970: start))
+        return back
+    }
+
+    private func allows(_ journey: Journey) -> Bool {
+        guard journey.arrival != nil, journey.departure.instant >= earliest.instant else { return false }
+        guard let own = wayBack.options.own else { return journey.use == nil }
+        guard let use = journey.use, own.uses.contains(use) else { return false }
+        if let parked = own.parked {
+            guard let leg = journey.legs.first(where: \.isOnOwnVehicle), leg.mode == parked.mode,
+                case .parking(let parking) = leg.from.kind, leg.from.coordinate == parked.coordinate
+            else { return false }
+            return parked.parkingID == nil || parked.parkingID == parking.id
+        }
+        return true
+    }
+
+    public var choices: [Journey] {
+        returns.compactMap { journey in
+            if allows(journey) { return journey }
+            // A walk home can start later without losing a connection.
+            guard journey.rides.isEmpty, journey.departure.instant < earliest.instant else { return nil }
+            let moved = journey.shifted(by: earliest.instant.timeIntervalSince(journey.departure.instant))
+            return allows(moved) ? moved : nil
+        }
+    }
+
+    public mutating func choose(_ journey: Journey) {
+        var choices = choices
+        guard let index = choices.firstIndex(of: journey) else { return }
+        choices.remove(at: index)
+        returns = [journey] + choices
+    }
+
+    /// A search after the outbound has been fixed. Even with a parked vehicle, Plan includes journeys without it.
+    public mutating func replaceReturns(with plan: JourneyPlan) {
+        returns = (plan.journeys + plan.beyond).filter(allows)
+    }
+}

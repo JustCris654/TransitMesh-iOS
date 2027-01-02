@@ -43,14 +43,35 @@ extension JourneyOptions {
     var avoidedWire: [Transitmesh_V1_Mode] { Mode.transit.filter(avoided.contains).map(\.wire) }
 }
 
+extension Array where Element == Transitmesh_V1_PlanWarning {
+    fileprivate var silent: [String] { filter { $0.code == .graphUnavailable }.compactMap(\.feedID.orNil) }
+    fileprivate var expired: [String] { filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil) }
+}
+
 extension JourneyPlan {
     init(_ wire: Transitmesh_V1_PlanResponse, to request: JourneyRequest) throws {
         let now = Date()
         self.init(
             journeys: try answered(wire.itineraries) { try Journey($0, receivedAt: now) },
-            silentFeeds: wire.warnings.filter { $0.code == .graphUnavailable }.compactMap(\.feedID.orNil),
-            expiredFeeds: wire.warnings.filter { $0.code == .graphOutOfRange }.compactMap(\.feedID.orNil), receivedAt: now,
+            silentFeeds: wire.warnings.silent, expiredFeeds: wire.warnings.expired, receivedAt: now,
             side: request.time.isArrival ? .earlier : .later)
+    }
+}
+
+extension RoundTripPlan {
+    init(_ wire: Transitmesh_V1_PlanRoundTripResponse, to request: JourneyRequest, minimumMinutes: Int) throws {
+        let now = Date.now
+        let groups = try answered(wire.groups) { group in
+            let outbound = try Journey(group.outbound, receivedAt: now)
+            let returns = try answered(group.returns) { try Journey($0, receivedAt: now) }
+            let visit = try required(
+                Visit(outbound: outbound, from: request, minimumMinutes: minimumMinutes, returns: returns),
+                "compatible return")
+            return Group(outbound: outbound, visit: visit)
+        }
+        self.init(
+            groups: groups, outboundFound: wire.outboundFound, silentFeeds: wire.warnings.silent,
+            expiredFeeds: wire.warnings.expired, receivedAt: now)
     }
 }
 
