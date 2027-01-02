@@ -109,6 +109,24 @@ import Testing
     #expect(asked.ownVehicle.parkingID == "way/819408016")
     #expect(!visit.choices.isEmpty && visit.choices.allSatisfy { $0.use == .park })
     #expect(visit.choices[0].legs.last?.from.coordinate == own.parked?.coordinate)
+
+    // A bicycle left at the stop itself has no facility id. The same applies to a known facility that the
+    // operator no longer lists when the traveller replans. The pickup coordinates must still match exactly.
+    var street = elsewhere
+    street.legs[pickup].from.clearParking()
+    street.legs[pickup].from.name = ""
+    var wrongStreet = street
+    wrongStreet.legs[pickup].from.lat += 0.001
+    var atStop = result
+    atStop.groups[0].outbound.legs[0].to.parking = .with { $0.kind = .noneKnown }
+    atStop.groups[0].returns = [wrongStreet, street]
+    let updated = Transitmesh_V1_PlanResponse.with { $0.itineraries = [street] }
+    let changes = FakeServer(.message(atStop), .message(updated))
+    let noFacility = try await changes.client.roundTrips(request, minimumMinutes: 150)
+    let pickupChoices = try #require(noFacility.groups.first?.visit.choices)
+    #expect(pickupChoices.count == 1 && pickupChoices[0].legs[pickup].from.kind == .street)
+    visit.replaceReturns(with: try await changes.client.journeys(returning), for: returning)
+    #expect(visit.choices.count == 1 && visit.choices[0].legs[pickup].from.kind == .street)
 }
 
 /// A temporary delay leaves a long walk and two buses. The best bus wins even though the walk starts first.
@@ -155,6 +173,53 @@ import Testing
     let moved = try #require(visit.leavingNow(at: now))
     #expect(moved.choices.first?.departure.instant == now)
     #expect(moved.arrival == visit.arrival)
+}
+
+/// A request made at +5 min comes back at +15 min with only the 20:10. A retry finds the 20:30. When the
+/// estimate recovers, both must be available, including when a feed failed during the first search.
+@Test func sparseReturnsDuringTwoDelays() async throws {
+    let request = JourneyRequest(
+        origin: Coordinate(latitude: 45.49, longitude: 12.24), destination: Coordinate(latitude: 45.49, longitude: 12.5528))
+    let plan = try await FakeServer(.recorded("round-trip")).client.roundTrips(request, minimumMinutes: 150)
+    let group = try #require(plan.groups.first)
+    let all = group.visit.choices
+    let arrival = group.visit.arrival
+    for partial in [false, true] {
+        let held = partial ? [all[0], all[2]] : [all[0]]
+        var visit = try #require(Visit(outbound: group.outbound, from: request, minimumMinutes: 150, returns: held))
+        visit.arrival.instant += 300
+        let search = visit.request(at: arrival.instant)
+        visit.arrival.instant += 600
+        let answer = JourneyPlan(
+            journeys: [all[1]], silentFeeds: partial ? ["sta"] : [], expiredFeeds: [], receivedAt: arrival.instant)
+        let settled = visit.replaceReturns(with: answer, for: search)
+        #expect(!settled)
+        #expect(visit.choices == Array(held.dropFirst()))
+        let retry = JourneyPlan(journeys: [all[2]], silentFeeds: [], expiredFeeds: [], receivedAt: arrival.instant)
+        visit.replaceReturns(with: retry, for: visit.request(at: arrival.instant))
+        visit.arrival.instant -= 600
+        #expect(visit.choices == Array(all.dropFirst()))
+        visit.arrival = arrival
+        #expect(visit.choices == all)
+    }
+
+    // More early buses than fit in the saved list. Keep the traveller's choice even when it leaves first.
+    var visit = group.visit
+    let search = visit.request(at: arrival.instant)
+    let extra = try (1...5).map { number in
+        var trip = all[1]
+        let index = try #require(trip.legs.firstIndex { $0.ride != nil })
+        var ride = try #require(trip.legs[index].ride)
+        ride.run.trip = "extra-\(number)"
+        trip.legs[index].kind = .ride(ride)
+        return trip
+    }
+    visit.arrival.instant += 900
+    let more = JourneyPlan(journeys: extra, silentFeeds: [], expiredFeeds: [], receivedAt: arrival.instant)
+    visit.replaceReturns(with: more, for: search)
+    visit.arrival = arrival
+    #expect(visit.choices.first == all.first)
+    #expect(visit.choices.count == JourneyPlan.most + 1)
 }
 
 /// A visit that starts at 01:30 on the spring transition ends at 05:00 after two and a half elapsed hours.

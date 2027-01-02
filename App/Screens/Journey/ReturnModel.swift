@@ -16,6 +16,7 @@ final class ReturnModel {
     private(set) var failure: BackendError?
     var isSearching: Bool { needsSearch && failure == nil }
     private(set) var receivedAt: Date
+    private(set) var now = Date.now
     private(set) var isIncomplete = false
     var showsChoices = false
     var isGuided = false
@@ -103,6 +104,8 @@ final class ReturnModel {
     /// A valid return needs only the news of its rides, and only when departure is near. A change of arrival
     /// that still leaves enough time does not cause a search.
     func check(at now: Date) {
+        // The guide checks every second. Only the return section reads this clock.
+        if abs(now.timeIntervalSince(self.now)) >= 5 { self.now = now }
         guard !isUncertain else { return }
         if let moved = visit.leavingNow(at: now) { visit = moved }
         guard task == nil, now >= nextCheck else { return }
@@ -139,22 +142,14 @@ final class ReturnModel {
                     let plan = try await backend.journeys(request)
                     guard !Task.isCancelled, let self else { return }
                     isIncomplete = !plan.silentFeeds.isEmpty || !plan.expiredFeeds.isEmpty
-                    // A delay during the request can put every answer before the new limit. Do not lose a later
-                    // choice already in hand or claim that a search for the new limit found nothing.
-                    var latest = visit
-                    latest.replaceReturns(with: plan, for: request)
-                    if latest.choices.isEmpty && isIncomplete {
-                        failed(BackendError.timetablesUnavailable)
-                        return
-                    }
-                    if latest.choices.isEmpty, case .departure(let asked) = request.time, asked < visit.earliest.instant {
+                    // Store every answer before deciding on a retry. The arrival estimate can move in either direction.
+                    guard visit.replaceReturns(with: plan, for: request) else {
+                        if isIncomplete { return failed(BackendError.timetablesUnavailable) }
                         task = nil
-                        needsSearch = true
                         nextCheck = lastSearch + 15
                         return
                     }
                     finish(at: plan.receivedAt)
-                    visit = latest
                     if recovered { lostReturn = nil }
                     needsSearch = false
                     if selected == nil { nextCheck = plan.receivedAt + Refresh.liveLimit }

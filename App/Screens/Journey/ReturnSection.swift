@@ -4,7 +4,7 @@ import SwiftUI
 /// The visit between the two journey lines, or under the instructions on the way out.
 struct ReturnSection: View {
     @Bindable var model: ReturnModel
-    let now: Date
+    private var now: Date { model.now }
 
     var body: some View {
         let visit = model.visit
@@ -39,13 +39,12 @@ struct ReturnSection: View {
                     JourneyRow(journey: chosen, isOld: isOld, direction: "Ritorno")
                         .accessibilityLabel("Ritorno. \(chosen.spoken)")
                     if back.departure.instant <= now - 60, !model.isSearching {
-                        Button("Cerca un altro ritorno", action: model.search)
+                        search("Cerca un altro ritorno")
                     }
                     let others = visit.choices.dropFirst().filter { $0.departure.instant > now - 60 }
                     if !others.isEmpty {
                         DisclosureGroup(isExpanded: $model.showsChoices) {
-                            ForEach(others.indices, id: \.self) { index in
-                                let other = others[index]
+                            ForEach(others) { other in
                                 ReturnChoice(model: model, journey: other, summary: summary(other), isOld: isOld)
                             }
                         } label: {
@@ -57,7 +56,7 @@ struct ReturnSection: View {
                     }
                 } else if model.failure == nil, !model.isSearching {
                     JourneyMissingRow(text: String(localized: "Nessun ritorno compatibile"))
-                    Button("Cerca di nuovo", action: model.search)
+                    search("Cerca di nuovo")
                 }
             }
         }
@@ -67,6 +66,13 @@ struct ReturnSection: View {
                 VoiceOver.say(String(localized: "Il ritorno con partenza \(time) non è più possibile."), afterOthers: true)
             }
         }
+    }
+
+    private func search(_ title: LocalizedStringKey) -> some View {
+        Button(action: model.search) {
+            Text(title).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+        }
+        .listRowInsets(.vertical, 0)
     }
 
     private func summary(_ journey: Journey) -> JourneySummary {

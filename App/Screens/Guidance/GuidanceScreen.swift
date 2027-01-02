@@ -64,7 +64,7 @@ private struct GuidanceList: View {
                 Section { if session.isRunning { LimitRows(limits: shown.limits) } }
                 if !shown.needsChoice { ways }
                 if let returning = session.returning {
-                    ReturnSection(model: returning, now: .now)
+                    ReturnSection(model: returning)
                     if let open = session.returnJourney {
                         Section {
                             NavigationLink(value: Page.journey(open)) {
@@ -124,6 +124,12 @@ private struct GuidanceList: View {
         }
         // The rows of the stops join into one line.
         .environment(\.defaultMinListRowHeight, 1)
+        // The page can outlive the session and its clock after arrival.
+        .whileVisible(id: session.isRunning) {
+            guard !session.isRunning, let returning = session.returning else { return nil }
+            returning.check(at: .now)
+            return .seconds(5)
+        }
         .pageTitle(shown.words.short ?? shown.words.title, detail: shown.words.subtitle)
         .toolbar {
             if shown.isOver {

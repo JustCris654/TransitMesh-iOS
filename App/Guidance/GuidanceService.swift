@@ -80,7 +80,8 @@ final class GuidanceService {
         var next = guide
         _ = next.take(.tick, at: .now)
         guard !next.isOver else {
-            if let visit = head.source.visit, visit.hasArrived {
+            // The traveller may have chosen another return after the last asynchronous guidance snapshot.
+            if let visit = head.source.visit, visit.hasArrived, file.savedReturn?.visit?.id != visit.id {
                 file.keepReturn(OpenJourney(journey: next.journey, request: next.request, route: head.source.route, visit: visit))
             }
             file.remove()

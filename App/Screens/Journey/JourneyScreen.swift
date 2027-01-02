@@ -14,7 +14,7 @@ struct JourneyScreen: View {
             PanelList {
                 if !model.hasArrived { outbound }
                 if let returning = model.returning {
-                    ReturnSection(model: returning, now: model.now)
+                    ReturnSection(model: returning)
                     if let line = model.returnLine, !returning.isUncertain {
                         Section {
                             if !line.journey.alerts.isEmpty {
