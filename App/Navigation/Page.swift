@@ -72,11 +72,26 @@ nonisolated struct OpenJourney: Codable, Hashable {
     /// The search that found it.
     let request: JourneyRequest
     let route: Route
+    var visit: Visit?
 
     /// The path of a page is compared and looked up often, and a journey has thousands of points.
     func hash(into hasher: inout Hasher) {
         hasher.combine(journey.id)
         hasher.combine(route)
+    }
+}
+
+nonisolated extension Visit {
+    func open(_ back: Journey, from route: Route) -> OpenJourney {
+        let request = request(at: earliest.instant)
+        // "My position" on the way out is a fixed point on the way back.
+        func fixed(_ end: Route.End?, at coordinate: Coordinate) -> Route.End? {
+            end == .ownPosition ? .chosen(.point(coordinate, near: nil)) : end
+        }
+        let reversed = Route(
+            origin: fixed(route.destination, at: request.origin), destination: fixed(route.origin, at: request.destination),
+            time: request.time, isWithoutVehicle: request.options.own == nil ? true : nil)
+        return OpenJourney(journey: back, request: request, route: reversed)
     }
 }
 

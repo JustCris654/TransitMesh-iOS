@@ -260,6 +260,14 @@ extension Guide {
 
     // MARK: The end
 
+    /// For a minimum stay. The arrival shown on screen omits seconds. On arrival the clock stops here even while
+    /// the traveller can still undo a correction.
+    public var visitArrival: Date? {
+        if phase == .done { return phaseSince }
+        guard !isOver, loss == nil, !isRestLost, placingSince == nil else { return nil }
+        return journeyArrival
+    }
+
     /// When the journey ends, from here on.
     var journeyArrival: Date {
         var time = now

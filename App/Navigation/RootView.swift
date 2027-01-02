@@ -124,7 +124,7 @@ struct RootView: View {
         .onChange(of: services.backend.server) {
             // The ids of the open pages belong to the old server, and so do those of a journey under way.
             router.path.removeAll { $0 != .settings }
-            services.guidance.end()
+            services.guidance.changeServer()
             home = HomeModel(services: services)
         }
         .onChange(of: services.guidance.isPageWanted, showGuidanceIfWanted)

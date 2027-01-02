@@ -214,6 +214,86 @@ nonisolated struct Transitmesh_V1_PlanRequest: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// A round trip starts and ends at the same origin.
+nonisolated struct Transitmesh_V1_PlanRoundTripRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Required. The time and `arrive_by` apply to the outbound journey. The core
+  /// swaps coordinates and places for the return, searches forward and applies
+  /// the travel preferences to both directions. `max_itineraries` limits both
+  /// the number of groups and the number of returns per group.
+  /// Start at the origin with any private vehicle. `on_board` and
+  /// `OwnVehicle.parked_at` are invalid for a round trip.
+  var outbound: Transitmesh_V1_PlanRequest {
+    get {_outbound ?? Transitmesh_V1_PlanRequest()}
+    set {_outbound = newValue}
+  }
+  /// Returns true if `outbound` has been explicitly set.
+  var hasOutbound: Bool {self._outbound != nil}
+  /// Clears the value of `outbound`. Subsequent reads from it will return its default value.
+  mutating func clearOutbound() {self._outbound = nil}
+
+  /// Positive elapsed seconds between arrival at the destination, after the
+  /// last walk, and departure from it, before the first walk back.
+  var minimumStayS: UInt32 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _outbound: Transitmesh_V1_PlanRequest? = nil
+}
+
+/// Ranked options for the complete outing.
+nonisolated struct Transitmesh_V1_PlanRoundTripResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Best combination first. Empty if the search found no complete round trip.
+  var groups: [Transitmesh_V1_RoundTripGroup] = []
+
+  /// Problems affecting either direction. Results may be incomplete.
+  var warnings: [Transitmesh_V1_PlanWarning] = []
+
+  /// True if the search found an outbound journey, even when it found no
+  /// compatible return. Check `warnings` before reporting a lack of service.
+  var outboundFound: Bool = false
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// One outbound journey and its compatible returns.
+nonisolated struct Transitmesh_V1_RoundTripGroup: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var outbound: Transitmesh_V1_Itinerary {
+    get {_outbound ?? Transitmesh_V1_Itinerary()}
+    set {_outbound = newValue}
+  }
+  /// Returns true if `outbound` has been explicitly set.
+  var hasOutbound: Bool {self._outbound != nil}
+  /// Clears the value of `outbound`. Subsequent reads from it will return its default value.
+  mutating func clearOutbound() {self._outbound = nil}
+
+  /// At least one, recommended return first. Subtract the outbound arrival
+  /// from each return departure to obtain the stay. A private vehicle must
+  /// travel home with its owner, from the same parking spot if parked.
+  var returns: [Transitmesh_V1_Itinerary] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _outbound: Transitmesh_V1_Itinerary? = nil
+}
+
 /// The traveller's bicycle, kick scooter or car and the permitted uses for this
 /// journey.
 ///
@@ -2486,6 +2566,124 @@ nonisolated extension Transitmesh_V1_PlanRequest: SwiftProtobuf.Message, SwiftPr
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_PlanRoundTripRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".PlanRoundTripRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}outbound\0\u{3}minimum_stay_s\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._outbound) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.minimumStayS) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._outbound {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.minimumStayS != 0 {
+      try visitor.visitSingularUInt32Field(value: self.minimumStayS, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_PlanRoundTripRequest, rhs: Transitmesh_V1_PlanRoundTripRequest) -> Bool {
+    if lhs._outbound != rhs._outbound {return false}
+    if lhs.minimumStayS != rhs.minimumStayS {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_PlanRoundTripResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".PlanRoundTripResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}groups\0\u{1}warnings\0\u{3}outbound_found\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.groups) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.warnings) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.outboundFound) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.groups.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.groups, fieldNumber: 1)
+    }
+    if !self.warnings.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.warnings, fieldNumber: 2)
+    }
+    if self.outboundFound != false {
+      try visitor.visitSingularBoolField(value: self.outboundFound, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_PlanRoundTripResponse, rhs: Transitmesh_V1_PlanRoundTripResponse) -> Bool {
+    if lhs.groups != rhs.groups {return false}
+    if lhs.warnings != rhs.warnings {return false}
+    if lhs.outboundFound != rhs.outboundFound {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Transitmesh_V1_RoundTripGroup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RoundTripGroup"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}outbound\0\u{1}returns\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._outbound) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.returns) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._outbound {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.returns.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.returns, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Transitmesh_V1_RoundTripGroup, rhs: Transitmesh_V1_RoundTripGroup) -> Bool {
+    if lhs._outbound != rhs._outbound {return false}
+    if lhs.returns != rhs.returns {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -54,7 +54,10 @@ private struct GuidanceStart: ViewModifier {
                 Text("Torna alla guida").font(.row, weight: .semibold).foregroundStyle(.onAccent)
             }
             .buttonStyle(.glassProminent)
-        } else if let opens = Guide.opens(journey), let arrival = journey.arrival, model.now < arrival.instant {
+        } else if !model.hasArrived, let startTime = Guide.opens(journey), let arrival = journey.arrival,
+            model.now < arrival.instant
+        {
+            let opens = max(model.notBefore ?? startTime, startTime)
             if opens <= model.now {
                 Button(action: start) { Text("Avvia").font(.row, weight: .semibold).foregroundStyle(.onAccent) }
                     .buttonStyle(.glassProminent).accessibilityLabel("Avvia la guida")
@@ -70,6 +73,7 @@ private struct GuidanceStart: ViewModifier {
     private func isGuided(_ source: GuidanceSession.Source) -> Bool {
         // Two walks have the same name.
         source.journey == model.journey.id && source.route.destination == model.open.route.destination
+            && source.visit?.id == model.returning?.visit.id
     }
 
     /// "dalle 17:20", "domani dalle 09:05".
@@ -96,7 +100,8 @@ private struct GuidanceStart: ViewModifier {
             case .precise:
                 // Refused, the guidance has its page.
                 await guidance.alerts.request()
-                guidance.start(model.journey, of: model.open, model.backend)
+                guard model.canStart else { return }
+                guidance.start(model)
                 router.showGuidance()
             case .approximate: tell(.approximate)
             case .denied, .notAsked: tell(.denied)
@@ -136,6 +141,7 @@ private struct GuidanceStart: ViewModifier {
 
 /// The first row of the home while a guidance runs.
 struct GuidanceSection: View {
+    let now: Date
     @Environment(GuidanceService.self) private var guidance
 
     var body: some View {
@@ -152,6 +158,22 @@ struct GuidanceSection: View {
                     }
                     .labelStyle(.square)
                 }
+            }
+        } else if let open = guidance.savedReturn {
+            Section {
+                NavigationLink(value: Page.journey(open)) {
+                    Label {
+                        if let back = open.visit?.choices.first, back.departure.instant >= now {
+                            Text("Ritorno \(back.departure.moment(from: now))")
+                        } else {
+                            Text("Apri il ritorno")
+                        }
+                    } icon: {
+                        Image(systemName: "arrow.turn.up.left")
+                    }
+                    .labelStyle(.square)
+                }
+                .onChange(of: now, initial: true) { guidance.expireReturn(at: .now) }
             }
         }
     }

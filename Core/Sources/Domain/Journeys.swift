@@ -155,14 +155,21 @@ public struct Journey: Hashable, Codable, Sendable, Identifiable {
     public var minutes: Int? { arrival.map { $0.minutes(from: departure) } }
 
     /// The journey for who leaves at `now`, when its departure has passed and no timetable binds it: on foot, or with a
-    /// shared or an own vehicle. Else `nil`. By whole minutes, so that its duration stays the same as it is written.
-    public func moved(to now: Date) -> Journey? {
+    /// shared or an own vehicle. Else `nil`. Usually by whole minutes to keep the displayed duration. For a visit
+    /// even the seconds before the next minute can put the return out of reach.
+    public func moved(to now: Date, exact: Bool = false) -> Journey? {
+        guard rides.isEmpty, now > departure.instant else { return nil }
+        if exact { return shifted(by: now.timeIntervalSince(departure.instant)) }
         let late = ServiceTime(instant: now, offset: 0).minutes(from: departure)
-        guard rides.isEmpty, late > 0 else { return nil }
+        guard late > 0 else { return nil }
+        return shifted(by: Double(late * 60))
+    }
+
+    private func shifted(by seconds: TimeInterval) -> Journey {
         var journey = self
         for index in legs.indices {
-            journey.legs[index].departure.best.instant += Double(late * 60)
-            journey.legs[index].arrival.best.instant += Double(late * 60)
+            journey.legs[index].departure.best.instant += seconds
+            journey.legs[index].arrival.best.instant += seconds
         }
         return journey
     }
@@ -222,6 +229,8 @@ public struct Leg: Hashable, Codable, Sendable {
     }
 
     public var duration: TimeInterval { arrival.best.instant.timeIntervalSince(departure.best.instant) }
+
+    public var isOnOwnVehicle: Bool { if case .own = kind { true } else { false } }
 
     /// From a stop to itself, 0 metres in 0 seconds: nothing to show.
     public var isNoWalk: Bool { mode == .walk && distance == 0 && duration == 0 }

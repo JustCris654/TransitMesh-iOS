@@ -1,9 +1,11 @@
 import Domain
 import Foundation
 import Guidance
+import Observation
 import Synchronization
 
 /// `guidance.json`: the guidance under way, to go on after the system has stopped the app.
+@Observable
 final class GuidanceFile {
     /// The first line. The rest is what the guide gives.
     nonisolated struct Head: Codable {
@@ -18,10 +20,45 @@ final class GuidanceFile {
     /// How many guidances have ended. What was still to be written for one of them does not bring the file back.
     private nonisolated let ended = Mutex(0)
     /// One state after the other.
-    private var work: Task<Void, Never>?
+    @ObservationIgnored private var work: Task<Void, Never>?
+    /// Only the planned journey and the visit, never the guide's positions. Closing guidance removes the guide.
+    private let returnURL: URL
+    private(set) var savedReturn: OpenJourney?
 
     init(folder: URL) {
         url = folder.appending(path: "guidance.json")
+        returnURL = folder.appending(path: "return.json")
+    }
+
+    /// Also called after the first unlock, when files that could not be read at launch become available.
+    func restoreReturn() {
+        if savedReturn == nil, let data = try? Data(contentsOf: returnURL) {
+            savedReturn = try? JSONDecoder().decode(OpenJourney.self, from: data)
+            if savedReturn?.visit?.hasArrived != true {
+                savedReturn = nil
+                try? FileManager.default.removeItem(at: returnURL)
+            }
+        }
+        if let savedReturn, !savedReturn.isCurrent(at: .now) { keepReturn(nil) }
+    }
+
+    /// Commit the handoff before deleting the guidance file, even if the app is in the background.
+    func keepReturn(_ open: OpenJourney?) {
+        guard open != savedReturn else { return }
+        savedReturn = open
+        guard let open else {
+            try? FileManager.default.removeItem(at: returnURL)
+            return
+        }
+        try? FileManager.default.createDirectory(at: returnURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(open).write(to: returnURL, options: .atomic)
+    }
+
+    /// Also for a choice made on the guidance page after the session has ended.
+    func remember(_ visit: Visit) {
+        guard var open = savedReturn, open.visit?.id == visit.id else { return }
+        open.visit = visit
+        keepReturn(open)
     }
 
     /// Also when it cannot be read.

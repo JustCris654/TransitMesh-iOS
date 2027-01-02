@@ -68,10 +68,12 @@ struct PanelView: View {
                 .showsOnMap(MapContent(paths: model.paths), page: page)
         case .journey(let open):
             let model = router.model(for: page) {
-                JourneyModel(open: open, list: journeys(of: open.route), backend: services.backend)
+                JourneyModel(
+                    open: open, list: journeys(of: open.route), backend: services.backend,
+                    returning: services.guidance.returnModel(for: open, backend: services.backend))
             }
             JourneyScreen(model: model)
-                .showsOnMap(MapContent(paths: model.paths, vehicles: model.vehicles), page: page)
+                .showsOnMap(MapContent(paths: model.onMap.paths, vehicles: model.onMap.vehicles), page: page)
         case .guidance:
             let session = services.guidance.session
             GuidanceScreen()

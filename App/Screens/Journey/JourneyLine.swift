@@ -11,7 +11,7 @@ struct JourneyLine: View {
         let journey = model.journey
         // One view for each row: a list finds only those when it has to scroll to one.
         ForEach(model.line, id: \.self) { row in
-            LineRow(row: row, journey: journey, model: model).reportsScroll(row, to: model.scroll)
+            LineRow(row: row, journey: journey, model: model).reportsScroll(model.key(row), to: model.lineScroll)
                 .listRowInsets(.vertical, 0)
                 .listRowSeparator(.hidden)
                 .rowGround(ground(of: row, in: journey))
@@ -34,7 +34,7 @@ struct JourneyLine: View {
             }
         // The place where a shared vehicle is left.
         case .end: journey.endsWithSharedVehicle ? .neutral : .panel
-        case .summary, .warning, .doubt, .alerts, .start, .change, .direction, .parking: .panel
+        case .summary, .warning, .doubt, .alerts, .start, .change, .direction, .parking, .returning: .panel
         }
     }
 }
@@ -72,7 +72,7 @@ private struct LineRow: View {
             case .shared(let rental): SharedRow(row: row, index: index, rental: rental, journey: journey, model: model)
             case .own(let ride): OwnVehicleRow(row: row, index: index, ride: ride, journey: journey, model: model)
             }
-        case .summary, .warning, .doubt, .alerts: EmptyView()
+        case .summary, .warning, .doubt, .alerts, .returning: EmptyView()
         }
     }
 }
@@ -314,7 +314,7 @@ private struct RideRow: View {
             } else {
                 DetailButton(title: title, spoken: spoken, detail: .stops(index), model: model)
             }
-            if !journey.isBehindOrLost(index, at: model.now) {
+            if !model.isReturnLine, !journey.isBehindOrLost(index, at: model.now) {
                 DetailButton(
                     title: String(localized: "Altre partenze"),
                     spoken: OtherDepartureRow.heading(of: ride.line),
