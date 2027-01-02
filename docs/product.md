@@ -135,6 +135,16 @@ The vehicle is on the map, on the path of the trip, and in the list between the 
 - Without the traveller's position, the page gives the reason and offers another origin. Location access may be denied or not requested yet, or no position was found in ten seconds. In the last case the app keeps looking by itself.
 - Indoors the app accepts a last position of up to ten minutes ago, and the page shows its age. An approximate position is valid for half an hour, because iOS measures it only a few times per hour. When a list is updated, the position that found it stays valid whatever its age, so that a traveller underground never loses the journeys that they are reading.
 
+#### Round trips
+
+With both ends chosen, "Aggiungi ritorno" opens a duration picker. The minimum stay starts at 2 h 30 min, in five-minute steps. It belongs to this search, like the departure time. "Arriva entro" applies to arrival at the destination. "Solo andata" removes the return and keeps both ends, time and options.
+
+Each result shows the two journey bars and the time at the destination between them. The last walk out and the first walk back are outside that time. A traveller who arrives at 17:30 and needs 2 h 30 min can leave the gym at 20:00. A 20:03 bus five minutes away is too early. The list keeps the planner's order for the complete trip. A return after midnight shows its day. The page distinguishes an unavailable timetable, no outbound journey and no compatible return.
+
+The detail shows both journeys. "Altri ritorni" changes only the way back. A vehicle taken along comes home, including from the parking place chosen on the way out. A vehicle already parked away from the origin stays there during a round trip.
+
+During live guidance, a late arrival can rule out a return. The page explains the change and looks for a new way home. The stay begins when the guide sees the traveller arrive. The usual end of guidance stops location updates during the visit. The traveller can open the return and start its own guidance when the minimum stay has elapsed.
+
 ### 7. Journey detail
 
 - **The page opens as a list**, at full height (R 2, the lesson from the SBB app) or at the height that the traveller chose for the last journey. One tap on a leg lowers the panel and shows that leg on the map. One tap returns the list to the row where it was.

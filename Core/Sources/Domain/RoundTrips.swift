@@ -17,21 +17,30 @@ public struct RoundTripPlan: Sendable {
     public var outboundFound: Bool
     public var silentFeeds: [String]
     public var expiredFeeds: [String]
+    /// A warning for a whole search, without the name of an operator.
+    public var isIncomplete: Bool
     public var receivedAt: Date
 
-    package init(groups: [Group], outboundFound: Bool, silentFeeds: [String], expiredFeeds: [String], receivedAt: Date) {
+    package init(
+        groups: [Group], outboundFound: Bool, silentFeeds: [String], expiredFeeds: [String], isIncomplete: Bool, receivedAt: Date
+    ) {
         self.groups = groups
         self.outboundFound = outboundFound
         self.silentFeeds = silentFeeds
         self.expiredFeeds = expiredFeeds
+        self.isIncomplete = isIncomplete
         self.receivedAt = receivedAt
     }
 }
 
 /// What stays with the traveller after choosing an outbound journey, also when the guide finds a different way there.
 public struct Visit: Hashable, Codable, Sendable {
+    /// Matches the open page to the same visit restored from live guidance, even after a change of outbound ride.
+    public private(set) var id = UUID()
     public let minimumMinutes: Int
     public var arrival: ServiceTime
+    /// Once the guide sees the traveller arrive, later predictions must not move the start of the visit.
+    public var hasArrived = false
     /// The order of preference, with the traveller's choice first. A delay can rule out even the last one.
     private var returns: [Journey]
     private let wayBack: JourneyRequest
@@ -108,6 +117,12 @@ public struct Visit: Hashable, Codable, Sendable {
         guard let index = choices.firstIndex(of: journey) else { return }
         choices.remove(at: index)
         returns = [journey] + choices
+    }
+
+    /// A ride on the way home can be cancelled or moved earlier. Check the first walk again after every update.
+    public mutating func update(_ journey: Journey, with news: JourneyNews) {
+        guard let index = returns.firstIndex(of: journey) else { return }
+        returns[index] = journey.updated(with: news)
     }
 
     /// A search after the outbound has been fixed. Even with a parked vehicle, Plan includes journeys without it.

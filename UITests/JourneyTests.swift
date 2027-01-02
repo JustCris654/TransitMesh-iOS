@@ -7,6 +7,80 @@ final class JourneyTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The two-way test feed has a bus home a second too early, then one after 150, 160 and 180 minutes.
+    func testAStayBetweenTwoJourneys() throws {
+        let app = launch(
+            page: Self.homeToGym,
+            arguments: [
+                "-now", "2027-01-03T17:00:00+01:00", "-PlanRoundTrip", "round-trip", "-RefreshItinerary", "refresh-round-trip",
+            ])
+        let add = app.buttons["Aggiungi ritorno"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Fine"].tap()
+        let pairs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Andata.' AND label CONTAINS 'Ritorno.'"))
+        XCTAssertTrue(pairs.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(pairs.firstMatch.label.contains("2 ore e 30 minuti"))
+        try audit(app)
+        pairs.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Andata e ritorno"].waitForExistence(timeout: 5))
+        let alternatives = app.buttons["Altri ritorni"]
+        // The floating guidance button can cover the centre of a row whose edges are hittable.
+        for _ in 0..<5 where !alternatives.isHittable || alternatives.frame.maxY > app.frame.maxY - 100 {
+            app.swipeUp(velocity: .slow)
+        }
+        alternatives.tap()
+        let later = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Ritorno.' AND label CONTAINS '2 ore e 40 minuti'")
+        ).firstMatch
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        later.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(pairs.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(pairs.firstMatch.label.contains("2 ore e 40 minuti"))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ritorno dopo almeno'")).firstMatch.tap()
+        app.buttons["Solo andata"].tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Viaggi prima"].waitForExistence(timeout: 5))
+        XCTAssertFalse(pairs.firstMatch.exists)
+    }
+
+    static let homeToGym = """
+        {"journeys": {"_0": {"time": {"now": {}}, \
+        "origin": {"chosen": {"_0": {"address": {"_0": {"kind": "place", "name": "Casa", "isStreetOnly": false, \
+        "coordinate": {"latitude": 45.49, "longitude": 12.24}}}}}}, \
+        "destination": {"chosen": {"_0": {"address": {"_0": {"kind": "place", "name": "Palestra", "isStreetOnly": false, \
+        "coordinate": {"latitude": 45.49, "longitude": 12.5528}}}}}}}}}
+        """
+
+    func testAnUnavailableServerIsNotAMissingReturn() throws {
+        let app = launch(
+            page: Self.homeToGym,
+            arguments: [
+                "-PlanRoundTrip", "no-return", "-answersOnce", "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityL",
+            ])
+        let add = app.buttons["Aggiungi ritorno"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let minutes = app.pickerWheels.element(boundBy: 1)
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        minutes.adjust(toPickerWheelValue: "35")
+        app.buttons["Fine"].tap()
+        let missing = app.staticTexts["Nessun ritorno compatibile"]
+        XCTAssertTrue(missing.waitForExistence(timeout: 5))
+        let change = app.buttons["Modifica durata"]
+        for _ in 0..<4 where !change.isHittable { app.swipeUp(velocity: .slow) }
+        change.tap()
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        XCTAssertTrue((minutes.value as? String)?.contains("35") == true)
+        minutes.adjust(toPickerWheelValue: "30")
+        app.buttons["Fine"].tap()
+        XCTAssertTrue(app.staticTexts["Il server non risponde"].waitForExistence(timeout: 5))
+        XCTAssertFalse(missing.exists)
+    }
+
     func testJourneysOptionsAndBack() throws {
         let app = launch(page: Self.mestreToLido)
         let journeys = journeys(in: app)

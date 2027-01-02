@@ -175,7 +175,8 @@ final class Router {
         var hasPresentJourney: Bool {
             path.contains { page in
                 guard case .journey(let open) = page, let end = open.journey.legs.last?.arrival.best.instant else { return false }
-                return open.journey.departure.instant - Router.savedLimit <= .now && .now < end + Router.savedLimit
+                let last = open.visit?.choices.first?.arrival?.instant ?? open.visit?.earliest.instant ?? end
+                return open.journey.departure.instant - Router.savedLimit <= .now && .now < last + Router.savedLimit
             }
         }
     }

@@ -63,6 +63,16 @@ private struct GuidanceList: View {
                 if let news = shown.lastNews { Section { NewsRow(news: news) } }
                 Section { if session.isRunning { LimitRows(limits: shown.limits) } }
                 if !shown.needsChoice { ways }
+                if let returning = session.returning {
+                    ReturnSection(model: returning, now: .now)
+                    if let page = session.returnPage {
+                        Section {
+                            NavigationLink(value: page) {
+                                Label("Apri il ritorno", systemImage: "arrow.turn.up.left").labelStyle(.square)
+                            }
+                        }
+                    }
+                }
                 if shown.offersSearch, !shown.isOver {
                     Section {
                         Button("Cerca altri viaggi", systemImage: "magnifyingglass") {

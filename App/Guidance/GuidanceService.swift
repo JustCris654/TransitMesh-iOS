@@ -24,17 +24,24 @@ final class GuidanceService {
 
     var running: GuidanceSession? { session.flatMap { $0.isRunning ? $0 : nil } }
 
-    func start(_ journey: Journey, of open: OpenJourney, _ backend: BackendClient) {
+    func start(_ model: JourneyModel) {
+        let open = model.current
+        let (journey, backend) = (open.journey, model.backend)
         guard let guide = Guide(journey, from: open.request, at: .now) else { return }
         let track = GuidanceTrack(guide, to: open.route.destination?.title)
-        let source = GuidanceSession.Source(route: open.route, journey: journey.id, track: track?.name)
+        let source = GuidanceSession.Source(route: open.route, journey: journey.id, track: track?.name, visit: open.visit)
         end()
         file.begin(guide, from: source)
-        run(guide, from: source, backend, track, card: nil)
+        run(guide, from: source, backend, track, card: nil, returning: model.returning)
     }
 
     func end() {
         session?.end()
+    }
+
+    func changeServer() {
+        end()
+        session = nil
     }
 
     /// Goes on with what an earlier process left. From the start of the app, before anything asynchronous. And when the app
@@ -65,17 +72,17 @@ final class GuidanceService {
         }
         run(
             guide, from: head.source, backend, head.source.track.flatMap { GuidanceTrack($0, goingOn: guide) },
-            card: head.card)
+            card: head.card, returning: head.source.visit.map { ReturnModel($0, backend: backend) })
         isPageWanted = true
     }
 
     private func run(
         _ guide: Guide, from source: GuidanceSession.Source, _ backend: BackendClient, _ track: GuidanceTrack?,
-        card id: String?
+        card id: String?, returning: ReturnModel?
     ) {
         end()
         alerts.begin(with: guide)
         card.begin(with: id)
-        session = GuidanceSession(guide, from: source, backend, file, alerts, card, track)
+        session = GuidanceSession(guide, from: source, backend, file, alerts, card, track, returning: returning)
     }
 }

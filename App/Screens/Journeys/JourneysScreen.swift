@@ -18,7 +18,7 @@ struct JourneysScreen: View {
                 if sheet == .options {
                     OptionsSheet(model: model)
                 } else {
-                    TimeWheels(model: model, isArrival: sheet == .arrival, choose: show)
+                    TimeSheet(model: model, choice: sheet)
                 }
             }
     }
@@ -55,7 +55,14 @@ private struct JourneysPage: View {
         PanelList {
             Section {
                 EndsRow(route: model.route, positionDetail: positionDetail)
-                ChoicesRow(model: model, wheels: wheels, chooseTime: show).rowGround(.panel)
+                ChoicesRow(model: model, wheels: wheels.only { $0 != .stay }, chooseTime: show).rowGround(.panel)
+                if model.route.origin != nil, model.route.destination != nil {
+                    StayButton(model: model)
+                        .popover(item: wheels.only { $0 == .stay }) {
+                            TimeSheet(model: model, choice: $0).presentationCompactAdaptation(.popover)
+                        }
+                        .rowGround(.panel)
+                }
                 if let vehicle = model.awayVehicle {
                     AwayVehicleRow(
                         mode: vehicle.mode, text: vehicle.text, canBeFetched: vehicle.canBeFetched,
@@ -67,10 +74,10 @@ private struct JourneysPage: View {
             }
             results
         }
-        .remembersScroll(model.scroll, rows: model.plan?.journeys.map(\.id) ?? [])
-        .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.plan?.receivedAt)
+        .remembersScroll(model.scroll, rows: model.journeys.map(\.id))
+        .pageTitle(String(localized: "Viaggi"), detail: age, failure: failure, receivedAt: model.receivedAt)
         .toolbar {
-            if model.plan != nil, model.isSearching {
+            if model.receivedAt != nil, model.isSearching {
                 ProgressView()
             } else if model.isOld {
                 Button("Aggiorna", action: model.searchAgain).font(.row, weight: .semibold)
@@ -109,8 +116,8 @@ private struct JourneysPage: View {
 
     /// In the bar, where it is in sight wherever the list is.
     private var age: String? {
-        guard model.isOld, let plan = model.plan else { return nil }
-        return String(localized: "Aggiornato \(Texts.age(of: plan.receivedAt, now: model.now))")
+        guard model.isOld, let receivedAt = model.receivedAt else { return nil }
+        return String(localized: "Aggiornato \(Texts.age(of: receivedAt, now: model.now))")
     }
 
     /// How much to trust the own position.
@@ -140,6 +147,8 @@ private struct JourneysPage: View {
                 actionTitle: "Scegli la partenza", action: chooseOrigin)
         } else if !model.query.isPositionAllowed {
             PositionNotice(location: model.location, choose: choosePosition)
+        } else if let trips = model.roundTrips {
+            RoundTripRows(model: model, trips: trips, failure: failure)
         } else if let plan = model.plan {
             if plan.journeys.isEmpty {
                 NothingFound(model: model, plan: plan, show: show)
@@ -158,29 +167,34 @@ private struct JourneysPage: View {
             if let failure {
                 FailureRow(failure: failure, receivedAt: plan.receivedAt, retry: model.searchAgain)
             }
-            if !plan.silentFeeds.isEmpty { MissingRow(text: model.feedNames.silence(of: plan.silentFeeds)) }
+            if !plan.silentFeeds.isEmpty { JourneyMissingRow(text: model.feedNames.silence(of: plan.silentFeeds)) }
             let ended = model.ended
             if !ended.isEmpty {
                 endedRow(ended)
             } else if model.hasOnlyLongWalks, plan.silentFeeds.isEmpty {
-                MissingRow(text: String(localized: "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare."))
+                JourneyMissingRow(
+                    text: String(localized: "Per questo orario non ho trovato mezzi pubblici. Qualche corsa può mancare."))
             }
             if let vehicle = model.vehicleLeftBehind {
-                MissingRow(text: String(localized: "Nessuno di questi viaggi passa a prendere \(vehicle.ownName)"))
+                JourneyMissingRow(text: String(localized: "Nessuno di questi viaggi passa a prendere \(vehicle.ownName)"))
             }
             if model.isTooLate { tooLate }
             MoreRow(side: .earlier, model: model)
             ForEach(plan.journeys) { journey in
-                JourneyLink(journey: journey, model: model)
-                    // From the ends of the journey to the answer in one step.
-                    .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
-                    .reportsScroll(journey.id, to: model.scroll)
-                    .rowGround(.neutral, isAlone: true)
+                let summary = JourneySummary(
+                    journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), time: model.time, now: model.now)
+                JourneyLink(journey: journey, model: model) {
+                    JourneyRow(journey: summary, isOnMap: model.shown == journey.id, isOld: model.isFailedAndOld)
+                }
+                // From the ends of the journey to the answer in one step.
+                .accessibilityAddTraits(journey.id == plan.journeys.first?.id ? .isHeader : [])
+                .reportsScroll(journey.id, to: model.scroll)
+                .rowGround(.neutral, isAlone: true)
             }
             MoreRow(side: .later, model: model)
             // It is true every day, and can be of trains that do not go there: it may not take the place of a journey.
             let others = plan.expiredFeeds.filter { !ended.contains($0) }
-            if !others.isEmpty { MissingRow(text: model.feedNames.absence(of: others)) }
+            if !others.isEmpty { JourneyMissingRow(text: model.feedNames.absence(of: others)) }
         } footer: {
             if model.problem == nil { AgeText(receivedAt: plan.receivedAt) }
         }
@@ -205,7 +219,7 @@ private struct JourneysPage: View {
             }
             .rowGround(.attention)
         } else {
-            MissingRow(text: absence)
+            JourneyMissingRow(text: absence)
         }
     }
 
@@ -243,6 +257,10 @@ private struct JourneysPage: View {
                 action: end == .origin ? chooseOrigin : chooseDestination)
         case .failed(.dateOutOfRange(let days)):
             noTimetables(but: days)
+        case .failed(.unsupported) where model.route.minimumStay != nil:
+            Notice(
+                title: String(localized: "Questo server non supporta l'andata e il ritorno"),
+                symbol: "arrow.left.arrow.right", actionTitle: "Solo andata", action: { router.show(model.oneWay) })
         case .failed(let failure):
             Notice(failure: failure, retry: model.searchAgain)
         }
@@ -414,7 +432,7 @@ private struct ChoicesRow: View {
     private var time: some View {
         TimeMenu(model: model)
             .popover(item: wheels) {
-                TimeWheels(model: model, isArrival: $0 == .arrival, choose: chooseTime)
+                TimeSheet(model: model, choice: $0)
                     // In a window that gets narrow the panel becomes a sheet: a popover that became one too would keep it away.
                     .presentationCompactAdaptation(.popover)
             }
@@ -491,24 +509,6 @@ private struct ChoiceLabel: View {
     }
 }
 
-/// The wheels for a departure or for an arrival.
-private struct TimeWheels: View {
-    @Bindable var model: JourneysModel
-    let isArrival: Bool
-    let choose: (JourneyRequest.Time) -> Void
-    /// Confirmed, for when the wheels are gone: the new time makes the page again.
-    @State private var chosen: JourneyRequest.Time?
-
-    var body: some View {
-        TimeSheet(title: isArrival ? "Arriva entro" : "Parti alle", date: $model.draft) {
-            // While the wheels are open their time can go by: then they show the present one.
-            let date = max(model.draft, .now)
-            chosen = isArrival ? .arrival(date) : .departure(date)
-        }
-        .onDisappear { if let chosen { choose(chosen) } }
-    }
-}
-
 extension Binding<JourneysModel.Sheet?> {
     /// `nil` for the sheets that are shown somewhere else. Only who shows one can close it.
     fileprivate func only(_ isHere: @escaping (JourneysModel.Sheet) -> Bool) -> Self {
@@ -522,23 +522,24 @@ extension Binding<JourneysModel.Sheet?> {
 
 // MARK: Rows
 
-private struct JourneyLink: View {
+struct JourneyLink<Label: View>: View {
     let journey: Journey
     let model: JourneysModel
+    var visit: Visit?
+    @ViewBuilder let label: () -> Label
     @Environment(Router.self) private var router
 
     var body: some View {
-        let summary = JourneySummary(
-            journey, label: model.labels[journey.id], hasLeft: model.hasLeft(journey), time: model.time, now: model.now)
         if let request = model.request {
-            NavigationLink(value: Page.journey(OpenJourney(journey: journey, request: request, route: model.route))) {
-                JourneyRow(journey: summary, isOnMap: model.shown == journey.id, isOld: model.isFailedAndOld)
-            }
-            .navigationLinkIndicatorVisibility(.hidden)
-            // Another departure that was taken on its page has made it another journey.
-            .getsFocusBack { if case .journey(let open) = $0 { journey.id == model.opened ?? open.journey.id } else { false } }
-            .swipeActions { showOnMap }
-            .contextMenu { showOnMap }
+            let open = OpenJourney(journey: journey, request: request, route: model.route, visit: visit)
+            NavigationLink(value: Page.journey(open), label: label)
+                .navigationLinkIndicatorVisibility(.hidden)
+                // Another departure that was taken on its page has made it another journey.
+                .getsFocusBack {
+                    if case .journey(let open) = $0 { journey.id == model.opened ?? open.journey.id } else { false }
+                }
+                .swipeActions { showOnMap }
+                .contextMenu { showOnMap }
         }
     }
 
@@ -609,7 +610,7 @@ private struct MoreRow: View {
 }
 
 /// The journeys that are here are right, but others can be missing.
-private struct MissingRow: View {
+struct JourneyMissingRow: View {
     let text: String
 
     var body: some View { MissingLabel(text: text).rowGround(.attention) }

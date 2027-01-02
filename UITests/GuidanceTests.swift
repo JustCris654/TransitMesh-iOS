@@ -10,6 +10,28 @@ final class GuidanceTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Arrival at 17:45 instead of 17:30 rules out the first two returns. The new search finds a departure
+    /// at 20:35, five minutes after the last option of the original list.
+    func testADelayMovesTheReturn() throws {
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 45.49, longitude: 12.24))
+        let app = launch(
+            page: JourneyTests.homeToGym.replacing("\"time\":", with: "\"minimumStay\": 150, \"time\":"),
+            arguments: [
+                "-now", "2027-01-03T17:00:00+01:00", "-PlanRoundTrip", "round-trip", "-RefreshItinerary", "refresh-round-trip",
+                "-RefreshItineraryLater", "refresh-delayed", "-Plan", "return-later",
+            ])
+        let trip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Andata.'")).firstMatch
+        XCTAssertTrue(trip.waitForExistence(timeout: 10))
+        trip.tap()
+        start(app)
+        let changed = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Permanenza di 2 ore e 50 minuti'"))
+        for _ in 0..<4 where !changed.firstMatch.waitForExistence(timeout: 3) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(changed.firstMatch.exists)
+        end(app)
+        XCTAssertTrue(changed.firstMatch.waitForExistence(timeout: 5))
+    }
+
     /// A train and a boat, some minutes before the traveller has to leave for the train.
     func testAJourneyIsGuidedUntilTheTravellerEndsIt() throws {
         let app = startGuidance(at: "19:51:00")
@@ -124,7 +146,11 @@ final class GuidanceTests: XCTestCase {
         let journey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parti ' AND label CONTAINS ' arrivi '"))
         XCTAssertTrue(journey.firstMatch.waitForExistence(timeout: 10))
         journey.firstMatch.tap()
+        start(app)
+        return app
+    }
 
+    private func start(_ app: XCUIApplication) {
         let start = app.buttons["Avvia la guida"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         start.tap()
@@ -137,7 +163,6 @@ final class GuidanceTests: XCTestCase {
         question.buttons.element(boundBy: 1).tap()
         // The notifications: no, yes. Asked only once after an installation, and a test cannot take the answer back.
         if question.wait(for: \.buttons.count, toEqual: 2, timeout: 3) { question.buttons.element(boundBy: 1).tap() }
-        return app
     }
 
     private func end(_ app: XCUIApplication) {

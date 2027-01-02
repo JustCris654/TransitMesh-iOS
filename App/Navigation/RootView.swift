@@ -124,10 +124,17 @@ struct RootView: View {
         .onChange(of: services.backend.server) {
             // The ids of the open pages belong to the old server, and so do those of a journey under way.
             router.path.removeAll { $0 != .settings }
-            services.guidance.end()
+            services.guidance.changeServer()
             home = HomeModel(services: services)
         }
         .onChange(of: services.guidance.isPageWanted, showGuidanceIfWanted)
+        // The arrival and a new return can come with the phone locked, after the last save of the open pages.
+        .onChange(of: services.guidance.session?.shown.phase) { old, new in
+            if old == .done || new == .done, services.guidance.session?.returning != nil { saved = router.saved }
+        }
+        .onChange(of: services.guidance.session?.isRunning) {
+            if services.guidance.session?.returnPage != nil { saved = router.saved }
+        }
         // The app has no address of its own: only the card opens it with one.
         .onOpenURL { _ in services.guidance.isPageWanted = true }
         .onChange(of: router.path.last == .guidance && phase == .active, initial: true) {

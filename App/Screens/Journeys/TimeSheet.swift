@@ -1,60 +1,114 @@
 import Domain
 import SwiftUI
 
-/// Wheels for a day and a time, over the page or next to their button. Nothing is searched until they are confirmed.
+/// A time or a minimum stay over the page, or next to its button on iPad. Only a confirmation starts a search.
 struct TimeSheet: View {
-    let title: LocalizedStringKey
-    @Binding var date: Date
-    let choose: () -> Void
+    let model: JourneysModel
+    let choice: JourneysModel.Sheet
+    @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var size
     @State private var wheels = Wheels.Reference()
     @State private var isConfirmed = false
+    @State private var chosen: Route?
     @Environment(\.dismiss) private var dismiss
+
+    private var title: LocalizedStringKey {
+        if choice == .stay { return "Andata e ritorno" }
+        return choice == .arrival ? "Arriva entro" : "Parti alle"
+    }
 
     var body: some View {
         NavigationStack {
-            Wheels(date: $date, reference: wheels)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .containerBackground(.panel, for: .navigation)
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(role: .confirm) { isConfirmed = true }
+            VStack(spacing: 8) {
+                if choice == .stay {
+                    Text("Quanto vuoi restare a destinazione?").font(.direction)
+                }
+                Wheels(model: model, isStay: choice == .stay, reference: wheels)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if choice == .stay {
+                    Text("Indica il tempo minimo. I tratti a piedi da e verso la fermata non contano.")
+                        .font(.detail).padding(.horizontal)
+                    if model.route.minimumStay != nil {
+                        Button("Solo andata") {
+                            chosen = model.oneWay
+                            dismiss()
+                        }
+                        .font(.row, weight: .semibold).frame(minHeight: 44)
                     }
                 }
-                .task(id: isConfirmed) {
-                    guard isConfirmed else { return }
-                    // The traveller has seen where the wheel goes, and not that it still turns.
-                    while wheels.picker?.isTurning == true, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
-                    guard !Task.isCancelled else { return }
-                    date = wheels.picker?.date ?? date
-                    choose()
-                    dismiss()
+            }
+            .padding(.vertical, choice == .stay ? 8 : 0)
+            .multilineTextAlignment(.center)
+            .containerBackground(.panel, for: .navigation)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) { isConfirmed = true }
+                        .disabled(choice == .stay && model.draftStay == 0)
                 }
+            }
+            .task(id: isConfirmed) {
+                guard isConfirmed else { return }
+                // A flick immediately followed by a tap still chooses what the wheel rolls to.
+                while wheels.picker?.isTurning == true, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+                guard !Task.isCancelled else { return }
+                var route = model.route
+                if choice == .stay {
+                    let seconds = wheels.picker?.countDownDuration ?? model.draftStay
+                    guard seconds > 0 else {
+                        isConfirmed = false
+                        return
+                    }
+                    route.minimumStay = Int(seconds / 60)
+                } else {
+                    let date = max(wheels.picker?.date ?? model.draft, .now)
+                    route.time = choice == .arrival ? .arrival(date) : .departure(date)
+                }
+                chosen = route
+                dismiss()
+            }
         }
-        .frame(minWidth: 320, minHeight: 280)
-        .presentationDetents([.medium])
+        .frame(minWidth: 320, minHeight: choice == .stay ? 360 : 280)
+        .presentationDetents(detents)
+        .onDisappear { if let chosen { router.show(chosen) } }
+    }
+
+    private var detents: Set<PresentationDetent> {
+        guard choice == .stay else { return [.medium] }
+        return size.isAccessibilitySize ? [.large] : [.medium, .large]
     }
 }
 
-/// Those of UIKit: a `DatePicker` has the time of a wheel only when it rests, and does not tell that it still turns.
+/// A SwiftUI DatePicker reports a value only when a wheel rests and cannot say whether it is still moving.
 private struct Wheels: UIViewRepresentable {
     final class Reference { weak var picker: UIDatePicker? }
 
-    @Binding var date: Date
+    let model: JourneysModel
+    let isStay: Bool
     let reference: Reference
 
     func makeUIView(context: Context) -> UIDatePicker {
         let picker = UIDatePicker()
         reference.picker = picker
         picker.preferredDatePickerStyle = .wheels
-        picker.timeZone = .italy
-        // Within a year, so that a day needs no year.
-        picker.minimumDate = .now
-        picker.maximumDate = .now.addingTimeInterval(360 * 86400)
-        picker.date = date
-        picker.addAction(UIAction { date = ($0.sender as? UIDatePicker)?.date ?? date }, for: .valueChanged)
+        if isStay {
+            picker.datePickerMode = .countDownTimer
+            picker.minuteInterval = 5
+            picker.countDownDuration = model.draftStay
+        } else {
+            picker.timeZone = .italy
+            // Within a year, so that a day needs no year.
+            picker.minimumDate = .now
+            picker.maximumDate = .now.addingTimeInterval(360 * 86400)
+            picker.date = model.draft
+        }
+        picker.addAction(
+            UIAction { action in
+                guard let picker = action.sender as? UIDatePicker else { return }
+                if isStay { model.draftStay = picker.countDownDuration } else { model.draft = picker.date }
+            }, for: .valueChanged)
         return picker
     }
 

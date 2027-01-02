@@ -5,6 +5,8 @@ Responses from real servers, recorded in December 2026 by `scripts/record.sh` an
 - `.grpc`: gRPC-web responses from the TransitMesh backend. Only open feeds are allowed: the script stops if a response contains data from a transit feed that is not in `open_feeds`. For the STA service alerts, see the note below the table.
 - `.json`: responses from the address server, a Pelias geocoder.
 
+The round-trip UI tests use a synthetic two-way feed with stops named Casa and Palestra. `round-trip.grpc` and `refresh-round-trip.grpc` were captured from a local core on 2 January 2027 for a departure on 3 January at 17:00 in Italy and a 9,000-second stay. `refresh-delayed.grpc` moves the arrival 15 minutes later. `return-later.grpc` is the last return moved five minutes later as a one-way response. `no-return.grpc` contains just the flag that an outbound journey was found. These fixtures contain no operator data and are independent of the public timetables recorded by the script.
+
 ## Data sources and licences
 
 The files contain excerpts of the datasets below, processed and modified by TransitMesh. They are not the original datasets. In the address responses, the script also removes the `geocoding` metadata, the bounding boxes, the country, macroregion and `gid` fields, and `addendum`, which can contain the contact details of a venue. All other fields stay, including some that the app does not read.

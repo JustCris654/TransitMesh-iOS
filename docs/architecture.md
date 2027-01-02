@@ -90,6 +90,14 @@ A `JourneyRequest` contains the coordinates of its origin and destination, and f
 
 The response still has a walk before the first ride and after the last one, of 0 metres in 0 seconds. `Journey` keeps it, because it records when the traveller is at the stop, which is not always when the vehicle leaves. Without it, the app would never ask whether the traveller got on a vehicle that left early. `Journey.startsAtStop` and `endsAtStop` indicate that there is no walk to show. Such a journey leaves with its vehicle, even a late one, whereas a journey from an address keeps the time when the traveller left. On the map, its line ends with the ring of the stop that it uses, which for a large place can be some hundred metres from the icon. There is no pin, because it would mark a different point as the origin or destination.
 
+### Round trips
+
+`PlanRoundTrip` takes the usual outbound request and a minimum stay in seconds. It ranks whole outings and groups compatible returns by outbound journey. The client preserves both orders. The one-way timetable's sorting, deduplication and paging would lose the ranking. A missing method on an older server leaves the one-way search available.
+
+`Visit` stores the choices and the reverse request with both points and both place references fixed at search time. It checks the door times as absolute instants before rounding, even across a daylight saving time transition. The reverse request carries only the vehicle used on the way out. A parked vehicle has the original parking coordinates and parking identifier. Ordinary plans can also contain trips without that vehicle, so they are checked again.
+
+The detail and the guidance session share one `ReturnModel`. An estimate that rules out the selected return immediately hides it. With the outbound fixed, a single `Plan` search looks for new returns. It checks its answer against the latest arrival before display. The guide uses the unrounded estimate including the last walk, then the instant it entered the arrival phase. An unknown arrival suspends the search. The visit travels with the open journey and the saved guidance so restoration keeps the choice without extending background location tracking.
+
 ### Alternative departures
 
 `Ride.Alternative` describes its times as a ride does: with `RunTime`, `Ride.State` and the moment when they were confirmed. That moment differs from the one of the ride, because alternative departures are requested only while they are on the screen. The contract covers only departures of the same feed between the same two places, so no conclusion from them holds for all operators. For this reason `Journey.arrival(with:insteadOfRideAt:)` returns no arrival when a missed connection costs more than half an hour: the arrival could be wrong by as much as it is late.

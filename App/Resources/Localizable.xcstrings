@@ -24,6 +24,9 @@
     "%@ a piedi" : {
 
     },
+    "%@ a piedi in tutto" : {
+
+    },
     "%@ cancellata" : {
 
     },
@@ -90,6 +93,9 @@
       }
     },
     "%@ fa" : {
+
+    },
+    "%@ in più" : {
 
     },
     "%@ min" : {
@@ -606,6 +612,9 @@
     "Aggiungi ai preferiti" : {
 
     },
+    "Aggiungi ritorno" : {
+
+    },
     "Al cambio hai %@" : {
 
     },
@@ -631,6 +640,35 @@
     "Altre partenze dello stesso operatore, %@" : {
 
     },
+    "Altri ritorni" : {
+
+    },
+    "Andata" : {
+
+    },
+    "Andata e ritorno" : {
+
+    },
+    "Andata e ritorno. Parti %@, riparti %@." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Andata e ritorno. Parti %1$@, riparti %2$@."
+          }
+        }
+      }
+    },
+    "Andata. %@. Permanenza di %@. Ritorno. %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Andata. %1$@. Permanenza di %2$@. Ritorno. %3$@"
+          }
+        }
+      }
+    },
     "Annulla" : {
 
     },
@@ -641,6 +679,9 @@
 
     },
     "Apri TransitMesh per continuare." : {
+
+    },
+    "Apri il ritorno" : {
 
     },
     "Apri in %@" : {
@@ -833,6 +874,12 @@
     "Cerca da qui" : {
 
     },
+    "Cerca di nuovo" : {
+
+    },
+    "Cerca il ritorno" : {
+
+    },
     "Cerca in questa zona" : {
 
     },
@@ -848,7 +895,13 @@
     "Cerca tra tutti gli operatori" : {
 
     },
+    "Cerca un altro ritorno" : {
+
+    },
     "Cerca un luogo" : {
+
+    },
+    "Cerca un nuovo ritorno" : {
 
     },
     "Cerco altre partenze" : {
@@ -867,6 +920,9 @@
 
     },
     "Cerco le fermate" : {
+
+    },
+    "Cerco un nuovo ritorno" : {
 
     },
     "Cerco un percorso…" : {
@@ -1135,6 +1191,9 @@
     "Il prossimo passa %@." : {
 
     },
+    "Il ritorno con partenza %@ non è più possibile." : {
+
+    },
     "Il server non risponde" : {
 
     },
@@ -1169,6 +1228,9 @@
 
     },
     "In tempo reale" : {
+
+    },
+    "Indica il tempo minimo. I tratti a piedi da e verso la fermata non contano." : {
 
     },
     "Indicazioni" : {
@@ -1365,6 +1427,9 @@
     "Modifica" : {
 
     },
+    "Modifica durata" : {
+
+    },
     "Modifica i luoghi salvati" : {
 
     },
@@ -1456,6 +1521,9 @@
     "Nessun risultato" : {
 
     },
+    "Nessun ritorno compatibile" : {
+
+    },
     "Nessun viaggio registrato" : {
 
     },
@@ -1463,6 +1531,9 @@
 
     },
     "Nessun'altra partenza dello stesso operatore" : {
+
+    },
+    "Nessuna andata trovata" : {
 
     },
     "Nessuna fermata a meno di 1 km. Le più vicine:" : {
@@ -1505,6 +1576,9 @@
 
     },
     "Non ferma qui" : {
+
+    },
+    "Non ho potuto verificare tutti i ritorni" : {
 
     },
     "Non riceverai più avvisi." : {
@@ -1669,6 +1743,9 @@
         }
       }
     },
+    "Parti %@." : {
+
+    },
     "Parti alle" : {
 
     },
@@ -1702,6 +1779,9 @@
     "Passo" : {
 
     },
+    "Per l'andata e il ritorno cerco senza %@." : {
+
+    },
     "Per linea" : {
 
     },
@@ -1724,6 +1804,12 @@
 
     },
     "Perdi %@" : {
+
+    },
+    "Permanenza %@" : {
+
+    },
+    "Permanenza di %@" : {
 
     },
     "Poi %@" : {
@@ -1796,6 +1882,9 @@
     "Puoi prendere %@" : {
 
     },
+    "Puoi ripartire %@ o più tardi." : {
+
+    },
     "Può essere in ritardo: se arriva, sali." : {
 
     },
@@ -1805,6 +1894,9 @@
     "Qualcuno l'ha preso, o l'operatore l'ha tolto." : {
 
     },
+    "Quanto vuoi restare a destinazione?" : {
+
+    },
     "Quella approssimativa può sbagliare di chilometri: la guida non può dirti quando scendere." : {
 
     },
@@ -1812,6 +1904,9 @@
 
     },
     "Questo server non lo sa fare" : {
+
+    },
+    "Questo server non supporta l'andata e il ritorno" : {
 
     },
     "Qui intorno non abbiamo fermate" : {
@@ -1854,6 +1949,28 @@
     "Riprovo da solo quando torna la rete." : {
 
     },
+    "Ritorno" : {
+
+    },
+    "Ritorno %@" : {
+
+    },
+    "Ritorno dopo almeno %@" : {
+
+    },
+    "Ritorno. %@" : {
+
+    },
+    "Ritorno. %@. Permanenza di %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ritorno. %1$@. Permanenza di %2$@"
+          }
+        }
+      }
+    },
     "Salute" : {
 
     },
@@ -1867,6 +1984,9 @@
 
     },
     "Scegli la partenza" : {
+
+    },
+    "Scegli questo ritorno" : {
 
     },
     "Scegli sulla mappa" : {
@@ -2021,6 +2141,9 @@
 
     },
     "Solo %@" : {
+
+    },
+    "Solo andata" : {
 
     },
     "Solo dello stesso operatore" : {
@@ -2212,6 +2335,9 @@
     "Veloce" : {
 
     },
+    "Verifico il ritorno appena conosco l'arrivo." : {
+
+    },
     "Versione" : {
 
     },
@@ -2249,6 +2375,9 @@
 
     },
     "Vie, luoghi e numeri civici" : {
+
+    },
+    "Vuoi cambiare il ritorno?" : {
 
     },
     "Vuoi cambiare viaggio?" : {
@@ -2681,6 +2810,9 @@
       }
     },
     "parti" : {
+
+    },
+    "parti prima" : {
 
     },
     "passa il %@" : {

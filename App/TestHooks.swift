@@ -113,7 +113,8 @@
             // Empty messages, but for the place of the one stop that was asked, which is there and empty.
             let nothing = method == "GetPlaces" ? "\n\0" : ""
             // `-GetTrip <file>`: another answer than the usual one.
-            let file = TestHooks.argument("-\(method)") ?? files[method]
+            let next = isFirst ? nil : TestHooks.argument("-\(method)Later")
+            let file = next ?? TestHooks.argument("-\(method)") ?? files[method]
             // Not all of the sharing systems have open data: none is recorded.
             let isEmpty = TestHooks.noStops || method == "ListSharingSystems"
             guard var message = isEmpty ? nothing : file.flatMap(message) else { return nil }

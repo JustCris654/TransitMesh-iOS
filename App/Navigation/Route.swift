@@ -16,6 +16,8 @@ nonisolated struct Route: Codable, Hashable {
     var destination: End?
     /// It belongs to this search and not to the options, which are remembered: another end keeps it, a new search does not.
     var time = JourneyRequest.Time.now
+    /// Minutes at the destination, excluding both walks. A new search starts as one way.
+    var minimumStay: Int?
     /// For who searches on the way and has left their own vehicle behind: the journeys go on without it. `false`: they go by
     /// way of it, wherever they end. `nil`: it is where the traveller says, in `SavedPlaces.parked`, else with them.
     var isWithoutVehicle: Bool?

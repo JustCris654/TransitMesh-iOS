@@ -71,7 +71,7 @@ extension RoundTripPlan {
         }
         self.init(
             groups: groups, outboundFound: wire.outboundFound, silentFeeds: wire.warnings.silent,
-            expiredFeeds: wire.warnings.expired, receivedAt: now)
+            expiredFeeds: wire.warnings.expired, isIncomplete: wire.warnings.contains { $0.feedID.isEmpty }, receivedAt: now)
     }
 }
 

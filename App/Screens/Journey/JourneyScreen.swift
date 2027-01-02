@@ -12,29 +12,16 @@ struct JourneyScreen: View {
         let journey = model.journey
         ScrollViewReader { list in
             PanelList {
-                Section {
-                    // A list scrolls only to the rows of a `ForEach`.
-                    ForEach([JourneyModel.Row.summary], id: \.self) { row in
-                        JourneyRow(journey: summary, isOld: model.isFailedAndOld).reportsScroll(row, to: model.scroll)
-                            .rowGround(.neutral, isAlone: true)
+                if !model.hasArrived { outbound }
+                if let returning = model.returning {
+                    ReturnSection(model: returning, now: model.now)
+                    if let line = model.returnLine, !returning.isUncertain {
+                        Section {
+                            JourneyLine(model: line)
+                        } footer: {
+                            if returning.failure == nil { AgeText(receivedAt: returning.receivedAt) }
+                        }
                     }
-                    if let failure = model.failure, let receivedAt = model.receivedAt {
-                        FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
-                    }
-                    ForEach(journey.warnings(at: model.now), id: \.topic) {
-                        WarningRows(warning: $0, journey: journey, model: model).rowGround(.attention)
-                    }
-                    if let ride = journey.doubtfulRide(at: model.now) {
-                        DoubtRows(ride: ride, journey: journey, model: model).rowGround(.attention)
-                    }
-                    ForEach(journey.alerts.isEmpty ? [] : [JourneyModel.Row.alerts], id: \.self) { row in
-                        AlertRows(alerts: journey.alerts).reportsScroll(row, to: model.scroll).rowGround(.attention)
-                    }
-                }
-                Section {
-                    JourneyLine(model: model)
-                } footer: {
-                    if model.failure == nil, let receivedAt = model.receivedAt { AgeText(receivedAt: receivedAt) }
                 }
             }
             // The panel has another height at once, the list a moment later. What was tapped can be under its edge.
@@ -49,18 +36,21 @@ struct JourneyScreen: View {
         .remembersScroll(model.scroll, rows: model.rows)
         .environment(\.defaultMinListRowHeight, 1)
         .pageTitle(
-            String(localized: "Viaggio"), detail: journey.obstacleText() ?? destination, failure: model.failure,
-            receivedAt: model.receivedAt
+            title, detail: model.hasArrived ? model.open.route.origin?.title : journey.obstacleText() ?? destination,
+            failure: model.hasArrived ? model.returning?.failure : model.failure,
+            receivedAt: model.hasArrived ? model.returning?.receivedAt : model.receivedAt
         )
         .toolbar {
-            if model.legOnMap != nil {
-                Button("Tutto il viaggio", systemImage: "list.bullet") { model.showOnMap(nil, map, router) }
+            if model.onMap.legOnMap != nil {
+                Button("Tutto il viaggio", systemImage: "list.bullet") { model.onMap.showOnMap(nil, map, router) }
             }
-            ShareLink(item: journey.text(of: model.open.route, knownAt: model.receivedAt)) {
+            ShareLink(item: sharedText) {
                 Label("Condividi il viaggio", systemImage: "square.and.arrow.up")
             }
         }
-        .offersGuidance(of: model)
+        .offersGuidance(of: guidedDirection)
+        .onChange(of: model.returning?.visit, initial: true) { model.updateReturn() }
+        .onChange(of: model.returning?.isUncertain) { model.updateReturn() }
         // In the place of what the model says of a departure that was taken: a second announcement would cut the first one.
         .onChange(of: journey.id) {
             for case .late(let text) in summary.states {
@@ -73,12 +63,66 @@ struct JourneyScreen: View {
             guard case .journey = router.path.last else { return }
             if height == .full { model.hidesMap(map) }
             // A leg lowers it only for a look, and nobody can read a low one.
-            if model.legOnMap == nil, height != .low { PanelHeight.ofJourneys = height }
+            if model.onMap.legOnMap == nil, height != .low { PanelHeight.ofJourneys = height }
         }
         .task(id: model.choice) { await model.takeChoice() }
-        .whileVisible { model.tick() }
+        .whileVisible {
+            if let returning = model.returning, !returning.isGuided { returning.check(at: .now) }
+            return model.tick()
+        }
         .whileVisible(id: model.attempt) { await model.refresh() }
-        .whileVisible { await model.loadSharing() }
+        .whileVisible { model.hasArrived ? nil : await model.loadSharing() }
+        .whileVisible(id: model.returnLine?.journey.id) { await model.returnLine?.loadSharing() }
+    }
+
+    private var title: String {
+        if model.hasArrived { return String(localized: "Ritorno") }
+        return model.returning == nil ? String(localized: "Viaggio") : String(localized: "Andata e ritorno")
+    }
+
+    @ViewBuilder private var outbound: some View {
+        let journey = model.journey
+        Section {
+            // A list scrolls only to the rows of a `ForEach`.
+            ForEach([JourneyModel.Row.summary], id: \.self) { row in
+                JourneyRow(journey: summary, isOld: model.isFailedAndOld, direction: model.returning == nil ? nil : "Andata")
+                    .reportsScroll(row, to: model.scroll)
+                    .rowGround(.neutral, isAlone: true)
+            }
+            if let failure = model.failure, let receivedAt = model.receivedAt {
+                FailureRow(failure: failure, receivedAt: receivedAt, retry: model.retry)
+            }
+            ForEach(journey.warnings(at: model.now), id: \.topic) {
+                WarningRows(warning: $0, journey: journey, model: model).rowGround(.attention)
+            }
+            if let ride = journey.doubtfulRide(at: model.now) {
+                DoubtRows(ride: ride, journey: journey, model: model).rowGround(.attention)
+            }
+            ForEach(journey.alerts.isEmpty ? [] : [JourneyModel.Row.alerts], id: \.self) { row in
+                AlertRows(alerts: journey.alerts).reportsScroll(row, to: model.scroll).rowGround(.attention)
+            }
+        }
+        Section {
+            JourneyLine(model: model)
+        } footer: {
+            if model.failure == nil, let receivedAt = model.receivedAt { AgeText(receivedAt: receivedAt) }
+        }
+    }
+
+    private var guidedDirection: JourneyModel {
+        guard let line = model.returnLine, let visit = model.returning?.visit,
+            visit.hasArrived || visit.arrival.instant <= model.now
+        else { return model }
+        return line
+    }
+
+    private var sharedText: String {
+        let out = model.journey.text(of: model.open.route, knownAt: model.receivedAt)
+        guard let returning = model.returning, let line = model.returnLine else { return out }
+        let stay = Texts.duration(.seconds(returning.visit.minutes(until: line.journey) * 60))
+        let back = line.journey.text(of: line.open.route, knownAt: returning.receivedAt)
+        if model.hasArrived { return back }
+        return [out, String(localized: "Permanenza \(stay)"), back].joined(separator: "\n\n")
     }
 
     private var destination: String? {

@@ -278,6 +278,37 @@ private func betweenStops() throws -> Plan {
     #expect((at("17:01:00")...at("17:04:00")).contains(arrival))
 }
 
+/// Even without a prediction from the operator, a delay measured on board changes the earliest way home.
+@Test func theVisitBeginsAtTheDoor() throws {
+    var play = try timetablePlay(late: 240)
+    play.restarts = 37
+    let plan = play.plan
+    func leaving(_ time: Date) -> Journey {
+        var journey = plan.journey
+        let shift = time.timeIntervalSince(journey.departure.instant)
+        for i in journey.legs.indices {
+            journey.legs[i].departure.best.instant += shift
+            journey.legs[i].arrival.best.instant += shift
+        }
+        return journey
+    }
+    let first = leaving(at("19:27:00"))
+    let later = leaving(at("19:45:00"))
+    var visit = try #require(
+        Visit(outbound: plan.journey, from: plan.request, minimumMinutes: 150, returns: [first, later]))
+    #expect(visit.choices.first == first)
+    let riding = play.run(until: at("16:50:00")).guide
+    visit.arrival.instant = try #require(riding.visitArrival)
+    #expect(visit.choices == [later])
+    let played = play.run()
+    let atDoor = try #require(played.first("arrived")?.at)
+    #expect(played.guide.now > atDoor)
+    #expect(played.guide.visitArrival == atDoor)
+    visit.arrival.instant = atDoor
+    #expect(visit.request(at: played.guide.now).time == .departure(atDoor + 9000))
+    #expect(visit.choices == [later])
+}
+
 @Test func aTrain() throws {
     let plan = try Plan(named: "trento-rovereto-train")
     func play(_ plan: Plan, _ way: (Traveller) -> Traveller) -> Play { Play(plan, from: at("09:20:00", day: 24), way) }

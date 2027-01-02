@@ -30,6 +30,7 @@ final class JourneyModel {
         /// Where the own vehicle is left, or was.
         case parking(Int)
         case end
+        indirect case returning(Row)
     }
 
     /// A departure that takes the place of a ride.
@@ -40,6 +41,10 @@ final class JourneyModel {
     }
 
     let open: OpenJourney
+    let returning: ReturnModel?
+    /// The return uses the same rows and map interactions, with its own stops and directions open.
+    private(set) var returnLine: JourneyModel?
+    private weak var outbound: JourneyModel?
     private(set) var journey: Journey
     private(set) var paths: [MapPath]
     /// Of the vehicles of the rides that are still to end, when their feeds say where they are.
@@ -72,24 +77,70 @@ final class JourneyModel {
     /// What VoiceOver has said, or found on the page when it was opened.
     @ObservationIgnored private var announced: Set<JourneyWarning.Topic>
 
-    init(open: OpenJourney, list: JourneysModel, backend: BackendClient) {
+    init(open: OpenJourney, list: JourneysModel, backend: BackendClient, returning: ReturnModel? = nil) {
         self.open = open
         self.list = list
         self.backend = backend
+        self.returning = returning ?? open.visit.map { ReturnModel($0, backend: backend) }
         journey = open.journey
         paths = open.journey.mapPaths
         receivedAt = open.journey.legs.compactMap { $0.ride?.knownAt }.max()
         announced = Set(open.journey.warnings(at: .now).map(\.topic))
+        if self.returning != nil { updateReturn(updateList: false) }
     }
 
     /// To open the same page after a relaunch.
-    var page: Page { .journey(OpenJourney(journey: journey, request: open.request, route: open.route)) }
+    var current: OpenJourney {
+        if let outbound, let visit = outbound.returning?.visit { return visit.open(journey, from: outbound.open.route) }
+        return OpenJourney(journey: journey, request: open.request, route: open.route, visit: returning?.visit)
+    }
+
+    var page: Page { .journey(current) }
+
+    func updateReturn(updateList: Bool = true) {
+        guard let returning else { return }
+        if updateList { list.replace(journey.id, with: journey, visit: returning.visit) }
+        guard let back = returning.selected else {
+            returnLine = nil
+            return
+        }
+        if let line = returnLine, line.journey.id == back.id, line.journey.legs.count == back.legs.count {
+            // News for the same ride must not close the stops the traveller is reading.
+            if line.journey != back {
+                line.journey = back
+                line.paths = back.mapPaths
+            }
+            return
+        }
+        let open = returning.visit.open(back, from: open.route)
+        let line = JourneyModel(open: open, list: list, backend: backend)
+        line.outbound = self
+        returnLine = line
+    }
+
+    var isReturnLine: Bool { outbound != nil }
+    var notBefore: Date? { outbound?.returning?.visit.earliest.instant }
+    /// Permissions can take long enough for a new prediction to rule out the return that was tapped.
+    var canStart: Bool {
+        guard let outbound else { return !hasArrived }
+        guard let returning = outbound.returning, returning.selected == journey else { return false }
+        return returning.visit.earliest.instant <= .now
+    }
+    var hasArrived: Bool { returning?.visit.hasArrived == true }
+    var onMap: JourneyModel {
+        if let returnLine, hasArrived || returnLine.legOnMap != nil { return returnLine }
+        return self
+    }
+
+    func key(_ row: Row) -> Row { isReturnLine ? .returning(row) : row }
+    var lineScroll: ScrollMemory<Row> { outbound?.scroll ?? scroll }
 
     // MARK: Refresh
 
     func retry() { attempt += 1 }
 
     func refresh() async -> Duration? {
+        guard !hasArrived else { return nil }
         let (asked, asksOthers) = (Date.now, showsOthers)
         do {
             let news = try await backend.news(of: journey, from: open.request, alternatives: asksOthers, at: asked)
@@ -131,14 +182,20 @@ final class JourneyModel {
     var knowsOthers: Bool { othersKnownAt.map { now.timeIntervalSince($0) < Refresh.liveLimit } == true }
 
     /// The updates fail, and the times are not live any more: the rides lose their tints.
-    var isFailedAndOld: Bool { failure != nil && receivedAt.map { now.timeIntervalSince($0) > Refresh.liveLimit } == true }
+    var isFailedAndOld: Bool {
+        if let returning = outbound?.returning {
+            return returning.failure != nil && now.timeIntervalSince(returning.receivedAt) > Refresh.liveLimit
+        }
+        return failure != nil && receivedAt.map { now.timeIntervalSince($0) > Refresh.liveLimit } == true
+    }
 
     /// Whether the last answer tells of now: another one comes every 30 seconds.
     var isCurrent: Bool { failure == nil && receivedAt.map { now.timeIntervalSince($0) < 60 } == true }
 
     func tick() -> Duration {
         now = .now
-        if let moved = journey.moved(to: now) { show(moved) }
+        returnLine?.now = now
+        if !hasArrived, returning?.isGuided != true, let moved = journey.moved(to: now, exact: returning != nil) { show(moved) }
         if motions.values.contains(where: { $0.isLost(at: now) }) { motions = motions.filter { !$0.value.isLost(at: now) } }
         return .seconds(5)
     }
@@ -146,7 +203,8 @@ final class JourneyModel {
     private func show(_ new: Journey) {
         let old = journey.id
         journey = new
-        list.replace(old, with: new)
+        if returning?.isGuided != true { returning?.predict(arrival: new.arrival?.instant) }
+        list.replace(old, with: new, visit: returning?.visit)
         let new = new.mapPaths
         if new != paths { paths = new }
         for warning in journey.warnings(at: now) where announced.insert(warning.topic).inserted { VoiceOver.say(warning.spoken) }
@@ -177,7 +235,7 @@ final class JourneyModel {
         var rows = [Row.summary] + journey.warnings(at: now).map { .warning($0.topic) }
         if journey.doubtfulRide(at: now) != nil { rows.append(.doubt) }
         if !journey.alerts.isEmpty { rows.append(.alerts) }
-        return rows + line
+        return rows + line + (returnLine?.line.map(Row.returning) ?? [])
     }
 
     /// Those of the line, from the start to the end. A stop of the place that the traveller chose is itself the start, or the
@@ -234,21 +292,27 @@ final class JourneyModel {
 
     /// Lowers the panel, so that the map shows a leg. `nil`: the whole journey, with the panel and the list as they were.
     func showOnMap(_ leg: Int?, _ map: MapModel, _ router: Router) {
-        if leg != nil, legOnMap == nil { before = (router.height, scroll.firstVisible) }
+        if leg != nil, legOnMap == nil {
+            before = (router.height, lineScroll.firstVisible)
+            outbound?.legOnMap = nil
+            returnLine?.legOnMap = nil
+        }
         legOnMap = leg
-        rowToShow = leg.map { .leg($0) } ?? before.row ?? .summary
+        let owner = outbound ?? self
+        owner.rowToShow = leg.map { key(.leg($0)) } ?? before.row ?? .summary
         // The vehicle can still be on its way to the stop.
         let vehicle = leg.flatMap { journey.legs[$0].ride }.flatMap { motions[$0.id]?.place.coordinate }
-        let points = leg.map { paths[$0].points } ?? paths.flatMap(\.points)
+        let points = leg.map { paths[$0].points } ?? owner.onMap.paths.flatMap(\.points)
         if let area = Area(around: points + [vehicle].compactMap(\.self)) { map.show(area) }
         if leg == nil { router.height = before.height } else if router.height == .full { router.height = .half }
     }
 
     /// The traveller has pulled the panel over the map.
     func hidesMap(_ map: MapModel) {
-        guard legOnMap != nil else { return }
+        guard onMap.legOnMap != nil else { return }
+        returnLine?.legOnMap = nil
         legOnMap = nil
-        if let area = Area(around: paths.flatMap(\.points)) { map.show(area) }
+        if let area = Area(around: onMap.paths.flatMap(\.points)) { map.show(area) }
     }
 
     // MARK: Another departure
@@ -318,6 +382,8 @@ final class JourneyModel {
         var route = open.route
         route.time = search.time
         if (search.origin, search.originPlace) != (open.request.origin, open.request.originPlace) {
+            // A new one-way search from a transfer stop must not turn it into the destination on the way home.
+            route.minimumStay = nil
             // With the bicycle on board, the search can start at the stop where the previous ride ends.
             let stops = journey.legs.filter { $0.ride != nil }.flatMap { [$0.from, $0.to] }
             let name = stops.first { $0.coordinate == search.origin }?.name ?? journey.legs[index].from.name

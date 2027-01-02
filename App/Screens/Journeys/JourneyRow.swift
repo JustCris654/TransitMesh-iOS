@@ -175,7 +175,7 @@ nonisolated extension Journey {
     /// No ride of it has real-time data: a row says so by having no wave.
     fileprivate var isFromTimetable: Bool { !rides.isEmpty && rides.allSatisfy { $0.state == .timetable } }
 
-    fileprivate var minutesOnFoot: Int { legs.filter { $0.mode == .walk }.map(\.minutes).reduce(0, +) }
+    var minutesOnFoot: Int { legs.filter { $0.mode == .walk }.map(\.minutes).reduce(0, +) }
 
     fileprivate var facts: [String] {
         let walk = minutesOnFoot
@@ -347,6 +347,8 @@ struct JourneyRow: View {
     var isOnMap = false
     /// The updates have failed for so long that the bar loses its tints.
     var isOld = false
+    /// In a pair the direction takes the place of the duration.
+    var direction: LocalizedStringKey?
 
     @Environment(\.isMapInSight) private var isMapInSight
     @Environment(\.dynamicTypeSize) private var textSize
@@ -383,7 +385,7 @@ struct JourneyRow: View {
             Group {
                 PairLayout(alignment: .top) {
                     FlowLayout(spacing: 10) {
-                        Text(journey.facts.joined(separator: " · "))
+                        if !journey.facts.isEmpty { Text(journey.facts.joined(separator: " · ")) }
                         if journey.label == nil { states }
                     }
                 } trailing: {
@@ -419,7 +421,11 @@ struct JourneyRow: View {
     }
 
     @ViewBuilder private var duration: some View {
-        if let duration = journey.duration { Text(duration).font(.direction) }
+        if let direction {
+            Text(direction).font(.row, weight: .semibold)
+        } else if let duration = journey.duration {
+            Text(duration).font(.direction)
+        }
     }
 
     /// `isNarrow`: the day goes over its clock when they do not fit side by side. Not inside a `fixedSize`: there the width that
@@ -442,7 +448,7 @@ struct JourneyRow: View {
 }
 
 /// Why to choose it. In the colour of the text: the accent colour on this ground is a button.
-private struct ReasonLabel: View {
+struct ReasonLabel: View {
     let text: String
 
     var body: some View {

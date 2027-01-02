@@ -40,7 +40,7 @@ final class JourneysModel {
     }
 
     enum Sheet: Hashable, Identifiable {
-        case departure, arrival, options
+        case departure, arrival, stay, options
 
         var id: Self { self }
     }
@@ -48,6 +48,9 @@ final class JourneysModel {
     let route: Route
     /// Asked for the present options, or `nil`.
     private(set) var plan: JourneyPlan?
+    private(set) var roundTrips: RoundTripPlan?
+    var receivedAt: Date? { roundTrips?.receivedAt ?? plan?.receivedAt }
+    var journeys: [Journey] { roundTrips?.groups.map(\.outbound) ?? plan?.journeys ?? [] }
     private(set) var problem: Problem?
     private(set) var earlier = More.offered
     private(set) var later = More.offered
@@ -72,6 +75,18 @@ final class JourneysModel {
     @ObservationIgnored var views: [UUID] = []
     /// The time on the wheels, not chosen yet.
     var draft = Date.now
+    var draftStay: TimeInterval = 0
+
+    func editStay() {
+        draftStay = Double(route.minimumStay ?? 150) * 60
+        sheet = .stay
+    }
+
+    var oneWay: Route {
+        var route = route
+        route.minimumStay = nil
+        return route
+    }
 
     let preferences: Preferences
     let location: LocationService
@@ -124,6 +139,7 @@ final class JourneysModel {
     /// Whether the journeys go by way of the vehicle. The server lists such ways also when they take longer: who goes to
     /// lunch with the car at the edge of the town would find it in half of the list.
     private func isFetching(_ parked: ParkedVehicle) -> Bool {
+        guard route.minimumStay == nil else { return false }
         if let isWithoutVehicle = route.isWithoutVehicle { return !isWithoutVehicle }
         guard case .chosen(let end) = route.destination else { return false }
         return parked.isOnTheWay(to: end.coordinate, home: saved.places.home?.coordinate)
@@ -141,8 +157,12 @@ final class JourneysModel {
             return (own.mode, String(localized: "\(own.mode.ownName.asSentence) non è con te"), false)
         }
         return parked.map { parked in
-            let canBeFetched = own?.mode == parked.mode && own?.left(at: parked) != nil && !isFetching(parked)
-            return (parked.mode, parked.text(at: now), canBeFetched)
+            let canFetch = own?.mode == parked.mode && own?.left(at: parked) != nil
+            var text = parked.text(at: now)
+            if canFetch, route.minimumStay != nil {
+                text += " " + String(localized: "Per l'andata e il ritorno cerco senza \(parked.mode.ownName).")
+            }
+            return (parked.mode, text, canFetch && route.minimumStay == nil && !isFetching(parked))
         }
     }
 
@@ -166,7 +186,7 @@ final class JourneysModel {
     /// The updates fail, and the times are not live any more: the lines lose their tints.
     var isFailedAndOld: Bool { problem != nil && isOverLimit }
 
-    private var isOverLimit: Bool { plan.map { now.timeIntervalSince($0.receivedAt) > Refresh.liveLimit } ?? false }
+    private var isOverLimit: Bool { receivedAt.map { now.timeIntervalSince($0) > Refresh.liveLimit } ?? false }
 
     func search() async -> Duration? {
         // The rows of its options, and the names of who has no timetable, must not push away what is there already.
@@ -202,6 +222,15 @@ final class JourneysModel {
             (request.origin, request.destination) = (start, end)
             (request.originPlace, request.destinationPlace) = (origin.place, destination.place)
             if request.time.hasPassed(at: .now) { request.time = time }
+            if let minimum = route.minimumStay {
+                let answer = try await backend.roundTrips(request, minimumMinutes: minimum)
+                try check(query)
+                let isKnown = isOld && roundTrips?.groups.isEmpty == true && answer.groups.isEmpty
+                (problem, settled, roundTrips, self.request, now) = (nil, query, answer, request, .now)
+                if shown.flatMap(journey) == nil { shown = journeys.first?.id }
+                if !isKnown { sayAnswer() }
+                return nil
+            }
             // Nobody goes on reading what has left.
             if isTooLate { added = [] }
             let plan = try await list(for: request)
@@ -233,11 +262,22 @@ final class JourneysModel {
         if failed != query { VoiceOver.say(problem.title) }
         // Nobody knows any more that there is nothing.
         if plan?.journeys.isEmpty == true { plan = nil }
+        if roundTrips?.groups.isEmpty == true { roundTrips = nil }
         (self.problem, failed) = (problem, query)
     }
 
     /// Who does not see the list does not know that it is there: the focus is on the ends of the journey.
     private func sayAnswer() {
+        if let roundTrips {
+            if let first = roundTrips.groups.first, let back = first.visit.choices.first {
+                let start = first.outbound.departure.moment(from: now, isSpoken: true)
+                let end = back.departure.moment(from: now, isSpoken: true)
+                VoiceOver.say(String(localized: "Andata e ritorno. Parti \(start), riparti \(end)."))
+            } else {
+                VoiceOver.say(emptyTitle(roundTrips))
+            }
+            return
+        }
         guard let plan else { return }
         let journeys = remaining.journeys
         // As the page: over the list that its rides have left, with a button, and in it the walk that can still be made.
@@ -247,6 +287,14 @@ final class JourneysModel {
         }
         let moment = first.departure.moment(from: now, isSpoken: true)
         VoiceOver.say(tooLate + String(localized: "\(journeys.count) viaggi, il primo parte \(moment)"))
+    }
+
+    func emptyTitle(_ trips: RoundTripPlan) -> String {
+        if trips.isIncomplete { return String(localized: "Non ho potuto verificare tutti i ritorni") }
+        if !trips.silentFeeds.isEmpty { return feedNames.silence(of: trips.silentFeeds) }
+        if !trips.expiredFeeds.isEmpty { return feedNames.absence(of: trips.expiredFeeds) }
+        return trips.outboundFound
+            ? String(localized: "Nessun ritorno compatibile") : String(localized: "Nessuna andata trovata")
     }
 
     /// As long as the traveller had made it, so that an update takes away nothing that they read.
@@ -280,7 +328,7 @@ final class JourneysModel {
     func searchAgain() {
         // A tap more would only start it again.
         guard !isSearching else { return }
-        if plan == nil { problem = nil }
+        if receivedAt == nil { problem = nil }
         attempt += 1
     }
 
@@ -294,6 +342,7 @@ final class JourneysModel {
 
     /// An answer for other options is not an answer. Who takes the old ones back asks again.
     private func forget() {
+        roundTrips = nil
         (plan, request, problem, shown, settled, failed) = (nil, nil, nil, nil, nil, nil)
         (added, earlier, later) = ([], .offered, .offered)
     }
@@ -318,7 +367,7 @@ final class JourneysModel {
 
     /// No vehicle of the list can be caught any more. Who only walks can still leave.
     var isTooLate: Bool {
-        let timed = plan?.journeys.filter(\.isTimed) ?? []
+        let timed = journeys.filter(\.isTimed)
         return !timed.isEmpty && timed.allSatisfy(hasLeft)
     }
 
@@ -349,9 +398,15 @@ final class JourneysModel {
         for (index, journey) in (plan?.journeys ?? []).enumerated() {
             if let moved = journey.moved(to: now) { plan?.journeys[index] = moved }
         }
+        for (index, group) in (roundTrips?.groups ?? []).enumerated() {
+            if !group.visit.hasArrived, let moved = group.outbound.moved(to: now, exact: true), let arrival = moved.arrival {
+                roundTrips?.groups[index].outbound = moved
+                roundTrips?.groups[index].visit.arrival = arrival
+            }
+        }
         updateLabels()
         // That there is nothing is true for as long as a live time is. Old journeys can still be read.
-        if isOld, plan?.journeys.isEmpty == true { searchAgain() }
+        if isOld, journeys.isEmpty { searchAgain() }
         return .seconds(5)
     }
 
@@ -425,13 +480,19 @@ final class JourneysModel {
 
     // MARK: The open journey
 
-    private func journey(_ id: Journey.ID) -> Journey? { plan?.journeys.first { $0.id == id } }
+    private func journey(_ id: Journey.ID) -> Journey? { journeys.first { $0.id == id } }
 
     /// Puts what the page of a journey knows better in the place of the one with `id`: with new times, or with another
     /// departure, which makes it another journey with another id. Without a list, as after a relaunch, only its id is
     /// of use: the search that comes is newer.
-    func replace(_ id: Journey.ID, with journey: Journey) {
+    func replace(_ id: Journey.ID, with journey: Journey, visit: Visit? = nil) {
         opened = journey.id
+        if let visit, let index = roundTrips?.groups.firstIndex(where: { $0.visit.id == visit.id }) {
+            roundTrips?.groups[index].outbound = journey
+            roundTrips?.groups[index].visit = visit
+            if shown == id { shown = journey.id }
+            return
+        }
         guard var plan, let request, plan.journeys.contains(where: { $0.id == id }) else { return }
         plan.replace(id, with: journey)
         if shown == id { shown = journey.id }

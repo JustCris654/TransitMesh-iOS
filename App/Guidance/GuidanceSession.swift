@@ -17,6 +17,7 @@ final class GuidanceSession {
         var journey: Journey.ID
         /// The name of its `GuidanceTrack`, to go on with it after a new launch.
         var track: String?
+        var visit: Visit?
     }
 
     /// What the page reads. Set only when it differs: most seconds draw nothing.
@@ -95,6 +96,12 @@ final class GuidanceSession {
     }
 
     private(set) var source: Source
+    let returning: ReturnModel?
+    /// Keeps the other returns and the actual arrival together after guidance has stopped tracking the traveller.
+    var returnPage: Page? {
+        guard let visit = returning?.visit, visit.hasArrived else { return nil }
+        return .journey(OpenJourney(journey: guide.journey, request: guide.request, route: source.route, visit: visit))
+    }
     private(set) var isRunning = true
     private(set) var shown: Shown
     private(set) var paths: [MapPath]
@@ -134,9 +141,12 @@ final class GuidanceSession {
 
     init(
         _ guide: Guide, from source: Source, _ backend: BackendClient, _ file: GuidanceFile, _ alerts: GuidanceAlerts,
-        _ card: GuidanceCard, _ track: GuidanceTrack?
+        _ card: GuidanceCard, _ track: GuidanceTrack?, returning: ReturnModel?
     ) {
         (self.guide, self.source, self.backend, self.file) = (guide, source, backend, file)
+        self.returning = returning
+        returning?.isGuided = true
+        returning?.follow(arrival: guide.visitArrival, hasArrived: guide.phase == .done)
         (self.alerts, self.card, self.track) = (alerts, card, track)
         shown = Shown(guide, lastNews: nil, news: nil, search: nil)
         paths = guide.journey.mapPaths
@@ -156,6 +166,8 @@ final class GuidanceSession {
         isRunning = false
         before = nil
         positions?.stop()
+        returning?.isGuided = false
+        returning?.cancel()
         for task in [clock, news, lines, search?.task] { task?.cancel() }
         track?.end()
         file.remove()
@@ -225,6 +237,7 @@ final class GuidanceSession {
 
     /// `messages`: what the guide says now. `old`: its journey until now.
     private func show(_ messages: [Message], after old: Journey) {
+        returning?.follow(arrival: guide.visitArrival, hasArrived: guide.phase == .done)
         let isAlert = messages.contains { $0.level == .alert }
         card.update(guide)
         let isPageInSight = alerts.update(guide, isNew: isAlert)
@@ -267,16 +280,19 @@ final class GuidanceSession {
         var alert: Message?
         var journey: Journey.ID
         var card: String?
+        var returning: Journey.ID?
     }
 
     /// At each step, and every ten seconds: the guide takes more than twenty without an event for a pause.
     private func save() {
         let step = Step(
             phase: guide.phase, leg: guide.leg, loss: guide.loss, alert: guide.alert, journey: guide.journey.id,
-            card: card.id)
+            card: card.id, returning: returning?.selected?.id)
         if let saved, saved.step == step, saved.at.duration(to: .now) < .seconds(10) { return }
         saved = (step, .now)
-        file.write(guide, from: source, card: card.id)
+        var snapshot = source
+        snapshot.visit = returning?.visit
+        file.write(guide, from: snapshot, card: card.id)
     }
 
     // MARK: Questions to the backend
@@ -287,6 +303,7 @@ final class GuidanceSession {
     }
 
     private func ask() {
+        returning?.check(at: guide.now)
         let needs = guide.needs
         let about = Subject(
             rides: needs.rides.compactMap { guide.journey.legs[$0].ride?.id }, asksAlternatives: needs.asksAlternatives)
